@@ -54,6 +54,7 @@ fun DspSettingsDialog(
     }
 
     val state by dspSettingsViewModel.state.collectAsStateWithLifecycle()
+    val applying by dspSettingsViewModel.applyingShown.collectAsStateWithLifecycle()
 
     Dialog(onDismissRequest = onDismissRequest) {
         Card(
@@ -62,11 +63,25 @@ fun DspSettingsDialog(
         ) {
             Box(modifier = Modifier.padding(vertical = 16.dp)) {
                 Column {
-                    Text(
-                        stringResource(Res.string.dsp_title),
-                        style = MaterialTheme.typography.headlineSmall,
+                    Row(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            stringResource(Res.string.dsp_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (applying) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text(
+                                stringResource(Res.string.dsp_applying),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
 
                     if (state.saveFailed) {
                         Text(
