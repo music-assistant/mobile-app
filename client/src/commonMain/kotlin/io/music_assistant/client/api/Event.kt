@@ -16,6 +16,7 @@ import io.music_assistant.client.data.model.server.events.MediaItemDeletedEvent
 import io.music_assistant.client.data.model.server.events.MediaItemPlayedEvent
 import io.music_assistant.client.data.model.server.events.MediaItemUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerAddedEvent
+import io.music_assistant.client.data.model.server.events.PlayerDspAppliedEvent
 import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerRemovedEvent
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
@@ -65,6 +66,7 @@ data class Event(
             EventType.PLAYER_REMOVED -> myJson.decodeFromJsonElement<PlayerRemovedEvent>(json)
             EventType.PLAYER_UPDATED -> myJson.decodeFromJsonElement<PlayerUpdatedEvent>(json)
             EventType.PLAYER_DSP_CONFIG_UPDATED -> myJson.decodeFromJsonElement<PlayerDspConfigUpdatedEvent>(json)
+            EventType.PLAYER_DSP_APPLIED -> myJson.decodeFromJsonElement<PlayerDspAppliedEvent>(json)
             EventType.PLAYLOG_UPDATED -> myJson.decodeFromJsonElement<PlaylogUpdatedEvent>(json)
             EventType.PROVIDER_EVENT -> myJson.decodeFromJsonElement<ProviderEvent>(json)
             EventType.COMMUNITY_CATALOG_UPDATED -> myJson.decodeFromJsonElement<CommunityCatalogUpdatedEvent>(json)

@@ -126,6 +126,9 @@ enum class EventType {
     @SerialName("player_dsp_config_updated")
     PLAYER_DSP_CONFIG_UPDATED,
 
+    @SerialName("player_dsp_applied")
+    PLAYER_DSP_APPLIED,
+
     @SerialName("player_options_updated")
     PLAYER_OPTIONS_UPDATED,
 
