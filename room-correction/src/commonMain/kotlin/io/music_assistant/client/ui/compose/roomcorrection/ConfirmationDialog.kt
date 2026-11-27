@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.roomcorrection
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_cancel
 import org.jetbrains.compose.resources.stringResource
