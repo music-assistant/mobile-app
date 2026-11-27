@@ -2,12 +2,14 @@ package io.music_assistant.client.ui.compose.home.players
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.supportsDspApplyPreset
 import io.music_assistant.client.data.model.server.supportsDspToggleKeepsPreset
 import io.music_assistant.client.utils.HasConnectionData
+import io.music_assistant.client.utils.resultAs
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -25,7 +27,7 @@ internal fun appliedDspPresetKey(
 }
 
 class DspSettingsViewModel(
-    private val dataSource: MainDataSource,
+    private val apiClient: ServiceClient,
 ) : ViewModel() {
     sealed class DspDialogState {
         data object Loading : DspDialogState()
@@ -46,8 +48,11 @@ class DspSettingsViewModel(
             _state.value = DspDialogState.Loading
             try {
                 val (config, presets) = coroutineScope {
-                    val configDeferred = async { dataSource.getDspConfig(playerId) }
-                    val presetsDeferred = async { dataSource.getDspPresets() }
+                    val configDeferred = async { getConfig(playerId) }
+                    val presetsDeferred = async {
+                        apiClient.sendRequest(Request.Dsp.getPresets()).getOrNull()?.resultAs<List<DspConfigPreset>>()
+                            .orEmpty()
+                    }
                     configDeferred.await() to presetsDeferred.await()
                 }
                 if (config != null) {
@@ -83,7 +88,7 @@ class DspSettingsViewModel(
             )
         }
         viewModelScope.launch {
-            val saved = dataSource.saveDspConfig(playerId, newConfig)
+            val saved = saveConfig(playerId, newConfig)
             _state.update { state ->
                 when {
                     saved == null -> current
@@ -104,9 +109,9 @@ class DspSettingsViewModel(
         val useApplyPreset = presetId != null && supportsDspApplyPreset(schemaVersion())
         viewModelScope.launch {
             val saved = if (useApplyPreset) {
-                dataSource.applyDspPreset(playerId, presetId)
+                apiClient.sendRequest(Request.Dsp.applyPreset(playerId, presetId)).getOrNull()?.resultAs<DspConfig>()
             } else {
-                dataSource.saveDspConfig(playerId, preset.config.copy(enabled = true))
+                saveConfig(playerId, preset.config.copy(enabled = true))
             }
             if (saved != null) {
                 _state.value = current.copy(
@@ -129,5 +134,11 @@ class DspSettingsViewModel(
     }
 
     private fun schemaVersion(): Int? =
-        (dataSource.apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion
+        (apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion
+
+    private suspend fun getConfig(playerId: String): DspConfig? =
+        apiClient.sendRequest(Request.Dsp.getPlayerConfig(playerId)).getOrNull()?.resultAs<DspConfig>()
+
+    private suspend fun saveConfig(playerId: String, config: DspConfig): DspConfig? =
+        apiClient.sendRequest(Request.Dsp.savePlayerConfig(playerId, config)).getOrNull()?.resultAs<DspConfig>()
 }
