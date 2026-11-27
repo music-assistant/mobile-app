@@ -10,7 +10,7 @@ internal interface MeasurementMicrophone {
     /** The device model the capture protocol's hello names. */
     val model: String
 
-    /** Records mono float PCM at [MEASUREMENT_SAMPLE_RATE] and throws a [MicrophoneFailure] when it is taken away. */
+    /** Records mono float PCM at [MEASUREMENT_SAMPLE_RATE] and throws [MicrophoneFailure] if its input is lost or changes. */
     fun record(): Flow<MeasurementCapture>
 }
 
