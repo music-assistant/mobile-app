@@ -900,7 +900,7 @@ class KtorServiceClient(
 
             // The engine invokes this exactly once: with the server's answer, or
             // with a failure when the transport carrying the request is lost.
-            rpcEngine.registerCallback(msgId) { result ->
+            rpcEngine.registerCallback(msgId, reportsError = !request.showsOwnError) { result ->
                 logger.d {
                     "sendRequest[$msgId] cmd=$cmd resumed in " +
                         "${currentTimeMillis() - startMs}ms " +

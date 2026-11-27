@@ -43,7 +43,7 @@ internal class RequestTimeoutException(command: String, timeoutMs: Long) :
  * @param onAuthError Called when the server returns `error_code 20`
  *   (token expired/invalid).
  * @param onError Called with the server-supplied `details` string for any
- *   other RPC error, so the app can surface it to the user.
+ *   other RPC error of a request that reports its errors, so the app can surface it to the user.
  */
 @OptIn(ExperimentalAtomicApi::class)
 class RpcEngine(
@@ -52,8 +52,10 @@ class RpcEngine(
 ) {
     private val logger = Logger.withTag("Session.RpcEngine")
 
+    private class Pending(val callback: (Result<Answer>) -> Unit, val reportsError: Boolean)
+
     private val pendingResponses =
-        AtomicReference<Map<String, (Result<Answer>) -> Unit>>(emptyMap())
+        AtomicReference<Map<String, Pending>>(emptyMap())
 
     // Accumulated partial results: message_id -> list of result items received so far.
     private val partialResults =
@@ -82,7 +84,7 @@ class RpcEngine(
         }
 
         // Final response — atomically remove the callback and drain partials.
-        val callback = pendingResponses.getAndUpdate { it - messageId }[messageId]
+        val pending = pendingResponses.getAndUpdate { it - messageId }[messageId]
             ?: return true
         val accumulated = partialResults.getAndUpdate { it - messageId }[messageId]
 
@@ -98,21 +100,20 @@ class RpcEngine(
         if (answer.json.containsKey("error_code")) {
             logger.e { "RPC error for message $messageId: $answer" }
             val errorCode = answer.json["error_code"]?.jsonPrimitive?.intOrNull
-            if (errorCode == ERROR_CODE_AUTH_REQUIRED) {
-                onAuthError()
-            } else {
-                answer.json["details"]?.jsonPrimitive?.contentOrNull
+            when {
+                errorCode == ERROR_CODE_AUTH_REQUIRED -> onAuthError()
+                pending.reportsError -> answer.json["details"]?.jsonPrimitive?.contentOrNull
                     ?.takeIf { it.isNotBlank() }
                     ?.let(onError)
             }
         }
-        callback.invoke(Result.success(answer))
+        pending.callback.invoke(Result.success(answer))
         return true
     }
 
     /** Register a pending request callback by message_id. */
-    fun registerCallback(messageId: String, callback: (Result<Answer>) -> Unit) {
-        pendingResponses.update { it + (messageId to callback) }
+    fun registerCallback(messageId: String, reportsError: Boolean = true, callback: (Result<Answer>) -> Unit) {
+        pendingResponses.update { it + (messageId to Pending(callback, reportsError)) }
     }
 
     /**
@@ -133,7 +134,7 @@ class RpcEngine(
         if (pending.isEmpty()) return
         logger.i { "Failing ${pending.size} pending request(s): ${cause.message}" }
         val failure = Result.failure<Answer>(cause)
-        pending.values.forEach { it.invoke(failure) }
+        pending.values.forEach { it.callback.invoke(failure) }
     }
 
     private companion object {

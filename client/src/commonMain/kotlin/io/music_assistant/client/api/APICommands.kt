@@ -185,6 +185,14 @@ object APICommands {
     const val CONFIG_PLAYERS_DSP_APPLY_PRESET = "config/players/dsp/apply_preset"
     const val CONFIG_DSP_PRESETS_GET = "config/dsp_presets/get"
 
+    // Room correction commands
+    const val ROOM_CORRECTION_PREFIX = "room_correction/"
+    const val ROOM_CORRECTION_PROFILES_LIST = "room_correction/profiles/list"
+    const val ROOM_CORRECTION_PROFILES_RENAME = "room_correction/profiles/rename"
+    const val ROOM_CORRECTION_PROFILES_DELETE = "room_correction/profiles/delete"
+    const val ROOM_CORRECTION_GET = "room_correction/get"
+    const val ROOM_CORRECTION_SET = "room_correction/set"
+
     // Media type kinds
     const val KIND_TRACKS = "tracks"
     const val KIND_ALBUMS = "albums"

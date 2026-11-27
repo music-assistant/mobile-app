@@ -230,6 +230,7 @@ class StreamFavoriteActionsTest {
                     queueDjViewModel = getKoin().get(),
                     onSelectPlayer = {},
                     onGroupPlayer = {},
+                    onOpenRoomCorrection = { _, _ -> },
                 )
                 ToastHost(toastState)
             }
