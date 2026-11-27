@@ -73,14 +73,14 @@ internal fun PhoneCheckStep(
                 primary = if (session.checks.level == null) {
                     StepAction(
                         stringResource(Res.string.room_correction_check_start),
-                        enabled = session.canMeasure && !session.phoneChecked && !state.busy,
+                        enabled = session.canMeasure && !state.busy,
                         onClick = viewModel::measure,
                     )
                 } else {
                     // The same volume would be refused again.
                     StepAction(
                         stringResource(Res.string.room_correction_try_again),
-                        enabled = session.canStartLevel && !session.phoneChecked && !state.busy,
+                        enabled = session.canStartLevel && !state.busy,
                         onClick = viewModel::retryFromVolume,
                     )
                 },

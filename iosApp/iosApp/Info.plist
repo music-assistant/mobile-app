@@ -77,7 +77,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Music Assistant connects to your Music Assistant server on your local network to browse and play your music library.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Music Assistant uses the microphone only while you hold the talk button, to send a spoken announcement to a speaker through your Music Assistant server.</string>
+	<string>Music Assistant uses the microphone while you hold the talk button, to send a spoken announcement to a speaker, and while you measure your room, so your Music Assistant server can correct how your speakers sound in it.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Music Assistant uses Siri to search your library, play music, and like or dislike songs hands-free, including from CarPlay.</string>
 	<key>NSUserActivityTypes</key>

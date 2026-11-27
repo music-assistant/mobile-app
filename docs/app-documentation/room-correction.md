@@ -1,6 +1,6 @@
 # Room Correction
 
-Your room changes how your speakers sound. Room correction measures this and corrects it on the server. The feature is experimental.
+Your room changes how your speakers sound. Room correction measures this with the microphone of your phone and corrects it on the server. The feature is experimental.
 
 **Room correction** shows in the menu of a player only if the server supports room correction and your user has permission to change the player settings. A group player has no room correction: open it from one of the speakers in the group.
 
@@ -11,3 +11,22 @@ The room correction page of a player lists its saved corrections.
 - Select a correction to play it, or select **Off** to play without correction.
 - Open the menu of a correction to rename it or delete it.
 - While the player is grouped, its room correction is paused. It comes back when you ungroup the player.
+
+## Measure Your Room
+
+The server needs a direct connection to the app to measure. Measuring does not work over a remote connection.
+
+1. Open the room correction page of a player, then tap **Measure your room**.
+2. Select **My seat** or **Whole room**.
+3. Start the noise and set the test volume until the microphone hears the speaker well.
+4. The microphone check makes sure that the room is quiet enough and that the speaker plays the test tones.
+5. Hold the phone at each spot that the app shows. The phone vibrates when a spot is recorded.
+6. When the result is ready, save it.
+
+Measuring takes about 5 to 10 minutes. Keep the room quiet while the test tones play.
+
+The microphone records only on the steps that need it, and only while the app is in front. If you leave the app during a step, the step stops and you measure it again. The recording goes only to your own Music Assistant server.
+
+### A Measurement That Is Still Open
+
+Leaving the room correction page ends a measurement. If the system closes the app while it is in the background, the measurement stays open on the server, and so does a measurement that another device started. When you open the room correction page of the player again, it offers to continue the measurement or to stop it. An unsaved result stays until you save or discard it.

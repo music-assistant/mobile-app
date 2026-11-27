@@ -1,6 +1,9 @@
 package io.music_assistant.client.feature
 
+import android.Manifest
+import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
@@ -21,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -108,6 +112,19 @@ class RoomCorrectionTest {
         serviceClient.roomCorrections = null
 
         expandPlayer().openRoomCorrection().assertServerNeedsUpdate()
+    }
+
+    @Test
+    fun `measuring starts with the listening area and then the test volume`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Measure your room")
+            .tap("Whole room")
+            .tap("Start measuring")
+            .assertShows("Set the test volume")
     }
 
     private fun expandPlayer(): ExpandedPlayerPage =

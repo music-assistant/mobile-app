@@ -38,7 +38,9 @@ import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -734,6 +736,22 @@ class FakeServiceClient : ServiceClient {
                 )
                 Result.success(answer(request, roomCorrection))
             }
+
+            APICommands.ROOM_CORRECTION_SESSION_LIST ->
+                Result.success(answer(request, emptyList<RoomCorrectionSession>()))
+
+            APICommands.ROOM_CORRECTION_SESSION_START -> Result.success(
+                answer(
+                    request,
+                    RoomCorrectionSession(
+                        sessionId = "session",
+                        playerId = request.getArg("player_id"),
+                        mode = request.getArg("mode"),
+                        state = RoomCorrectionState.WAITING_FOR_MIC,
+                        canSetVolume = true,
+                    ),
+                ),
+            )
 
             else -> {
                 Result.failure(UnsupportedOperationException())

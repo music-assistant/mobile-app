@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.ui.utils.KeepScreenOn
 import io.music_assistant.client.ui.utils.ToastDuration
@@ -37,7 +38,9 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_replace
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_text
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_title
+import musicassistantclient.room_correction.generated.resources.room_correction_replace_unsaved_text
 import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
+import musicassistantclient.room_correction.generated.resources.room_correction_step_measure
 import musicassistantclient.room_correction.generated.resources.room_correction_step_volume
 import musicassistantclient.room_correction.generated.resources.room_correction_stop
 import musicassistantclient.room_correction.generated.resources.room_correction_stop_confirm_text
@@ -68,12 +71,15 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
         onStopOrDispose { viewModel.setForeground(false) }
     }
     KeepScreenOn(enabled = page.microphone)
+    val feedback = rememberFeedback()
+    LaunchedEffect(viewModel) { viewModel.spotRecorded.collect { feedback.vibrate() } }
     // The BackHandler of the nav module does nothing on iOS.
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
         when {
             state.countdown != null -> viewModel.cancelCountdown()
             page == Page.PROFILES -> onClose()
             page == Page.SETUP -> viewModel.closeSetup()
+            page == Page.NAME -> viewModel.nameResult(false)
             session?.measuring == true -> confirmStop = true
             else -> viewModel.restart()
         }
@@ -101,6 +107,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                         labels = listOf(
                             stringResource(Res.string.room_correction_step_volume),
                             stringResource(Res.string.room_correction_phone_check),
+                            stringResource(Res.string.room_correction_step_measure),
                         ),
                     )
                 }
@@ -112,7 +119,13 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                 ) { shown ->
                     // The page fading out still reads the latest session, so each page copes with any state.
                     when {
-                        shown == Page.PROFILES -> ProfilesStep(profilesState, playerName, profilesViewModel)
+                        shown == Page.PROFILES -> ProfilesStep(
+                            profilesState,
+                            playerName,
+                            profilesViewModel,
+                            actions = { MeasureEntry(state, profilesState.profiles, viewModel::openSetup) },
+                            header = { ProfilesHeader(state, viewModel) },
+                        )
                         shown == Page.SETUP || session == null -> SetupStep(
                             state,
                             viewModel,
@@ -121,6 +134,16 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                         shown == Page.LEVEL -> LevelStep(session, state, viewModel)
                         shown == Page.PHONE_CHECK ->
                             PhoneCheckStep(session, state, viewModel, onStop = { confirmStop = true })
+
+                        shown == Page.MEASURING -> MeasureStep(session, state, viewModel)
+                        shown == Page.COMPUTING -> ComputingStep(session, onStop = { confirmStop = true })
+                        shown == Page.RESULT -> ResultStep(session, state, onSave = { viewModel.nameResult(true) })
+                        shown == Page.NAME -> NameStep(
+                            playerName,
+                            enabled = !state.busy,
+                            onSave = viewModel::save,
+                            onBack = { viewModel.nameResult(false) },
+                        )
 
                         shown == Page.UPDATE_APP -> UpdateAppStep(onDone = onClose)
                         else -> EndedStep(session, onDone = onClose, onTryAgain = viewModel::restart)
@@ -133,7 +156,13 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
     if (state.confirmReplace) {
         ConfirmationDialog(
             title = stringResource(Res.string.room_correction_replace_title),
-            message = stringResource(Res.string.room_correction_replace_text),
+            message = stringResource(
+                if (state.open?.state == RoomCorrectionState.RESULT) {
+                    Res.string.room_correction_replace_unsaved_text
+                } else {
+                    Res.string.room_correction_replace_text
+                },
+            ),
             confirmLabel = stringResource(Res.string.room_correction_replace),
             onConfirm = { viewModel.replace(true) },
             onDismiss = { viewModel.replace(false) },

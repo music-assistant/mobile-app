@@ -1,6 +1,6 @@
 # Privacy Policy — Music Assistant Mobile App
 
-**Last updated: 25 July 2026**
+**Last updated: 22 December 2026**
 
 This policy applies to the official Music Assistant mobile app on **Android** and **iOS**.
 
@@ -53,7 +53,8 @@ The app saves a small amount of configuration and cache data in your device's st
 - Your chosen **device name**;
 - **Library browsing and search** queries;
 - **Playback and queue commands** (play/pause, seek, volume, add/remove/reorder, favourite, mark played, etc.);
-- Your **playback preferences** (shuffle, repeat, playback speed, audio settings).
+- Your **playback preferences** (shuffle, repeat, playback speed, audio settings);
+- While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it.
 
 This server is **yours**. We don't operate it and we don't receive any of this data.
 
@@ -84,7 +85,7 @@ If you tap an external link — such as **"Learn More"** (which opens `music-ass
 - ❌ Analytics or usage statistics
 - ❌ Location data
 - ❌ Contacts, calendars, photos, or files
-- ❌ Microphone audio, except a spoken announcement that you send yourself (see below)
+- ❌ Microphone audio, except a spoken announcement that you send yourself or a room measurement that you start (see below)
 - ❌ Advertising identifiers
 - ❌ Any personal profile about you
 
@@ -100,7 +101,8 @@ If you tap an external link — such as **"Learn More"** (which opens `music-ass
 | `WAKE_LOCK` | To keep audio playing reliably while the screen is off |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | To play audio in the background with a media notification |
 | `CAMERA` | **Optional** — to scan a QR code when you set up a remote (WebRTC) connection (you can also enter the details manually). The camera is active only while the scanner is open; **nothing is recorded, stored, or transmitted.** |
-| `RECORD_AUDIO` | **Optional** — to send a spoken announcement to a speaker. The microphone is active only while you hold the talk button. The audio goes only to **your own** Music Assistant server, which plays it and then deletes it. The app does not store it. |
+| `RECORD_AUDIO` | **Optional** — to send a spoken announcement to a speaker, and to measure your room for room correction. For an announcement, the microphone is active only while you hold the talk button. The audio goes only to **your own** Music Assistant server, which plays it and then deletes it. For a measurement, the microphone is active only on the steps that record, and only while the app is in front. The recording goes only to **your own** Music Assistant server. The app does not store either of them. |
+| `VIBRATE` | To vibrate briefly when a room measurement has recorded a spot, so you know when to move without looking at the screen |
 
 ### iOS
 
@@ -110,7 +112,7 @@ If you tap an external link — such as **"Learn More"** (which opens `music-ass
 | **Background audio** | To keep playing music when the app is in the background |
 | **Siri** | **Optional** — to search, play, and like/dislike tracks hands-free, including from CarPlay |
 | **Camera** | **Optional** — to scan a QR code when you set up a remote (WebRTC) connection (you can also enter the details manually). The camera is active only while the scanner is open; **nothing is recorded, stored, or transmitted.** |
-| **Microphone** | **Optional** — to send a spoken announcement to a speaker. The microphone is active only while you hold the talk button. The audio goes only to **your own** Music Assistant server, which plays it and then deletes it. The app does not store it. |
+| **Microphone** | **Optional** — to send a spoken announcement to a speaker, and to measure your room for room correction. For an announcement, the microphone is active only while you hold the talk button. The audio goes only to **your own** Music Assistant server, which plays it and then deletes it. For a measurement, the microphone is active only on the steps that record, and only while the app is in front. The recording goes only to **your own** Music Assistant server. The app does not store either of them. |
 
 ---
 
