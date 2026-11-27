@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 internal fun NoticeCard(text: String, icon: ImageVector, tone: NoticeTone, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (tone) {
+        NoticeTone.INFO -> colors.secondaryContainer to colors.onSecondaryContainer
         NoticeTone.WARNING -> colors.tertiaryContainer to colors.onTertiaryContainer
         NoticeTone.ERROR -> colors.errorContainer to colors.onErrorContainer
     }
@@ -40,4 +41,4 @@ internal fun NoticeCard(text: String, icon: ImageVector, tone: NoticeTone, modif
     }
 }
 
-internal enum class NoticeTone { WARNING, ERROR }
+internal enum class NoticeTone { INFO, WARNING, ERROR }
