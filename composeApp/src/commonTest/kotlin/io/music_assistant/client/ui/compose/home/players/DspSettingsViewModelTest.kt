@@ -1,10 +1,24 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
+import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsDspApplyPreset
 import io.music_assistant.client.data.model.server.supportsDspToggleKeepsPreset
+import io.music_assistant.client.data.repository.FakeAiRadioClient
+import io.music_assistant.client.ui.compose.home.players.DspSettingsViewModel.DspDialogState
 import io.music_assistant.client.utils.myJson
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -12,13 +26,127 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DspSettingsViewModelTest {
+    private val client = FakeAiRadioClient(
+        mutableMapOf(
+            APICommands.CONFIG_PLAYERS_DSP_GET to json(STORED),
+            APICommands.CONFIG_PLAYERS_DSP_SAVE to json(STORED.copy(enabled = false)),
+            APICommands.CONFIG_DSP_PRESETS_GET to "[]",
+        ),
+    )
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun aChangeIsIgnoredUntilTheFirstIsAnswered() = runTest {
+        val viewModel = opened()
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_SAVE] = CompletableDeferred()
+
+        viewModel.toggleEnabled(PLAYER)
+        viewModel.toggleEnabled(PLAYER)
+        viewModel.applyPreset(PLAYER, preset("room", "Room"))
+        runCurrent()
+
+        assertEquals(1, client.sent.count { it.command == APICommands.CONFIG_PLAYERS_DSP_SAVE })
+    }
+
+    @Test
+    fun aFailedSaveShowsTheConfigTheServerKeeps() = runTest {
+        val viewModel = opened()
+        val kept = STORED.copy(outputGain = -3.0)
+        client.failures += APICommands.CONFIG_PLAYERS_DSP_SAVE
+        client.results[APICommands.CONFIG_PLAYERS_DSP_GET] = json(kept)
+
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+
+        assertEquals(DspDialogState.Content(kept, emptyList()), viewModel.state.value)
+    }
+
+    @Test
+    fun aChangeOnAnotherClientShowsForItsPlayerOnly() = runTest {
+        val viewModel = opened()
+        val changed = STORED.copy(outputGain = -6.0)
+
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, "other", changed))
+        runCurrent()
+        assertEquals(STORED, shown(viewModel))
+
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, changed))
+        runCurrent()
+        assertEquals(changed, shown(viewModel))
+    }
+
+    @Test
+    fun theConfigIsReadAgainAfterAReconnect() = runTest {
+        val viewModel = opened()
+        val changed = STORED.copy(outputGain = -6.0)
+        client.ready.value = false
+        client.results[APICommands.CONFIG_PLAYERS_DSP_GET] = json(changed)
+
+        client.ready.value = true
+        runCurrent()
+
+        assertEquals(changed, shown(viewModel))
+    }
+
+    @Test
+    fun aReconnectWhileASaveWaitsKeepsTheSaveRunning() = runTest {
+        val viewModel = opened()
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_SAVE] = CompletableDeferred()
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+
+        client.ready.value = false
+        client.ready.value = true
+        runCurrent()
+
+        assertTrue((viewModel.state.value as DspDialogState.Content).saving)
+    }
+
+    @Test
+    fun aChangeOnAnotherClientWhileTheDialogLoadsIsKept() = runTest {
+        val viewModel = viewModel()
+        val loaded = CompletableDeferred<Unit>()
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_GET] = loaded
+        val changed = STORED.copy(outputGain = -6.0)
+
+        viewModel.load(PLAYER)
+        runCurrent()
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, changed))
+        loaded.complete(Unit)
+        runCurrent()
+
+        assertEquals(changed, shown(viewModel))
+    }
+
+    @Test
+    fun aPresetAnswerKeepsANewerChangeFromAnotherClient() = runTest {
+        val viewModel = opened()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_SAVE] = answered
+        val newer = STORED.copy(outputGain = -6.0)
+
+        viewModel.applyPreset(PLAYER, preset("room", "Room"))
+        runCurrent()
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, newer))
+        answered.complete(Unit)
+        runCurrent()
+
+        assertEquals(newer, shown(viewModel))
+    }
+
     @Test
     fun applyPresetSupportStartsAtSchema38() {
         assertFalse(supportsDspApplyPreset(null))
@@ -79,4 +207,37 @@ class DspSettingsViewModelTest {
         config = DspConfig(filters = JsonArray(emptyList())),
         presetId = id,
     )
+
+    @Test
+    fun aPresetAnswerReplacesAChangeSeenBeforeThePresetWasPicked() = runTest {
+        val viewModel = opened()
+        client.eventFlow.emit(
+            PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, STORED.copy(outputGain = -6.0)),
+        )
+        runCurrent()
+
+        viewModel.applyPreset(PLAYER, preset("room", "Room"))
+        runCurrent()
+
+        assertEquals(STORED.copy(enabled = false), shown(viewModel))
+    }
+
+    private fun TestScope.viewModel(): DspSettingsViewModel {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        return DspSettingsViewModel(client)
+    }
+
+    private fun TestScope.opened(): DspSettingsViewModel = viewModel().apply {
+        load(PLAYER)
+        runCurrent()
+    }
+
+    private fun shown(viewModel: DspSettingsViewModel) = (viewModel.state.value as DspDialogState.Content).config
+
+    private fun json(config: DspConfig) = myJson.encodeToString(DspConfig.serializer(), config)
+
+    private companion object {
+        const val PLAYER = "kitchen"
+        val STORED = DspConfig(enabled = true, filters = JsonArray(emptyList()))
+    }
 }

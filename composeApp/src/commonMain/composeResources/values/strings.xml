@@ -311,6 +311,7 @@
   <string name="discover_edit_rows">Edit rows</string>
   <string name="discover_save_rows">Save rows</string>
   <string name="discover_shortcuts">Shortcuts</string>
+  <string name="dsp_edit_in_web">Edit in the web interface</string>
   <string name="dsp_enable">Enable DSP</string>
   <string name="dsp_error">Failed to load DSP configuration</string>
   <string name="dsp_presets">Presets</string>
