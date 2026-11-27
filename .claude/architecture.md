@@ -255,7 +255,7 @@ actual class PlatformFeature {
   "Export playlist" is in the menu of a library playlist page, because the server exports a library playlist
   only. The app writes the text to a `.m3u8` cache file and gives it to the share sheet (`FileSharer`, one
   implementation for each platform). The Import button in the Playlists list needs `library.write`. It opens the
-  platform file picker (`rememberPlaylistFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
+  platform file picker (`rememberTextFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
   Android filters by MIME type only, so its picker also offers text and binary files, because some providers
   report an M3U file with these types. The app checks for the `#EXTM3U` header. The buttons show in every list
   state, also when the list is empty. The app reads 3 MiB at most, because the server reads a WebSocket message of 4 MiB at

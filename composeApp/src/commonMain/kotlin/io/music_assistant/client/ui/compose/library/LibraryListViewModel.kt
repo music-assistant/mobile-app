@@ -36,9 +36,9 @@ import io.music_assistant.client.settings.SeriesGrouping
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.Timings
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.PickedPlaylistFile
 import io.music_assistant.client.ui.compose.common.SelectOption
 import io.music_assistant.client.ui.compose.common.mapData
+import io.music_assistant.client.ui.utils.PickedTextFile
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -483,11 +483,11 @@ class LibraryListViewModel(
     }
 
     /** Opens the import options for a valid M3U file; any other result gives a toast. */
-    fun onPlaylistFilePicked(file: PickedPlaylistFile) {
+    fun onPlaylistFilePicked(file: PickedTextFile) {
         val problem = when (file) {
-            PickedPlaylistFile.TooLarge -> Res.string.toast_playlist_file_too_large
-            PickedPlaylistFile.Unreadable -> Res.string.toast_playlist_file_unreadable
-            is PickedPlaylistFile.Read -> {
+            PickedTextFile.TooLarge -> Res.string.toast_playlist_file_too_large
+            PickedTextFile.Unreadable -> Res.string.toast_playlist_file_unreadable
+            is PickedTextFile.Read -> {
                 if (isM3uPlaylist(file.text)) {
                     val name = m3uPlaylistName(file.text, file.name)
                     val draft = PlaylistImportDraft(name, file.text, playlistTransfer.supportsMatchPolicy)
