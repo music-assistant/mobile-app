@@ -1,0 +1,549 @@
+package io.music_assistant.client.ui.compose.roomcorrection
+
+import io.music_assistant.client.api.APICommands
+import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.roomcorrection.FakeCaptureLink
+import io.music_assistant.client.data.roomcorrection.FakeMicrophone
+import io.music_assistant.client.data.roomcorrection.FakeRoomCorrectionClient
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
+import io.music_assistant.client.data.roomcorrection.directSession
+import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.myJson
+import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RoomCorrectionViewModelTest {
+    private val client = FakeRoomCorrectionClient(
+        mutableMapOf(
+            APICommands.ROOM_CORRECTION_SESSION_START to WAITING,
+            APICommands.ROOM_CORRECTION_SESSION_GET to WAITING,
+            APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME to null,
+            APICommands.ROOM_CORRECTION_SESSION_LEVEL_START to null,
+            APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP to null,
+            APICommands.ROOM_CORRECTION_SESSION_CANCEL to null,
+        ),
+    )
+    private val microphone = FakeMicrophone()
+    private val links = mutableListOf<FakeCaptureLink>()
+
+    init {
+        client.sessionState.value = directSession(ROOM_CORRECTION_MIN_SCHEMA)
+    }
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun TestScope.viewModel(): RoomCorrectionViewModel {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        return RoomCorrectionViewModel("player", client) { scope ->
+            RoomCorrectionCapture(scope, client, microphone) { FakeCaptureLink().also { links += it } }
+        }.also { runCurrent() }
+    }
+
+    private fun TestScope.started(): RoomCorrectionViewModel = viewModel().also {
+        it.start()
+        runCurrent()
+    }
+
+    private fun sent(command: String) = client.sent.filter { it.command == command }
+
+    private fun sentArgs(command: String, name: String) =
+        sent(command).map { it.args!!.getValue(name).jsonPrimitive.content }
+
+    private suspend fun emitSession(session: String) {
+        val event = RoomCorrectionSessionUpdatedEvent(
+            EventType.ROOM_CORRECTION_SESSION_UPDATED,
+            "s1",
+            myJson.decodeFromString(session),
+        )
+        client.eventFlow.emit(event)
+    }
+
+    @Test
+    fun `the microphone opens on the volume step and not before a measurement starts`() = runTest {
+        val viewModel = viewModel()
+        viewModel.openSetup()
+        runCurrent()
+        assertEquals(0, microphone.open)
+
+        viewModel.start()
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `the microphone closes while the app is not in front and opens again when it is`() = runTest {
+        val viewModel = started()
+
+        viewModel.setForeground(false)
+        runCurrent()
+        assertEquals(0, microphone.open)
+
+        viewModel.setForeground(true)
+        runCurrent()
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `leaving the front while the noise plays stops the noise and tells that the step was cut short`() = runTest {
+        val viewModel = started()
+        emitSession("""{"session_id": "s1", "state": "level"}""")
+        runCurrent()
+
+        viewModel.setForeground(false)
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP, "session_id"))
+        assertTrue(viewModel.state.value.interrupted)
+    }
+
+    @Test
+    fun `leaving the front between steps cuts nothing short`() = runTest {
+        val viewModel = started()
+
+        viewModel.setForeground(false)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.interrupted)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).isEmpty())
+    }
+
+    @Test
+    fun `a session in a state this app does not know shows the update page and opens no microphone`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_START] = """{"session_id": "s1", "state": "calibrating"}"""
+
+        val viewModel = started()
+
+        assertEquals(RoomCorrectionState.UNKNOWN, viewModel.state.value.session?.state)
+        assertEquals(Page.UPDATE_APP, viewModel.state.value.page)
+        assertEquals(emptyList(), microphone.log)
+    }
+
+    @Test
+    fun `leaving cancels a session in a state this app does not know`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_START] = """{"session_id": "s1", "state": "calibrating"}"""
+        val viewModel = started()
+
+        viewModel.stop()
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_CANCEL, "session_id"))
+    }
+
+    @Test
+    fun `a microphone another phone took over stays closed until it is taken back`() = runTest {
+        val viewModel = started()
+        links.single().reply("""{"type":"ready"}""")
+        runCurrent()
+        links.single().server.trySend(io.music_assistant.client.data.roomcorrection.CaptureInbound.Closed(1000, ""))
+        runCurrent()
+        assertTrue(viewModel.state.value.yielded)
+
+        viewModel.setForeground(false)
+        viewModel.setForeground(true)
+        runCurrent()
+        assertEquals(0, microphone.open)
+
+        viewModel.reconnectMicrophone()
+        runCurrent()
+        assertEquals(listOf("open", "close", "open"), microphone.log)
+        assertFalse(viewModel.state.value.yielded)
+    }
+
+    @Test
+    fun `back in front the server is asked about the microphone only once this phone closed its own`() = runTest {
+        val viewModel = started()
+        microphone.closingMs = 1_000
+        viewModel.setForeground(false)
+        viewModel.setForeground(true)
+        runCurrent()
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_GET).isEmpty())
+
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_GET).size)
+    }
+
+    @Test
+    fun `back in front the microphone stays closed when another phone started recording meanwhile`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "state": "ready", "capture": {"connected": true}}"""
+
+        viewModel.setForeground(true)
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(0, microphone.open)
+        assertTrue(viewModel.state.value.yielded)
+    }
+
+    @Test
+    fun `back in front this phone's own microphone that is still closing does not count as another phone's`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "state": "ready", "capture": {"connected": true}}"""
+
+        viewModel.setForeground(true)
+        runCurrent()
+        assertEquals(0, microphone.open)
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = WAITING
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(1, microphone.open)
+        assertFalse(viewModel.state.value.yielded)
+    }
+
+    @Test
+    fun `leaving the front while another phone records cuts nothing short`() = runTest {
+        val viewModel = started()
+        links.single().reply("""{"type":"ready"}""")
+        runCurrent()
+        links.single().server.trySend(io.music_assistant.client.data.roomcorrection.CaptureInbound.Closed(1000, ""))
+        emitSession("""{"session_id": "s1", "state": "level"}""")
+        runCurrent()
+
+        viewModel.setForeground(false)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.interrupted)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).isEmpty())
+    }
+
+    @Test
+    fun `the microphone closes on a remote connection and opens again on the direct one`() = runTest {
+        val viewModel = started()
+        val direct = client.sessionState.value as SessionState.Connected.Direct
+
+        client.sessionState.value = SessionState.Connected.WebRTC(REMOTE, direct.connectionData)
+        runCurrent()
+        assertEquals(0, microphone.open)
+
+        client.sessionState.value = direct
+        runCurrent()
+        assertEquals(1, microphone.open)
+        assertFalse(viewModel.state.value.remote)
+    }
+
+    @Test
+    fun `the microphone closes once the measurement ends`() = runTest {
+        val viewModel = started()
+
+        emitSession("""{"session_id": "s1", "state": "cancelled"}""")
+        runCurrent()
+
+        assertEquals(Page.ENDED, viewModel.state.value.page)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
+    fun `play noise starts the noise at once and counts the quiet down until the noise is heard`() = runTest {
+        val viewModel = started()
+
+        viewModel.startLevel()
+        runCurrent()
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).size)
+        assertEquals(3, viewModel.state.value.countdown)
+        emitSession("""{"session_id": "s1", "state": "level"}""")
+        advanceTimeBy(1000)
+        runCurrent()
+        assertEquals(2, viewModel.state.value.countdown)
+
+        emitSession("""{"session_id": "s1", "state": "level", "live_level": {"hint": "good"}}""")
+        runCurrent()
+
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `noise that starts after the app left the front is stopped`() = runTest {
+        val viewModel = started()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_LEVEL_START] = answered
+        viewModel.startLevel()
+        runCurrent()
+
+        viewModel.setForeground(false)
+        answered.complete(Unit)
+        runCurrent()
+
+        assertNull(viewModel.state.value.countdown)
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP, "session_id"))
+    }
+
+    @Test
+    fun `cancelling the countdown stops the noise`() = runTest {
+        val viewModel = started()
+        viewModel.startLevel()
+        runCurrent()
+
+        viewModel.cancelCountdown()
+        runCurrent()
+
+        assertNull(viewModel.state.value.countdown)
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).size)
+    }
+
+    @Test
+    fun `a dragged volume reaches the server last and skips the volumes passed while one was sent`() = runTest {
+        val viewModel = started()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(30)
+        viewModel.setVolume(40)
+        answer.complete(Unit)
+        advanceTimeBy(300)
+        runCurrent()
+
+        assertEquals(listOf("20", "40"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME, "volume"))
+    }
+
+    @Test
+    fun `the volume the slider set last is sent before the noise starts`() = runTest {
+        val viewModel = started()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(35)
+
+        viewModel.startLevel()
+        answer.complete(Unit)
+        runCurrent()
+
+        val commands = client.sent.map { it.command }.filter { it != APICommands.ROOM_CORRECTION_SESSION_START }
+        assertEquals(
+            listOf(
+                APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME,
+                APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME,
+                APICommands.ROOM_CORRECTION_SESSION_LEVEL_START,
+            ),
+            commands,
+        )
+    }
+
+    @Test
+    fun `the noise does not start when the volume before it was refused`() = runTest {
+        val viewModel = started()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(35)
+
+        viewModel.startLevel()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).isEmpty())
+        assertEquals("invalid_volume", viewModel.state.value.error?.code)
+    }
+
+    @Test
+    fun `the noise stops also when the volume before it was refused`() = runTest {
+        val viewModel = started()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(35)
+
+        viewModel.stopLevel()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).size)
+        assertEquals("invalid_volume", viewModel.state.value.error?.code)
+    }
+
+    @Test
+    fun `a command another device made pointless shows no error`() = runTest {
+        val viewModel = started()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_LEVEL_START] = answer
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_LEVEL_START] = "invalid_state"
+        viewModel.startLevel()
+        runCurrent()
+
+        emitSession("""{"session_id": "s1", "state": "level"}""")
+        answer.complete(Unit)
+        runCurrent()
+
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun `a command refused in the state the session was in shows its error`() = runTest {
+        val viewModel = started()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_LEVEL_START] = "invalid_state"
+
+        viewModel.startLevel()
+        runCurrent()
+
+        assertEquals("invalid_state", viewModel.state.value.error?.code)
+    }
+
+    @Test
+    fun `a start refused for a measurement the player has asks first and replaces it once confirmed`() = runTest {
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_START] = "session_exists"
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        assertTrue(viewModel.state.value.confirmReplace)
+        assertNull(viewModel.state.value.error)
+        assertNull(viewModel.state.value.session)
+
+        client.errors.remove(APICommands.ROOM_CORRECTION_SESSION_START)
+        viewModel.replace(true)
+        runCurrent()
+
+        assertEquals(listOf("false", "true"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_START, "replace"))
+        assertEquals("s1", viewModel.state.value.session?.sessionId)
+    }
+
+    @Test
+    fun `a started measurement the app cannot read shows an error`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_START] = """{"state": "ready"}"""
+
+        val viewModel = started()
+
+        assertNotNull(viewModel.state.value.error)
+        assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `a remote connection starts no measurement`() = runTest {
+        val direct = client.sessionState.value as SessionState.Connected.Direct
+        client.sessionState.value = SessionState.Connected.WebRTC(REMOTE, direct.connectionData)
+        val viewModel = viewModel()
+
+        viewModel.start()
+        runCurrent()
+
+        assertTrue(viewModel.state.value.remote)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `a session that arrives after the screen closed is cancelled`() = runTest {
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answer
+        viewModel.start()
+        runCurrent()
+
+        viewModel.stop()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_CANCEL, "session_id"))
+        assertNull(viewModel.state.value.session)
+        assertEquals(emptyList(), microphone.log)
+    }
+
+    @Test
+    fun `a session that arrives after the setup closed is cancelled`() = runTest {
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answer
+        viewModel.openSetup()
+        viewModel.start()
+        runCurrent()
+
+        viewModel.closeSetup()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_CANCEL, "session_id"))
+        assertNull(viewModel.state.value.session)
+        assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `no question about another measurement follows once the setup closed`() = runTest {
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answer
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_START] = "session_exists"
+        viewModel.openSetup()
+        viewModel.start()
+        runCurrent()
+
+        viewModel.closeSetup()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.confirmReplace)
+    }
+
+    @Test
+    fun `leaving closes the microphone and waits until the measurement is cancelled`() = runTest {
+        val viewModel = started()
+        val cancelled = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_CANCEL] = cancelled
+        var left = false
+
+        viewModel.leave { left = true }
+        runCurrent()
+        assertEquals(0, microphone.open)
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_CANCEL).size)
+        assertFalse(left)
+        cancelled.complete(Unit)
+        runCurrent()
+
+        assertTrue(left)
+    }
+
+    @Test
+    fun `a session the server forgot while the connection was down shows as no longer available`() = runTest {
+        val viewModel = started()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "unknown_session"
+
+        client.ready.value = false
+        client.ready.value = true
+        runCurrent()
+
+        val session = viewModel.state.value.session!!
+        assertEquals(RoomCorrectionState.CANCELLED, session.state)
+        assertEquals("unknown_session", session.error)
+    }
+
+    private companion object {
+        const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
+        val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
+    }
+}
