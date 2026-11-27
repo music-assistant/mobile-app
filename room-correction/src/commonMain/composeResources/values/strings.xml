@@ -58,7 +58,19 @@
   </plurals>
   <string name="room_correction_finish_enough">Finish</string>
   <string name="room_correction_get_in_position">Get in position</string>
+  <string name="room_correction_got_it">Got it</string>
   <string name="room_correction_hold_still">Ear height, held comfortably, microphone up. Hold still.</string>
+  <string name="room_correction_intro_hold">Away from your chest. Hold still.</string>
+  <string name="room_correction_intro_hold_title">Ear height, held comfortably</string>
+  <string name="room_correction_intro_quiet">Close the door and pause anything that hums.</string>
+  <string name="room_correction_intro_quiet_title">Keep the room quiet</string>
+  <string name="room_correction_intro_sounds">At the volume you set in the next step.</string>
+  <string name="room_correction_intro_sounds_title">Your speaker plays test tones</string>
+  <string name="room_correction_intro_spots_room">Every spot where you listen.</string>
+  <string name="room_correction_intro_spots_seat">Around where your head usually is.</string>
+  <string name="room_correction_intro_spots_title">You hold the phone at a few spots</string>
+  <string name="room_correction_intro_spots_title_room">You hold the phone at each spot</string>
+  <string name="room_correction_intro_title">How measuring works</string>
   <string name="room_correction_issue_clipping">That was too loud for the microphone.</string>
   <string name="room_correction_issue_gain_control_compensated">The microphone or speaker adjusts its volume by itself. We corrected for it.</string>
   <string name="room_correction_issue_gain_control_unchecked">We could not check the microphone's own volume control. The result may be less accurate.</string>
@@ -149,6 +161,12 @@
   <string name="room_correction_open_title">A measurement is still open</string>
   <string name="room_correction_paused">Paused while grouped. Room correction comes back when you ungroup %1$s.</string>
   <string name="room_correction_phone_check">Microphone check</string>
+  <string name="room_correction_prepare_intro">The microphone is at the bottom. It should point up, with nothing covering it.</string>
+  <string name="room_correction_prepare_microphone">microphone</string>
+  <string name="room_correction_prepare_skip">My microphone is somewhere else, skip</string>
+  <string name="room_correction_prepare_title">Take the case off and turn the phone upside down</string>
+  <string name="room_correction_prepare_turned">Turned. Continuing…</string>
+  <string name="room_correction_prepare_waiting">Waiting for you to turn the phone</string>
   <string name="room_correction_pilot_note">A soft steady sound plays along with the test tones. That is intended.</string>
   <string name="room_correction_profiles_intro">Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.</string>
   <string name="room_correction_progress_minutes_left">About %1$d min left</string>
@@ -199,6 +217,7 @@
   <string name="room_correction_stay_here">Stay here</string>
   <string name="room_correction_step">Step %1$d of %2$d: %3$s</string>
   <string name="room_correction_step_measure">Measuring</string>
+  <string name="room_correction_step_prepare">Turn phone</string>
   <string name="room_correction_step_volume">Volume</string>
   <string name="room_correction_stop">Stop</string>
   <string name="room_correction_stop_confirm_text">If you leave now, the measurement stops on every device and you have to start again.</string>

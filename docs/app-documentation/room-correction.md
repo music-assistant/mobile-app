@@ -18,10 +18,11 @@ The server needs a direct connection to the app to measure. Measuring does not w
 
 1. Open the room correction page of a player, then tap **Measure your room**.
 2. Select **My seat** or **Whole room**.
-3. Start the noise and set the test volume until the microphone hears the speaker well.
-4. The microphone check makes sure that the room is quiet enough and that the speaker plays the test tones.
-5. Hold the phone at each spot that the app shows. The phone vibrates when a spot is recorded.
-6. When the result is ready, save it.
+3. Take the case off and turn the phone upside down, so that its microphone points up. If your microphone is somewhere else, tap **My microphone is somewhere else, skip**.
+4. Start the noise and set the test volume until the microphone hears the speaker well.
+5. The microphone check makes sure that the room is quiet enough and that the speaker plays the test tones.
+6. Hold the phone at each spot that the app shows. The phone vibrates when a spot is recorded.
+7. When the result is ready, save it.
 
 Measuring takes about 5 to 10 minutes. Keep the room quiet while the test tones play.
 
