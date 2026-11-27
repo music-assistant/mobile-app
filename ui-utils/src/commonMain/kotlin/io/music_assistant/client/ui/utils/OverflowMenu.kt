@@ -50,14 +50,21 @@ fun OverflowMenu(expanded: Boolean, onClose: () -> Unit = {}, options: List<Over
         options.forEach { entry ->
             when (entry) {
                 is OverflowMenuOption -> entry.MenuItem(onClose)
+                is OverflowMenuContent -> entry.content(onClose)
                 OverflowMenuDivider -> HorizontalDivider()
             }
         }
     }
 }
 
-/** An entry in an overflow menu: either a clickable [OverflowMenuOption] or an [OverflowMenuDivider]. */
+/**
+ * An entry in an overflow menu: either a clickable [OverflowMenuOption], an [OverflowMenuContent] or an
+ * [OverflowMenuDivider].
+ */
 sealed interface OverflowMenuEntry
+
+/** An entry that composes its own row, only while the menu is open. */
+data class OverflowMenuContent(val content: @Composable (onClose: () -> Unit) -> Unit) : OverflowMenuEntry
 
 /** Visual separator between option groups (e.g. player actions vs track actions). */
 data object OverflowMenuDivider : OverflowMenuEntry
@@ -71,6 +78,8 @@ data class OverflowMenuOption(
     // Optional composable leading icon; takes precedence over [icon] for non-vector
     // glyphs (e.g. an MDI font icon via PlayerIcon/MdiIcon).
     val leadingContent: (@Composable () -> Unit)? = null,
+    // Optional composable after the title, such as a switch. Takes precedence over [trailingIcon].
+    val trailingContent: (@Composable () -> Unit)? = null,
     val enabled: Boolean = true,
     val onClick: () -> Unit,
 ) : OverflowMenuEntry
@@ -92,7 +101,7 @@ fun OverflowMenuOption.MenuItem(onClose: () -> Unit) {
                 )
             }
         },
-        trailingIcon = trailingIcon?.let {
+        trailingIcon = trailingContent ?: trailingIcon?.let {
             {
                 Icon(
                     imageVector = it,
