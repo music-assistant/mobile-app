@@ -42,6 +42,8 @@ Before you save a result, tap **Adjust the sound** to change the character, the 
 
 **Mono speaker** in the advanced settings of the setup measures and corrects one channel only, for a speaker that plays mono.
 
+**Keep the recordings** in the advanced settings of the setup stores what the microphone records on your server, so you can download it later. They stay until you delete the corrections saved from that measurement. If you stop a measurement or do not save its result, the server keeps them for up to 7 days. Without the switch, the server writes no recording to disk.
+
 ### A Measurement That Is Still Open
 
 Leaving the room correction page ends a measurement. If the system closes the app while it is in the background, the measurement stays open on the server, and so does a measurement that another device started. When you open the room correction page of the player again, it offers to continue the measurement or to stop it. An unsaved result stays until you save or discard it. If the system closes the app while you adjust a saved correction, your changes stay open in the same way.
