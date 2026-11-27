@@ -44,7 +44,7 @@ internal fun LevelStep(
 ) {
     val playing = session.state == RoomCorrectionState.LEVEL
     val hint = levelHint(session, state)
-    val canContinue = (playing || session.canMeasure) && !session.phoneChecked && !state.busy
+    val canContinue = (playing || session.canMeasure) && !state.busy
     StepLayout(
         actions = {
             val noise = if (playing) {
@@ -76,7 +76,7 @@ internal fun LevelStep(
                 hint == LevelHint.GOOD -> StepAction(
                     stringResource(Res.string.room_correction_continue),
                     enabled = canContinue,
-                    onClick = viewModel::measure,
+                    onClick = viewModel::volumeReady,
                 )
 
                 else -> noise
@@ -88,7 +88,7 @@ internal fun LevelStep(
                     {},
                     {
                         TextButton(
-                            onClick = viewModel::measure,
+                            onClick = viewModel::volumeReady,
                             enabled = canContinue,
                             modifier = Modifier.fillMaxWidth(),
                         ) {

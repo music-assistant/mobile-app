@@ -128,6 +128,7 @@ dependencies {
 
     testImplementation(project(":nav"))
     testImplementation(project(":ui-utils"))
+    testImplementation(project(":room-correction"))
     testImplementation(project(":sendspin-kmp"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

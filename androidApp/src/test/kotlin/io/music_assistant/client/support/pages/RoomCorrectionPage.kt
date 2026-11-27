@@ -3,8 +3,10 @@ package io.music_assistant.client.support.pages
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -24,6 +26,17 @@ class RoomCorrectionPage(composeTestRule: ComposeTestRule) : ComposePage(compose
 
     fun assertPlays(correction: String): RoomCorrectionPage {
         waitFor(isSelected() and hasText(correction))
+        return this
+    }
+
+    fun tap(button: String): RoomCorrectionPage {
+        waitFor(hasText(button) and hasClickAction() and isEnabled())
+        composeTestRule.onNodeWithText(button).performClick()
+        return this
+    }
+
+    fun assertShows(text: String): RoomCorrectionPage {
+        waitFor(hasText(text))
         return this
     }
 

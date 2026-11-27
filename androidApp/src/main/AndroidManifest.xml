@@ -14,6 +14,8 @@
     <!-- Hold-to-talk announcements. Not required, so devices without a microphone still install the app. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Room correction vibrates when a spot is measured. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".MyApplication"
