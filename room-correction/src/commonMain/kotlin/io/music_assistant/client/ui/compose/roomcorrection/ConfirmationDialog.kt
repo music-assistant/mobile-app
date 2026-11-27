@@ -13,6 +13,7 @@ internal fun ConfirmationDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     dismissLabel: String = stringResource(Res.string.room_correction_cancel),
 ) = io.music_assistant.client.ui.utils.ConfirmationDialog(
     title = title,
@@ -21,4 +22,5 @@ internal fun ConfirmationDialog(
     onConfirm = onConfirm,
     onDismiss = onDismiss,
     dismissLabel = dismissLabel,
+    modifier = modifier,
 )
