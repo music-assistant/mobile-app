@@ -13,10 +13,12 @@ feature is in the `:room-correction` module.
 | Port | App implementation | Use |
 |---|---|---|
 | `RoomCorrectionPlayers` | `AppRoomCorrectionPlayers` | Name and group state of the listed players |
+| `RoomCorrectionLinks` | `AppRoomCorrectionLinks` | The room correction links that arrive while the app runs |
 | `CaptureSocket` | `AppCaptureSocket` | WebSocket that takes the microphone, on the client of the announcements |
 
-- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen`, `roomCorrectionMenuEntry` and
-  `FieldLabel`, which the player controls of the app use on the result page. All other declarations are `internal`.
+- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen`, `RoomCorrectionLinkScreen`,
+  `roomCorrectionMenuEntry` and `FieldLabel`, which the player controls of the app use on the result page. All other
+  declarations are `internal`.
 - `RoomCorrectionScreen` is a page of the top level back stack (`Nav.RoomCorrection`). Its view models live
   with its entry of the back stack.
 
@@ -28,7 +30,8 @@ feature is in the `:room-correction` module.
 
 A server with that schema can still be without the commands. It answers with an "invalid command" error, and
 `commandError` maps this to `CommandError.UNSUPPORTED`. The menu entry and the page then tell the user to
-update the server.
+update the server. A link on an older server tells the same before it sends a command. For the links, see
+`deep-links.md`.
 
 ## Saved Corrections
 
@@ -68,8 +71,9 @@ sends the commands.
 - `ResultPreview` plays the result with its correction or without it (`session/preview`). It sends one preview at
   a time, and a newer choice replaces one that waits. Until the server answers its own previews, it ignores the
   older ones that the events report.
-- When the user leaves a result, its preview ends. When the user continues it, the selected version plays again,
-  but not on a grouped player.
+- When the user leaves a result, its preview ends. A phone that joined through a link ends it only if it chose a
+  preview itself, because the other device can still listen. When the user continues a result, the selected version
+  plays again, but not on a grouped player.
 - The music and the volume on the result page come from the app, through the `playerControls` slot of
   `RoomCorrectionScreen` (`RoomCorrectionPlayerControls`).
 
