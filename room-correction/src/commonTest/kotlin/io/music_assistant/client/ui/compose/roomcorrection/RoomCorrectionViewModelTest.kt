@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -51,6 +52,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_SESSION_LIST to "[]",
             APICommands.ROOM_CORRECTION_SESSION_DISCARD to null,
             APICommands.ROOM_CORRECTION_PROFILES_SAVE to null,
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -94,6 +96,11 @@ class RoomCorrectionViewModelTest {
 
     private fun sentArgs(command: String, name: String) =
         sent(command).map { it.args!!.getValue(name).jsonPrimitive.content }
+
+    private fun sentVariants() =
+        sent(
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW,
+        ).map { it.args!!.getValue("variant").jsonPrimitive.contentOrNull }
 
     private suspend fun emitSession(session: String) = client.eventFlow.emit(sessionEvent(session))
 
@@ -1136,7 +1143,7 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
-    fun `a result is saved with its recommended version and the name and then the profiles show`() = runTest {
+    fun `a result is saved with its selected version and the name and then the profiles show`() = runTest {
         val viewModel = started()
         emitSession(RESULT)
         runCurrent()
@@ -1227,6 +1234,77 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `leaving a result drops the preview still waiting and ends the preview after the one on its way`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_PREVIEW] = answered
+        viewModel.preview.select(false)
+        viewModel.preview.select(true)
+        runCurrent()
+        var left = false
+
+        viewModel.leave { left = true }
+        runCurrent()
+        assertFalse(left)
+        answered.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("off", null), sentVariants())
+        assertTrue(left)
+    }
+
+    @Test
+    fun `the switch shows the preview of the server except while a choice made here is on its way`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_PREVIEW] = answered
+
+        viewModel.preview.select(true)
+        runCurrent()
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals(true, viewModel.preview.state.value.on)
+
+        answered.complete(Unit)
+        runCurrent()
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals(false, viewModel.preview.state.value.on)
+    }
+
+    @Test
+    fun `a refused preview shows what the server plays and its error`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_PREVIEW] = "grouped_player"
+
+        viewModel.preview.select(true)
+        runCurrent()
+
+        assertNull(viewModel.preview.state.value.on)
+        assertEquals("grouped_player", viewModel.preview.state.value.error?.code)
+    }
+
+    @Test
+    fun `a blind comparison on another device is left alone by the switch and by leaving`() = runTest {
+        val viewModel = started()
+        emitSession(resultPreviewing("unknown"))
+        runCurrent()
+
+        viewModel.preview.select(true)
+        viewModel.leave {}
+        runCurrent()
+
+        assertTrue(viewModel.preview.state.value.comparingElsewhere)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_PREVIEW).isEmpty())
+    }
+
+    @Test
     fun `the open measurement of the player is offered and continues without a new start`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
         client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = OPEN
@@ -1239,6 +1317,44 @@ class RoomCorrectionViewModelTest {
         assertEquals(Page.MEASURING, viewModel.state.value.page)
         assertNull(viewModel.state.value.open)
         assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `a result left open plays its selected version again when it continues`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$RESULT]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = RESULT
+        val viewModel = viewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertEquals(listOf<String?>("detailed"), sentVariants())
+        assertEquals(true, viewModel.preview.state.value.on)
+    }
+
+    @Test
+    fun `a result left open on a grouped player previews nothing when it continues`() = runTest {
+        val grouped = RESULT.replace(""""state": "result",""", """"state": "result", "error": "grouped_player",""")
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$grouped]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = grouped
+        val viewModel = viewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertTrue(sentVariants().isEmpty())
+    }
+
+    @Test
+    fun `a result left open that still plays a preview keeps it when it continues`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[${resultPreviewing("off")}]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = resultPreviewing("off")
+        val viewModel = viewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertTrue(sentVariants().isEmpty())
     }
 
     @Test
@@ -1376,7 +1492,11 @@ class RoomCorrectionViewModelTest {
         const val NOISE = """{"session_id": "s1", "state": "level", "phone_checked": true, "can_measure": true}"""
         const val VOLUME_BETWEEN_SPOTS =
             """{"session_id": "s1", "state": "spot_done", "phone_checked": true, "can_set_volume": true}"""
-        const val RESULT = """{"session_id": "s1", "state": "result", "result": {"recommended": "detailed"}}"""
+        const val RESULT =
+            """{"session_id": "s1", "state": "result", "result": {"recommended": "parametric", "selected": "detailed"}}"""
+
+        fun resultPreviewing(preview: String) =
+            """{"session_id": "s1", "state": "result", "preview": "$preview", "result": {"selected": "detailed"}}"""
         const val OPEN = """{"session_id": "s1", "player_id": "player", "state": "spot_done", "phone_checked": true}"""
         const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
         const val CHECKED =

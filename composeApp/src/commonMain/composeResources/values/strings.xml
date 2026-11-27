@@ -549,6 +549,10 @@
   <string name="reconnect_dialog_stop">Stop trying</string>
   <string name="refresh">Refresh</string>
   <string name="rename_bookmark">Rename bookmark</string>
+  <string name="room_correction_choose_music">Choose music</string>
+  <string name="room_correction_nothing_playing">Nothing is playing</string>
+  <string name="room_correction_player_volume">Volume</string>
+  <string name="room_correction_playing_on">playing on %1$s</string>
   <string name="schema_incompatible_dialog_exit">Exit</string>
   <string name="schema_incompatible_dialog_message">This app is too old to connect to this server. Please update the app to continue.</string>
   <string name="schema_incompatible_dialog_title">Update required</string>
