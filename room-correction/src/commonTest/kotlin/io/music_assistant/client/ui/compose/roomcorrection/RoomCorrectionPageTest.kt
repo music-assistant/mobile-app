@@ -16,6 +16,7 @@ class RoomCorrectionPageTest {
         phoneChecked: Boolean = false,
         naming: Boolean = false,
         preparing: Boolean = false,
+        changingSound: Boolean = false,
     ) = pageOf(
         RoomCorrectionSession(
             "s1",
@@ -28,6 +29,7 @@ class RoomCorrectionPageTest {
         settingVolume = settingVolume,
         naming = naming,
         preparing = preparing,
+        changingSound = changingSound,
     )
 
     @Test
@@ -110,8 +112,9 @@ class RoomCorrectionPageTest {
     }
 
     @Test
-    fun `a result asks for its name only while naming`() {
-        assertEquals(Page.NAME, page(RoomCorrectionState.RESULT, naming = true))
+    fun `a result asks for its name only while naming and shows its sound while it changes`() {
+        assertEquals(Page.NAME, page(RoomCorrectionState.RESULT, naming = true, changingSound = true))
+        assertEquals(Page.SOUND, page(RoomCorrectionState.RESULT, changingSound = true))
         assertEquals(Page.MEASURING, page(RoomCorrectionState.SPOT_DONE, naming = true, phoneChecked = true))
     }
 }

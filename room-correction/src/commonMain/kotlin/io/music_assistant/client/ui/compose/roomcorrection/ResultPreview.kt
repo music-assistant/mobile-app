@@ -5,6 +5,7 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.roomcorrection.HIDDEN_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.NO_CORRECTION_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.Sound
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.commandError
 import kotlinx.coroutines.CoroutineScope
@@ -16,13 +17,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Lets the player play a result with its correction or without, one preview at a time. */
+/** Lets the player play a result with its correction or without, one preview at a time, and changes its sound. */
 internal class ResultPreview(scope: CoroutineScope, private val apiClient: ServiceClient) {
     data class State(
         /** Null while the player plays its own sound, else whether it plays the selected version. */
         val on: Boolean? = null,
         /** The player does not play the latest choice yet. */
         val switching: Boolean = false,
+        /** The sound the result is designed for. */
+        val sound: Sound = Sound(),
+        /** A change of [sound] is not heard yet. */
+        val updating: Boolean = false,
         val comparingElsewhere: Boolean = false,
         val error: CommandError? = null,
     )
@@ -36,6 +41,11 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
     private var asked = 0
     private val answered = MutableStateFlow(0)
 
+    // Sound changes go out like previews. Each one waits until the server has designed the selected version.
+    private val designs = Channel<Pair<Int, Request>>(Channel.CONFLATED)
+    private var designsAsked = 0
+    private var designsAnswered = 0
+
     init {
         scope.launch {
             for ((id, request) in previews) {
@@ -46,6 +56,20 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
                     // A refused preview shows the one the server kept.
                     val shown = if (error != null && newest) session?.let { current.following(it) } ?: current else current
                     shown.copy(switching = !newest || session?.previewSwitching == true, error = error ?: current.error)
+                        .settled()
+                }
+            }
+        }
+        scope.launch {
+            for ((id, request) in designs) {
+                val answer = apiClient.sendRequest(request).getOrNull()
+                val error = commandError(answer)
+                designsAnswered = id
+                _state.update { current ->
+                    // The answer holds the new design. After a refusal the last session holds the one the server kept.
+                    val kept = answer?.resultAs<RoomCorrectionSession>() ?: session
+                    val sound = if (id == designsAsked) kept?.result?.design?.sound ?: current.sound else current.sound
+                    current.copy(sound = sound, error = error ?: current.error).settled()
                 }
             }
         }
@@ -58,11 +82,13 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         _state.update { current ->
             // Until this device's own previews are answered, the server reports older ones.
             val pending = answered.value < asked
-            when {
+            val shown = when {
                 fresh -> State().following(session)
                 pending -> current.copy(comparingElsewhere = session.preview == HIDDEN_VARIANT)
                 else -> current.following(session)
             }
+            val designing = !fresh && designsAnswered < designsAsked
+            shown.copy(sound = if (designing) current.sound else session.result?.design?.sound ?: Sound()).settled()
         }
     }
 
@@ -71,8 +97,17 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         val session = session ?: return
         if (state.value.comparingElsewhere) return
         val variant = if (on) session.result?.selected ?: return else NO_CORRECTION_VARIANT
-        _state.update { it.copy(on = on, switching = true, error = null) }
+        _state.update { it.copy(on = on, switching = true, updating = false, error = null) }
         previews.trySend(++asked to Request.RoomCorrection.preview(session.sessionId, variant))
+    }
+
+    /** Designs the result for [sound] and plays it with the correction on. */
+    fun setSound(sound: Sound) {
+        val session = session ?: return
+        if (state.value.comparingElsewhere) return
+        if (state.value.on != true) select(true)
+        _state.update { it.copy(sound = sound, updating = true, error = null) }
+        designs.trySend(++designsAsked to Request.RoomCorrection.design(session.sessionId, sound))
     }
 
     /** Ends the preview in place of any still waiting, and returns once the server answered. */
@@ -84,6 +119,8 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         previews.trySend(id to Request.RoomCorrection.preview(session.sessionId, null))
         answered.first { it >= id }
     }
+
+    private fun State.settled(): State = copy(updating = updating && (designsAnswered < designsAsked || switching))
 
     private fun State.following(session: RoomCorrectionSession): State = copy(
         on = when (session.preview) {
