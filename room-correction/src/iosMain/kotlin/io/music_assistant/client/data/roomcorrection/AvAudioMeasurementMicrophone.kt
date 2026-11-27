@@ -61,7 +61,7 @@ import platform.UIKit.UIDevice
 import platform.posix.uname
 import platform.posix.utsname
 
-/** [MeasurementMicrophone] over an [AVAudioEngine] tap on the built-in bottom microphone in measurement mode. */
+/** [MeasurementMicrophone] over an [AVAudioEngine] tap on the built-in bottom microphone or a connected one, in measurement mode. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
     private val log = Logger.withTag("RoomCorrection")
@@ -70,7 +70,7 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
 
     override val model = "Apple ${hardwareModel()}"
 
-    override fun record(): Flow<MeasurementCapture> = callbackFlow {
+    override fun record(external: Boolean): Flow<MeasurementCapture> = callbackFlow {
         val session = AVAudioSession.sharedInstance()
         // Without the grant the input node has no format, and the tap would raise an ObjC exception.
         check(session.recordPermission == AVAudioSessionRecordPermissionGranted) { "No microphone permission" }
@@ -95,28 +95,18 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
             prefer("system sounds") { session.setAllowHapticsAndSystemSoundsDuringRecording(true, it) }
             // Preferences the hardware turns down are not fatal: the route check below shows what the recording got.
             prefer("sample rate") { session.setPreferredSampleRate(MEASUREMENT_SAMPLE_RATE.toDouble(), it) }
-            val builtIn = session.availableInputs.orEmpty().filterIsInstance<AVAudioSessionPortDescription>()
-                .firstOrNull { it.portType == AVAudioSessionPortBuiltInMic }
-            checkNotNull(builtIn) { "No built-in microphone" }
-            prefer("input") { session.setPreferredInput(builtIn, it) }
-            val sources = builtIn.dataSources.orEmpty().filterIsInstance<AVAudioSessionDataSourceDescription>()
-            val bottom = sources.firstOrNull { it.orientation == AVAudioSessionOrientationBottom } ?: sources.firstOrNull()
-            bottom?.let { dataSource ->
-                val pattern = dataSource.preferredPolarPattern
-                val source = builtIn.preferredDataSource
-                undo += {
-                    prefer("polar pattern") { dataSource.setPreferredPolarPattern(pattern, it) }
-                    prefer("data source") { builtIn.setPreferredDataSource(source, it) }
-                }
-                if (dataSource.supportedPolarPatterns.orEmpty().contains(AVAudioSessionPolarPatternOmnidirectional)) {
-                    prefer("polar pattern") {
-                        dataSource.setPreferredPolarPattern(AVAudioSessionPolarPatternOmnidirectional, it)
-                    }
-                }
-                prefer("data source") { builtIn.setPreferredDataSource(dataSource, it) }
+            val inputs = session.availableInputs.orEmpty().filterIsInstance<AVAudioSessionPortDescription>()
+            val builtIn = inputs.firstOrNull { it.portType == AVAudioSessionPortBuiltInMic }
+            val connected = inputs.firstOrNull { it.portType != AVAudioSessionPortBuiltInMic }.takeIf { external }
+            if (!external) checkNotNull(builtIn) { "No built-in microphone" }
+            // Without a connected microphone yet, nothing is preferred, so one plugged in later can take the route.
+            (if (external) connected else builtIn)?.let { preferred ->
+                prefer("input") { session.setPreferredInput(preferred, it) }
             }
+            builtIn?.takeIf { connected == null }?.let { undo += preferBottom(it) }
             attempt { session.setActive(true, it) }
-            if (!session.onBuiltInMic()) throw MicrophoneFailure(MIC_ROUTE_CHANGED_FAILURE)
+            if (!external && !session.onBuiltInMic()) throw MicrophoneFailure(MIC_ROUTE_CHANGED_FAILURE)
+            val routed = session.inputPorts().map { it.UID }
             // Made once the session is active, so the input node takes the format of the active route.
             val running = AVAudioEngine().also { engine = it }
             val input = running.inputNode
@@ -179,7 +169,10 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
             }
             observers += center.addObserverForName(AVAudioSessionRouteChangeNotification, session, null) { note ->
                 log.w { "Audio route changed, reason ${note.number(AVAudioSessionRouteChangeReasonKey)}" }
-                if (!session.onBuiltInMic()) fail(MIC_ROUTE_CHANGED_FAILURE)
+                val rerouted = session.inputPorts().map { it.UID } != routed
+                if (rerouted || (external && connected == null && session.hasConnectedInput())) {
+                    fail(MIC_ROUTE_CHANGED_FAILURE)
+                }
             }
             // The engine stops itself when the hardware changes under it, and then delivers nothing more.
             observers += center.addObserverForName(AVAudioEngineConfigurationChangeNotification, running, null) {
@@ -188,7 +181,7 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
             }
             running.prepare()
             attempt { running.startAndReturnError(it) }
-            trySend(MeasurementCapture.Started)
+            trySend(MeasurementCapture.Started(session.captureInput()))
         } catch (e: Exception) {
             stop()
             throw e
@@ -196,8 +189,37 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
         awaitClose { stop() }
     }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.Default)
 
+    /** Prefers the bottom microphone of [builtIn], omnidirectional where it can be, and returns what puts it back. */
+    private fun preferBottom(builtIn: AVAudioSessionPortDescription): () -> Unit {
+        val sources = builtIn.dataSources.orEmpty().filterIsInstance<AVAudioSessionDataSourceDescription>()
+        val dataSource = sources.firstOrNull { it.orientation == AVAudioSessionOrientationBottom } ?: sources.firstOrNull()
+            ?: return {}
+        val pattern = dataSource.preferredPolarPattern
+        val source = builtIn.preferredDataSource
+        if (dataSource.supportedPolarPatterns.orEmpty().contains(AVAudioSessionPolarPatternOmnidirectional)) {
+            prefer("polar pattern") {
+                dataSource.setPreferredPolarPattern(AVAudioSessionPolarPatternOmnidirectional, it)
+            }
+        }
+        prefer("data source") { builtIn.setPreferredDataSource(dataSource, it) }
+        return {
+            prefer("polar pattern") { dataSource.setPreferredPolarPattern(pattern, it) }
+            prefer("data source") { builtIn.setPreferredDataSource(source, it) }
+        }
+    }
+
+    private fun AVAudioSession.hasConnectedInput() = availableInputs.orEmpty()
+        .filterIsInstance<AVAudioSessionPortDescription>()
+        .any { it.portType != AVAudioSessionPortBuiltInMic }
+
+    private fun AVAudioSession.inputPorts() = currentRoute.inputs.filterIsInstance<AVAudioSessionPortDescription>()
+
+    private fun AVAudioSession.captureInput() = inputPorts().firstOrNull()?.let {
+        CaptureInput(it.portName, builtIn = it.portType == AVAudioSessionPortBuiltInMic)
+    }
+
     private fun AVAudioSession.onBuiltInMic(): Boolean {
-        val inputs = currentRoute.inputs.filterIsInstance<AVAudioSessionPortDescription>().map { it.portType }
+        val inputs = inputPorts().map { it.portType }
         log.i { "Microphone inputs $inputs" }
         return inputs == listOf(AVAudioSessionPortBuiltInMic)
     }

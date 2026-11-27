@@ -29,9 +29,13 @@ private val playlistMimeTypes = arrayOf(
     "application/octet-stream",
 )
 
+// Microphone makers ship calibration files as .txt, .cal, .frd or .csv, which providers report as text or binary.
+private val calibrationMimeTypes = arrayOf("text/*", "application/octet-stream")
+
 private val TextFileKind.mimeTypes: Array<String>
     get() = when (this) {
         TextFileKind.PLAYLIST -> playlistMimeTypes
+        TextFileKind.CALIBRATION -> calibrationMimeTypes
     }
 
 @Composable
@@ -51,7 +55,7 @@ private fun ContentResolver.readTextFile(uri: Uri, maxBytes: Int): PickedTextFil
     when {
         bytes == null -> PickedTextFile.Unreadable
         bytes.size > maxBytes -> PickedTextFile.TooLarge
-        else -> PickedTextFile.Read(displayName(uri) ?: uri.lastPathSegment.orEmpty(), bytes.decodeToString())
+        else -> PickedTextFile.Read(displayName(uri) ?: uri.lastPathSegment.orEmpty(), bytes.decodeText())
     }
 } catch (e: IOException) {
     Logger.withTag("TextFilePicker").w(e) { "Cannot read $uri" }

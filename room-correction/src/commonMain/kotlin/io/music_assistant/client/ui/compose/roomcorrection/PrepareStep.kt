@@ -12,6 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -19,24 +22,32 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionViewModel.Microphone
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_phone_accent
 import musicassistantclient.room_correction.generated.resources.room_correction_phone_base
+import musicassistantclient.room_correction.generated.resources.room_correction_prepare_elsewhere
 import musicassistantclient.room_correction.generated.resources.room_correction_prepare_intro
 import musicassistantclient.room_correction.generated.resources.room_correction_prepare_microphone
-import musicassistantclient.room_correction.generated.resources.room_correction_prepare_skip
 import musicassistantclient.room_correction.generated.resources.room_correction_prepare_title
 import musicassistantclient.room_correction.generated.resources.room_correction_prepare_turned
 import musicassistantclient.room_correction.generated.resources.room_correction_prepare_waiting
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks to take the case off and turn the phone over, which it waits for. A link skips this for another microphone. */
+/**
+ * Asks to take the case off and turn the phone over, which it waits for. A link offers [onMicrophone] the other
+ * microphones to measure with.
+ */
 @Composable
-internal fun PrepareStep(turnedOver: Boolean, onElsewhere: () -> Unit) {
+internal fun PrepareStep(turnedOver: Boolean, onMicrophone: (Microphone) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
     StepLayout(
         actions = {
-            TextButton(onClick = onElsewhere, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.room_correction_prepare_skip))
+            TextButton(
+                onClick = { choosing = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(Res.string.room_correction_prepare_elsewhere))
             }
         },
     ) {
@@ -79,5 +90,14 @@ internal fun PrepareStep(turnedOver: Boolean, onElsewhere: () -> Unit) {
                 }
             }
         }
+    }
+    if (choosing) {
+        MicrophoneChoiceSheet(
+            onChoose = {
+                choosing = false
+                onMicrophone(it)
+            },
+            onDismiss = { choosing = false },
+        )
     }
 }

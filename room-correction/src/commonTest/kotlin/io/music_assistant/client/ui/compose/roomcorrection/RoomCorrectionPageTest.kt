@@ -17,6 +17,7 @@ class RoomCorrectionPageTest {
         naming: Boolean = false,
         preparing: Boolean = false,
         changingSound: Boolean = false,
+        calibrated: Boolean = false,
     ) = pageOf(
         RoomCorrectionSession(
             "s1",
@@ -30,6 +31,7 @@ class RoomCorrectionPageTest {
         naming = naming,
         preparing = preparing,
         changingSound = changingSound,
+        calibrated = calibrated,
     )
 
     @Test
@@ -40,8 +42,9 @@ class RoomCorrectionPageTest {
     }
 
     @Test
-    fun `turning the phone over shows before the volume step and not once a check ran`() {
+    fun `turning the phone over or setting up a calibrated microphone shows before the volume step only`() {
         assertEquals(Page.PREPARE, page(RoomCorrectionState.WAITING_FOR_MIC, preparing = true))
+        assertEquals(Page.CALIBRATION, page(RoomCorrectionState.WAITING_FOR_MIC, preparing = true, calibrated = true))
         assertEquals(Page.PREPARE, page(RoomCorrectionState.READY, preparing = true))
         assertEquals(Page.PHONE_CHECK, page(RoomCorrectionState.READY, checked, preparing = true))
         assertEquals(Page.LEVEL, page(RoomCorrectionState.LEVEL, preparing = true))
@@ -69,7 +72,7 @@ class RoomCorrectionPageTest {
             pages,
         )
         assertEquals(
-            setOf(Page.LEVEL, Page.PHONE_CHECK, Page.MEASURING),
+            setOf(Page.CALIBRATION, Page.LEVEL, Page.PHONE_CHECK, Page.MEASURING),
             Page.entries.filter { it.microphone }.toSet(),
         )
     }

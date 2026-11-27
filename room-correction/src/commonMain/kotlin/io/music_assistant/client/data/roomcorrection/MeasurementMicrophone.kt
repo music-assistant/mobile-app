@@ -10,12 +10,19 @@ internal interface MeasurementMicrophone {
     /** The device model the capture protocol's hello names. */
     val model: String
 
-    /** Records mono float PCM at [MEASUREMENT_SAMPLE_RATE] and throws [MicrophoneFailure] if its input is lost or changes. */
-    fun record(): Flow<MeasurementCapture>
+    /**
+     * Records mono float PCM at [MEASUREMENT_SAMPLE_RATE] from a microphone connected to the phone when [external], and
+     * throws [MicrophoneFailure] if its input is lost or changes.
+     */
+    fun record(external: Boolean): Flow<MeasurementCapture>
 }
 
+/** The input a recording runs on, [builtIn] for the phone's own microphone. */
+internal data class CaptureInput(val name: String, val builtIn: Boolean)
+
 internal sealed interface MeasurementCapture {
-    data object Started : MeasurementCapture
+    /** [input] is null where the platform does not tell it. */
+    class Started(val input: CaptureInput?) : MeasurementCapture
 
     /** [timestamp] is when the first sample was recorded in seconds on the recorder's clock, or NaN if unknown. */
     class Samples(val samples: FloatArray, val timestamp: Double) : MeasurementCapture
@@ -28,5 +35,8 @@ internal const val MIC_INTERRUPTED_FAILURE = "mic_interrupted"
 
 /** The microphone's input changed, for example because a headset connected. */
 internal const val MIC_ROUTE_CHANGED_FAILURE = "mic_route_changed"
+
+/** The phone's own microphone records where only a connected one may. */
+internal const val BUILT_IN_MIC_FAILURE = "built_in_mic"
 
 internal class MicrophoneFailure(val code: String) : Exception(code)

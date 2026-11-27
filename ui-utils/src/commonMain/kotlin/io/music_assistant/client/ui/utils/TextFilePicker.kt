@@ -5,11 +5,13 @@ import androidx.compose.runtime.Composable
 /** The files a [rememberTextFilePicker] offers. */
 enum class TextFileKind {
     PLAYLIST,
+
+    /** A measurement microphone's calibration file, a frequency and its dB on each line. */
+    CALIBRATION,
 }
 
 /** The result of [rememberTextFilePicker]. A cancelled picker gives none. */
 sealed interface PickedTextFile {
-    /** The file as UTF-8 text. */
     data class Read(val name: String, val text: String) : PickedTextFile
 
     /** The file is larger than the picker reads. */
