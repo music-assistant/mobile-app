@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.support.get
@@ -39,6 +40,7 @@ import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
 import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_continue
 import musicassistantclient.composeapp.generated.resources.keep_screen_on_title
+import musicassistantclient.composeapp.generated.resources.players_dsp_settings
 import musicassistantclient.composeapp.generated.resources.queue_clear
 import musicassistantclient.composeapp.generated.resources.queue_label_with_position
 import musicassistantclient.composeapp.generated.resources.queue_transfer
@@ -133,6 +135,19 @@ class ExpandedPlayerPage(
         composeTestRule
             .onNode(withinTag(FloatingBarSemantics.TAG).and(hasContentDescription(Res.string.cd_more.get())))
             .performClick()
+    }
+
+    fun openRoomCorrection(): RoomCorrectionPage {
+        clickMore()
+        composeTestRule.onNodeWithText("Room correction").performScrollTo().performClick()
+        return RoomCorrectionPage(composeTestRule).assertOnPage()
+    }
+
+    fun assertNoRoomCorrection(): ExpandedPlayerPage {
+        clickMore()
+        composeTestRule.onNodeWithText(Res.string.players_dsp_settings.get()).assertExists()
+        composeTestRule.onNodeWithText("Room correction").assertDoesNotExist()
+        return this
     }
 
     fun transferQueue(

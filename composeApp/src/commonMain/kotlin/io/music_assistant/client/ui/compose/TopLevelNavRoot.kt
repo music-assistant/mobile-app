@@ -32,6 +32,7 @@ import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionScreen
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
@@ -112,6 +113,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         subclass(Nav.Main::class, Nav.Main.serializer())
                         subclass(Nav.Settings::class, Nav.Settings.serializer())
                         subclass(Nav.Connect::class, Nav.Connect.serializer())
+                        subclass(Nav.RoomCorrection::class, Nav.RoomCorrection.serializer())
                     }
                 }
             },
@@ -153,8 +155,12 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         val origin = connectedState.origin()
                         val top = backStack.last()
                         val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
+                        // Room correction stays through a reconnect.
                         val settled = sameOrigin &&
-                                (top is Nav.Main || top is Nav.Settings && top.sendspinOnboarding)
+                                (
+                                    top is Nav.Main || top is Nav.RoomCorrection ||
+                                            top is Nav.Settings && top.sendspinOnboarding
+                                )
                         if (!settled) {
                             val serverId = origin?.serverId
                             val showOnboarding = opensSendspinSettingsAfterSignIn(
@@ -224,7 +230,14 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 entry<Nav.Main> {
                     MainNavigationRoot(
                         goToSettings = { backStack.add(Nav.Settings()) },
+                        goToRoomCorrection = { playerId, playerName ->
+                            backStack.add(Nav.RoomCorrection(playerId, playerName))
+                        },
                     )
+                }
+
+                entry<Nav.RoomCorrection> { key ->
+                    RoomCorrectionScreen(key.playerId, key.playerName, onClose = { backStack.remove(key) })
                 }
 
                 entry<Nav.Settings> { key ->
@@ -282,6 +295,9 @@ private sealed interface Nav : NavKey {
 
     @Serializable
     data object Connect : Nav
+
+    @Serializable
+    data class RoomCorrection(val playerId: String, val playerName: String) : Nav
 }
 
 /**

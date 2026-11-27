@@ -36,6 +36,8 @@ import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -61,6 +63,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicBoolean
 
 class FakeServiceClient : ServiceClient {
@@ -94,6 +97,10 @@ class FakeServiceClient : ServiceClient {
     var partyUrl: String? = null
     var partyName: String? = null
     var partyGuestAccess = true
+
+    /** The saved room corrections, null for a server that does not know the commands. */
+    var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
+    private var roomCorrection = RoomCorrectionSetting(playerId = "")
 
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
@@ -711,6 +718,21 @@ class FakeServiceClient : ServiceClient {
                 )
             }
 
+            APICommands.ROOM_CORRECTION_PROFILES_LIST ->
+                Result.success(roomCorrections?.let { answer(request, it) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_GET ->
+                Result.success(roomCorrections?.let { answer(request, roomCorrection) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_SET -> {
+                roomCorrection = RoomCorrectionSetting(
+                    playerId = request.getArg("player_id"),
+                    enabled = request.getArg("enabled") == "true",
+                    profileId = request.getArgOrNull("profile_id") ?: roomCorrection.profileId,
+                )
+                Result.success(answer(request, roomCorrection))
+            }
+
             else -> {
                 Result.failure(UnsupportedOperationException())
             }
@@ -1231,6 +1253,15 @@ private fun answer(request: Request, result: JsonElement): Answer {
         ),
     )
 }
+
+/** What a server answers to a command it does not have. */
+private fun unknownCommand(request: Request): Answer = Answer(
+    buildJsonObject {
+        put("message_id", request.messageId)
+        put("error_code", 12)
+        put("details", "Invalid command: ${request.command}")
+    },
+)
 
 private inline fun <reified T> answer(request: Request, result: T): Answer {
     return answer(request, myJson.encodeToJsonElement(result))

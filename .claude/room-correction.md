@@ -1,0 +1,39 @@
+# Room Correction
+
+A player can have saved room corrections on the server. One of them plays, or room correction is off. The
+feature is in the `:room-correction` module.
+
+## Module
+
+- The commands, the events and the data classes are in `:client`, in `Request.RoomCorrection` and
+  `data/model/server/roomcorrection/`. The pages, the view models and the texts are in `:room-correction`.
+- The module knows the server only through `ServiceClient`. It does not know `composeApp`. For everything
+  else it has ports, and the app binds their implementations in `SharedModule.kt`:
+
+| Port | App implementation | Use |
+|---|---|---|
+| `RoomCorrectionPlayers` | `AppRoomCorrectionPlayers` | Name and group state of the listed players |
+
+- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen` and
+  `roomCorrectionMenuEntry`. All other declarations are `internal`.
+- `RoomCorrectionScreen` is a page of the top level back stack (`Nav.RoomCorrection`). Its view models live
+  with its entry of the back stack.
+
+## Older servers
+
+`supportsRoomCorrection` (`:client`) is the only gate. The menu entry shows from schema
+`ROOM_CORRECTION_MIN_SCHEMA` on, and only for a user with `config.players.write`. The app sends no
+`room_correction/` command to an older server.
+
+A server with that schema can still be without the commands. It answers with an "invalid command" error, and
+`commandError` maps this to `CommandError.UNSUPPORTED`. The menu entry and the page then tell the user to
+update the server.
+
+## Saved Corrections
+
+- `RoomCorrectionProfilesViewModel` loads the list (`room_correction/profiles/list`) and the setting
+  (`room_correction/get`). It loads and follows the server only while the page or the open player menu
+  collects its state.
+- The setting can name a different player as the owner of the profiles. So follow the events of the player and
+  of the owner.
+- The answer of `room_correction/set` can be older than an event that arrives before it. The event wins.

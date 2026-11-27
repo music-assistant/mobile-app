@@ -75,10 +75,21 @@ data class AudioFidelity(
 @Serializable
 data class AudioOutputDetails(
     @SerialName("player_ids") val playerIds: List<String>? = null,
+    @SerialName("dsp") val dsp: AudioDspDetails? = null,
     @SerialName("output_format") val format: AudioFormat? = null,
     @SerialName("fidelity") val fidelity: AudioFidelity? = null,
 
 )
+
+/** The DSP an output plays with. */
+@Serializable
+data class AudioDspDetails(
+    @SerialName("state") val state: String? = null,
+) {
+    companion object {
+        const val STATE_DISABLED_BY_UNSUPPORTED_GROUP = "disabled_by_unsupported_group"
+    }
+}
 
 /**
  * Metadata of a live broadcast, describing the track a radio station plays right now.
