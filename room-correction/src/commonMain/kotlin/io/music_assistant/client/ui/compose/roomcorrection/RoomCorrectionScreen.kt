@@ -93,6 +93,7 @@ public fun RoomCorrectionScreen(
             page == Page.SETUP -> viewModel.closeSetup()
             page == Page.INTRO -> viewModel.showIntro(false)
             page == Page.NAME -> viewModel.nameResult(false)
+            page == Page.SOUND -> viewModel.changeSound(false)
             session?.measuring == true -> confirmStop = true
             else -> viewModel.restart()
         }
@@ -164,8 +165,19 @@ public fun RoomCorrectionScreen(
                             preview,
                             playerName,
                             onPreview = viewModel.preview::select,
+                            onChangeSound = { viewModel.changeSound(true) },
                             onSave = { viewModel.nameResult(true) },
                             playerControls = playerControls,
+                        )
+
+                        shown == Page.SOUND -> SoundStep(
+                            session,
+                            state,
+                            preview,
+                            onPreview = viewModel.preview::select,
+                            onSound = viewModel.preview::setSound,
+                            onBack = { viewModel.changeSound(false) },
+                            onSave = { viewModel.nameResult(true) },
                         )
 
                         shown == Page.NAME -> NameStep(

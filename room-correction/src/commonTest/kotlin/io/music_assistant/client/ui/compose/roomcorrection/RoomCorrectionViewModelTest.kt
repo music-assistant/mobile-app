@@ -5,6 +5,9 @@ import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.model.server.roomcorrection.SOUND_NEUTRAL
+import io.music_assistant.client.data.model.server.roomcorrection.SOUND_WARM
+import io.music_assistant.client.data.model.server.roomcorrection.Sound
 import io.music_assistant.client.data.roomcorrection.CaptureInbound
 import io.music_assistant.client.data.roomcorrection.FakeCaptureLink
 import io.music_assistant.client.data.roomcorrection.FakeMicrophone
@@ -53,6 +56,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_SESSION_DISCARD to null,
             APICommands.ROOM_CORRECTION_PROFILES_SAVE to null,
             APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
+            APICommands.ROOM_CORRECTION_SESSION_DESIGN to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -1302,6 +1306,59 @@ class RoomCorrectionViewModelTest {
 
         assertTrue(viewModel.preview.state.value.comparingElsewhere)
         assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_PREVIEW).isEmpty())
+    }
+
+    @Test
+    fun `a sound change turns the correction on and tells that it updates until the player plays it`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val designed = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = designed
+
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        runCurrent()
+        emitSession(RESULT)
+        runCurrent()
+        assertEquals(listOf("detailed"), sentVariants())
+        assertTrue(viewModel.preview.state.value.updating)
+
+        designed.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.updating)
+    }
+
+    @Test
+    fun `the sound shows the change made here until it is designed and then the sound of the server`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val designed = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = designed
+
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        runCurrent()
+        emitSession(RESULT)
+        runCurrent()
+        assertEquals(SOUND_WARM, viewModel.preview.state.value.sound.preset)
+
+        designed.complete(Unit)
+        runCurrent()
+        assertEquals(SOUND_NEUTRAL, viewModel.preview.state.value.sound.preset)
+    }
+
+    @Test
+    fun `a designed sound shows from the answer before the session reports it`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_DESIGN] =
+            """{"session_id": "s1", "state": "result", "result": {"selected": "detailed", "design": {"sound": {"preset": "warm"}}}}"""
+
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        runCurrent()
+
+        assertEquals(SOUND_WARM, viewModel.preview.state.value.sound.preset)
     }
 
     @Test

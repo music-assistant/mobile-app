@@ -58,6 +58,7 @@ internal class RoomCorrectionViewModel(
         val setup: Boolean = false,
         val settingVolume: Boolean = false,
         val naming: Boolean = false,
+        val changingSound: Boolean = false,
         val intro: Boolean = false,
         val prepared: Boolean = false,
         val measuringWith: Microphone = Microphone.PHONE_BOTTOM,
@@ -77,7 +78,15 @@ internal class RoomCorrectionViewModel(
         val refusedVolume: Int? = null,
     ) {
         internal val page: Page
-            get() = pageOf(session, setup, settingVolume, naming, intro, preparing = !prepared && phoneAtBottom)
+            get() = pageOf(
+                session,
+                setup,
+                settingVolume,
+                naming,
+                intro,
+                preparing = !prepared && phoneAtBottom,
+                changingSound = changingSound,
+            )
 
         /** The phone's own microphone at its bottom measures, so the phone is held upside down. */
         val phoneAtBottom: Boolean get() = measuringWith == Microphone.PHONE_BOTTOM
@@ -240,6 +249,11 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(naming = naming) }
     }
 
+    /** Shows the sound of the result, or the result again for false. */
+    fun changeSound(shown: Boolean) {
+        _state.update { it.copy(changingSound = shown) }
+    }
+
     /** Saves the selected version of the result as a profile named [name], which the player then plays. */
     fun save(name: String?) {
         val session = state.value.session ?: return
@@ -361,6 +375,7 @@ internal class RoomCorrectionViewModel(
                 error = null,
                 settingVolume = false,
                 naming = false,
+                changingSound = false,
                 interrupted = false,
                 yielded = false,
                 returning = false,
@@ -476,6 +491,7 @@ internal class RoomCorrectionViewModel(
             it.copy(
                 open = null,
                 naming = false,
+                changingSound = false,
                 intro = false,
                 prepared = false,
                 measuringWith = Microphone.PHONE_BOTTOM,
@@ -538,7 +554,7 @@ internal class RoomCorrectionViewModel(
         // A saved session is done on every device that follows it, which then shows the profiles.
         if (session.state == RoomCorrectionState.APPLIED) {
             following?.cancel()
-            _state.update { it.copy(session = null, setup = false, naming = false) }
+            _state.update { it.copy(session = null, setup = false, naming = false, changingSound = false) }
             return
         }
         val recording = state.value.recordingFor != null

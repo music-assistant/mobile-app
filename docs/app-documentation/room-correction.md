@@ -28,6 +28,10 @@ Measuring takes about 5 to 10 minutes. Keep the room quiet while the test tones 
 
 The microphone records only on the steps that need it, and only while the app is in front. If you leave the app during a step, the step stops and you measure it again. The recording goes only to your own Music Assistant server.
 
+### Change the Sound
+
+Before you save a result, tap **Adjust the sound** to change the character, the bass and the treble.
+
 ### A Measurement That Is Still Open
 
 Leaving the room correction page ends a measurement. If the system closes the app while it is in the background, the measurement stays open on the server, and so does a measurement that another device started. When you open the room correction page of the player again, it offers to continue the measurement or to stop it. An unsaved result stays until you save or discard it.
