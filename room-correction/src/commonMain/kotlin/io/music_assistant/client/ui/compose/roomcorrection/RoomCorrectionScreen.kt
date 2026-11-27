@@ -33,6 +33,7 @@ import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.rememberToastState
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_action
+import musicassistantclient.room_correction.generated.resources.room_correction_phone_check
 import musicassistantclient.room_correction.generated.resources.room_correction_replace
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_text
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_title
@@ -95,7 +96,13 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                     },
                 )
                 page.stepNumber?.let { current ->
-                    StepIndicator(current, labels = listOf(stringResource(Res.string.room_correction_step_volume)))
+                    StepIndicator(
+                        current,
+                        labels = listOf(
+                            stringResource(Res.string.room_correction_step_volume),
+                            stringResource(Res.string.room_correction_phone_check),
+                        ),
+                    )
                 }
                 AnimatedContent(
                     targetState = page,
@@ -112,6 +119,9 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                             onStart = viewModel::start,
                         )
                         shown == Page.LEVEL -> LevelStep(session, state, viewModel)
+                        shown == Page.PHONE_CHECK ->
+                            PhoneCheckStep(session, state, viewModel, onStop = { confirmStop = true })
+
                         shown == Page.UPDATE_APP -> UpdateAppStep(onDone = onClose)
                         else -> EndedStep(session, onDone = onClose, onTryAgain = viewModel::restart)
                     }
