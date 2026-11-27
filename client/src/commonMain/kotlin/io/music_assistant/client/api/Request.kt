@@ -1363,13 +1363,17 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     }
 
     data object RoomCorrection {
-        /** [replace] ends the session the player has, which the server refuses with `session_exists` otherwise. */
-        fun start(playerId: String, mode: String, replace: Boolean) = command(
+        /**
+         * [replace] ends the session the player has, which the server refuses with `session_exists` otherwise.
+         * [mono] measures a stereo player as one speaker.
+         */
+        fun start(playerId: String, mode: String, replace: Boolean, mono: Boolean) = command(
             name = APICommands.ROOM_CORRECTION_SESSION_START,
             args = buildJsonObject {
                 put("player_id", JsonPrimitive(playerId))
                 put("mode", JsonPrimitive(mode))
                 put("replace", JsonPrimitive(replace))
+                put("mono", JsonPrimitive(mono))
             },
         )
 
@@ -1450,12 +1454,13 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        /** Designs the result for [sound], which a running preview then plays. */
-        fun design(sessionId: String, sound: Sound) = command(
+        /** Designs the result for [sound] and the design [options], which a running preview then plays. */
+        fun design(sessionId: String, sound: Sound, options: Map<String, Boolean>) = command(
             name = APICommands.ROOM_CORRECTION_SESSION_DESIGN,
             args = buildJsonObject {
                 put("session_id", JsonPrimitive(sessionId))
                 put("sound", myJson.encodeToJsonElement(Sound.serializer(), sound))
+                put("options", buildJsonObject { options.forEach { (name, on) -> put(name, JsonPrimitive(on)) } })
             },
         )
 

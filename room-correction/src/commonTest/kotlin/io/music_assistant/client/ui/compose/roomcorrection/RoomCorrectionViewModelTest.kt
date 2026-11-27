@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -843,6 +844,18 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `mono counts for one measurement only`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.setMono(true)
+        viewModel.start()
+        runCurrent()
+
+        assertEquals(listOf("true"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_START, "mono"))
+        assertFalse(viewModel.state.value.mono)
+    }
+
+    @Test
     fun `a remote connection starts no measurement`() = runTest {
         val direct = client.sessionState.value as SessionState.Connected.Direct
         client.sessionState.value = SessionState.Connected.WebRTC(REMOTE, direct.connectionData)
@@ -1278,6 +1291,7 @@ class RoomCorrectionViewModelTest {
         emitSession(resultPreviewing("off"))
         runCurrent()
         assertEquals(false, viewModel.preview.state.value.on)
+        assertEquals("detailed", viewModel.preview.state.value.variant)
     }
 
     @Test
@@ -1416,6 +1430,96 @@ class RoomCorrectionViewModelTest {
         runCurrent()
 
         assertEquals(SOUND_WARM, viewModel.preview.state.value.sound.preset)
+    }
+
+    @Test
+    fun `a version the result no longer offers falls back to the recommended one`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        viewModel.preview.selectVariant("bass_timing")
+
+        emitSession(
+            """{"session_id": "s1", "state": "result",
+                "result": {"selected": "detailed", "variants": {"bass_timing": {"not_allowed": "quick"}}}}""",
+        )
+        runCurrent()
+
+        assertEquals("parametric", viewModel.preview.state.value.variant)
+    }
+
+    @Test
+    fun `with the correction off the version follows the server unless one was picked here`() = runTest {
+        val viewModel = started()
+        emitSession(
+            """{"session_id": "s1", "state": "result", "preview": "parametric", "result": {"selected": "parametric"}}""",
+        )
+        runCurrent()
+
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals("detailed", viewModel.preview.state.value.variant)
+
+        viewModel.preview.selectVariant("full_timing")
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals("full_timing", viewModel.preview.state.value.variant)
+    }
+
+    @Test
+    fun `a version picked while the correction is off plays once it is on and is saved once it is heard`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+
+        viewModel.preview.selectVariant("full_timing")
+        runCurrent()
+        assertTrue(sentVariants().isEmpty())
+        viewModel.preview.select(true)
+        emitSession(resultPreviewing("full_timing").replace("\"preview\"", "\"preview_switching\": true, \"preview\""))
+        runCurrent()
+        viewModel.save(null)
+        runCurrent()
+        assertTrue(sent(APICommands.ROOM_CORRECTION_PROFILES_SAVE).isEmpty())
+
+        emitSession(resultPreviewing("full_timing"))
+        runCurrent()
+        viewModel.save(null)
+        runCurrent()
+
+        assertEquals(listOf("full_timing"), sentVariants())
+        assertEquals(listOf("full_timing"), sentArgs(APICommands.ROOM_CORRECTION_PROFILES_SAVE, "variant"))
+    }
+
+    @Test
+    fun `a design change sends only the options the result knows`() = runTest {
+        val viewModel = started()
+        emitSession(ADVANCED_RESULT)
+        runCurrent()
+
+        viewModel.preview.setOptions(mapOf("dip_lift" to true, "future_option" to true))
+        runCurrent()
+
+        val options = sent(APICommands.ROOM_CORRECTION_SESSION_DESIGN).single().args!!.getValue("options").jsonObject
+        assertEquals(setOf("dip_lift"), options.keys)
+    }
+
+    @Test
+    fun `reset puts the offered options and the version back to the recommended ones and keeps the sound`() = runTest {
+        val viewModel = started()
+        emitSession(ADVANCED_RESULT)
+        runCurrent()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = CompletableDeferred()
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        viewModel.preview.setOptions(mapOf("ringing_correction" to false, "dip_lift" to true))
+        viewModel.preview.selectVariant("detailed")
+
+        viewModel.preview.resetAdvanced()
+
+        val state = viewModel.preview.state.value
+        assertEquals(mapOf("ringing_correction" to true, "dip_lift" to false), state.options)
+        assertEquals("parametric", state.variant)
+        assertEquals(SOUND_WARM, state.sound.preset)
     }
 
     @Test
@@ -1608,6 +1712,10 @@ class RoomCorrectionViewModelTest {
             """{"session_id": "s1", "state": "spot_done", "phone_checked": true, "can_set_volume": true}"""
         const val RESULT =
             """{"session_id": "s1", "state": "result", "result": {"recommended": "parametric", "selected": "detailed"}}"""
+
+        const val ADVANCED_RESULT = """{"session_id": "s1", "state": "result", "result": {
+            "available_options": ["ringing_correction", "dip_lift"],
+            "default_options": {"ringing_correction": true, "dip_lift": false}}}"""
 
         fun resultPreviewing(preview: String) =
             """{"session_id": "s1", "state": "result", "preview": "$preview", "result": {"selected": "detailed"}}"""

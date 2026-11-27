@@ -176,6 +176,9 @@ public fun RoomCorrectionScreen(
                             preview,
                             onPreview = viewModel.preview::select,
                             onSound = viewModel.preview::setSound,
+                            onOptions = viewModel.preview::setOptions,
+                            onVariant = viewModel.preview::selectVariant,
+                            onReset = viewModel.preview::resetAdvanced,
                             onBack = { viewModel.changeSound(false) },
                             onSave = { viewModel.nameResult(true) },
                         )

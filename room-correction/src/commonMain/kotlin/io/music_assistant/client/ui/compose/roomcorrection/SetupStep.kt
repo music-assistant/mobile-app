@@ -104,6 +104,7 @@ internal fun SetupStep(
             }
             InfoRow(Icons.Outlined.Schedule, stringResource(Res.string.room_correction_time_note))
             InfoRow(Icons.Outlined.Mic, stringResource(Res.string.room_correction_microphone_rationale))
+            SetupSettings(state.mono, onMono = viewModel::setMono)
         }
     }
 }
