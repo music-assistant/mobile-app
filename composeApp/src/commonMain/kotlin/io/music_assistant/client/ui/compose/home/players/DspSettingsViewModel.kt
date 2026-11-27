@@ -6,15 +6,20 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
+import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsDspApplyPreset
 import io.music_assistant.client.data.model.server.supportsDspToggleKeepsPreset
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.resultAs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -35,6 +40,7 @@ class DspSettingsViewModel(
             val config: DspConfig,
             val presets: List<DspConfigPreset>,
             val appliedPresetKey: Pair<String?, String>? = null,
+            val saving: Boolean = false,
         ) : DspDialogState()
 
         data object Error : DspDialogState()
@@ -42,39 +48,43 @@ class DspSettingsViewModel(
 
     private val _state = MutableStateFlow<DspDialogState>(DspDialogState.Loading)
     val state = _state.asStateFlow()
+    private var following: Job? = null
+    private var shownPlayerId: String? = null
+    private var eventConfig: DspConfig? = null
 
     fun load(playerId: String) {
-        viewModelScope.launch {
-            _state.value = DspDialogState.Loading
-            try {
-                val (config, presets) = coroutineScope {
-                    val configDeferred = async { getConfig(playerId) }
-                    val presetsDeferred = async {
-                        apiClient.sendRequest(Request.Dsp.getPresets()).getOrNull()?.resultAs<List<DspConfigPreset>>()
-                            .orEmpty()
+        shownPlayerId = playerId
+        following?.cancel()
+        _state.value = DspDialogState.Loading
+        following = viewModelScope.launch {
+            // Other clients change the config too.
+            launch {
+                apiClient.events
+                    .filterIsInstance<PlayerDspConfigUpdatedEvent>()
+                    .filter { it.objectId == playerId }
+                    .collect { event ->
+                        eventConfig = event.data
+                        _state.update { state ->
+                            (state as? DspDialogState.Content)?.copy(
+                                config = event.data,
+                                appliedPresetKey = appliedDspPresetKey(event.data, state.presets),
+                            ) ?: state
+                        }
                     }
-                    configDeferred.await() to presetsDeferred.await()
-                }
-                if (config != null) {
-                    val uniquePresets = presets.distinctBy { it.presetId to it.name }
-                    _state.value = DspDialogState.Content(
-                        config = config,
-                        presets = uniquePresets,
-                        // Servers with apply_preset support report the active preset id in the
-                        // config; older servers never set it, so this is simply null there.
-                        appliedPresetKey = appliedDspPresetKey(config, uniquePresets),
-                    )
-                } else {
-                    _state.value = DspDialogState.Error
-                }
-            } catch (_: Exception) {
-                _state.value = DspDialogState.Error
             }
+            // Events sent while the connection was down are lost, so every reconnect reads the config again.
+            apiClient.isReadyForCommands.filter { it }.collect { read(playerId) }
         }
     }
 
+    fun close() {
+        following?.cancel()
+        shownPlayerId = null
+    }
+
     fun toggleEnabled(playerId: String) {
-        val current = (_state.value as? DspDialogState.Content) ?: return
+        // A save sends the whole config, so one that starts before the last answer could drop that change.
+        val current = (_state.value as? DspDialogState.Content)?.takeUnless { it.saving } ?: return
         // Newer servers keep the active preset across an on/off toggle; older ones clear it on any save.
         val keepPreset = supportsDspToggleKeepsPreset(schemaVersion())
         val newConfig = current.config.copy(
@@ -85,51 +95,110 @@ class DspSettingsViewModel(
             current.copy(
                 config = newConfig,
                 appliedPresetKey = current.appliedPresetKey.takeIf { keepPreset },
+                saving = true,
             )
         }
         viewModelScope.launch {
             val saved = saveConfig(playerId, newConfig)
-            _state.update { state ->
-                when {
-                    saved == null -> current
-                    // The server decides whether the preset survives; skip if a newer toggle is pending.
-                    state is DspDialogState.Content && state.config == newConfig -> state.copy(
-                        config = saved,
-                        appliedPresetKey = appliedDspPresetKey(saved, state.presets),
-                    )
-                    else -> state
+            when {
+                saved == null -> reloadConfig(playerId)
+                playerId == shownPlayerId -> _state.update { state ->
+                    when {
+                        // The server decides whether the preset survives. Keep a newer config that an event brought.
+                        state is DspDialogState.Content && state.config == newConfig -> state.copy(
+                            config = saved,
+                            appliedPresetKey = appliedDspPresetKey(saved, state.presets),
+                            saving = false,
+                        )
+                        state is DspDialogState.Content -> state.copy(saving = false)
+                        else -> state
+                    }
                 }
             }
         }
     }
 
     fun applyPreset(playerId: String, preset: DspConfigPreset) {
-        val current = (_state.value as? DspDialogState.Content) ?: return
+        val current = (_state.value as? DspDialogState.Content)?.takeUnless { it.saving } ?: return
         val presetId = preset.presetId
         val useApplyPreset = presetId != null && supportsDspApplyPreset(schemaVersion())
+        eventConfig = null
+        _state.value = current.copy(saving = true)
         viewModelScope.launch {
             val saved = if (useApplyPreset) {
                 apiClient.sendRequest(Request.Dsp.applyPreset(playerId, presetId)).getOrNull()?.resultAs<DspConfig>()
             } else {
                 saveConfig(playerId, preset.config.copy(enabled = true))
             }
-            if (saved != null) {
-                _state.value = current.copy(
-                    config = saved,
-                    appliedPresetKey = if (useApplyPreset) {
-                        appliedDspPresetKey(saved, current.presets)
-                    } else {
-                        presetId to preset.name
-                    },
-                )
-                if (!useApplyPreset) {
-                    // Legacy servers can't report the active preset; show a transient checkmark.
-                    delay(1000)
-                    _state.update { state ->
-                        (state as? DspDialogState.Content)?.copy(appliedPresetKey = null) ?: state
+            when {
+                saved == null -> reloadConfig(playerId)
+                playerId != shownPlayerId -> Unit
+                // A change from another client that arrived before this answer is the newer config.
+                eventConfig?.let { it != saved } == true ->
+                    _state.update { state -> (state as? DspDialogState.Content)?.copy(saving = false) ?: state }
+                else -> {
+                    _state.value = current.copy(
+                        config = saved,
+                        appliedPresetKey = if (useApplyPreset) {
+                            appliedDspPresetKey(saved, current.presets)
+                        } else {
+                            presetId to preset.name
+                        },
+                    )
+                    if (!useApplyPreset) {
+                        // Legacy servers can't report the active preset; show a transient checkmark.
+                        delay(1000)
+                        _state.update { state ->
+                            (state as? DspDialogState.Content)?.copy(appliedPresetKey = null) ?: state
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun read(playerId: String) {
+        eventConfig = null
+        try {
+            val (stored, presets) = coroutineScope {
+                val configDeferred = async { getConfig(playerId) }
+                val presetsDeferred = async {
+                    apiClient.sendRequest(Request.Dsp.getPresets()).getOrNull()?.resultAs<List<DspConfigPreset>>()
+                        .orEmpty()
+                }
+                configDeferred.await() to presetsDeferred.await()
+            }
+            // An event that arrived while the config was read is at least as new as the answer.
+            val config = eventConfig ?: stored
+            if (config != null) {
+                val uniquePresets = presets.distinctBy { it.presetId to it.name }
+                _state.value = DspDialogState.Content(
+                    config = config,
+                    presets = uniquePresets,
+                    // Servers with apply_preset support report the active preset id in the
+                    // config. Older servers never set it, so this is simply null there.
+                    appliedPresetKey = appliedDspPresetKey(config, uniquePresets),
+                    saving = (_state.value as? DspDialogState.Content)?.saving == true,
+                )
+            } else {
+                _state.value = DspDialogState.Error
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _state.value = DspDialogState.Error
+        }
+    }
+
+    /** Shows the config the server stores, which a failed save may still have changed. */
+    private suspend fun reloadConfig(playerId: String) {
+        val config = getConfig(playerId)
+        if (playerId != shownPlayerId) return
+        _state.update { state ->
+            val content = state as? DspDialogState.Content ?: return@update state
+            config?.let {
+                content.copy(config = it, appliedPresetKey = appliedDspPresetKey(it, content.presets), saving = false)
+            } ?: DspDialogState.Error
         }
     }
 

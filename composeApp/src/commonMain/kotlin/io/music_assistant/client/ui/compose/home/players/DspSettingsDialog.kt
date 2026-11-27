@@ -25,17 +25,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ktor.http.encodeURLPathPart
+import io.music_assistant.client.connection.ConnectionManager
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import musicassistantclient.composeapp.generated.resources.*
 import musicassistantclient.composeapp.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun DspSettingsDialog(
@@ -43,8 +48,9 @@ fun DspSettingsDialog(
     dspSettingsViewModel: DspSettingsViewModel,
     onDismissRequest: () -> Unit,
 ) {
-    LaunchedEffect(playerId) {
+    DisposableEffect(playerId) {
         dspSettingsViewModel.load(playerId)
+        onDispose { dspSettingsViewModel.close() }
     }
 
     val state by dspSettingsViewModel.state.collectAsStateWithLifecycle()
@@ -89,6 +95,7 @@ fun DspSettingsDialog(
                                 onToggleEnabled = { dspSettingsViewModel.toggleEnabled(playerId) },
                                 onApplyPreset = { dspSettingsViewModel.applyPreset(playerId, it) },
                             )
+                            EditInWebLine(playerId)
                         }
                     }
                 }
@@ -118,6 +125,7 @@ private fun DspContent(
             Switch(
                 checked = state.config.enabled,
                 onCheckedChange = { onToggleEnabled() },
+                enabled = !state.saving,
             )
         }
 
@@ -140,7 +148,7 @@ private fun DspContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onApplyPreset(preset) }
+                            .clickable(enabled = !state.saving) { onApplyPreset(preset) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -164,4 +172,22 @@ private fun DspContent(
             }
         }
     }
+}
+
+/** Opens the server's DSP page of [playerId], left out on a connection without a server address. */
+@Composable
+private fun EditInWebLine(playerId: String) {
+    val baseUrl by koinInject<ConnectionManager>().serverBaseUrl.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val url = baseUrl?.let { "$it/#/settings/editplayer/${playerId.encodeURLPathPart()}/dsp" } ?: return
+    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    Text(
+        stringResource(Res.string.dsp_edit_in_web),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { uriHandler.openUri(url) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
