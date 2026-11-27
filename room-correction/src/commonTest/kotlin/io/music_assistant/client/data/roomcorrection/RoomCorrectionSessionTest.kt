@@ -50,7 +50,10 @@ class RoomCorrectionSessionTest {
             session.issues.single(),
         )
         assertEquals(RoomCorrectionSession.LiveLevel(hint = "good", timedOut = true), session.liveLevel)
-        assertEquals(RoomCorrectionSession.Progress(fraction = 0.5, secondsLeft = 7), session.progress)
+        assertEquals(
+            RoomCorrectionSession.Progress("measuring", fraction = 0.5, secondsLeft = 7, stepSecondsLeft = 7),
+            session.progress,
+        )
         assertEquals("capture_lost", session.error)
     }
 

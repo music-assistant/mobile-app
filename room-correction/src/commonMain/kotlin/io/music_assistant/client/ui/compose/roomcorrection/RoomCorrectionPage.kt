@@ -9,27 +9,36 @@ internal enum class Page(val stepNumber: Int? = null, val microphone: Boolean = 
     SETUP,
     LEVEL(stepNumber = 1, microphone = true),
     PHONE_CHECK(stepNumber = 2, microphone = true),
+    MEASURING(stepNumber = 3, microphone = true),
+
+    /** The server no longer reads the microphone once the spots are measured. */
+    COMPUTING(stepNumber = 3),
+    RESULT,
+    NAME,
     ENDED,
 
     /** The session is in a state this app does not know, so it shows nothing of it and records nothing. */
     UPDATE_APP,
 }
 
-/**
- * [setup] shows the setup of a new measurement instead of the profiles while there is no [session].
- * [settingVolume] brings the volume step back after a microphone check.
- */
+/** [settingVolume] brings the volume step back after a microphone check or a refused spot. */
 internal fun pageOf(
     session: RoomCorrectionSession?,
     setup: Boolean,
     settingVolume: Boolean,
+    naming: Boolean,
 ): Page = when (session?.state) {
     null -> if (setup) Page.SETUP else Page.PROFILES
     RoomCorrectionState.FAILED, RoomCorrectionState.CANCELLED -> Page.ENDED
+    RoomCorrectionState.RESULT, RoomCorrectionState.APPLIED -> if (naming) Page.NAME else Page.RESULT
+    RoomCorrectionState.COMPUTING -> Page.COMPUTING
+    RoomCorrectionState.MEASURING -> Page.MEASURING
     RoomCorrectionState.LEVEL -> Page.LEVEL
     RoomCorrectionState.PHONE_CHECK -> Page.PHONE_CHECK
-    RoomCorrectionState.WAITING_FOR_MIC, RoomCorrectionState.READY -> when {
+    // A new volume needs a new check, also between two spots.
+    RoomCorrectionState.WAITING_FOR_MIC, RoomCorrectionState.READY, RoomCorrectionState.SPOT_DONE -> when {
         settingVolume && session.canSetVolume -> Page.LEVEL
+        session.phoneChecked -> Page.MEASURING
         // The check has not run at this volume yet.
         session.checks.quiet == null && session.checks.level == null -> Page.LEVEL
         else -> Page.PHONE_CHECK

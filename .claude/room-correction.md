@@ -51,8 +51,10 @@ sends the commands.
 - The view model follows the events before it sends `session/start`. An update that arrives before the answer
   waits until the answer gives the session id.
 - `pageOf` maps the session to a `Page`. A state that the app does not know gives the "update the app" page.
+- The page looks up the measurement or the unsaved result that is still open on the server
+  (`session/list`), and offers to continue it or to stop it. Nothing resumes without a tap.
 - Measuring needs a direct connection, because the remote connection cannot carry the microphone.
-- When the user leaves the page, the measurement ends. The server answers these commands after the page clears
+- When the user leaves the page, the measurement ends. A result stays unsaved on the server. The server answers these commands after the page clears
   its view models. So the view model runs its work in a scope of its own, which ends after the answers.
 
 ## Capture

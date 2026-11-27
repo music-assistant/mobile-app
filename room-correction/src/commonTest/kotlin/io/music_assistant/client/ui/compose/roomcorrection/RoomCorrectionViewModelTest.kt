@@ -16,6 +16,7 @@ import io.music_assistant.client.webrtc.model.RemoteId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -44,7 +45,11 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_SESSION_LEVEL_START to null,
             APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP to null,
             APICommands.ROOM_CORRECTION_SESSION_CANCEL to null,
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
             APICommands.ROOM_CORRECTION_SESSION_MEASURE to null,
+            APICommands.ROOM_CORRECTION_SESSION_LIST to "[]",
+            APICommands.ROOM_CORRECTION_SESSION_DISCARD to null,
+            APICommands.ROOM_CORRECTION_PROFILES_SAVE to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -536,7 +541,8 @@ class RoomCorrectionViewModelTest {
         answer.complete(Unit)
         runCurrent()
 
-        val commands = client.sent.map { it.command }.filter { it != APICommands.ROOM_CORRECTION_SESSION_START }
+        val commands = client.sent.map { it.command }
+            .filter { it != APICommands.ROOM_CORRECTION_SESSION_START && it != APICommands.ROOM_CORRECTION_SESSION_LIST }
         assertEquals(
             listOf(
                 APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME,
@@ -787,6 +793,18 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `leaving while the result is computed cancels the measurement`() = runTest {
+        val viewModel = started()
+        emitSession(COMPUTING)
+        runCurrent()
+
+        viewModel.leave {}
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_CANCEL).size)
+    }
+
+    @Test
     fun `a session the server forgot while the connection was down shows as no longer available`() = runTest {
         val viewModel = started()
         client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "unknown_session"
@@ -816,7 +834,334 @@ class RoomCorrectionViewModelTest {
         assertEquals("analysis_failed", session.error)
     }
 
+    @Test
+    fun `a spot starts once its countdown ends also when the session changes meanwhile`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        runCurrent()
+
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+        emitSession(SPOT_READY.replace("}", ", \"measurement_seconds_left\": 40}"))
+        advanceTimeBy(1_900)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        advanceTimeBy(200)
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).size)
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the countdown of a spot stops once the server asks for another spot`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY.replace("}", ", \"next_spot\": 1}"))
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        emitSession(SPOT_READY.replace("}", ", \"next_spot\": 0}"))
+        advanceTimeBy(5_000)
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the countdown of a spot stops once another device changes the volume`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        emitSession(SPOT_READY.replace("\"phone_checked\": true", "\"phone_checked\": false"))
+        advanceTimeBy(5_000)
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `leaving the front during the countdown of a spot starts no spot`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        viewModel.setForeground(false)
+        advanceTimeBy(5_000)
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the countdown of a spot stops once the next spot can no longer start`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        emitSession(SPOT_READY.replace("\"can_measure\": true", "\"can_measure\": false"))
+        advanceTimeBy(5_000)
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the end of a spot recorded here is signalled once and a failed spot not at all`() = runTest {
+        val viewModel = started()
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.spotRecorded.collect { signals += it }
+        }
+        emitSession("""{"session_id": "s1", "state": "measuring", "phone_checked": true}""")
+        runCurrent()
+
+        emitSession(spotDone(1, SPOT_ANALYZING))
+        runCurrent()
+        emitSession(spotDone(1, SPOT_ANALYZING))
+        runCurrent()
+        emitSession(measuring(1, SPOT_ANALYZING))
+        emitSession(spotDone(1, SPOT_ANALYZING, error = "playback_failed"))
+        runCurrent()
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `a good spot after a failed one is signalled although the session still carries the old error`() = runTest {
+        val viewModel = started()
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.spotRecorded.collect { signals += it }
+        }
+        emitSession(measuring(0))
+        emitSession(spotDone(0, error = "playback_failed"))
+        runCurrent()
+
+        emitSession(measuring(0, error = "playback_failed"))
+        emitSession(spotDone(1, SPOT_ANALYZING, error = "playback_failed"))
+        runCurrent()
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `a spot measured again is signalled`() = runTest {
+        val viewModel = started()
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.spotRecorded.collect { signals += it }
+        }
+        emitSession(measuring(0, SPOT_OK))
+        emitSession(spotDone(1, SPOT_ANALYZING))
+        runCurrent()
+
+        assertEquals(1, signals.size)
+    }
+
+    @Test
+    fun `a spot cut short because the app left the front is not signalled as recorded`() = runTest {
+        val viewModel = started()
+        val signals = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.spotRecorded.collect { signals += it }
+        }
+        emitSession("""{"session_id": "s1", "state": "measuring", "phone_checked": true}""")
+        runCurrent()
+
+        viewModel.setForeground(false)
+        emitSession("""{"session_id": "s1", "state": "spot_done", "phone_checked": true, "error": "capture_lost"}""")
+        runCurrent()
+
+        assertTrue(signals.isEmpty())
+    }
+
+    @Test
+    fun `a result is saved with its recommended version and the name and then the profiles show`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        viewModel.nameResult(true)
+        assertEquals(Page.NAME, viewModel.state.value.page)
+
+        viewModel.save("Evening")
+        runCurrent()
+
+        assertEquals(listOf("detailed"), sentArgs(APICommands.ROOM_CORRECTION_PROFILES_SAVE, "variant"))
+        assertEquals(listOf("Evening"), sentArgs(APICommands.ROOM_CORRECTION_PROFILES_SAVE, "name"))
+        assertEquals(Page.PROFILES, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `leaving a result ends its preview and keeps the result`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+
+        viewModel.stop()
+        runCurrent()
+
+        assertEquals(listOf("null"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_PREVIEW, "variant"))
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_CANCEL).isEmpty())
+    }
+
+    @Test
+    fun `the volume step goes back to the spots while the microphone check still holds`() = runTest {
+        val viewModel = started()
+        emitSession(VOLUME_BETWEEN_SPOTS)
+        viewModel.changeVolume()
+        emitSession(VOLUME_BETWEEN_SPOTS.replace("spot_done", "level"))
+        runCurrent()
+        viewModel.setForeground(false)
+        viewModel.setForeground(true)
+        emitSession(VOLUME_BETWEEN_SPOTS)
+        runCurrent()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.interrupted)
+
+        viewModel.volumeReady()
+        runCurrent()
+
+        assertEquals(Page.MEASURING, viewModel.state.value.page)
+        assertFalse(viewModel.state.value.interrupted)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+    }
+
+    @Test
+    fun `the volume step checks the microphone again for a volume that is still on its way`() = runTest {
+        val viewModel = started()
+        emitSession(VOLUME_BETWEEN_SPOTS)
+        viewModel.changeVolume()
+        runCurrent()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+
+        viewModel.setVolume(35)
+        viewModel.volumeReady()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).size)
+    }
+
+    @Test
+    fun `the open measurement of the player is offered and continues without a new start`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = OPEN
+        val viewModel = viewModel()
+        assertEquals("s1", viewModel.state.value.open?.sessionId)
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertEquals(Page.MEASURING, viewModel.state.value.page)
+        assertNull(viewModel.state.value.open)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `an edit of a saved correction is not offered as an open measurement`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] =
+            """[{"session_id": "s1", "player_id": "player", "state": "result", "profile_id": "p1"}]"""
+
+        val viewModel = viewModel()
+
+        assertNull(viewModel.state.value.open)
+    }
+
+    @Test
+    fun `an open measurement that arrives after the screen closed keeps running`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = OPEN
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_GET] = answer
+        viewModel.continueOpen()
+        runCurrent()
+
+        viewModel.stop()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_CANCEL).isEmpty())
+        assertNull(viewModel.state.value.session)
+    }
+
+    @Test
+    fun `stopping the open measurement discards it also while it measures`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        val viewModel = viewModel()
+        viewModel.stopOpen()
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_DISCARD, "session_id"))
+        assertNull(viewModel.state.value.open)
+    }
+
+    @Test
+    fun `an open measurement another device ended is no longer offered`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        val viewModel = viewModel()
+
+        emitSession(OPEN.replace("spot_done", "cancelled"))
+        runCurrent()
+
+        assertNull(viewModel.state.value.open)
+    }
+
+    @Test
+    fun `an open measurement the server forgot goes away without an error`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "unknown_session"
+        val viewModel = viewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertNull(viewModel.state.value.open)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun `the open measurement is looked up again after a reconnect`() = runTest {
+        val viewModel = viewModel()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+
+        client.ready.value = false
+        runCurrent()
+        client.ready.value = true
+        runCurrent()
+
+        assertEquals("s1", viewModel.state.value.open?.sessionId)
+    }
+
     private companion object {
+        const val SPOT_ANALYZING = """{"index": 0, "status": "analyzing"}"""
+        const val SPOT_OK = """{"index": 0, "status": "ok"}"""
+
+        /** [next] is the spot the session measures next. */
+        fun measuring(next: Int, vararg spots: String, error: String? = null) =
+            spotSession("measuring", next, spots, error)
+
+        fun spotDone(next: Int, vararg spots: String, error: String? = null) =
+            spotSession("spot_done", next, spots, error)
+
+        private fun spotSession(state: String, next: Int, spots: Array<out String>, error: String?) =
+            """{"session_id": "s1", "state": "$state", "phone_checked": true, "next_spot": $next, """ +
+                """"spots": [${spots.joinToString()}]""" +
+                (error?.let { """, "error": "$it"}""" } ?: "}")
+        const val COMPUTING = """{"session_id": "s1", "state": "computing"}"""
+        const val SPOT_READY =
+            """{"session_id": "s1", "state": "ready", "phone_checked": true, "can_measure": true}"""
+        const val VOLUME_BETWEEN_SPOTS =
+            """{"session_id": "s1", "state": "spot_done", "phone_checked": true, "can_set_volume": true}"""
+        const val RESULT = """{"session_id": "s1", "state": "result", "result": {"recommended": "detailed"}}"""
+        const val OPEN = """{"session_id": "s1", "player_id": "player", "state": "spot_done", "phone_checked": true}"""
         const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
         const val CHECKED =
             """{"session_id": "s1", "state": "ready", "checks": {"quiet": {"ok": true}}, "can_set_volume": true}"""

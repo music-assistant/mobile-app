@@ -1421,6 +1421,44 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         fun continueAnyway(sessionId: String) =
             sessionCommand(APICommands.ROOM_CORRECTION_SESSION_CONTINUE_ANYWAY, sessionId)
 
+        /** The sessions of [playerId] that have not ended or been saved. */
+        fun listSessions(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_SESSION_LIST, playerId)
+
+        /** Makes the kept spot [index] the next one to measure. */
+        fun measureAgain(sessionId: String, index: Int) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("index", JsonPrimitive(index))
+            },
+        )
+
+        fun skipSpot(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_SKIP_SPOT, sessionId)
+
+        fun finish(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_FINISH, sessionId)
+
+        /** Ends a session and drops its result, also one that was not saved. */
+        fun discard(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_DISCARD, sessionId)
+
+        /** Lets the player play [variant] of the result without storing it. Null ends the preview. */
+        fun preview(sessionId: String, variant: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_PREVIEW,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("variant", JsonPrimitive(variant))
+            },
+        )
+
+        /** [name] null lets the server name the profile by date. */
+        fun saveProfile(sessionId: String, variant: String, name: String?) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_SAVE,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("variant", JsonPrimitive(variant))
+                put("name", JsonPrimitive(name))
+            },
+        )
+
         private fun sessionCommand(command: String, sessionId: String) = command(
             name = command,
             args = buildJsonObject { put("session_id", JsonPrimitive(sessionId)) },
