@@ -31,6 +31,8 @@ data class RoomCorrectionSession(
     /** How long measuring the recommended spots still takes, null before the microphone check passed. */
     @SerialName("measurement_seconds_left") val measurementSecondsLeft: Int? = null,
     @SerialName("capture") val capture: Capture? = null,
+    /** The calibration of the microphone it measures with, null for a microphone without one. */
+    @SerialName("calibration") val calibration: MicrophoneCalibration? = null,
     @SerialName("checks") val checks: Checks = Checks(),
     /** The issues of the latest step. */
     @SerialName("issues") val issues: List<Issue> = emptyList(),

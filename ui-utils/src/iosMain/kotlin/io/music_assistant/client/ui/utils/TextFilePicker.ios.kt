@@ -7,20 +7,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.uikit.LocalUIViewController
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
-import platform.Foundation.NSString
 import platform.Foundation.NSURL
-import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTType
+import platform.UniformTypeIdentifiers.UTTypeCommaSeparatedText
 import platform.UniformTypeIdentifiers.UTTypeM3UPlaylist
+import platform.UniformTypeIdentifiers.UTTypePlainText
 import platform.darwin.NSObject
+import platform.posix.memcpy
 
 @Composable
 actual fun rememberTextFilePicker(kind: TextFileKind, maxBytes: Int, onResult: (PickedTextFile) -> Unit): () -> Unit {
@@ -43,9 +45,17 @@ private val playlistTypes = listOfNotNull(
     UTType.typeWithFilenameExtension("m3u8"),
 ).distinct()
 
+private val calibrationTypes = listOfNotNull(
+    UTTypePlainText,
+    UTTypeCommaSeparatedText,
+    UTType.typeWithFilenameExtension("cal"),
+    UTType.typeWithFilenameExtension("frd"),
+).distinct()
+
 private val TextFileKind.contentTypes: List<UTType>
     get() = when (this) {
         TextFileKind.PLAYLIST -> playlistTypes
+        TextFileKind.CALIBRATION -> calibrationTypes
     }
 
 private class TextPickerDelegate(
@@ -64,9 +74,12 @@ private class TextPickerDelegate(
             size == null -> PickedTextFile.Unreadable
             size.longLongValue > maxBytes -> PickedTextFile.TooLarge
             else -> NSData.dataWithContentsOfURL(url)
-                ?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() }
-                ?.let { PickedTextFile.Read(url.lastPathComponent.orEmpty(), it) }
+                ?.let { PickedTextFile.Read(url.lastPathComponent.orEmpty(), it.toByteArray().decodeText()) }
                 ?: PickedTextFile.Unreadable
         }
     }
+}
+
+private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { bytes ->
+    if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), this.bytes, length) }
 }

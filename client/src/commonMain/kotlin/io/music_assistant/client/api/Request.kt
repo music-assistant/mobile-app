@@ -1464,6 +1464,31 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        /** Picks the stored calibration [calibrationId] for the session's microphone, null for none. */
+        fun setCalibration(sessionId: String, calibrationId: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("calibration_id", JsonPrimitive(calibrationId))
+            },
+        )
+
+        fun calibrations() = command(APICommands.ROOM_CORRECTION_CALIBRATION_LIST)
+
+        /** Stores the calibration file [name] with its [text], a frequency and its dB on each line. */
+        fun addCalibration(name: String, text: String) = command(
+            name = APICommands.ROOM_CORRECTION_CALIBRATION_ADD,
+            args = buildJsonObject {
+                put("name", JsonPrimitive(name))
+                put("text", JsonPrimitive(text))
+            },
+        )
+
+        fun removeCalibration(calibrationId: String) = command(
+            name = APICommands.ROOM_CORRECTION_CALIBRATION_REMOVE,
+            args = buildJsonObject { put("calibration_id", JsonPrimitive(calibrationId)) },
+        )
+
         /** Opens the saved profile [profileId] as a session with its result, which saving changes in place. */
         fun editProfile(profileId: String) = command(
             name = APICommands.ROOM_CORRECTION_PROFILES_EDIT,

@@ -92,3 +92,8 @@ reason after `ready` means that a different phone took the recording over.
 The microphone is the `MeasurementMicrophone` Koin binding of the platform, with all voice processing off. A
 change of the input during a recording ends the capture (`mic_route_changed`), because the server measures one
 microphone only.
+
+A calibrated microphone, connected to the phone, gets a step of its own (`Page.CALIBRATION`). Its calibration files
+are stored on the server (`room_correction/calibration/*`), and the session uses one through
+`session/set_calibration`. While a session has one, each recording refuses the microphone of the phone
+(`Recording.calibrated`). The calibration step keeps a refused recording open until a microphone is connected.

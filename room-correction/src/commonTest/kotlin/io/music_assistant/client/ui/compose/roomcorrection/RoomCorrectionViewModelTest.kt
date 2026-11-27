@@ -8,10 +8,13 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import io.music_assistant.client.data.model.server.roomcorrection.SOUND_NEUTRAL
 import io.music_assistant.client.data.model.server.roomcorrection.SOUND_WARM
 import io.music_assistant.client.data.model.server.roomcorrection.Sound
+import io.music_assistant.client.data.roomcorrection.BUILT_IN_MIC_FAILURE
 import io.music_assistant.client.data.roomcorrection.CaptureInbound
+import io.music_assistant.client.data.roomcorrection.CaptureInput
 import io.music_assistant.client.data.roomcorrection.FakeCaptureLink
 import io.music_assistant.client.data.roomcorrection.FakeMicrophone
 import io.music_assistant.client.data.roomcorrection.FakeRoomCorrectionClient
+import io.music_assistant.client.data.roomcorrection.MIC_ROUTE_CHANGED_FAILURE
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.directSession
@@ -31,6 +34,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -60,6 +64,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
             APICommands.ROOM_CORRECTION_SESSION_DESIGN to null,
             APICommands.ROOM_CORRECTION_PROFILES_EDIT to null,
+            APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -257,6 +262,230 @@ class RoomCorrectionViewModelTest {
         viewModel.start()
         runCurrent()
         assertEquals(Page.PREPARE, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a calibrated microphone records from what is connected already on the calibration step`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+        assertEquals(1, microphone.open)
+        assertEquals(true, microphone.external)
+        assertEquals(CaptureInput("Phone", builtIn = true), viewModel.state.value.microphone.input)
+    }
+
+    @Test
+    fun `plugging in a microphone on the calibration step records from it without an error`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+
+        microphone.reroute(UMIK)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.microphone.failed)
+        assertEquals(UMIK, viewModel.state.value.microphone.input)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `the phone's own microphone reaches no server on the calibration step`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+        assertTrue(links.isEmpty())
+    }
+
+    @Test
+    fun `a calibration another device sets moves the recording off the phone's own microphone`() = runTest {
+        started()
+        assertEquals(1, links.size)
+
+        emitSession(CALIBRATED_WAITING.replace("waiting_for_mic", "level"))
+        runCurrent()
+
+        assertEquals(true, microphone.external)
+        assertTrue(links.single().closed)
+    }
+
+    @Test
+    fun `a calibration another device takes off again gives the phone's own microphone back`() = runTest {
+        val viewModel = started()
+        emitSession(CALIBRATED_WAITING.replace("waiting_for_mic", "level"))
+        runCurrent()
+
+        emitSession(WAITING.replace("waiting_for_mic", "level"))
+        runCurrent()
+
+        assertEquals(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE, viewModel.state.value.measuringWith)
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(false, microphone.external)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `a measurement joined with a calibration goes on with the phone when the calibration is taken off`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "player_id": "player", "state": "level", "calibration": {"calibration_id": "c1"}}"""
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+
+        emitSession(WAITING.replace("waiting_for_mic", "level"))
+        runCurrent()
+
+        assertEquals(RoomCorrectionViewModel.Microphone.PHONE_BOTTOM, viewModel.state.value.measuringWith)
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `the volume step of another device does not skip the choice of a calibration file`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+
+        emitSession(WAITING.replace("waiting_for_mic", "level"))
+        emitSession(WAITING)
+        runCurrent()
+
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a calibration another device sets before the volume step brings the calibration step`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+
+        emitSession(CALIBRATED_WAITING)
+        runCurrent()
+
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a calibration that the server keeps stays chosen`() = runTest {
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION] = "invalid_state"
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        emitSession(CALIBRATED_WAITING)
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
+        runCurrent()
+
+        assertEquals(RoomCorrectionViewModel.Microphone.CALIBRATED, viewModel.state.value.measuringWith)
+        assertEquals("invalid_state", viewModel.state.value.error?.code)
+    }
+
+    @Test
+    fun `going on from the calibration step keeps the recording of the connected microphone`() = runTest {
+        microphone.input = UMIK
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        emitSession(CALIBRATED_WAITING)
+        runCurrent()
+
+        viewModel.calibratedMicrophoneReady()
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(listOf("open"), microphone.log)
+        assertEquals(1, links.size)
+    }
+
+    @Test
+    fun `an input that keeps changing on the calibration step shows the failure after a few tries`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+
+        microphone.reroute(CaptureInput("Phone", builtIn = true))
+        runCurrent()
+        microphone.reroute(CaptureInput("Phone", builtIn = true))
+        runCurrent()
+        microphone.reroute(CaptureInput("Phone", builtIn = true))
+        runCurrent()
+        assertEquals(BUILT_IN_MIC_FAILURE, viewModel.state.value.microphone.failure)
+        microphone.reroute(CaptureInput("Phone", builtIn = true))
+        runCurrent()
+
+        assertEquals(MIC_ROUTE_CHANGED_FAILURE, viewModel.state.value.microphone.failure)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
+    fun `the calibration step goes on only with a calibration file and a connected microphone`() = runTest {
+        microphone.input = UMIK
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        runCurrent()
+        links.single().reply("""{"type":"ready"}""")
+        runCurrent()
+
+        viewModel.calibratedMicrophoneReady()
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+
+        emitSession(CALIBRATED_WAITING)
+        microphone.reroute(CaptureInput("Phone", builtIn = true))
+        runCurrent()
+        viewModel.calibratedMicrophoneReady()
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+
+        links.last().reply("""{"type":"ready"}""")
+        microphone.reroute(UMIK)
+        runCurrent()
+        viewModel.calibratedMicrophoneReady()
+        runCurrent()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a measurement with a calibration file refuses the phone's own microphone on the volume step`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "player_id": "player", "state": "level", "calibration": {"calibration_id": "c1"}}"""
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+
+        assertEquals(RoomCorrectionViewModel.Microphone.CALIBRATED, viewModel.state.value.measuringWith)
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(BUILT_IN_MIC_FAILURE, viewModel.state.value.microphone.failure)
+    }
+
+    @Test
+    fun `measuring with the phone after a calibration file was set takes the file off the measurement`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        emitSession(CALIBRATED_WAITING)
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_BOTTOM)
+        runCurrent()
+
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+        val set = sent(APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION).single()
+        assertEquals(JsonNull, set.args?.get("calibration_id"))
     }
 
     @Test
@@ -1891,6 +2120,9 @@ class RoomCorrectionViewModelTest {
             """{"session_id": "s1", "state": "result", "preview": "$preview", "result": {"selected": "detailed"}}"""
         const val OPEN = """{"session_id": "s1", "player_id": "player", "state": "spot_done", "phone_checked": true}"""
         const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
+        const val CALIBRATED_WAITING =
+            """{"session_id": "s1", "state": "waiting_for_mic", "calibration": {"calibration_id": "c1"}}"""
+        val UMIK = CaptureInput("UMIK-1", builtIn = false)
         const val CHECKED =
             """{"session_id": "s1", "state": "ready", "checks": {"quiet": {"ok": true}}, "can_set_volume": true}"""
         val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")

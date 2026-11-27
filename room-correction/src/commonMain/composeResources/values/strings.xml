@@ -22,6 +22,14 @@
     <item quantity="one">With fewer than %1$d spot only the bass gets corrected.</item>
     <item quantity="other">With fewer than %1$d spots only the bass gets corrected.</item>
   </plurals>
+  <string name="room_correction_calibration_add">Add a calibration file</string>
+  <string name="room_correction_calibration_built_in">Your phone is recording with its own microphone. Plug in your measurement microphone.</string>
+  <string name="room_correction_calibration_delete_text">The file is removed from your server and no longer used for measuring.</string>
+  <string name="room_correction_calibration_intro">If your microphone came with a calibration file, add it for a more accurate result.</string>
+  <string name="room_correction_calibration_none">There are no calibration files on your server yet.</string>
+  <string name="room_correction_calibration_recording_with">Recording with %1$s</string>
+  <string name="room_correction_calibration_remove">Remove %1$s</string>
+  <string name="room_correction_calibration_title">Calibration file</string>
   <string name="room_correction_change_volume">Change the test volume</string>
   <string name="room_correction_character">Character</string>
   <string name="room_correction_check_continue_note">If you continue anyway, the result may be less accurate.</string>
@@ -60,11 +68,14 @@
   <string name="room_correction_done">Done</string>
   <string name="room_correction_empty">No correction yet.</string>
   <string name="room_correction_error_analysis_failed">Something went wrong while working out the result.</string>
+  <string name="room_correction_error_calibration_removed">This calibration file is no longer on your server. Pick another one or add it again.</string>
   <string name="room_correction_error_capture_lost">The microphone stopped sending sound. Check its connection, then measure this step again.</string>
   <string name="room_correction_error_connection">No connection to the server. Try again when the app is connected.</string>
+  <string name="room_correction_error_file_too_large">This file is too large for a calibration file. Pick the text file that came with your microphone.</string>
   <string name="room_correction_error_grouped_player">This speaker plays in a group. Ungroup it first.</string>
   <string name="room_correction_error_idle_closed">The measurement closed after a long time without activity.</string>
   <string name="room_correction_error_idle_closed_adjust">Adjusting closed after a long time without activity.</string>
+  <string name="room_correction_error_invalid_calibration">This is not a calibration file we can read. It needs a frequency and a dB value on each line.</string>
   <string name="room_correction_error_invalid_state">That step is not possible right now. Wait for the current step to end.</string>
   <string name="room_correction_error_invalid_state_adjust">This speaker is being measured right now. Finish or stop that first.</string>
   <string name="room_correction_error_no_capture">The microphone is not connected yet. Wait a moment, then try again.</string>
@@ -77,6 +88,7 @@
   <string name="room_correction_error_unknown">Something went wrong. Try again.</string>
   <string name="room_correction_error_unknown_profile">This room correction was deleted.</string>
   <string name="room_correction_error_unknown_session">This measurement is no longer available.</string>
+  <string name="room_correction_error_unreadable_file">This file could not be read. Pick the text file that came with your microphone.</string>
   <string name="room_correction_error_unsaved_result">This speaker has an unsaved measurement. Continue or discard it first.</string>
   <string name="room_correction_finish">Finish now</string>
   <plurals name="room_correction_finish_confirm_text">
@@ -94,6 +106,7 @@
   <string name="room_correction_headroom_much">Your music plays noticeably quieter than before. Turn the volume up if you like.</string>
   <string name="room_correction_high_cpu">Needs a fast server</string>
   <string name="room_correction_hold_still">Ear height, held comfortably, microphone up. Hold still.</string>
+  <string name="room_correction_hold_still_aim_maker">Point the microphone the way its maker says.</string>
   <string name="room_correction_ignore_mic_limits">Trust my microphone fully</string>
   <string name="room_correction_ignore_mic_limits_hint">Corrects the highest notes too. Only for a measurement microphone you know is accurate.</string>
   <string name="room_correction_intro_hold">Away from your chest. Hold still.</string>
@@ -176,9 +189,12 @@
   <string name="room_correction_measure_again">Measure again</string>
   <string name="room_correction_measure_spot">Measure spot %1$d</string>
   <string name="room_correction_microphone_background">The microphone is off while the app is not in front. Measure this step again.</string>
+  <string name="room_correction_microphone_built_in">Plug in your measurement microphone, then tap Reconnect the microphone.</string>
+  <string name="room_correction_microphone_calibrated">I use a calibrated microphone connected to my phone</string>
   <string name="room_correction_microphone_interrupted">A call, Siri or another app took the microphone.</string>
   <string name="room_correction_microphone_level">Microphone level</string>
   <string name="room_correction_microphone_lost">The microphone connection ended.</string>
+  <string name="room_correction_microphone_phone_elsewhere">My phone's microphone is not at the bottom</string>
   <string name="room_correction_microphone_rationale">The microphone records the test tones your speakers play. The recording goes to your Music Assistant server and nowhere else.</string>
   <string name="room_correction_microphone_reconnect">Reconnect the microphone</string>
   <string name="room_correction_microphone_route_changed">The microphone changed. Check what is connected, then reconnect.</string>
@@ -186,6 +202,7 @@
   <string name="room_correction_microphone_take_back_title">Use this phone as the microphone again?</string>
   <string name="room_correction_microphone_taken_over">Another phone is now the microphone of this measurement.</string>
   <string name="room_correction_microphone_too_many">The server records for too many measurements right now. Try again later.</string>
+  <string name="room_correction_microphone_where_title">Where is your microphone?</string>
   <plurals name="room_correction_minutes_left">
     <item quantity="one">About %1$d minute left</item>
     <item quantity="other">About %1$d minutes left</item>
@@ -213,9 +230,9 @@
   <string name="room_correction_phone_check">Microphone check</string>
   <string name="room_correction_precision">Precision</string>
   <string name="room_correction_precision_note">Each step builds on the one before it.</string>
+  <string name="room_correction_prepare_elsewhere">My microphone is somewhere else</string>
   <string name="room_correction_prepare_intro">The microphone is at the bottom. It should point up, with nothing covering it.</string>
   <string name="room_correction_prepare_microphone">microphone</string>
-  <string name="room_correction_prepare_skip">My microphone is somewhere else, skip</string>
   <string name="room_correction_prepare_title">Take the case off and turn the phone upside down</string>
   <string name="room_correction_prepare_turned">Turned. Continuing…</string>
   <string name="room_correction_prepare_waiting">Waiting for you to turn the phone</string>
@@ -273,6 +290,7 @@
   <string name="room_correction_spot_ok">Spot %1$d: done</string>
   <string name="room_correction_spot_pending">Spot %1$d: to do</string>
   <string name="room_correction_spot_ready">Hold the phone at this spot, then tap Start.</string>
+  <string name="room_correction_spot_ready_mic">Put the microphone at this spot, then tap Start.</string>
   <string name="room_correction_spot_redo">Go back to spot %1$d and measure it again.</string>
   <string name="room_correction_spot_repeat">Spot %1$d: repeat</string>
   <string name="room_correction_spot_start">Start</string>
@@ -285,6 +303,7 @@
   <string name="room_correction_stay_here">Stay here</string>
   <string name="room_correction_step">Step %1$d of %2$d: %3$s</string>
   <string name="room_correction_step_measure">Measuring</string>
+  <string name="room_correction_step_microphone">Microphone</string>
   <string name="room_correction_step_prepare">Turn phone</string>
   <string name="room_correction_step_volume">Volume</string>
   <string name="room_correction_stop">Stop</string>
