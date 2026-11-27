@@ -33,7 +33,8 @@ internal fun ResultStep(
             StepButton(
                 StepAction(
                     stringResource(Res.string.room_correction_save_it),
-                    enabled = !state.busy && result != null && !preview.updating && !preview.comparingElsewhere,
+                    enabled = !state.busy && result != null && !preview.updating && !preview.switching &&
+                        !preview.comparingElsewhere,
                     onClick = onSave,
                 ),
                 filled = true,

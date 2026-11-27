@@ -30,7 +30,9 @@ The microphone records only on the steps that need it, and only while the app is
 
 ### Change the Sound
 
-Before you save a result, tap **Adjust the sound** to change the character, the bass and the treble.
+Before you save a result, tap **Adjust the sound** to change the character, the bass and the treble. **Advanced settings** changes what gets corrected and how precisely. You do not need the advanced settings for a good result.
+
+**Mono speaker** in the advanced settings of the setup measures and corrects one channel only, for a speaker that plays mono.
 
 ### A Measurement That Is Still Open
 

@@ -56,6 +56,7 @@ sends the commands.
   (`session/list`), and offers to continue it or to stop it. Nothing resumes without a tap.
 - Measuring needs a direct connection, because the remote connection cannot carry the microphone. An
   open measurement continues on a remote connection only once the server computes its result.
+- The advanced settings of the setup, such as mono, count for the next measurement only. The start resets them.
 - The user holds the phone upside down, because its measuring microphone is at the bottom. `TurnableContent`
   turns the steps with the phone, and `Modifier.turnedOver` turns the dialogs.
 - When the user leaves the page, the measurement ends. An unsaved result stays on the server. The server answers
