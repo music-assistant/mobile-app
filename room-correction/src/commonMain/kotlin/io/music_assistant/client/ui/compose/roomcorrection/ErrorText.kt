@@ -9,14 +9,17 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_error_grouped_player
 import musicassistantclient.room_correction.generated.resources.room_correction_error_idle_closed
 import musicassistantclient.room_correction.generated.resources.room_correction_error_invalid_state
+import musicassistantclient.room_correction.generated.resources.room_correction_error_invalid_state_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_error_no_capture
 import musicassistantclient.room_correction.generated.resources.room_correction_error_no_volume_control
+import musicassistantclient.room_correction.generated.resources.room_correction_error_not_adjustable
 import musicassistantclient.room_correction.generated.resources.room_correction_error_playback_failed
 import musicassistantclient.room_correction.generated.resources.room_correction_error_replaced
 import musicassistantclient.room_correction.generated.resources.room_correction_error_too_few_spots
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_profile
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_session
+import musicassistantclient.room_correction.generated.resources.room_correction_error_unsaved_result
 import musicassistantclient.room_correction.generated.resources.room_correction_update_server
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -33,6 +36,8 @@ internal fun errorText(code: String): String =
 internal fun errorText(error: CommandError): String =
     errorResource(error.code)?.let { stringResource(it) } ?: error.message ?: errorText(error.code)
 
+internal const val IDLE_CLOSED_ERROR = "idle_closed"
+
 private val ERRORS: Map<String, StringResource> = mapOf(
     CommandError.CONNECTION to Res.string.room_correction_error_connection,
     CommandError.UNSUPPORTED to Res.string.room_correction_update_server,
@@ -47,5 +52,8 @@ private val ERRORS: Map<String, StringResource> = mapOf(
     "invalid_state" to Res.string.room_correction_error_invalid_state,
     "unknown_session" to Res.string.room_correction_error_unknown_session,
     "replaced" to Res.string.room_correction_error_replaced,
-    "idle_closed" to Res.string.room_correction_error_idle_closed,
+    IDLE_CLOSED_ERROR to Res.string.room_correction_error_idle_closed,
+    "unsaved_result" to Res.string.room_correction_error_unsaved_result,
+    "not_adjustable" to Res.string.room_correction_error_not_adjustable,
+    RoomCorrectionViewModel.MEASURING_ERROR to Res.string.room_correction_error_invalid_state_adjust,
 )

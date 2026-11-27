@@ -122,6 +122,7 @@ internal class RoomCorrectionViewModel(
     private var onCountdownCancel: () -> Unit = {}
     private var countdownGoesOn: CountdownRule = { _, _ -> true }
     private var closed = false
+    private var adjustedFrom: RoomCorrectionSession.CorrectionResult? = null
 
     // The setup or the intro was left while a start was on its way.
     private var startLeft = false
@@ -259,6 +260,11 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(changingSound = shown) }
     }
 
+    /** Saves a change of a saved correction at once, and asks for the name of a new result. */
+    fun saveResult() {
+        if (state.value.session?.profileId != null) save(null) else nameResult(true)
+    }
+
     /** Saves the selected version of the result as a profile named [name], which the player then plays. */
     fun save(name: String?) {
         val session = state.value.session ?: return
@@ -270,6 +276,35 @@ internal class RoomCorrectionViewModel(
             Request.RoomCorrection.saveProfile(session.sessionId, variant, name),
             onSuccess = { showSession(session.copy(state = RoomCorrectionState.APPLIED)) },
         )
+    }
+
+    /** The server drops changes to another saved correction that were left open once [profileId] opens. */
+    fun dropsOpenChanges(profileId: String): Boolean = state.value.open?.profileId.let { it != null && it != profileId }
+
+    /** Opens the saved profile [profileId] to change its sound, version or advanced settings, or goes on with that. */
+    fun adjust(profileId: String) {
+        if (state.value.open?.profileId == profileId) {
+            continueOpen()
+            return
+        }
+        val opened = { answer: Answer, started: CompletableDeferred<String> ->
+            begin(answer, started)
+            adjustedFrom = state.value.session?.result
+        }
+        sendAndFollow(Request.RoomCorrection.editProfile(profileId), onSuccess = opened) { error ->
+            // The player's open measurement shows with its choice to continue or stop it.
+            if (error.code == UNSAVED_RESULT_ERROR || error.code == INVALID_STATE_ERROR) loadOpen()
+            if (error.code == INVALID_STATE_ERROR) _state.update { it.copy(error = CommandError(MEASURING_ERROR)) }
+        }
+    }
+
+    /** True while a saved correction being changed may differ from how it was saved. */
+    fun hasUnsavedChanges(): Boolean {
+        if (state.value.session?.profileId == null) return false
+        // Changes continued from an earlier visit are not known here.
+        val saved = adjustedFrom ?: return true
+        val shown = preview.state.value
+        return shown.variant != saved.selected || shown.sound != saved.design.sound || shown.options != saved.design.options
     }
 
     /** Not on a remote connection while the measurement still records. */
@@ -494,6 +529,7 @@ internal class RoomCorrectionViewModel(
             release(session)
             return
         }
+        adjustedFrom = null
         _state.update {
             it.copy(
                 open = null,
@@ -516,13 +552,16 @@ internal class RoomCorrectionViewModel(
     }
 
     /**
-     * Cancels a measurement that has not ended, which gives the player back its DSP and volume. A result stays on the
-     * server as unsaved and the player plays its own sound again.
+     * Cancels a measurement that has not ended, which gives the player back its DSP and volume, and drops the changes
+     * to a saved correction. A result stays on the server as unsaved and the player plays its own sound again.
      */
     private fun release(session: RoomCorrectionSession) {
         leaving += when {
             session.measuring || session.state == RoomCorrectionState.UNKNOWN ->
                 scope.launch { apiClient.sendRequest(Request.RoomCorrection.cancel(session.sessionId)) }
+
+            session.profileId != null ->
+                scope.launch { apiClient.sendRequest(Request.RoomCorrection.discard(session.sessionId)) }
 
             session.state == RoomCorrectionState.RESULT -> scope.launch { preview.end() }
             else -> return
@@ -717,6 +756,10 @@ internal class RoomCorrectionViewModel(
         private const val INVALID_STATE_ERROR = "invalid_state"
         private const val SESSION_EXISTS_ERROR = "session_exists"
         private const val GROUPED_PLAYER_ERROR = "grouped_player"
+        private const val UNSAVED_RESULT_ERROR = "unsaved_result"
+
+        /** The player measures, so a saved correction cannot be changed now. */
+        const val MEASURING_ERROR = "invalid_state_adjust"
         private const val VOLUME_SEND_INTERVAL_MS = 250L
         private const val QUIET_COUNTDOWN_SECONDS = 3
         private const val SPOT_COUNTDOWN_SECONDS = 3
@@ -767,6 +810,6 @@ private fun sameSpotNext(before: RoomCorrectionSession, now: RoomCorrectionSessi
     now.canMeasure && now.state != RoomCorrectionState.LEVEL && now.nextSpot == before.nextSpot &&
         (now.phoneChecked || !before.phoneChecked)
 
-/** A measurement or a result that was not saved, which the player's room correction offers to continue. */
+/** A measurement, or a result or a change of a saved correction not saved yet, which the screen offers to continue. */
 private val RoomCorrectionSession.reopens: Boolean
-    get() = profileId == null && (measuring || state == RoomCorrectionState.RESULT)
+    get() = measuring || state == RoomCorrectionState.RESULT

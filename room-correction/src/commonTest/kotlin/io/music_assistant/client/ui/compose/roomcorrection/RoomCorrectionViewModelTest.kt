@@ -58,6 +58,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_PROFILES_SAVE to null,
             APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
             APICommands.ROOM_CORRECTION_SESSION_DESIGN to null,
+            APICommands.ROOM_CORRECTION_PROFILES_EDIT to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -1542,6 +1543,64 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `an adjusted correction starts at its own version and is saved in place under its name`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
+        val viewModel = viewModel()
+
+        viewModel.adjust("p1")
+        runCurrent()
+        assertEquals(Page.RESULT, viewModel.state.value.page)
+        viewModel.saveResult()
+        runCurrent()
+
+        val save = sent(APICommands.ROOM_CORRECTION_PROFILES_SAVE).single().args!!
+        assertEquals("bass_timing", save.getValue("variant").jsonPrimitive.content)
+        assertNull(save.getValue("name").jsonPrimitive.contentOrNull)
+    }
+
+    @Test
+    fun `an adjusted correction has changes once its version or sound differs from the saved one`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
+        val viewModel = viewModel()
+        viewModel.adjust("p1")
+        runCurrent()
+        assertFalse(viewModel.hasUnsavedChanges())
+
+        viewModel.preview.selectVariant("detailed")
+        assertTrue(viewModel.hasUnsavedChanges())
+        viewModel.preview.selectVariant("bass_timing")
+        emitSession(EDIT.replace("\"bass_timing\"", "\"bass_timing\", \"design\": {\"sound\": {\"preset\": \"warm\"}}"))
+        runCurrent()
+        assertTrue(viewModel.hasUnsavedChanges())
+    }
+
+    @Test
+    fun `leaving an adjusted correction drops the changes`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
+        val viewModel = viewModel()
+        viewModel.adjust("p1")
+        runCurrent()
+
+        viewModel.restart()
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_DISCARD).size)
+    }
+
+    @Test
+    fun `adjusting while the player measures shows its measurement and tells why`() = runTest {
+        client.errors[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = "invalid_state"
+        val viewModel = viewModel()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+
+        viewModel.adjust("p1")
+        runCurrent()
+
+        assertEquals(RoomCorrectionViewModel.MEASURING_ERROR, viewModel.state.value.error?.code)
+        assertEquals("s1", viewModel.state.value.open?.sessionId)
+    }
+
+    @Test
     fun `the open measurement of the player is offered and continues without a new start`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
         client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = OPEN
@@ -1633,13 +1692,27 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
-    fun `an edit of a saved correction is not offered as an open measurement`() = runTest {
-        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] =
-            """[{"session_id": "s1", "player_id": "player", "state": "result", "profile_id": "p1"}]"""
+    fun `a change of a saved correction that was left open is offered`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$EDIT]"
 
         val viewModel = viewModel()
 
-        assertNull(viewModel.state.value.open)
+        assertEquals("p1", viewModel.state.value.open?.profileId)
+    }
+
+    @Test
+    fun `adjusting a correction with changes left open goes on with them`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$EDIT]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = EDIT
+        val viewModel = viewModel()
+        assertFalse(viewModel.dropsOpenChanges("p1"))
+        assertTrue(viewModel.dropsOpenChanges("p2"))
+
+        viewModel.adjust("p1")
+        runCurrent()
+
+        assertEquals("p1", viewModel.state.value.session?.profileId)
+        assertEquals(emptyList(), sent(APICommands.ROOM_CORRECTION_PROFILES_EDIT))
     }
 
     @Test
@@ -1732,6 +1805,8 @@ class RoomCorrectionViewModelTest {
         const val RESULT =
             """{"session_id": "s1", "state": "result", "result": {"recommended": "parametric", "selected": "detailed"}}"""
 
+        const val EDIT = """{"session_id": "s1", "player_id": "player", "state": "result", "profile_id": "p1",
+            "result": {"selected": "bass_timing"}}"""
         const val ADVANCED_RESULT = """{"session_id": "s1", "state": "result", "result": {
             "available_options": ["ringing_correction", "dip_lift"],
             "default_options": {"ringing_correction": true, "dip_lift": false}}}"""

@@ -23,6 +23,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_advanced_settings_note
 import musicassistantclient.room_correction.generated.resources.room_correction_listen
 import musicassistantclient.room_correction.generated.resources.room_correction_save
+import musicassistantclient.room_correction.generated.resources.room_correction_save_changes
 import org.jetbrains.compose.resources.stringResource
 
 /** The character, bass and treble of the result and its advanced settings, heard while the correction is on. */
@@ -44,7 +45,9 @@ internal fun SoundStep(
         actions = {
             StepButton(
                 StepAction(
-                    stringResource(Res.string.room_correction_save),
+                    stringResource(
+                        if (session.profileId != null) Res.string.room_correction_save_changes else Res.string.room_correction_save,
+                    ),
                     enabled = !state.busy && !preview.updating && !preview.switching && !preview.comparingElsewhere,
                     onClick = onSave,
                 ),
