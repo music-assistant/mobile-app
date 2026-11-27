@@ -12,5 +12,6 @@ public interface RoomCorrectionPlayers {
 public data class RoomCorrectionPlayer(
     val id: String,
     val name: String,
+    val isGroup: Boolean = false,
     val pausedInGroup: Boolean = false,
 )

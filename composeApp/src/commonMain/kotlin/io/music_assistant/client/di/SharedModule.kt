@@ -42,6 +42,7 @@ import io.music_assistant.client.data.repository.ServiceClientMediaItemRepositor
 import io.music_assistant.client.data.repository.ShareRepository
 import io.music_assistant.client.data.repository.WaveformRepository
 import io.music_assistant.client.data.roomcorrection.CaptureSocket
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLinks
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionPlayers
 import io.music_assistant.client.data.roomcorrection.roomCorrectionModule
 import io.music_assistant.client.data.share.DeviceAudioRouter
@@ -59,6 +60,7 @@ import io.music_assistant.client.logging.LogSharer
 import io.music_assistant.client.player.MediaSessionBridge
 import io.music_assistant.client.player.PlatformContext
 import io.music_assistant.client.roomcorrection.AppCaptureSocket
+import io.music_assistant.client.roomcorrection.AppRoomCorrectionLinks
 import io.music_assistant.client.roomcorrection.AppRoomCorrectionPlayers
 import io.music_assistant.client.roomcorrection.ResultPlayerViewModel
 import io.music_assistant.client.settings.SettingsRepository
@@ -365,6 +367,7 @@ fun sharedModule(
         includes(roomCorrectionModule)
         single<RoomCorrectionPlayers> { AppRoomCorrectionPlayers(get<MainDataSource>().playersData) }
         single<CaptureSocket> { AppCaptureSocket(get(named("webrtcHttpClient"))) }
+        single<RoomCorrectionLinks> { AppRoomCorrectionLinks(get()) }
         factory { params -> ResultPlayerViewModel(params[0], get(), get()) }
         factory { params -> BrowseViewModel(params.getOrNull<String>(), get(), get(), get()) }
         factory { params ->

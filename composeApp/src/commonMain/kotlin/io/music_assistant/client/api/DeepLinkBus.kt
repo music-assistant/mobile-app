@@ -6,6 +6,7 @@ import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,9 @@ sealed interface DeepLinkDestination {
         val playerIdOrName: String? = null,
         val option: QueueOption = QueueOption.REPLACE,
     ) : DeepLinkDestination
+
+    /** Room correction from the QR code the web app shows (`/room-correction?player_id=<id>` or `?session_id=<id>`). */
+    data class RoomCorrection(val link: RoomCorrectionLink) : DeepLinkDestination
 }
 
 /**
@@ -108,6 +112,7 @@ class DeepLinkBus {
                         ?.let { value -> QueueOption.entries.find { it.serverValue == value } ?: return null }
                         ?: QueueOption.REPLACE,
                 )
+                "room-correction" -> roomCorrection(url.parameters)
                 else -> return null
             }
         }
@@ -128,6 +133,12 @@ class DeepLinkBus {
 
         private fun Parameters.nonBlank(name: String) =
             get(name)?.trim()?.takeIf { it.isNotEmpty() }
+
+        private fun roomCorrection(parameters: Parameters): DeepLinkDestination.RoomCorrection? =
+            (
+                parameters.nonBlank("session_id")?.let(RoomCorrectionLink::Session)
+                    ?: parameters.nonBlank("player_id")?.let(RoomCorrectionLink::Player)
+                )?.let(DeepLinkDestination::RoomCorrection)
 
         /**
          * The shareable App/Universal Link that plays [mediaUri] on [player] (an id, a name or

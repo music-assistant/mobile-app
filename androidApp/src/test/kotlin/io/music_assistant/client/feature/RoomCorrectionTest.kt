@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.PlayerFeature
@@ -27,6 +28,7 @@ import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ExpandedPlayerPage
 import io.music_assistant.client.support.pages.RoomCorrectionPage
+import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
 import kotlinx.serialization.json.JsonArray
@@ -50,6 +52,7 @@ class RoomCorrectionTest {
     val composeTestRule = createComposeRule()
 
     private val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
+    private val deepLinkBus: DeepLinkBus by inject(DeepLinkBus::class.java)
     private val player = ServerPlayerFixtures.player()
         .copy(volumeLevel = 20f, supportedFeatures = listOf(PlayerFeature.VOLUME_SET))
 
@@ -164,6 +167,26 @@ class RoomCorrectionTest {
             .tap("Continue")
             .tap("Finish now")
             .assertShows("Working out the correction")
+    }
+
+    @Test
+    fun `a link asks before it opens a measurement for its player`() {
+        launchLoggedInApp(composeTestRule, serviceClient)
+
+        deepLinkBus.handle("musicassistant://app/room-correction?player_id=${player.playerId}")
+
+        RoomCorrectionPage(composeTestRule).assertAsksToMeasure(player.displayName)
+    }
+
+    @Test
+    fun `a link on an older server asks for an update and closes`() {
+        serviceClient.schemaVersion = ROOM_CORRECTION_MIN_SCHEMA - 1
+        val home = launchLoggedInApp(composeTestRule, serviceClient)
+
+        deepLinkBus.handle("musicassistant://app/room-correction?player_id=${player.playerId}")
+
+        RoomCorrectionPage(composeTestRule).assertServerNeedsUpdate().clickDone()
+        home.assertOnPage()
     }
 
     @Test

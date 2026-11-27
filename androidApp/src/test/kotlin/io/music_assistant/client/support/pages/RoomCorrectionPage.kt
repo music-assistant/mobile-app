@@ -124,6 +124,15 @@ class RoomCorrectionPage(composeTestRule: ComposeTestRule) : ComposePage(compose
         return this
     }
 
+    fun assertAsksToMeasure(player: String): RoomCorrectionPage {
+        waitFor(hasText(player, substring = true) and hasText("Measure", substring = true))
+        return this
+    }
+
+    fun clickDone() {
+        composeTestRule.onNodeWithText("Done").performClick()
+    }
+
     private fun waitForNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
         composeTestRule.waitUntil("${matcher.description} exists") {
             composeTestRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()

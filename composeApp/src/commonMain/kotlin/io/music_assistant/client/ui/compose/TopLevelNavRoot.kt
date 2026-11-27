@@ -33,6 +33,7 @@ import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionLinkScreen
 import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionScreen
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
@@ -43,9 +44,11 @@ import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.origin
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.koin.compose.koinInject
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink as RoomCorrectionDeepLink
 
 @Composable
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
@@ -115,6 +118,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         subclass(Nav.Settings::class, Nav.Settings.serializer())
                         subclass(Nav.Connect::class, Nav.Connect.serializer())
                         subclass(Nav.RoomCorrection::class, Nav.RoomCorrection.serializer())
+                        subclass(Nav.RoomCorrectionLink::class, Nav.RoomCorrectionLink.serializer())
                     }
                 }
             },
@@ -159,7 +163,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         // Room correction stays through a reconnect and reads its measurement again.
                         val settled = sameOrigin &&
                                 (
-                                    top is Nav.Main || top is Nav.RoomCorrection ||
+                                    top is Nav.Main || top is Nav.RoomCorrection || top is Nav.RoomCorrectionLink ||
                                             top is Nav.Settings && top.sendspinOnboarding
                                 )
                         if (!settled) {
@@ -234,6 +238,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         goToRoomCorrection = { playerId, playerName ->
                             backStack.add(Nav.RoomCorrection(playerId, playerName))
                         },
+                        goToRoomCorrectionLink = { link -> backStack.add(Nav.RoomCorrectionLink(link)) },
                     )
                 }
 
@@ -241,8 +246,21 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                     RoomCorrectionScreen(
                         key.playerId,
                         key.playerName,
+                        key.opening,
                         onClose = { backStack.remove(key) },
+                        onLink = { link -> backStack.replace(key, Nav.RoomCorrectionLink(link)) },
                         playerControls = { playerId, playerName -> RoomCorrectionPlayerControls(playerId, playerName) },
+                    )
+                }
+
+                entry<Nav.RoomCorrectionLink> { key ->
+                    RoomCorrectionLinkScreen(
+                        key.link,
+                        onOpen = { playerId, playerName, opening ->
+                            backStack.replace(key, Nav.RoomCorrection(playerId, playerName, opening))
+                        },
+                        onLink = { link -> backStack.replace(key, Nav.RoomCorrectionLink(link)) },
+                        onClose = { backStack.remove(key) },
                     )
                 }
 
@@ -302,8 +320,22 @@ private sealed interface Nav : NavKey {
     @Serializable
     data object Connect : Nav
 
+    /** [opening] is the link that opened the page: the setup of a new measurement, or a measurement to join. */
     @Serializable
-    data class RoomCorrection(val playerId: String, val playerName: String) : Nav
+    data class RoomCorrection(
+        val playerId: String,
+        val playerName: String,
+        // Not saved, so a page restored after the system stopped the app does not join without a tap.
+        @Transient val opening: RoomCorrectionDeepLink? = null,
+    ) : Nav
+
+    @Serializable
+    data class RoomCorrectionLink(val link: RoomCorrectionDeepLink) : Nav
+}
+
+private fun MutableList<NavKey>.replace(key: NavKey, with: NavKey) {
+    remove(key)
+    add(with)
 }
 
 /**

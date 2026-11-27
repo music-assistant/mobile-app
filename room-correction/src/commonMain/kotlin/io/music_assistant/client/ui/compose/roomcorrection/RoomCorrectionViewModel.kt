@@ -12,6 +12,7 @@ import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import io.music_assistant.client.data.roomcorrection.CaptureState
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
@@ -42,10 +43,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Measures the room of [playerId] in a server session, and holds the microphone only while a page records. */
+/**
+ * Measures the room of [playerId] in a server session, and holds the microphone only while a page records. A link
+ * [opening] opens the setup of a new measurement, or joins the measurement it names.
+ */
 internal class RoomCorrectionViewModel(
     val playerId: String,
     private val apiClient: ServiceClient,
+    opening: RoomCorrectionLink? = null,
     capture: (CoroutineScope) -> RoomCorrectionCapture,
 ) : ViewModel() {
     // Leaving sends commands that are answered after the page clears its view models, so the work outlives them.
@@ -124,6 +129,9 @@ internal class RoomCorrectionViewModel(
     private var closed = false
     private var adjustedFrom: RoomCorrectionSession.CorrectionResult? = null
 
+    // The session of another device that a link opened here.
+    private var joined: String? = null
+
     // The setup or the intro was left while a start was on its way.
     private var startLeft = false
 
@@ -163,6 +171,19 @@ internal class RoomCorrectionViewModel(
         scope.launch {
             // The other phone measures from here on. Noise that plays is for its reading now, so this one leaves it on.
             state.map { it.yielded }.distinctUntilChanged().filter { it }.collect { endCountdown() }
+        }
+        when (opening) {
+            is RoomCorrectionLink.Player -> openSetup()
+            // Joining only reads the measurement, so a screen that closed meanwhile leaves it running.
+            is RoomCorrectionLink.Session -> {
+                joined = opening.sessionId
+                sendAndFollow(
+                    Request.RoomCorrection.get(opening.sessionId),
+                    onSuccess = { answer, started -> if (!closed) begin(answer, started) },
+                )
+            }
+
+            null -> Unit
         }
     }
 
@@ -564,6 +585,8 @@ internal class RoomCorrectionViewModel(
             session.profileId != null ->
                 scope.launch { apiClient.sendRequest(Request.RoomCorrection.discard(session.sessionId)) }
 
+            // The device that this phone measured for can still listen.
+            session.sessionId == joined && !preview.used -> return
             session.state == RoomCorrectionState.RESULT -> scope.launch { preview.end() }
             else -> return
         }
@@ -780,7 +803,7 @@ internal class RoomCorrectionViewModel(
 }
 
 /** True on a remote connection, false on a direct one and null while there is none. */
-private val SessionState.remote: Boolean?
+internal val SessionState.remote: Boolean?
     get() = when (this) {
         is SessionState.Connected.WebRTC, is SessionState.Reconnecting.WebRTC -> true
         is SessionState.Connected.Direct, is SessionState.Reconnecting.Direct -> false
