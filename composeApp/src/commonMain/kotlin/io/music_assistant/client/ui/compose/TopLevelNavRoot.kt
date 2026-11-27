@@ -26,6 +26,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.roomcorrection.RoomCorrectionPlayerControls
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
@@ -237,7 +238,12 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 }
 
                 entry<Nav.RoomCorrection> { key ->
-                    RoomCorrectionScreen(key.playerId, key.playerName, onClose = { backStack.remove(key) })
+                    RoomCorrectionScreen(
+                        key.playerId,
+                        key.playerName,
+                        onClose = { backStack.remove(key) },
+                        playerControls = { playerId, playerName -> RoomCorrectionPlayerControls(playerId, playerName) },
+                    )
                 }
 
                 entry<Nav.Settings> { key ->

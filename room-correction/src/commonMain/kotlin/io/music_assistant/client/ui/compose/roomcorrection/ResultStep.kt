@@ -7,21 +7,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import musicassistantclient.room_correction.generated.resources.Res
+import musicassistantclient.room_correction.generated.resources.room_correction_headroom
+import musicassistantclient.room_correction.generated.resources.room_correction_headroom_much
 import musicassistantclient.room_correction.generated.resources.room_correction_quick
 import musicassistantclient.room_correction.generated.resources.room_correction_result_title
-import musicassistantclient.room_correction.generated.resources.room_correction_save
+import musicassistantclient.room_correction.generated.resources.room_correction_save_it
 import org.jetbrains.compose.resources.stringResource
 
-/** The correction worked out from the spots, ready to be saved. */
+/** Listening to the result with the correction on and off while music plays, then saving it. */
 @Composable
-internal fun ResultStep(session: RoomCorrectionSession, state: RoomCorrectionViewModel.State, onSave: () -> Unit) {
+internal fun ResultStep(
+    session: RoomCorrectionSession,
+    state: RoomCorrectionViewModel.State,
+    preview: ResultPreview.State,
+    playerName: String,
+    onPreview: (Boolean) -> Unit,
+    onSave: () -> Unit,
+    playerControls: @Composable (playerId: String, playerName: String) -> Unit,
+) {
     val result = session.result
     StepLayout(
         actions = {
             StepButton(
                 StepAction(
-                    stringResource(Res.string.room_correction_save),
-                    enabled = !state.busy && result != null,
+                    stringResource(Res.string.room_correction_save_it),
+                    enabled = !state.busy && result != null && !preview.comparingElsewhere,
                     onClick = onSave,
                 ),
                 filled = true,
@@ -30,7 +40,8 @@ internal fun ResultStep(session: RoomCorrectionSession, state: RoomCorrectionVie
         },
     ) {
         StepTitle(stringResource(Res.string.room_correction_result_title))
-        if (result?.quick == true) {
+        result ?: return@StepLayout
+        if (result.quick) {
             NoticeCard(
                 stringResource(Res.string.room_correction_quick),
                 Icons.Outlined.Info,
@@ -38,5 +49,22 @@ internal fun ResultStep(session: RoomCorrectionSession, state: RoomCorrectionVie
             )
         }
         SessionErrorCard(session)
+        StepCard {
+            playerControls(session.playerId, playerName)
+            CorrectionSwitch(preview, onSelect = onPreview)
+            if (preview.on != null && result.playsQuieter(result.selected)) {
+                NoticeCard(
+                    stringResource(
+                        if (result.playsMuchQuieter(result.selected)) {
+                            Res.string.room_correction_headroom_much
+                        } else {
+                            Res.string.room_correction_headroom
+                        },
+                    ),
+                    Icons.Outlined.Info,
+                    NoticeTone.INFO,
+                )
+            }
+        }
     }
 }

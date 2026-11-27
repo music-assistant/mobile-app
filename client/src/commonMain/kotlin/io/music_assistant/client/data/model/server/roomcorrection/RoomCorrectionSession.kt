@@ -41,6 +41,13 @@ data class RoomCorrectionSession(
     @SerialName("result") val result: CorrectionResult? = null,
     /** The profile an edit session changes, null for a measurement. */
     @SerialName("profile_id") val profileId: String? = null,
+    /**
+     * The version the player previews, [NO_CORRECTION_VARIANT] for none and [HIDDEN_VARIANT] while another
+     * device compares blindly. Null while it plays its own sound.
+     */
+    @SerialName("preview") val preview: String? = null,
+    /** True from a preview switch until the player plays the new sound. */
+    @SerialName("preview_switching") val previewSwitching: Boolean = false,
     /** What runs now that takes time. */
     @SerialName("progress") val progress: Progress? = null,
     /** An error code, also set for a step that can run again. */
@@ -108,12 +115,22 @@ data class RoomCorrectionSession(
         @SerialName("step_seconds_left") val stepSecondsLeft: Int? = null,
     )
 
-    /** [quick] marks a result that corrects only the bass. */
+    /**
+     * [selected] is the version picked on the result, never the one without correction. [quick] marks a result
+     * that corrects only the bass. [quieterDb] tells per version designed so far how many dB quieter it plays than
+     * no correction.
+     */
     @Serializable
     data class CorrectionResult(
         @SerialName("recommended") val recommended: String = STANDARD_VARIANT,
+        @SerialName("selected") val selected: String = STANDARD_VARIANT,
         @SerialName("quick") val quick: Boolean = false,
-    )
+        @SerialName("quieter_db") val quieterDb: Map<String, Double> = emptyMap(),
+    ) {
+        fun playsQuieter(variant: String): Boolean = (quieterDb[variant] ?: 0.0) > 0.0
+
+        fun playsMuchQuieter(variant: String): Boolean = (quieterDb[variant] ?: 0.0) > MUCH_QUIETER_DB
+    }
 
     /** [hint] is not_heard, too_quiet, good or too_loud. [timedOut] tells that the noise stopped on its own. */
     @Serializable
@@ -191,3 +208,11 @@ const val STAGE_MEASURING = "measuring"
 
 /** The default correction. */
 const val STANDARD_VARIANT = "parametric"
+
+const val NO_CORRECTION_VARIANT = "off"
+
+/** What [RoomCorrectionSession.preview] holds while another device compares versions blindly. */
+const val HIDDEN_VARIANT = "unknown"
+
+/** Above this many dB quieter, a correction is told as noticeably quieter. */
+const val MUCH_QUIETER_DB = 6.0
