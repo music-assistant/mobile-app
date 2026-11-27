@@ -63,6 +63,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_PROFILES_SAVE to null,
             APICommands.ROOM_CORRECTION_SESSION_PREVIEW to null,
             APICommands.ROOM_CORRECTION_SESSION_DESIGN to null,
+            APICommands.ROOM_CORRECTION_CALIBRATION_LIST to "[]",
             APICommands.ROOM_CORRECTION_PROFILES_EDIT to null,
             APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION to null,
         ),
@@ -1066,6 +1067,33 @@ class RoomCorrectionViewModelTest {
         runCurrent()
 
         assertEquals("invalid_state", viewModel.state.value.error?.code)
+    }
+
+    @Test
+    fun `the recordings are kept for one measurement only`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.keepRecordings(true)
+        viewModel.start()
+        runCurrent()
+
+        assertEquals(listOf("true"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_START, "keep_recordings"))
+        assertFalse(viewModel.state.value.keepRecordings)
+    }
+
+    @Test
+    fun `keeping the recordings is offered once the server lists its calibration files`() = runTest {
+        val viewModel = viewModel()
+        client.unknown += APICommands.ROOM_CORRECTION_CALIBRATION_LIST
+        viewModel.openSetup()
+        runCurrent()
+        assertFalse(viewModel.state.value.canKeepRecordings)
+
+        client.unknown.clear()
+        viewModel.openSetup()
+        runCurrent()
+
+        assertTrue(viewModel.state.value.canKeepRecordings)
     }
 
     @Test

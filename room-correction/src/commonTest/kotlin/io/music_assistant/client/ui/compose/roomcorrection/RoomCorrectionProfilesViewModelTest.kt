@@ -4,6 +4,7 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.events.RoomCorrectionProfilesUpdatedEvent
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSettingUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.FakeRoomCorrectionClient
@@ -116,6 +117,18 @@ class RoomCorrectionProfilesViewModelTest {
         assertTrue(viewModel.state.value.loaded)
         assertNull(viewModel.state.value.settingError)
         assertEquals("p2", viewModel.state.value.active?.profileId)
+    }
+
+    @Test
+    fun `only deleting the last correction of a measurement deletes its kept recordings`() {
+        val sofa = RoomCorrectionProfile("p1", "Sofa", sessionId = "s1", recordingsKept = true)
+        val desk = sofa.copy(profileId = "p2")
+        val bed = RoomCorrectionProfile("p3", "Bed", sessionId = "s2")
+
+        assertFalse(RoomCorrectionProfilesViewModel.State(listOf(sofa, desk, bed)).deletesRecordings(sofa))
+        val state = RoomCorrectionProfilesViewModel.State(listOf(sofa, bed))
+        assertTrue(state.deletesRecordings(sofa))
+        assertFalse(state.deletesRecordings(bed))
     }
 
     @Test

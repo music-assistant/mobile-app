@@ -49,6 +49,10 @@ internal class RoomCorrectionProfilesViewModel(
         /** Null while room correction is off. */
         val active: RoomCorrectionProfile?
             get() = profiles?.firstOrNull { it.profileId == profileId }?.takeIf { enabled }
+
+        /** The server keeps the recordings of a measurement until its last saved correction is deleted. */
+        fun deletesRecordings(profile: RoomCorrectionProfile): Boolean = profile.recordingsKept &&
+            profiles.orEmpty().none { it.profileId != profile.profileId && it.sessionId == profile.sessionId }
     }
 
     private val _state = MutableStateFlow(State())

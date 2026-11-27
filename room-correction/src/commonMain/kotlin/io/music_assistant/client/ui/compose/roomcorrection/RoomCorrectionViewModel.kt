@@ -70,6 +70,9 @@ internal class RoomCorrectionViewModel(
         val prepared: Boolean = false,
         val measuringWith: Microphone = Microphone.PHONE_BOTTOM,
         val mono: Boolean = false,
+        val keepRecordings: Boolean = false,
+        /** An older server ignores the choice to keep the recordings, so it shows only where it works. */
+        val canKeepRecordings: Boolean = false,
         val busy: Boolean = false,
         val error: CommandError? = null,
         val open: RoomCorrectionSession? = null,
@@ -212,6 +215,11 @@ internal class RoomCorrectionViewModel(
 
     fun openSetup() {
         _state.update { it.copy(setup = true) }
+        scope.launch {
+            // The server does not say that it keeps recordings. Its first release with calibration files does.
+            val answer = apiClient.sendRequest(Request.RoomCorrection.calibrations()).getOrNull()
+            _state.update { it.copy(canKeepRecordings = commandError(answer) == null) }
+        }
     }
 
     fun closeSetup() {
@@ -266,6 +274,10 @@ internal class RoomCorrectionViewModel(
 
     fun setMono(mono: Boolean) {
         _state.update { it.copy(mono = mono) }
+    }
+
+    fun keepRecordings(keep: Boolean) {
+        _state.update { it.copy(keepRecordings = keep) }
     }
 
     /** Starts a measurement, and asks first when the player already has one. Not on a remote connection. */
@@ -559,7 +571,7 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(busy = true, error = null) }
         val started = follow()
         scope.launch {
-            val start = state.value.run { Request.RoomCorrection.start(playerId, mode, replace, mono) }
+            val start = state.value.run { Request.RoomCorrection.start(playerId, mode, replace, mono, keepRecordings) }
             val answer = apiClient.sendRequest(start).getOrNull()
             val error = commandError(answer)
             if (startLeft || error != null) following?.cancel()
@@ -608,6 +620,7 @@ internal class RoomCorrectionViewModel(
                 intro = false,
                 prepared = false,
                 mono = false,
+                keepRecordings = false,
                 // The server goes on with the calibration it has, which needs that microphone.
                 measuringWith = if (session.calibration != null) Microphone.CALIBRATED else Microphone.PHONE_BOTTOM,
                 settingVolume = false,

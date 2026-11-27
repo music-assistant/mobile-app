@@ -18,13 +18,16 @@ class RoomCorrectionProfileTest {
             "data": [{"profile_id": "0123456789abcdef", "name": "Sofa", "created_at": 1762380000.5,
                 "session_id": "s1", "variant": "detailed",
                 "sound": {"preset": "warm", "bass_db": 0.0, "treble_db": 1.5},
-                "options": {"dip_lift": true}, "recordings_kept": false, "copy_as": "convolution"}]
+                "options": {"dip_lift": true}, "recordings_kept": true, "copy_as": "convolution"}]
         }"""
 
         val event = Event(myJson.parseToJsonElement(raw).jsonObject).event()
 
         assertTrue(event is RoomCorrectionProfilesUpdatedEvent)
-        assertEquals(RoomCorrectionProfile("0123456789abcdef", "Sofa", 1762380000.5), event.data.single())
+        assertEquals(
+            RoomCorrectionProfile("0123456789abcdef", "Sofa", 1762380000.5, "s1", recordingsKept = true),
+            event.data.single(),
+        )
     }
 
     @Test
