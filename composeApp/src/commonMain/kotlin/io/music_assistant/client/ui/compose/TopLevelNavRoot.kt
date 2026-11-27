@@ -155,7 +155,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         val origin = connectedState.origin()
                         val top = backStack.last()
                         val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
-                        // Room correction stays through a reconnect.
+                        // Room correction stays through a reconnect and reads its measurement again.
                         val settled = sameOrigin &&
                                 (
                                     top is Nav.Main || top is Nav.RoomCorrection ||

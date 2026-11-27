@@ -1,0 +1,117 @@
+package io.music_assistant.client.data.roomcorrection
+
+import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RoomCorrectionCaptureTest {
+    private val microphone = FakeMicrophone()
+    private val links = mutableListOf<FakeCaptureLink>()
+    private val client = FakeRoomCorrectionClient(mutableMapOf()).apply {
+        sessionState.value = directSession(schemaVersion = 0)
+    }
+
+    private fun TestScope.capture() = RoomCorrectionCapture(backgroundScope, client, microphone) {
+        FakeCaptureLink().also { links += it }
+    }.also { runCurrent() }
+
+    @Test
+    fun `the microphone records only between open and close`() = runTest {
+        val capture = capture()
+        assertEquals(0, microphone.open)
+
+        capture.open("s1")
+        runCurrent()
+        assertEquals(1, microphone.open)
+        assertTrue(""""session_id":"s1"""" in links.single().sent[1] as String)
+
+        capture.close()
+        runCurrent()
+        assertEquals(0, microphone.open)
+        assertTrue(links.single().closed)
+    }
+
+    @Test
+    fun `opening the session that already records starts nothing new`() = runTest {
+        val capture = capture()
+        capture.open("s1")
+        runCurrent()
+
+        capture.open("s1")
+        runCurrent()
+
+        assertEquals(listOf("open"), microphone.log)
+    }
+
+    @Test
+    fun `the next capture starts only once the microphone of the one before it closed`() = runTest {
+        microphone.closingMs = 500
+        val capture = capture()
+        capture.open("s1")
+        runCurrent()
+
+        capture.open("s2")
+        advanceTimeBy(400)
+        runCurrent()
+        assertEquals(listOf("open"), microphone.log)
+        advanceTimeBy(200)
+        runCurrent()
+
+        assertEquals(listOf("open", "close", "open"), microphone.log)
+    }
+
+    @Test
+    fun `a capture the server ends shows why and records again on reconnect`() = runTest {
+        val capture = capture()
+        capture.open("s1")
+        runCurrent()
+        links.single().reply("""{"type":"error","code":"capture_lost"}""")
+        runCurrent()
+
+        assertEquals(CaptureState(failed = true, failure = "capture_lost"), capture.state.value)
+        assertEquals(0, microphone.open)
+
+        capture.reconnect()
+        runCurrent()
+        assertFalse(capture.state.value.failed)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `a microphone that cannot start fails the capture with its reason`() = runTest {
+        microphone.failure = MicrophoneFailure(MIC_INTERRUPTED_FAILURE)
+        val capture = capture()
+
+        capture.open("s1")
+        runCurrent()
+
+        assertEquals(CaptureState(failed = true, failure = MIC_INTERRUPTED_FAILURE), capture.state.value)
+        assertTrue(links.isEmpty())
+    }
+
+    @Test
+    fun `a remote connection opens no microphone`() = runTest {
+        val direct = client.sessionState.value as SessionState.Connected.Direct
+        client.sessionState.value = SessionState.Connected.WebRTC(REMOTE, direct.connectionData)
+        val capture = capture()
+
+        capture.open("s1")
+        runCurrent()
+
+        assertEquals(RoomCorrectionCapture.NO_SERVER_FAILURE, capture.state.value.failure)
+        assertEquals(emptyList(), microphone.log)
+    }
+
+    private companion object {
+        val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
+    }
+}
