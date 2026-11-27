@@ -59,9 +59,9 @@ sends the commands.
 - The advanced settings of the setup, such as mono, count for the next measurement only. The start resets them.
 - The user holds the phone upside down, because its measuring microphone is at the bottom. `TurnableContent`
   turns the steps with the phone, and `Modifier.turnedOver` turns the dialogs.
-- When the user leaves the page, the measurement ends. An unsaved result stays on the server. The server answers
-  the commands of leaving after the page clears its view models. So the view model runs its work in a scope of its
-  own, which ends after the answers.
+- When the user leaves the page, the measurement ends. An unsaved result stays on the server, but unsaved
+  changes of a saved correction are discarded. The server answers the commands of leaving after the page clears its
+  view models. So the view model runs its work in a scope of its own, which ends after the answers.
 
 ## Result
 

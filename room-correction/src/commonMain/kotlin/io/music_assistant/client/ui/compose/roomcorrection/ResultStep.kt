@@ -10,8 +10,10 @@ import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_adjust_sound
 import musicassistantclient.room_correction.generated.resources.room_correction_headroom
 import musicassistantclient.room_correction.generated.resources.room_correction_headroom_much
+import musicassistantclient.room_correction.generated.resources.room_correction_listen
 import musicassistantclient.room_correction.generated.resources.room_correction_quick
 import musicassistantclient.room_correction.generated.resources.room_correction_result_title
+import musicassistantclient.room_correction.generated.resources.room_correction_save_changes
 import musicassistantclient.room_correction.generated.resources.room_correction_save_it
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,7 +34,9 @@ internal fun ResultStep(
         actions = {
             StepButton(
                 StepAction(
-                    stringResource(Res.string.room_correction_save_it),
+                    stringResource(
+                        if (session.profileId != null) Res.string.room_correction_save_changes else Res.string.room_correction_save_it,
+                    ),
                     enabled = !state.busy && result != null && !preview.updating && !preview.switching &&
                         !preview.comparingElsewhere,
                     onClick = onSave,
@@ -49,7 +53,11 @@ internal fun ResultStep(
             )
         },
     ) {
-        StepTitle(stringResource(Res.string.room_correction_result_title))
+        StepTitle(
+            stringResource(
+                if (session.profileId != null) Res.string.room_correction_listen else Res.string.room_correction_result_title,
+            ),
+        )
         result ?: return@StepLayout
         if (result.quick) {
             NoticeCard(

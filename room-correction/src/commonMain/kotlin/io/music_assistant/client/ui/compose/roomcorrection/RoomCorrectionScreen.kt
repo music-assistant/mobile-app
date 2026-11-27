@@ -26,16 +26,22 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionViewModel.Microphone
 import io.music_assistant.client.ui.utils.KeepScreenOn
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.rememberToastState
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_action
+import musicassistantclient.room_correction.generated.resources.room_correction_adjust
+import musicassistantclient.room_correction.generated.resources.room_correction_discard
+import musicassistantclient.room_correction.generated.resources.room_correction_discard_text_adjust
+import musicassistantclient.room_correction.generated.resources.room_correction_discard_title_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_phone_check
 import musicassistantclient.room_correction.generated.resources.room_correction_replace
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_text
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_title
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_unsaved_text
+import musicassistantclient.room_correction.generated.resources.room_correction_replace_unsaved_text_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
 import musicassistantclient.room_correction.generated.resources.room_correction_step_measure
 import musicassistantclient.room_correction.generated.resources.room_correction_step_prepare
@@ -63,6 +69,7 @@ public fun RoomCorrectionScreen(
     val session = state.session
     val page = state.page
     var confirmStop by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
     val toastState = rememberToastState()
     // Each shows on its own, because the error of a measurement stays until the next command.
     val measurementError = state.error?.let { errorText(it) }
@@ -95,6 +102,7 @@ public fun RoomCorrectionScreen(
             page == Page.NAME -> viewModel.nameResult(false)
             page == Page.SOUND -> viewModel.changeSound(false)
             session?.measuring == true -> confirmStop = true
+            viewModel.hasUnsavedChanges() -> confirmDiscard = viewModel::restart
             else -> viewModel.restart()
         }
     }
@@ -107,11 +115,14 @@ public fun RoomCorrectionScreen(
                     subtitle = playerName,
                     experimental = page == Page.PROFILES,
                     onClose = {
-                        if (session?.measuring == true) {
-                            viewModel.cancelCountdown()
-                            confirmStop = true
-                        } else {
-                            onClose()
+                        when {
+                            session?.measuring == true -> {
+                                viewModel.cancelCountdown()
+                                confirmStop = true
+                            }
+
+                            viewModel.hasUnsavedChanges() -> confirmDiscard = onClose
+                            else -> onClose()
                         }
                     },
                 )
@@ -140,6 +151,15 @@ public fun RoomCorrectionScreen(
                             profilesViewModel,
                             actions = { MeasureEntry(state, profilesState.profiles, viewModel::openSetup) },
                             header = { ProfilesHeader(state, viewModel) },
+                            profileOptions = { profile ->
+                                listOfNotNull(
+                                    OverflowMenuOption(stringResource(Res.string.room_correction_adjust)) {
+                                        val adjust = { viewModel.adjust(profile.profileId) }
+                                        val asks = viewModel.dropsOpenChanges(profile.profileId)
+                                        if (asks) confirmDiscard = adjust else adjust()
+                                    }.takeIf { !state.busy },
+                                )
+                            },
                         )
                         shown == Page.INTRO -> IntroStep(state.mode, state.busy, onGotIt = viewModel::start)
                         shown == Page.SETUP || session == null -> SetupStep(
@@ -166,7 +186,7 @@ public fun RoomCorrectionScreen(
                             playerName,
                             onPreview = viewModel.preview::select,
                             onChangeSound = { viewModel.changeSound(true) },
-                            onSave = { viewModel.nameResult(true) },
+                            onSave = viewModel::saveResult,
                             playerControls = playerControls,
                         )
 
@@ -180,7 +200,7 @@ public fun RoomCorrectionScreen(
                             onVariant = viewModel.preview::selectVariant,
                             onReset = viewModel.preview::resetAdvanced,
                             onBack = { viewModel.changeSound(false) },
-                            onSave = { viewModel.nameResult(true) },
+                            onSave = viewModel::saveResult,
                         )
 
                         shown == Page.NAME -> NameStep(
@@ -202,15 +222,24 @@ public fun RoomCorrectionScreen(
         ConfirmationDialog(
             title = stringResource(Res.string.room_correction_replace_title),
             message = stringResource(
-                if (state.open?.state == RoomCorrectionState.RESULT) {
-                    Res.string.room_correction_replace_unsaved_text
-                } else {
-                    Res.string.room_correction_replace_text
+                when {
+                    state.open?.state != RoomCorrectionState.RESULT -> Res.string.room_correction_replace_text
+                    state.open?.profileId != null -> Res.string.room_correction_replace_unsaved_text_adjust
+                    else -> Res.string.room_correction_replace_unsaved_text
                 },
             ),
             confirmLabel = stringResource(Res.string.room_correction_replace),
             onConfirm = { viewModel.replace(true) },
             onDismiss = { viewModel.replace(false) },
+        )
+    }
+    confirmDiscard?.let { discard ->
+        ConfirmationDialog(
+            title = stringResource(Res.string.room_correction_discard_title_adjust),
+            message = stringResource(Res.string.room_correction_discard_text_adjust),
+            confirmLabel = stringResource(Res.string.room_correction_discard),
+            onConfirm = discard,
+            onDismiss = { confirmDiscard = null },
         )
     }
     if (confirmStop) {

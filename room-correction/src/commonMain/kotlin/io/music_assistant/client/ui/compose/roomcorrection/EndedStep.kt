@@ -18,14 +18,17 @@ import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_done
+import musicassistantclient.room_correction.generated.resources.room_correction_error_idle_closed_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_stopped_elsewhere
 import musicassistantclient.room_correction.generated.resources.room_correction_stopped_title
+import musicassistantclient.room_correction.generated.resources.room_correction_stopped_title_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_try_again
 import org.jetbrains.compose.resources.stringResource
 
-/** A measurement that failed or was cancelled. */
+/** A measurement or a change of a saved correction that failed or was cancelled. */
 @Composable
 internal fun EndedStep(session: RoomCorrectionSession, onDone: () -> Unit, onTryAgain: () -> Unit) {
+    val adjusting = session.profileId != null
     StepLayout(
         actions = {
             StepButtons(
@@ -42,13 +45,20 @@ internal fun EndedStep(session: RoomCorrectionSession, onDone: () -> Unit, onTry
                 modifier = Modifier.size(64.dp),
             )
             Text(
-                stringResource(Res.string.room_correction_stopped_title),
+                stringResource(
+                    if (adjusting) Res.string.room_correction_stopped_title_adjust else Res.string.room_correction_stopped_title,
+                ),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
             )
             // Without an error the session was ended from outside this screen.
             Text(
-                session.error?.let { errorText(it) } ?: stringResource(Res.string.room_correction_stopped_elsewhere),
+                when {
+                    adjusting && session.error == IDLE_CLOSED_ERROR -> stringResource(
+                        Res.string.room_correction_error_idle_closed_adjust,
+                    )
+                    else -> session.error?.let { errorText(it) } ?: stringResource(Res.string.room_correction_stopped_elsewhere)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
