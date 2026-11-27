@@ -1415,6 +1415,12 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        /** Runs the next step: the microphone check first. */
+        fun measure(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_MEASURE, sessionId)
+
+        fun continueAnyway(sessionId: String) =
+            sessionCommand(APICommands.ROOM_CORRECTION_SESSION_CONTINUE_ANYWAY, sessionId)
+
         private fun sessionCommand(command: String, sessionId: String) = command(
             name = command,
             args = buildJsonObject { put("session_id", JsonPrimitive(sessionId)) },

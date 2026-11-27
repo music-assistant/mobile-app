@@ -1,10 +1,16 @@
 package io.music_assistant.client.ui.compose.roomcorrection
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_cancel
+import musicassistantclient.room_correction.generated.resources.room_correction_continue
+import musicassistantclient.room_correction.generated.resources.room_correction_continue_anyway
 import musicassistantclient.room_correction.generated.resources.room_correction_level_good_title
 import musicassistantclient.room_correction.generated.resources.room_correction_level_hint_good
 import musicassistantclient.room_correction.generated.resources.room_correction_level_hint_not_heard
@@ -38,12 +44,19 @@ internal fun LevelStep(
 ) {
     val playing = session.state == RoomCorrectionState.LEVEL
     val hint = levelHint(session, state)
+    val canContinue = (playing || session.canMeasure) && !session.phoneChecked && !state.busy
     StepLayout(
         actions = {
             val action = when {
                 state.countdown != null -> StepAction(
                     stringResource(Res.string.room_correction_cancel),
                     onClick = viewModel::cancelCountdown,
+                )
+
+                hint == LevelHint.GOOD -> StepAction(
+                    stringResource(Res.string.room_correction_continue),
+                    enabled = canContinue,
+                    onClick = viewModel::measure,
                 )
 
                 playing -> StepAction(
@@ -65,6 +78,21 @@ internal fun LevelStep(
                 )
             }
             StepButtons(primary = action)
+            ReservedHeight(
+                shown = if (session.liveLevel != null && state.countdown == null && hint != LevelHint.GOOD) 1 else 0,
+                variants = listOf(
+                    {},
+                    {
+                        TextButton(
+                            onClick = viewModel::measure,
+                            enabled = canContinue,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(Res.string.room_correction_continue_anyway))
+                        }
+                    },
+                ),
+            )
         },
     ) {
         StepTitle(
