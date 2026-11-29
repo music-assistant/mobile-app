@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The CapabilityClient capability the phone checks (WatchLinkContract.WEAR_CAPABILITY)
+        before it puts the token-bearing watch config in the Wearable Data Layer. Without this,
+        the phone holds the config and the watch is never handed the server address and token.
+    -->
+    <string-array name="android_wear_capabilities">
+        <item>ma_watch_app</item>
+    </string-array>
+</resources>

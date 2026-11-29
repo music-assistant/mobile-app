@@ -37,13 +37,16 @@ jobs:
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
         run: chmod +x ./gradlew
 
-      - name: Build debug APK
+      - name: Build debug APKs
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        run: ./gradlew :androidApp:assembleDebug
+        run: ./gradlew :androidApp:assembleDebug :wearApp:assembleDebug
 
+      # :wearApp:testDebugUnitTest is the Wear app's JVM unit suite; the bare testAndroidHostTest
+      # runs the Kotlin host tests of every KMP module that has them, which includes :watchShared
+      # (the shared watch/Wear data layer).
       - name: Run tests
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        run: ./gradlew :androidApp:testDebug testAndroidHostTest
+        run: ./gradlew :androidApp:testDebug :wearApp:testDebugUnitTest testAndroidHostTest
 
       # The sendspin-kmp README quick start against the local publication, on the consumer
       # Kotlin floor. The release job runs the same check; here a break shows up in the PR.
