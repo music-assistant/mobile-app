@@ -18,7 +18,7 @@ fun ConnectionSettingsSection(viewModel: SettingsViewModel) {
             ServerInfoSection(
                 connectionInfo = connectionInfo,
                 serverInfo = it.serverInfo,
-                isWebRTC = sessionState is SessionState.Connected.WebRTC,
+                isWebRTC = it is SessionState.Connected.WebRTC,
                 onDisconnect = viewModel::disconnect,
             )
 
