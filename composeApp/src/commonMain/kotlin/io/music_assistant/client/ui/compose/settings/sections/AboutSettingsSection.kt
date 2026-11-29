@@ -18,9 +18,12 @@ import musicassistantclient.composeapp.generated.resources.settings_about_learn_
 import musicassistantclient.composeapp.generated.resources.settings_app_documentation
 import musicassistantclient.composeapp.generated.resources.settings_app_version_info
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
-fun AboutSettingsSection(appVersion: AppVersion) {
+fun AboutSettingsSection(
+    appVersion: AppVersion = koinInject(),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         MusicAssistantDescription()
         AppVersionSection(appVersion)

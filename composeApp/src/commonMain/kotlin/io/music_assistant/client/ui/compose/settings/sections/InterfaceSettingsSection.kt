@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,8 +24,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.ui.theme.AccentColor
+import io.music_assistant.client.ui.theme.ThemeSetting
+import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.ui.theme.accentColorScheme
+import io.music_assistant.client.ui.theme.isDark
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.accent_color_blue
 import musicassistantclient.composeapp.generated.resources.accent_color_default
@@ -42,15 +47,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun InterfaceSettingsSection(
-    currentAccent: AccentColor,
-    isDarkTheme: Boolean,
-    onChangeAccent: (AccentColor) -> Unit,
-) {
+fun InterfaceSettingsSection(viewModel: ThemeViewModel) {
+    val currentAccent by viewModel.accentColor.collectAsStateWithLifecycle(AccentColor.DEFAULT)
+    val theme by viewModel.theme.collectAsStateWithLifecycle(ThemeSetting.FollowSystem)
+
     AccentColorSection(
         current = currentAccent,
-        darkTheme = isDarkTheme,
-        onChange = onChangeAccent,
+        darkTheme = theme.isDark(),
+        onChange = viewModel::setAccentColor,
     )
 }
 

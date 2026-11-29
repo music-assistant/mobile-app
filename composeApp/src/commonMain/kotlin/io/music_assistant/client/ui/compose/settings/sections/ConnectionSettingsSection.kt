@@ -1,25 +1,28 @@
 package io.music_assistant.client.ui.compose.settings.sections
 
 import androidx.compose.runtime.Composable
-import io.music_assistant.client.api.ConnectionInfo
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.ui.compose.settings.LoginSection
 import io.music_assistant.client.ui.compose.settings.ServerInfoSection
+import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.utils.SessionState
 
 @Composable
-fun ConnectionSettingsSection(
-    sessionState: SessionState,
-    connectionInfo: ConnectionInfo?,
-    onDisconnect: () -> Unit,
-) {
-    if (sessionState is SessionState.Connected) {
-        ServerInfoSection(
-            connectionInfo = connectionInfo,
-            serverInfo = sessionState.serverInfo,
-            isWebRTC = sessionState is SessionState.Connected.WebRTC,
-            onDisconnect = onDisconnect,
-        )
+fun ConnectionSettingsSection(viewModel: SettingsViewModel) {
+    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
+    val connectionInfo by viewModel.savedConnectionInfo.collectAsStateWithLifecycle()
 
-        LoginSection(sessionState.user)
+    sessionState.let {
+        if (it is SessionState.Connected) {
+            ServerInfoSection(
+                connectionInfo = connectionInfo,
+                serverInfo = it.serverInfo,
+                isWebRTC = it is SessionState.Connected.WebRTC,
+                onDisconnect = viewModel::disconnect,
+            )
+
+            LoginSection(it.user)
+        }
     }
 }
