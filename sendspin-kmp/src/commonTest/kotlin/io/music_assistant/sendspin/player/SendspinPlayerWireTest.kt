@@ -7,10 +7,12 @@ import io.music_assistant.sendspin.api.SourceConfig
 import io.music_assistant.sendspin.api.SourceDialect
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
+import io.music_assistant.sendspin.api.VolumeLevel
 import io.music_assistant.sendspin.api.WireVersion
 import io.music_assistant.sendspin.fakes.FakeCapture
 import io.music_assistant.sendspin.fakes.FakeEncoderFactory
 import io.music_assistant.sendspin.fakes.FakeNoiseServer
+import io.music_assistant.sendspin.fakes.FakeVolumeControl
 import io.music_assistant.sendspin.wire.SendspinJson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -49,6 +51,42 @@ internal class LegacySendspinPlayerTest : SendspinPlayerScenarios(WireVersion.LE
         advanceTimeBy(4_100)
         runCurrent()
         assertTrue(server.clientStates.size >= 3, "states: ${server.clientStates.size}")
+    }
+
+    @Test
+    fun noVolumeControlOffersNoCommandsAndReportsNoLevel() = playerTest { h ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        assertEquals(0, server.helloPayload().playerSupport().getValue("supported_commands").jsonArray.size)
+        val player = server.clientStates.single().player()
+        assertFalse(player.containsKey("volume"))
+        assertFalse(player.containsKey("muted"))
+    }
+
+    @Test
+    fun aVolumeControlIsOfferedInTheHelloAndItsLevelIsInEveryState() = volumeTest { h, control ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        assertEquals(listOf("volume", "mute"), server.helloPayload().playerSupport().commands())
+        val first = server.clientStates.single().player()
+        assertEquals("synchronized", first.getValue("state").jsonPrimitive.content)
+        assertEquals(VolumeLevel(40, muted = false), first.level())
+
+        server.playerCommand("volume", volume = 55)
+        runCurrent()
+        assertEquals(listOf(55), control.volumeCommands)
+        assertEquals(VolumeLevel(55, muted = false), server.clientStates.last().player().level())
+
+        server.playerCommand("mute", mute = true)
+        runCurrent()
+        assertEquals(listOf(true), control.muteCommands)
+        assertEquals(VolumeLevel(55, muted = true), server.clientStates.last().player().level())
+
+        // A change on the device, for example the hardware keys.
+        control.level.value = VolumeLevel(30, muted = false)
+        runCurrent()
+        assertEquals(VolumeLevel(30, muted = false), server.clientStates.last().player().level())
+        assertEquals(4, server.clientStates.size, "one state for each level, no periodic resend while idle")
     }
 
     @Test
@@ -100,6 +138,83 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
         advanceTimeBy(10_000)
         runCurrent()
         assertEquals(3, server.clientStates.size, "no periodic resend on spec 1.0.0-rc1")
+    }
+
+    @Test
+    fun aVolumeControlIsOfferedInTheStateWithItsLevel() = volumeTest { h, control ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        val support = server.helloPayload().playerSupport()
+        assertFalse(support.containsKey("supported_commands"), "spec: commands are in the state")
+        advanceTimeBy(1_000)
+        runCurrent()
+        val first = server.clientStates.single().player()
+        assertEquals(listOf("volume", "mute"), first.commands())
+        assertEquals(VolumeLevel(40, muted = false), first.level())
+
+        server.playerCommand("volume", volume = 55)
+        runCurrent()
+        assertEquals(listOf(55), control.volumeCommands)
+        val afterVolume = server.clientStates.last().player()
+        assertEquals(VolumeLevel(55, muted = false), afterVolume.level())
+        assertEquals(listOf("volume", "mute"), afterVolume.commands(), "every state carries the full player object")
+
+        server.playerCommand("mute", mute = true)
+        runCurrent()
+        assertEquals(VolumeLevel(55, muted = true), server.clientStates.last().player().level())
+
+        control.level.value = VolumeLevel(30, muted = true)
+        runCurrent()
+        assertEquals(VolumeLevel(30, muted = true), server.clientStates.last().player().level())
+        assertEquals(4, server.clientStates.size)
+    }
+
+    @Test
+    fun aVolumeOutsideTheSpecRangeIsClampedAndAnUnknownCommandIsIgnored() = volumeTest { h, control ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        advanceTimeBy(1_000)
+        runCurrent()
+        server.playerCommand("volume", volume = 150)
+        server.playerCommand("set_output_delay")
+        server.playerCommand("mute")
+        runCurrent()
+        assertEquals(listOf(100), control.volumeCommands)
+        assertTrue(control.muteCommands.isEmpty(), "a mute without its state changes nothing")
+    }
+
+    @Test
+    fun aPlayerCommandIsIgnoredWithoutAVolumeControl() = playerTest { h ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        advanceTimeBy(1_000)
+        runCurrent()
+        server.playerCommand("volume", volume = 10)
+        runCurrent()
+        assertIs<PlayerState.Connected>(h.player.state.value)
+        assertEquals(1, server.clientStates.size)
+    }
+
+    @Test
+    fun addingAVolumeControlRestartsTheConnectionAndDisablingStopsItsCollection() {
+        val control = FakeVolumeControl()
+        playerTest { h ->
+            h.connectServer()
+            h.awaitConnected()
+            h.config.value = h.config.value?.copy(volume = control)
+            runCurrent()
+            val server = h.connectServer()
+            h.awaitConnected()
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(2, h.handedOut.size)
+            assertEquals(listOf("volume", "mute"), server.clientStates.single().player().commands())
+            assertEquals(1, control.collectors)
+
+            h.config.value = null
+            runCurrent()
+            assertEquals(0, control.collectors)
+        }
     }
 
     @Test
@@ -554,6 +669,16 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
 }
 
 private fun JsonObject.player(): JsonObject = getValue("player").jsonObject
+
+private fun JsonObject.playerSupport(): JsonObject = getValue("player@v1_support").jsonObject
+
+private fun JsonObject.commands(): List<String> =
+    getValue("supported_commands").jsonArray.map { it.jsonPrimitive.content }
+
+private fun JsonObject.level() = VolumeLevel(
+    volume = getValue("volume").jsonPrimitive.content.toInt(),
+    muted = getValue("muted").jsonPrimitive.content.toBooleanStrict(),
+)
 
 private fun FakeNoiseServer.helloPayload(): JsonObject =
     SendspinJson.parseToJsonElement(clientHello ?: "").jsonObject.getValue("payload").jsonObject
