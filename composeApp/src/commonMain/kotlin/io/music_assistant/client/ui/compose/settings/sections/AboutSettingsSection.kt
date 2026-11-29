@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.utils.AppVersion
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.settings_about_description
@@ -18,12 +19,15 @@ import musicassistantclient.composeapp.generated.resources.settings_about_learn_
 import musicassistantclient.composeapp.generated.resources.settings_app_documentation
 import musicassistantclient.composeapp.generated.resources.settings_app_version_info
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun AboutSettingsSection(appVersion: AppVersion) {
+fun AboutSettingsSection(
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         MusicAssistantDescription()
-        AppVersionSection(appVersion)
+        AppVersionSection(viewModel.appVersion)
     }
 }
 

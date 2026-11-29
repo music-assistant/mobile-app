@@ -204,7 +204,7 @@ fun SettingsScreen(goHome: () -> Unit) {
                     .windowInsetsPadding(WindowInsets.navigationBars),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AboutSettingsSection(viewModel.appVersion)
+                AboutSettingsSection()
 
                 ConnectionSettingsSection(
                     sessionState = sessionState,
