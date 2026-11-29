@@ -1,6 +1,7 @@
 package io.music_assistant.client.settings
 
 import io.music_assistant.client.utils.supportsHiResAudio
+import io.music_assistant.client.utils.supportsServerVolume
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.SampleRateRange
 
@@ -14,6 +15,8 @@ data class SendspinPlayerSettings(
     /** The stored choice; [effectiveSampleRates] is what the player offers. */
     val sampleRates: SampleRateRange = SampleRateRange.STANDARD,
     val connectionOverride: SendspinConnectionSettings = SendspinConnectionSettings(),
+    /** Opt-in: the server may set the device volume and mute. Off keeps the volume with the device. */
+    val serverVolume: Boolean = false,
 ) {
     /** Whether [bitDepth] and [sampleRates] can apply: Opus has one depth and one rate. */
     val isLossless: Boolean get() = codecPreference != AudioCodec.OPUS
@@ -28,6 +31,10 @@ data class SendspinPlayerSettings(
 
     /** [sampleRates] only with a lossless codec; the stored choice comes back with one. */
     fun effectiveSampleRates(): SampleRateRange = sampleRates.takeIf { isLossless } ?: SampleRateRange.STANDARD
+
+    /** [serverVolume] only where the platform can set the device volume. */
+    fun effectiveServerVolume(serverVolumeSupported: Boolean = supportsServerVolume): Boolean =
+        serverVolume && serverVolumeSupported
 
     companion object {
         val defaults = SendspinPlayerSettings()

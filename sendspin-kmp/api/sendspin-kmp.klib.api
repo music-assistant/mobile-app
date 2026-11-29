@@ -224,6 +224,12 @@ abstract interface io.music_assistant.sendspin.api/SinkHandle : kotlin/AutoClose
     abstract fun write(kotlin/ByteArray, kotlin/Int, kotlin/Int): kotlin/Int // io.music_assistant.sendspin.api/SinkHandle.write|write(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
 }
 
+abstract interface io.music_assistant.sendspin.api/VolumeControl { // io.music_assistant.sendspin.api/VolumeControl|null[0]
+    abstract fun levels(): kotlinx.coroutines.flow/Flow<io.music_assistant.sendspin.api/VolumeLevel> // io.music_assistant.sendspin.api/VolumeControl.levels|levels(){}[0]
+    abstract fun setMuted(kotlin/Boolean) // io.music_assistant.sendspin.api/VolumeControl.setMuted|setMuted(kotlin.Boolean){}[0]
+    abstract fun setVolume(kotlin/Int) // io.music_assistant.sendspin.api/VolumeControl.setVolume|setVolume(kotlin.Int){}[0]
+}
+
 sealed interface io.music_assistant.sendspin.api/Endpoint { // io.music_assistant.sendspin.api/Endpoint|null[0]
     final class Unsupported : io.music_assistant.sendspin.api/Endpoint { // io.music_assistant.sendspin.api/Endpoint.Unsupported|null[0]
         constructor <init>(kotlin/String) // io.music_assistant.sendspin.api/Endpoint.Unsupported.<init>|<init>(kotlin.String){}[0]
@@ -578,7 +584,7 @@ final class io.music_assistant.sendspin.api/EncodedAudio { // io.music_assistant
 }
 
 final class io.music_assistant.sendspin.api/LocalPlayerConfig { // io.music_assistant.sendspin.api/LocalPlayerConfig|null[0]
-    constructor <init>(io.music_assistant.sendspin.api/Endpoint, kotlin/String, kotlin.collections/List<io.music_assistant.sendspin.api/AudioCodec>, kotlin/Int = ..., kotlin/Int, kotlin/Int, io.music_assistant.sendspin.api/SourceConfig? = ..., io.music_assistant.sendspin.api/SampleRateRange = ...) // io.music_assistant.sendspin.api/LocalPlayerConfig.<init>|<init>(io.music_assistant.sendspin.api.Endpoint;kotlin.String;kotlin.collections.List<io.music_assistant.sendspin.api.AudioCodec>;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.SourceConfig?;io.music_assistant.sendspin.api.SampleRateRange){}[0]
+    constructor <init>(io.music_assistant.sendspin.api/Endpoint, kotlin/String, kotlin.collections/List<io.music_assistant.sendspin.api/AudioCodec>, kotlin/Int = ..., kotlin/Int, kotlin/Int, io.music_assistant.sendspin.api/SourceConfig? = ..., io.music_assistant.sendspin.api/SampleRateRange = ..., io.music_assistant.sendspin.api/VolumeControl? = ...) // io.music_assistant.sendspin.api/LocalPlayerConfig.<init>|<init>(io.music_assistant.sendspin.api.Endpoint;kotlin.String;kotlin.collections.List<io.music_assistant.sendspin.api.AudioCodec>;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.SourceConfig?;io.music_assistant.sendspin.api.SampleRateRange;io.music_assistant.sendspin.api.VolumeControl?){}[0]
 
     final val bitDepth // io.music_assistant.sendspin.api/LocalPlayerConfig.bitDepth|{}bitDepth[0]
         final fun <get-bitDepth>(): kotlin/Int // io.music_assistant.sendspin.api/LocalPlayerConfig.bitDepth.<get-bitDepth>|<get-bitDepth>(){}[0]
@@ -596,6 +602,8 @@ final class io.music_assistant.sendspin.api/LocalPlayerConfig { // io.music_assi
         final fun <get-source>(): io.music_assistant.sendspin.api/SourceConfig? // io.music_assistant.sendspin.api/LocalPlayerConfig.source.<get-source>|<get-source>(){}[0]
     final val userDelayMs // io.music_assistant.sendspin.api/LocalPlayerConfig.userDelayMs|{}userDelayMs[0]
         final fun <get-userDelayMs>(): kotlin/Int // io.music_assistant.sendspin.api/LocalPlayerConfig.userDelayMs.<get-userDelayMs>|<get-userDelayMs>(){}[0]
+    final val volume // io.music_assistant.sendspin.api/LocalPlayerConfig.volume|{}volume[0]
+        final fun <get-volume>(): io.music_assistant.sendspin.api/VolumeControl? // io.music_assistant.sendspin.api/LocalPlayerConfig.volume.<get-volume>|<get-volume>(){}[0]
 
     final fun component1(): io.music_assistant.sendspin.api/Endpoint // io.music_assistant.sendspin.api/LocalPlayerConfig.component1|component1(){}[0]
     final fun component2(): kotlin/String // io.music_assistant.sendspin.api/LocalPlayerConfig.component2|component2(){}[0]
@@ -605,7 +613,8 @@ final class io.music_assistant.sendspin.api/LocalPlayerConfig { // io.music_assi
     final fun component6(): kotlin/Int // io.music_assistant.sendspin.api/LocalPlayerConfig.component6|component6(){}[0]
     final fun component7(): io.music_assistant.sendspin.api/SourceConfig? // io.music_assistant.sendspin.api/LocalPlayerConfig.component7|component7(){}[0]
     final fun component8(): io.music_assistant.sendspin.api/SampleRateRange // io.music_assistant.sendspin.api/LocalPlayerConfig.component8|component8(){}[0]
-    final fun copy(io.music_assistant.sendspin.api/Endpoint = ..., kotlin/String = ..., kotlin.collections/List<io.music_assistant.sendspin.api/AudioCodec> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., io.music_assistant.sendspin.api/SourceConfig? = ..., io.music_assistant.sendspin.api/SampleRateRange = ...): io.music_assistant.sendspin.api/LocalPlayerConfig // io.music_assistant.sendspin.api/LocalPlayerConfig.copy|copy(io.music_assistant.sendspin.api.Endpoint;kotlin.String;kotlin.collections.List<io.music_assistant.sendspin.api.AudioCodec>;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.SourceConfig?;io.music_assistant.sendspin.api.SampleRateRange){}[0]
+    final fun component9(): io.music_assistant.sendspin.api/VolumeControl? // io.music_assistant.sendspin.api/LocalPlayerConfig.component9|component9(){}[0]
+    final fun copy(io.music_assistant.sendspin.api/Endpoint = ..., kotlin/String = ..., kotlin.collections/List<io.music_assistant.sendspin.api/AudioCodec> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., io.music_assistant.sendspin.api/SourceConfig? = ..., io.music_assistant.sendspin.api/SampleRateRange = ..., io.music_assistant.sendspin.api/VolumeControl? = ...): io.music_assistant.sendspin.api/LocalPlayerConfig // io.music_assistant.sendspin.api/LocalPlayerConfig.copy|copy(io.music_assistant.sendspin.api.Endpoint;kotlin.String;kotlin.collections.List<io.music_assistant.sendspin.api.AudioCodec>;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.SourceConfig?;io.music_assistant.sendspin.api.SampleRateRange;io.music_assistant.sendspin.api.VolumeControl?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/LocalPlayerConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/LocalPlayerConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.music_assistant.sendspin.api/LocalPlayerConfig.toString|toString(){}[0]
@@ -709,6 +718,22 @@ final class io.music_assistant.sendspin.api/SteppedHeadTracker { // io.music_ass
 
     final fun position(kotlin/Long, kotlin/Long): io.music_assistant.sendspin.api/SinkPosition // io.music_assistant.sendspin.api/SteppedHeadTracker.position|position(kotlin.Long;kotlin.Long){}[0]
     final fun reset() // io.music_assistant.sendspin.api/SteppedHeadTracker.reset|reset(){}[0]
+}
+
+final class io.music_assistant.sendspin.api/VolumeLevel { // io.music_assistant.sendspin.api/VolumeLevel|null[0]
+    constructor <init>(kotlin/Int, kotlin/Boolean) // io.music_assistant.sendspin.api/VolumeLevel.<init>|<init>(kotlin.Int;kotlin.Boolean){}[0]
+
+    final val muted // io.music_assistant.sendspin.api/VolumeLevel.muted|{}muted[0]
+        final fun <get-muted>(): kotlin/Boolean // io.music_assistant.sendspin.api/VolumeLevel.muted.<get-muted>|<get-muted>(){}[0]
+    final val volume // io.music_assistant.sendspin.api/VolumeLevel.volume|{}volume[0]
+        final fun <get-volume>(): kotlin/Int // io.music_assistant.sendspin.api/VolumeLevel.volume.<get-volume>|<get-volume>(){}[0]
+
+    final fun component1(): kotlin/Int // io.music_assistant.sendspin.api/VolumeLevel.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // io.music_assistant.sendspin.api/VolumeLevel.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Boolean = ...): io.music_assistant.sendspin.api/VolumeLevel // io.music_assistant.sendspin.api/VolumeLevel.copy|copy(kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/VolumeLevel.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/VolumeLevel.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.music_assistant.sendspin.api/VolumeLevel.toString|toString(){}[0]
 }
 
 final object io.music_assistant.sendspin.api/SystemMonotonicClock : io.music_assistant.sendspin.api/MonotonicClock { // io.music_assistant.sendspin.api/SystemMonotonicClock|null[0]

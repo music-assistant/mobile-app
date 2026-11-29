@@ -7,7 +7,8 @@ import kotlinx.coroutines.channels.ReceiveChannel
  * `null` disables the player and is the only "stop".
  *
  * A change to [endpoint], [deviceName], [codecPreference], [bitDepth], [sampleRates], [bufferSeconds],
- * or [source] restarts the connection. The audio pipeline is untouched. [userDelayMs] applies live.
+ * [source], or [volume] restarts the connection. The audio pipeline is untouched. [userDelayMs]
+ * applies live.
  */
 public data class LocalPlayerConfig(
     val endpoint: Endpoint,
@@ -27,6 +28,12 @@ public data class LocalPlayerConfig(
     val source: SourceConfig? = null,
     /** The rates offered for FLAC and PCM. Opus and the PCM fallback are always 48 kHz. */
     val sampleRates: SampleRateRange = SampleRateRange.STANDARD,
+    /**
+     * Lets the server set the output level with the `volume` and `mute` player commands. Null
+     * accepts no player command. Keep the same instance while it does not change: it compares
+     * by identity, so a new instance restarts the connection.
+     */
+    val volume: VolumeControl? = null,
 )
 
 public sealed interface Endpoint {

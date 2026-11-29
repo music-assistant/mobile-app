@@ -64,6 +64,7 @@ import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.utils.supportsHiResAudio
+import io.music_assistant.client.utils.supportsServerVolume
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.estimatedBytesPerSecond
@@ -101,6 +102,8 @@ import musicassistantclient.composeapp.generated.resources.settings_sendspin_ena
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_explanation
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_reset_defaults
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_save_changes
+import musicassistantclient.composeapp.generated.resources.settings_server_volume
+import musicassistantclient.composeapp.generated.resources.settings_server_volume_hint
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -177,6 +180,12 @@ fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
                         settings = settings,
                         onBufferSecondsChange = { seconds -> viewModel.update { it.copy(bufferSeconds = seconds) } },
                     )
+                    if (supportsServerVolume) {
+                        ServerVolumeSection(
+                            serverVolume = settings.serverVolume,
+                            onServerVolumeChange = { on -> viewModel.update { it.copy(serverVolume = on) } },
+                        )
+                    }
                 }
             }
             ActionButtonsSection(
@@ -190,7 +199,36 @@ fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
 }
 
 private fun SendspinPlayerSettings.hasNonDefaultAdvancedSettings(): Boolean =
-    bufferSeconds != SendspinPlayerSettings.defaults.bufferSeconds || connectionOverride.enabled
+    bufferSeconds != SendspinPlayerSettings.defaults.bufferSeconds ||
+        connectionOverride.enabled ||
+        effectiveServerVolume()
+
+/** Opt-in, because the built-in player is private by default: the server may then change the device volume. */
+@Composable
+private fun ServerVolumeSection(
+    serverVolume: Boolean,
+    onServerVolumeChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.settings_server_volume),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = stringResource(Res.string.settings_server_volume_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = serverVolume, onCheckedChange = onServerVolumeChange)
+    }
+}
 
 @Composable
 private fun InterruptPlaybackDialog(

@@ -313,6 +313,18 @@ internal class FakeNoiseServer(
 
     suspend fun unpair() = sendJson(message("server/unpair") {})
 
+    /** A `server/command` for the player role: `volume` with a level, or `mute` with a state. */
+    suspend fun playerCommand(command: String, volume: Int? = null, mute: Boolean? = null) =
+        sendJson(
+            message("server/command") {
+                putJsonObject("player") {
+                    put("command", command)
+                    volume?.let { put("volume", it) }
+                    mute?.let { put("mute", it) }
+                }
+            },
+        )
+
     /** A `server/command` for the source role: `start` or `stop`. */
     suspend fun sourceCommand(command: String) =
         sendJson(message("server/command") { putJsonObject("source") { put("command", command) } })

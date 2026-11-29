@@ -224,6 +224,8 @@ whose `SettingsSectionTitle` holds the switch.
     host, port 8095 by default, path `/sendspin` by default), and "Sign in through Music Assistant".
     It applies to a direct session only.
   - `BufferSizeSection`: 5 s to 30 s in steps of 5 s, 10 s by default, with a size estimate for the codec.
+  - `ServerVolumeSection`: "Volume control from the server", off by default, shown only where
+    `supportsServerVolume` is true (Android). See `.claude/volume-control.md`.
 - `ActionButtonsSection`: "Reset to defaults" and "Save changes".
 
 The edits stay in the draft until Save or Reset. A change restarts a running player. So if the player plays,
