@@ -13,7 +13,8 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 |------|---------|
 | `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, connection and Logs sections |
 | `ui/compose/settings/SettingsScreen.kt` | `SettingsScreen`, the connection tabs, the server info and login sections |
-| `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, log sharing, Misc settings |
+| `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
+| `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
 | `ui/compose/settings/sections/SettingsSection.kt` | `SectionCard` and `SectionTitle` (the title can hold an enable switch) |
 | `ui/compose/settings/sections/AboutSettingsSection.kt` | About description and app version |
 | `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
@@ -31,8 +32,10 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 
 ## ViewModels
 
-- `SettingsViewModel` gets the service client, the settings repository, the log and file sharers, the local
-  network permission gate, the mDNS browser and the app version.
+- `SettingsViewModel` gets the service client, the settings repository, the local network permission gate and
+  the mDNS browser.
+- `LogsViewModel` gets the log sharer and the file sharer. It exposes `hasCrashLog` and `isPreparingShare`,
+  and shares or deletes the logs. `LogsSection` injects it with `koinViewModel()`.
 - `AuthenticationViewModel` gets the `AuthCoordinator` (`AuthenticationManager`) and the session state flow.
   It loads the provider list again for each new connection. It does not load it while the auth state is
   `Failed`, so the error stays on screen.
@@ -248,6 +251,7 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 
 ## Logs
 
-`LogsSection` is its own section on both the Connect screen and the Settings screen:
+`LogsSection` is its own section on both the Connect screen and the Settings screen. It gets a `LogsViewModel`
+with `koinViewModel()` and collects `hasCrashLog` and `isPreparingShare` from it:
 
 - "Share logs". If a crash log exists, "Share crash logs" and a delete button.
