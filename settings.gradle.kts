@@ -36,4 +36,13 @@ include(":shared-icons")
 include(":nav")
 include(":ui-utils")
 
+// The phone-to-watch wire format. Pure Kotlin, shared by :composeApp and :wearApp so the
+// Wear app does not have to depend on the whole phone module to speak the link protocol.
+include(":watch-contract")
+
 include(":sendspin-kmp")
+include(":wearApp")
+
+// The watch MA client data layer (session, repository, DTOs, models), shared by :wearApp.
+// A separate module so the data layer carries no Compose or Android UI and is host-tested.
+include(":watchShared")
