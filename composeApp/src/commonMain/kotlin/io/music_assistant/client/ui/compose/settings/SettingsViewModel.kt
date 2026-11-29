@@ -7,16 +7,11 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.discovery.DiscoveredServer
 import io.music_assistant.client.discovery.MdnsBrowser
 import io.music_assistant.client.discovery.musicAssistantServers
-import io.music_assistant.client.logging.InMemoryLogWriter
-import io.music_assistant.client.logging.LogSharer
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
 import io.music_assistant.client.settings.SettingsRepository
-import io.music_assistant.client.utils.AppVersion
-import io.music_assistant.client.utils.FileSharer
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.LocalNetworkPermissionGate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,34 +23,23 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 // Grants/denials resolve immediately; users reading the prompt and mDNS-blocked
 // networks are the contenders to actually hit this
 private const val CONNECT_PROBE_TIMEOUT_MS = 15_000L
-private const val LOG_MIME_TYPE = "text/plain"
 private const val DISCOVERY_STOP_TIMEOUT_MS = 5_000L
 
 class SettingsViewModel(
     private val apiClient: ServiceClient,
     private val settings: SettingsRepository,
-    private val logSharer: LogSharer,
-    private val fileSharer: FileSharer,
     private val localNetworkPermissionGate: LocalNetworkPermissionGate,
     mdnsBrowser: MdnsBrowser,
-    val appVersion: AppVersion,
 ) : ViewModel() {
     val savedConnectionInfo = settings.connectionInfo
     val sessionState = apiClient.sessionState
     val localNetworkOnboardingResources: LocalNetworkOnboardingResources? =
         localNetworkPermissionGate.onboardingResources
-
-    private val _hasCrashLog = MutableStateFlow(logSharer.hasCrashLog())
-    val hasCrashLog: StateFlow<Boolean> = _hasCrashLog
-
-    private val _isPreparingShare = MutableStateFlow(false)
-    val isPreparingShare: StateFlow<Boolean> = _isPreparingShare
 
     // Local Network preflight: true when the last probe reported the permission denied.
     private val _localNetworkBlocked = MutableStateFlow(false)
@@ -70,41 +54,6 @@ class SettingsViewModel(
     // True while a connect attempt (probe + connect) is in flight; gates the Connect button.
     private val _connectAttemptInFlight = MutableStateFlow(false)
     val connectAttemptInFlight: StateFlow<Boolean> = _connectAttemptInFlight
-
-    fun shareLogs(chooserTitle: String) {
-        if (_isPreparingShare.value) return
-        viewModelScope.launch {
-            _isPreparingShare.value = true
-            try {
-                val path = withContext(Dispatchers.Default) {
-                    logSharer.prepareLogShareFile(InMemoryLogWriter.getLogText())
-                }
-                fileSharer.share(path, LOG_MIME_TYPE, chooserTitle)
-            } finally {
-                _isPreparingShare.value = false
-            }
-        }
-    }
-
-    fun shareCrashLog(chooserTitle: String) {
-        if (_isPreparingShare.value) return
-        viewModelScope.launch {
-            _isPreparingShare.value = true
-            try {
-                val path = withContext(Dispatchers.Default) {
-                    logSharer.prepareCrashLogShareFile()
-                }
-                if (path != null) fileSharer.share(path, LOG_MIME_TYPE, chooserTitle)
-            } finally {
-                _isPreparingShare.value = false
-            }
-        }
-    }
-
-    fun deleteCrashLog() {
-        logSharer.deleteCrashLog()
-        _hasCrashLog.value = false
-    }
 
     fun attemptConnection(host: String, port: String, isTls: Boolean, basePath: String) {
         // Single-flight: a second tap (or the auto-retry) cancels any in-flight probe

@@ -211,7 +211,7 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                 }
             }
 
-            LogsSection(viewModel)
+            LogsSection()
         }
     }
 }

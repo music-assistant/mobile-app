@@ -191,7 +191,7 @@ fun SettingsScreen(goHome: () -> Unit) {
                     .windowInsetsPadding(WindowInsets.navigationBars),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AboutSettingsSection(viewModel)
+                AboutSettingsSection()
                 ConnectionSettingsSection(viewModel)
                 SendspinSettingsSection(sendspinSettingsViewModel)
 
@@ -203,7 +203,7 @@ fun SettingsScreen(goHome: () -> Unit) {
 
                 InterfaceSettingsSection(themeViewModel)
                 MiscSettingsSection(viewModel)
-                LogsSection(viewModel)
+                LogsSection()
 
                 Spacer(modifier = Modifier.size(16.dp))
             }
