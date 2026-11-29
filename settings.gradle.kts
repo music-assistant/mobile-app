@@ -43,6 +43,11 @@ include(":settings-ui")
 // ("Add Wear OS companion app (Android-only)" #1459), and the watchOS app (:watchApp).
 include(":watch-contract")
 
+// The phone-to-watch wire format. Pure Kotlin, consumed by :composeApp so the phone can hand
+// its server and token to the watch apps. The Wear OS (:wearApp) and watchOS (:watchShared)
+// app modules live on their own branches and add their own includes there.
+include(":watch-contract")
+
 include(":sendspin-kmp")
 
 // The Music Assistant client layer (session, requests, server DTOs), extracted from

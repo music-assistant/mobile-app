@@ -21,6 +21,8 @@ import io.music_assistant.client.utils.IosBackgroundUsageGuard
 import io.music_assistant.client.utils.IosFileSharer
 import io.music_assistant.client.utils.IosHttpClientFactory
 import io.music_assistant.client.utils.KeychainClientIdentity
+import io.music_assistant.client.watchlink.WatchConnectivityLink
+import io.music_assistant.client.watchlink.WatchLink
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.DecoderFactory
 import org.koin.dsl.bind
