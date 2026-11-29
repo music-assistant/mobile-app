@@ -12,6 +12,9 @@
 | `ui-utils` | Compose UI primitives used across modules |
 | `settings-ui` | Reusable settings UI framework  |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
+| `watch-contract` | The phone-to-watch wire format (`WatchLinkContract`). Pure Kotlin, no Compose/Koin; shared by `composeApp` and `wearApp` so the two sides cannot drift. |
+| `watchShared` | The watch MA client data layer (`MaSession`, `MaRepository`, DTOs, models). `:wearApp` takes its Android target. No Compose/Koin. |
+| `wearApp` | Wear OS remote control. Its own Android app; from `composeApp` it depends on nothing. Shares its whole data layer with `:watchShared` (reached through `wear/data/WearAliases.kt`) and takes `:watch-contract` for the link wire format. See `.claude/wear-app.md`. |
 
 ## Source Sets
 

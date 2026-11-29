@@ -32,6 +32,14 @@
 - **cryptography-kotlin** (0.6.0) - Crypto primitives (JDK provider on Android, CryptoKit on iOS)
 - **BouncyCastle** (`bcprov-jdk18on` 1.85.2, `sendspin-kmp`) - X25519 and ChaCha20-Poly1305 on Android
 
+## Wear OS (`wearApp` + `watchShared`)
+- **androidx.wear-ongoing** (1.0.0) - `OngoingActivity`, the playing chip. Without one, Wear evicts an ambient app after 60 s.
+- **androidx.wear** (1.3.0) - `androidx.wear.ambient.AmbientLifecycleObserver`, which opts the watch activity into the always-on screen and reports its low-bit requirement. Its own release line, not the Wear Compose one; nothing else in the artifact is used. Wear Compose's own `rememberAmbientModeManager` would replace it, but that goes through the Wear SDK unguarded and so needs a newer watch than this module's `minSdk` of 33.
+- **Wear Compose** (1.7.1) - `compose-material3` (Material 3 Expressive for watches), `compose-foundation` (`TransformingLazyColumn`, rotary), `compose-navigation` (`SwipeDismissableNavHost`). Pinned against the androidx Compose artifacts (1.12.1), not Compose Multiplatform: the watch module shares no UI with the phone app.
+- **play-services-wearable** (19.0.0) - The Wearable Data Layer. The phone app (`composeApp` androidMain, `WearDataLayerLink`) puts the server and the token in a data item, and the watch (`PhoneLinkStore`) reads it. `kotlinx-coroutines-play-services` gives the watch `Task.await()`.
+- **material-color-utilities** (5.0.1) - The HCT/quantizer half of MaterialKolor, without its Compose Material3 surface. Seeds the watch's `androidx.wear.compose.material3.ColorScheme` from the cover art.
+- **Ktor** (WebSocket) - `:watchShared` holds the shared MA client data layer (`MaSession`, `MaRepository`, DTOs, models), and `:wearApp` takes its Android target, which supplies the OkHttp engine through `createWebSocketClient()`. The WebSocket sits behind the internal `WsTransport` seam, which the shared tests script without a socket.
+
 ## Utilities
 - **Kermit** - Multiplatform logging
 - **QRose encoder** (`qrose-encoder-matrix` 1.3.1) - Makes the QR bit matrix of the party invite. It has no Compose dependency. `QrCode` draws the matrix.

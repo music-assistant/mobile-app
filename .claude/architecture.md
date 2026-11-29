@@ -498,7 +498,8 @@ actual class PlatformFeature {
   publishes it again from an `OnCapabilityChangedListener` when the watch app appears. The token-free
   `RemoteOnly` and `SignedOut` always replace the item, so a sign-out clears the token whether or not
   a watch is reachable. iOS binds no `WatchLink` (a no-op fallback); the watchOS `WatchConnectivityLink`
-  ships with the watchOS companion app.
+  ships with the watchOS companion app. The Wear OS app has no sign-in and shares the phone token;
+  see `.claude/wear-app.md`.
 
 ## Session Lifecycle
 
