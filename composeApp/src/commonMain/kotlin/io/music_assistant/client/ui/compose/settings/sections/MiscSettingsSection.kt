@@ -7,9 +7,12 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.utils.supportsVolumeKeyRouting
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.settings_allow_landscape
@@ -20,24 +23,22 @@ import musicassistantclient.composeapp.generated.resources.settings_volume_keys_
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun MiscSettingsSection(
-    allowLandscape: Boolean,
-    onAllowLandscapeChange: (Boolean) -> Unit,
-    volumeKeysControlPlayer: Boolean,
-    onVolumeKeysControlPlayerChange: (Boolean) -> Unit,
-) {
+fun MiscSettingsSection(viewModel: SettingsViewModel) {
+    val allowLandscape by viewModel.allowLandscapeOnAllDevices.collectAsStateWithLifecycle()
+    val volumeKeysControlPlayer by viewModel.volumeKeysControlSelectedPlayer.collectAsStateWithLifecycle()
+
     SectionCard {
         SectionTitle(stringResource(Res.string.settings_misc))
         CheckboxSetting(
             checked = allowLandscape,
-            onCheckedChange = onAllowLandscapeChange,
+            onCheckedChange = viewModel::setAllowLandscapeOnAllDevices,
             label = stringResource(Res.string.settings_allow_landscape),
             hint = stringResource(Res.string.settings_allow_landscape_hint),
         )
         if (supportsVolumeKeyRouting) {
             CheckboxSetting(
                 checked = volumeKeysControlPlayer,
-                onCheckedChange = onVolumeKeysControlPlayerChange,
+                onCheckedChange = viewModel::setVolumeKeysControlSelectedPlayer,
                 label = stringResource(Res.string.settings_volume_keys_control_player),
                 hint = stringResource(Res.string.settings_volume_keys_control_player_hint),
             )

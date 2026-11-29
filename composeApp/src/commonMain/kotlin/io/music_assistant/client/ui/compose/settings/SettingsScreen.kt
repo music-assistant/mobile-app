@@ -84,10 +84,8 @@ import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSectio
 import io.music_assistant.client.ui.compose.settings.sections.SectionCard
 import io.music_assistant.client.ui.compose.settings.sections.SectionTitle
 import io.music_assistant.client.ui.compose.settings.sections.SendspinSettingsSection
-import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.ui.theme.ThemeViewModel
-import io.music_assistant.client.ui.theme.isDark
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.isIpPort
@@ -132,8 +130,6 @@ import musicassistantclient.composeapp.generated.resources.settings_server_base_
 import musicassistantclient.composeapp.generated.resources.settings_server_base_path_hint
 import musicassistantclient.composeapp.generated.resources.settings_server_host
 import musicassistantclient.composeapp.generated.resources.settings_server_host_invalid
-import musicassistantclient.composeapp.generated.resources.settings_share_crash_logs
-import musicassistantclient.composeapp.generated.resources.settings_share_logs
 import musicassistantclient.composeapp.generated.resources.settings_ssl_tls
 import musicassistantclient.composeapp.generated.resources.settings_version_info
 import musicassistantclient.composeapp.generated.resources.settings_webrtc_description
@@ -147,20 +143,11 @@ import org.publicvalue.multiplatform.qrcode.ScannerWithPermissions
 
 @Composable
 fun SettingsScreen(goHome: () -> Unit) {
+    val viewModel = koinViewModel<SettingsViewModel>()
     val themeViewModel = koinViewModel<ThemeViewModel>()
     val theme = themeViewModel.theme.collectAsStateWithLifecycle(ThemeSetting.FollowSystem)
-    val accent = themeViewModel.accentColor.collectAsStateWithLifecycle(AccentColor.DEFAULT)
-    val viewModel = koinViewModel<SettingsViewModel>()
-    val savedConnectionInfo by viewModel.savedConnectionInfo.collectAsStateWithLifecycle()
-    val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
-    val sendspinViewModel = koinViewModel<SendspinSettingsViewModel>()
-    val sendspinEnabled by sendspinViewModel.enabled.collectAsStateWithLifecycle()
-    val sendspinDraft by sendspinViewModel.draft.collectAsStateWithLifecycle()
-    val isSendspinSavable by sendspinViewModel.isSavable.collectAsStateWithLifecycle()
-    val isSendspinResettable by sendspinViewModel.isResettable.collectAsStateWithLifecycle()
-    val isSendspinConfirmationPending by sendspinViewModel.isConfirmationPending.collectAsStateWithLifecycle()
-    val hasCrashLog by viewModel.hasCrashLog.collectAsStateWithLifecycle()
-    val isPreparingShare by viewModel.isPreparingShare.collectAsStateWithLifecycle()
+    val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
+    val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
 
     BackHandler(enabled = true) {
         goHome()
@@ -204,27 +191,9 @@ fun SettingsScreen(goHome: () -> Unit) {
                     .windowInsetsPadding(WindowInsets.navigationBars),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AboutSettingsSection()
-
-                ConnectionSettingsSection(
-                    sessionState = sessionState,
-                    connectionInfo = savedConnectionInfo,
-                    onDisconnect = { viewModel.disconnect() },
-                )
-
-                SendspinSettingsSection(
-                    enabled = sendspinEnabled,
-                    settings = sendspinDraft,
-                    isSavable = isSendspinSavable,
-                    isResettable = isSendspinResettable,
-                    isConfirmationPending = isSendspinConfirmationPending,
-                    onEnabledChanged = sendspinViewModel::setEnabled,
-                    onSettingsChange = sendspinViewModel::update,
-                    onSave = sendspinViewModel::save,
-                    onReset = sendspinViewModel::reset,
-                    onConfirm = sendspinViewModel::confirm,
-                    onDismiss = sendspinViewModel::dismiss,
-                )
+                AboutSettingsSection(viewModel)
+                ConnectionSettingsSection(viewModel)
+                SendspinSettingsSection(sendspinSettingsViewModel)
 
                 // Car options route to the local player — only meaningful when
                 // it's reachable (authenticated) and enabled.
@@ -232,34 +201,9 @@ fun SettingsScreen(goHome: () -> Unit) {
                     CarSettingsSection()
                 }
 
-                InterfaceSettingsSection(
-                    currentAccent = accent.value,
-                    isDarkTheme = theme.value.isDark(),
-                    onChangeAccent = themeViewModel::setAccentColor,
-                )
-
-                // Misc settings - always visible
-                val allowLandscape by viewModel.allowLandscapeOnAllDevices
-                    .collectAsStateWithLifecycle()
-                val volumeKeysControlPlayer by viewModel.volumeKeysControlSelectedPlayer
-                    .collectAsStateWithLifecycle()
-
-                MiscSettingsSection(
-                    allowLandscape = allowLandscape,
-                    onAllowLandscapeChange = { viewModel.setAllowLandscapeOnAllDevices(it) },
-                    volumeKeysControlPlayer = volumeKeysControlPlayer,
-                    onVolumeKeysControlPlayerChange = { viewModel.setVolumeKeysControlSelectedPlayer(it) },
-                )
-
-                val shareLogsTitle = stringResource(Res.string.settings_share_logs)
-                val shareCrashLogsTitle = stringResource(Res.string.settings_share_crash_logs)
-                LogsSection(
-                    onShareLogs = { viewModel.shareLogs(shareLogsTitle) },
-                    hasCrashLog = hasCrashLog,
-                    isPreparingShare = isPreparingShare,
-                    onShareCrashLog = { viewModel.shareCrashLog(shareCrashLogsTitle) },
-                    onDeleteCrashLog = { viewModel.deleteCrashLog() },
-                )
+                InterfaceSettingsSection(themeViewModel)
+                MiscSettingsSection(viewModel)
+                LogsSection(viewModel)
 
                 Spacer(modifier = Modifier.size(16.dp))
             }

@@ -55,12 +55,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinConnectionSettings
 import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
+import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.estimatedBytesPerSecond
@@ -97,21 +99,15 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Composable
-fun SendspinSettingsSection(
-    enabled: Boolean,
-    settings: SendspinPlayerSettings,
-    isSavable: Boolean,
-    isResettable: Boolean,
-    isConfirmationPending: Boolean,
-    onEnabledChanged: (Boolean) -> Unit,
-    onSettingsChange: ((SendspinPlayerSettings) -> SendspinPlayerSettings) -> Unit,
-    onSave: () -> Unit,
-    onReset: () -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
+    val enabled by viewModel.enabled.collectAsStateWithLifecycle()
+    val settings by viewModel.draft.collectAsStateWithLifecycle()
+    val isSavable by viewModel.isSavable.collectAsStateWithLifecycle()
+    val isResettable by viewModel.isResettable.collectAsStateWithLifecycle()
+    val isConfirmationPending by viewModel.isConfirmationPending.collectAsStateWithLifecycle()
+
     if (isConfirmationPending) {
-        InterruptPlaybackDialog(onConfirm = onConfirm, onDismiss = onDismiss)
+        InterruptPlaybackDialog(onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
     }
 
     var showAdvancedConfig by rememberSaveable { mutableStateOf(settings.hasNonDefaultAdvancedSettings()) }
@@ -128,7 +124,7 @@ fun SendspinSettingsSection(
                 SectionTitle(
                     text = stringResource(Res.string.settings_local_player),
                     enabled = enabled,
-                    onEnabledChanged = onEnabledChanged,
+                    onEnabledChanged = viewModel::setEnabled,
                 )
             }
 
@@ -140,15 +136,15 @@ fun SendspinSettingsSection(
             )
             DeviceNameSection(
                 name = settings.name,
-                onNameChange = { name -> onSettingsChange { it.copy(name = name) } },
+                onNameChange = { name -> viewModel.update { it.copy(name = name) } },
             )
             CodecPreferenceSection(
                 codec = settings.codecPreference,
-                onCodecChange = { codec -> onSettingsChange { it.copy(codecPreference = codec) } },
+                onCodecChange = { codec -> viewModel.update { it.copy(codecPreference = codec) } },
             )
             HiResAudioSection(
                 settings = settings,
-                onBitDepthChange = { depth -> onSettingsChange { it.copy(bitDepth = depth) } },
+                onBitDepthChange = { depth -> viewModel.update { it.copy(bitDepth = depth) } },
             )
             AdvancedConfigToggleSection(
                 expanded = showAdvancedConfig,
@@ -164,20 +160,20 @@ fun SendspinSettingsSection(
                     CustomConnectionSection(
                         connection = settings.connectionOverride,
                         onConnectionChange = { connection ->
-                            onSettingsChange { it.copy(connectionOverride = connection) }
+                            viewModel.update { it.copy(connectionOverride = connection) }
                         },
                     )
                     BufferSizeSection(
                         settings = settings,
-                        onBufferSecondsChange = { seconds -> onSettingsChange { it.copy(bufferSeconds = seconds) } },
+                        onBufferSecondsChange = { seconds -> viewModel.update { it.copy(bufferSeconds = seconds) } },
                     )
                 }
             }
             ActionButtonsSection(
                 isResettable = isResettable,
-                onReset = onReset,
+                onReset = viewModel::reset,
                 isSavable = isSavable,
-                onSave = onSave,
+                onSave = viewModel::save,
             )
         }
     }
