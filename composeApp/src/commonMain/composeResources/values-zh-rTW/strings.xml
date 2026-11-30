@@ -54,6 +54,7 @@
   <string name="action_remove_from_playlist">由播放列表中移除</string>
   <string name="action_replace_next">新增下一首並取代其餘內容</string>
   <string name="action_select_multiple">多選</string>
+  <string name="action_share_item">共享</string>
   <string name="action_similar_artists">相似藝人</string>
   <string name="action_start_endless_mix">開始無窮音樂</string>
   <string name="action_start_radio">開始播放電台</string>
@@ -248,7 +249,9 @@
   <string name="device_audio_end_refused">伺服器不接受此裝置作為音訊輸入。請更新 Music Assistant 伺服器。</string>
   <string name="device_audio_end_revoked">系統已停止音訊擷取。</string>
   <string name="device_audio_end_server_stopped">伺服器已停止裝置音訊。</string>
+  <string name="device_audio_end_silence">已停止共享：一分鐘內沒有音訊。</string>
   <string name="device_audio_end_timeout">裝置音訊未能啟動。請再試一次。</string>
+  <string name="device_audio_end_unpaired">請先將此裝置與伺服器配對。只有已配對的裝置才能分享其音訊。請在設定中進行配對，然後再試一次。</string>
   <string name="device_audio_intro_body">Music Assistant 會將其他應用程式在此裝置上播放的音訊傳送至播放器。接著，Android 會要求麥克風權限及螢幕錄製權限。本應用程式僅使用音訊。播放器約有 2 秒的延遲，因此影像與聲音不同步。部分應用程式會封鎖擷取功能，導致輸出靜音。</string>
   <string name="device_audio_intro_continue">繼續</string>
   <string name="device_audio_intro_muted">共享音訊時，此裝置的媒體音效將會靜音，因此只能在播放器上聽到聲音。共享停止後，聲音將會恢復。若要同時聆聽裝置的聲音，請按下音量鍵。</string>
@@ -503,6 +506,8 @@
   <string name="sendspin_failed_unauthorized">伺服器不接受此裝置作為播放器。請重新登入。</string>
   <string name="sendspin_failed_unpaired">伺服器已移除此裝置。請在設定中重新配對。</string>
   <string name="server_id_mismatch_error">伺服器 ID 已變更，需要重新驗證。</string>
+  <string name="server_too_old_dialog_message">此 Music Assistant 伺服器版本過舊，部分功能無法使用。請將伺服器更新至 2.10 或更新版本。</string>
+  <string name="server_too_old_dialog_title">需要更新伺服器</string>
   <string name="settings_about_description">Music Assistant 是一款免費、開源、可自行託管的音樂伺服器。請在下方連接到您的伺服器，即可瀏覽您的資料庫、並控制家中各處的播放。</string>
   <string name="settings_about_learn_more">請造訪 music-assistant.io 以了解更多資訊 →</string>
   <string name="settings_accent_color">強調色</string>
@@ -573,6 +578,7 @@
   <string name="settings_local_player_clear_name">清除名稱</string>
   <string name="settings_local_player_disabled">本地播放器（Sendspin 協議）</string>
   <string name="settings_local_player_enabled">本地播放器已啟用</string>
+  <string name="settings_logs">日誌</string>
   <string name="settings_misc">其他</string>
   <string name="settings_no_saved_connections">尚無已儲存的連線</string>
   <string name="settings_path">路徑</string>
@@ -608,6 +614,8 @@
   <string name="settings_webrtc_description">無需通訊埠轉發，從任何地方連線</string>
   <string name="settings_webrtc_disclaimer">WebRTC 連線可能比直接或代理連線到您的伺服器更慢且更不穩定。</string>
   <string name="settings_webrtc_info">WebRTC 使用具備端對端加密的雲端訊號傳遞，可穿透大多數防火牆與 NAT。</string>
+  <string name="share_link_failed">無法建立共享連結</string>
+  <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">清除計時器</string>
   <string name="sleep_timer_end_of_audiobook">有聲書結束</string>
   <string name="sleep_timer_end_of_chapter">章節結束</string>
@@ -649,6 +657,8 @@
   <string name="unsupported_install_description">此伺服器並非透過支援的安裝方式進行安裝。部分功能可能無法正常運作，並且回報的問題可能無法得到支援，可能被關閉。</string>
   <string name="unsupported_install_link">安裝方式</string>
   <string name="unsupported_install_title">不支援的安裝方式</string>
+  <string name="volume_keys_in_call">通話期間，音量按鈕可調整通話音量。</string>
   <string name="volume_keys_no_volume_control">無法變更 %1$s 的音量</string>
   <string name="volume_keys_player_off">%1$s 已關閉</string>
+  <string name="volume_keys_setting_off">音量按鈕可調整裝置音量。若要用它們控制 %1$s，請在設定中開啟 "%2$s"。</string>
 </resources>

@@ -54,6 +54,7 @@
   <string name="action_remove_from_playlist">Remove from playlist</string>
   <string name="action_replace_next">Add next and replace the rest</string>
   <string name="action_select_multiple">Select multiple</string>
+  <string name="action_share_item">Share</string>
   <string name="action_similar_artists">Similar artists</string>
   <string name="action_start_endless_mix">Start endless mix</string>
   <string name="action_start_radio">Start radio</string>
@@ -581,6 +582,7 @@
   <string name="settings_local_player_clear_name">Clear name</string>
   <string name="settings_local_player_disabled">Local player (Sendspin protocol)</string>
   <string name="settings_local_player_enabled">Local player enabled</string>
+  <string name="settings_logs">Logs</string>
   <string name="settings_misc">Misc</string>
   <string name="settings_no_saved_connections">No saved connections yet</string>
   <string name="settings_path">Path</string>
@@ -607,7 +609,6 @@
   <string name="settings_server_host_invalid">Enter only the host name or the IP address, without a protocol, a port or a path.</string>
   <string name="settings_share_crash_logs">Share crash logs</string>
   <string name="settings_share_logs">Share logs</string>
-  <string name="settings_logs">Logs</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
   <string name="settings_use_tls">Use TLS (wss://)</string>
   <string name="settings_use_tls_wss">Use secure connection (WSS/TLS)</string>
@@ -617,6 +618,8 @@
   <string name="settings_webrtc_description">Connect from anywhere without port forwarding</string>
   <string name="settings_webrtc_disclaimer">WebRTC connection can be slower and less reliable than direct or proxied connection to your server.</string>
   <string name="settings_webrtc_info">WebRTC uses cloud signalling with end-to-end encryption. Works through most firewalls and NATs.</string>
+  <string name="share_link_failed">Could not create a share link</string>
+  <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Clear timer</string>
   <string name="sleep_timer_end_of_audiobook">End of audiobook</string>
   <string name="sleep_timer_end_of_chapter">End of chapter</string>
@@ -662,7 +665,4 @@
   <string name="volume_keys_no_volume_control">The volume of %1$s cannot be changed</string>
   <string name="volume_keys_player_off">%1$s is off</string>
   <string name="volume_keys_setting_off">The volume buttons change the device volume. To control %1$s with them, turn on "%2$s" in Settings.</string>
-  <string name="action_share_item">Share</string>
-  <string name="share_link_failed">Could not create a share link</string>
-  <string name="share_music_assistant_link">Music Assistant</string>
 </resources>

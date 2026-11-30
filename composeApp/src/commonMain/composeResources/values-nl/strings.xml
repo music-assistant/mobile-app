@@ -164,7 +164,7 @@
   <string name="cd_crossfade_on">Crossfade aan</string>
   <string name="cd_current_player">Huidige speler: %1$s</string>
   <string name="cd_customize_tabs">Tabbladen aanpassen</string>
-  <string name="cd_delete_crash_logs">Verwijder crashlogs</string>
+  <string name="cd_delete_crash_logs">Verwijder crashlogboeken</string>
   <string name="cd_disliked">Niet leuk gevonden</string>
   <string name="cd_expand_sendspin_advanced">Geavanceerde instellingen weergeven</string>
   <string name="cd_explicit">Expliciet</string>
@@ -243,8 +243,25 @@
   <string name="deep_link_player_not_found">Speler %1$s niet gevonden, dus de link speelde niets af</string>
   <string name="default_click_dialog_save">Opslaan</string>
   <string name="default_click_dialog_title">Standaard klikactie</string>
+  <string name="device_audio_blocked_local_playing">Stop eerst de weergave op dit apparaat</string>
+  <string name="device_audio_end_connection_lost">De audioverbinding met de server is verbroken. Het delen van de apparaataudio is gestopt.</string>
+  <string name="device_audio_end_refused">De server heeft dit apparaat niet als audio-ingang geaccepteerd. Werk de Music Assistant-server bij.</string>
+  <string name="device_audio_end_revoked">Het systeem heeft de audio-opname gestopt.</string>
+  <string name="device_audio_end_server_stopped">De server heeft de audio van het apparaat gestopt.</string>
+  <string name="device_audio_end_silence">Het delen is gestopt: er was geen geluid gedurende een minuut.</string>
+  <string name="device_audio_end_timeout">De apparaataudio is niet gestart. Probeer het nog eens.</string>
+  <string name="device_audio_end_unpaired">Koppel dit apparaat eerst aan de server. Alleen een gekoppeld apparaat kan zijn geluid delen. Koppel het in de instellingen en probeer het daarna opnieuw.</string>
+  <string name="device_audio_intro_body">Music Assistant stuurt het geluid dat andere apps op dit apparaat afspelen naar de speler. Vervolgens vraagt Android toestemming voor het gebruik van de microfoon en voor het opnemen van het scherm. De app maakt alleen gebruik van het geluid. De speler loopt ongeveer 2 seconden achter, waardoor de video niet synchroon loopt. Sommige apps blokkeren de opname, waardoor er geen geluid te horen is.</string>
+  <string name="device_audio_intro_continue">Doorgaan</string>
+  <string name="device_audio_intro_muted">Het geluid van dit apparaat wordt gedempt terwijl de audio wordt gedeeld, zodat je het alleen via de speler hoort. Het geluid komt weer terug zodra het delen stopt. Druk op een volumeknop om ook het geluid van het apparaat te horen.</string>
+  <string name="device_audio_intro_title">Speel apparaataudio op %1$s</string>
+  <string name="device_audio_local_overlay">Apparaataudio wordt gedeeld. Het speelt op %1$s.</string>
+  <string name="device_audio_local_overlay_starting">Apparaataudio wordt gedeeld.</string>
+  <string name="device_audio_notification_text">Music Assistant speelt de audio van dit apparaat af</string>
+  <string name="device_audio_notification_title">Apparaataudio wordt gedeeld</string>
+  <string name="device_audio_permission_denied">Zonder toestemming voor het gebruik van de microfoon en toestemming voor het opnemen kan de app de audio van het apparaat niet delen.</string>
   <string name="device_audio_play_here">Speel de audio van het apparaat hier af</string>
-  <string name="device_audio_stop">Stop apparaat audio</string>
+  <string name="device_audio_stop">Stop apparaataudio</string>
   <string name="dialog_interrupting_playback">Afspelen onderbreken</string>
   <string name="dialog_interrupting_playback_confirm">Doorgaan</string>
   <string name="dialog_interrupting_playback_message">Het opslaan van wijzigingen in de speler onderbreekt de huidige weergave en wist de huidige wachtrij. Weet je het zeker?</string>
@@ -406,7 +423,7 @@
   <string name="players_none_available">Geen spelers beschikbaar</string>
   <string name="players_nothing">Speelt niets af</string>
   <string name="players_remote_volume_hint">De volumeknoppen werken alleen voor de lokale speler</string>
-  <string name="players_select_source">Selecteer bron</string>
+  <string name="players_select_source">Bron selecteren</string>
   <string name="players_swipe_hint">Veeg naar links of naar rechts om tussen spelers te wisselen</string>
   <string name="players_title">Spelers</string>
   <string name="playlist_access_collaborative">Samenwerking</string>
@@ -492,6 +509,8 @@
   <string name="sendspin_failed_unauthorized">De server heeft dit apparaat niet als speler herkend. Meld je opnieuw aan.</string>
   <string name="sendspin_failed_unpaired">De server heeft dit apparaat verwijderd. Koppel het opnieuw in de instellingen.</string>
   <string name="server_id_mismatch_error">De server-ID is gewijzigd. Je moet je opnieuw authenticeren.</string>
+  <string name="server_too_old_dialog_message">Deze Music Assistant-server is te oud voor deze app, waardoor sommige functies niet werken. Werk de server bij naar versie 2.10 of nieuwer.</string>
+  <string name="server_too_old_dialog_title">Serverupdate nodig</string>
   <string name="settings_about_description">Music Assistant is een gratis, open-source, zelfgehoste muziekserver. Maak hieronder verbinding met jouw server om door je bibliotheek te bladeren en de weergave in je hele huis te bedienen.</string>
   <string name="settings_about_learn_more">Meer informatie op music-assistant.io →</string>
   <string name="settings_accent_color">Accentkleur</string>
@@ -562,6 +581,7 @@
   <string name="settings_local_player_clear_name">Naam wissen</string>
   <string name="settings_local_player_disabled">Lokale speler (Sendspin-protocol)</string>
   <string name="settings_local_player_enabled">Lokale speler ingeschakeld</string>
+  <string name="settings_logs">Logboeken</string>
   <string name="settings_misc">Diversen</string>
   <string name="settings_no_saved_connections">Geen opgeslagen verbindingen</string>
   <string name="settings_path">Pad</string>
@@ -638,6 +658,8 @@
   <string name="unsupported_install_description">Deze server is niet via een van de ondersteunde installatiemethoden geïnstalleerd. Sommige functies werken mogelijk niet zoals verwacht, en problemen die hierover worden gemeld, kunnen zonder ondersteuning worden afgesloten.</string>
   <string name="unsupported_install_link">Installatiemethoden</string>
   <string name="unsupported_install_title">Niet-ondersteunde installatie</string>
+  <string name="volume_keys_in_call">Tijdens een telefoongesprek kun je met de volumeknoppen het gespreksvolume aanpassen.</string>
   <string name="volume_keys_no_volume_control">Het volume van %1$s kan niet worden gewijzigd</string>
   <string name="volume_keys_player_off">%1$s is uitgeschakeld</string>
+  <string name="volume_keys_setting_off">Met de volumeknoppen kun je het volume van het apparaat aanpassen. Als je %1$s ook met de knoppen wilt bedienen, schakel dan "%2$s" in via Instellingen.</string>
 </resources>
