@@ -315,6 +315,7 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
   <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Error loading item</string>
+  <string name="item_finished">Finished</string>
   <string name="item_narrated_by">Narrated by %1$s</string>
   <string name="item_no_data">No data available</string>
   <string name="item_publisher">Publisher: %1$s</string>
@@ -336,6 +337,7 @@
   <string name="item_tab_other_episodes">Other episodes</string>
   <string name="item_tab_similar_tracks">Similar tracks</string>
   <string name="item_tab_versions">Versions</string>
+  <string name="item_time_left">%1$s left</string>
   <plurals name="item_track_count">
     <item quantity="one">%1$d track</item>
     <item quantity="other">%1$d tracks</item>

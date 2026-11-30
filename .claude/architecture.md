@@ -211,7 +211,11 @@ actual class PlatformFeature {
   "More" opens a sheet. A link works in the clamped text and in the sheet, because a short text
   has no sheet. The platform `UriHandler` opens a link in the system browser. The facts line shows the album type, the track
   count and the total time (`PlayableSummary`, a client sum of the loaded tracks, none for a dynamic
-  playlist), the publisher of an audiobook, and the music services of a library item. The genre chips
+  playlist), the publisher of an audiobook, and the music services of a library item. The playing time
+  and the time left of an audiobook have their own line, after the music services. The time left
+  (`listeningProgress`) comes from its stored
+  `resume_position_ms`, or the line says "Finished". The server sends no event when the resume position
+  changes, so the value does not change while the page is open. The genre chips
   come from `music/genres/genres_for_media_item`, which maps genres to library items only, so an
   item of a music service gets none. A chip opens the genre page. A playlist shows its `owner` name.
   From server 2.11 (`supportsPlaylistAccess`) a Music Assistant playlist shows its access record
