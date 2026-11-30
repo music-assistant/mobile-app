@@ -5,6 +5,7 @@ import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
+import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.webrtc.model.RemoteId
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +69,21 @@ class WatchConfigPublisherTest {
         // The phone kept its token and will retry the auto-login, so this failure is not a
         // sign-out and must not drop the watch's working session.
         assertNull(
-            linkStateOf(direct(CONNECTION, awaiting(AuthProcessState.Failed("no response"), wasAutoLogin = true))),
+            linkStateOf(
+                direct(CONNECTION, awaiting(AuthProcessState.Failed("no response", SavedToken.KEEP_AND_RETRY))),
+            ),
+        )
+    }
+
+    @Test
+    fun failedLoginThatClearsTheTokenSignsOut() {
+        // The server refused the token or a manual login failed, so the token is cleared. That
+        // is a real sign-out, whatever the last successful login was.
+        assertEquals(
+            WatchLinkState.SignedOut,
+            linkStateOf(
+                direct(CONNECTION, awaiting(AuthProcessState.Failed("rejected", SavedToken.CLEAR))),
+            ),
         )
     }
 
@@ -112,8 +127,8 @@ class WatchConfigPublisherTest {
 
     private fun signedIn() = ConnectionData(serverInfo = SERVER_INFO, user = USER, token = "token-1")
 
-    private fun awaiting(auth: AuthProcessState, wasAutoLogin: Boolean = false) =
-        ConnectionData(serverInfo = SERVER_INFO, authProcessState = auth, wasAutoLogin = wasAutoLogin)
+    private fun awaiting(auth: AuthProcessState) =
+        ConnectionData(serverInfo = SERVER_INFO, authProcessState = auth)
 
     private companion object {
         val CONNECTION = ConnectionInfo(host = "192.168.1.10", port = 8095, isTls = false)

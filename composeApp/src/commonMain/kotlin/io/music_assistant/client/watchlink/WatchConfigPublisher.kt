@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +59,7 @@ internal fun linkStateOf(state: SessionState): WatchLinkState? {
             is SessionState.Connected.WebRTC -> WatchLinkState.RemoteOnly
         }
 
-        is DataConnectionState.AwaitingAuth -> when (data.authProcessState) {
+        is DataConnectionState.AwaitingAuth -> when (val auth = data.authProcessState) {
             AuthProcessState.LoggedOut -> WatchLinkState.SignedOut
 
             // A failed auto-login is not a sign-out: the phone keeps the token and retries
@@ -66,9 +67,10 @@ internal fun linkStateOf(state: SessionState): WatchLinkState? {
             // NotStarted), and the UI keeps the user signed in. Telling the watch "signed out"
             // here drops a session that is about to come back, so say nothing and let the next
             // Authenticated - or an actual LoggedOut - move it. A failure that was not an
-            // auto-login (a manual login, a rejected credential) is a real sign-out.
+            // auto-login (a manual login, a rejected credential) clears the token and is a real
+            // sign-out. The failure's own savedToken says which: KEEP_AND_RETRY keeps the token.
             is AuthProcessState.Failed ->
-                if (connected.wasAutoLogin) null else WatchLinkState.SignedOut
+                if (auth.savedToken == SavedToken.KEEP_AND_RETRY) null else WatchLinkState.SignedOut
 
             AuthProcessState.NotStarted, AuthProcessState.InProgress -> null
         }
