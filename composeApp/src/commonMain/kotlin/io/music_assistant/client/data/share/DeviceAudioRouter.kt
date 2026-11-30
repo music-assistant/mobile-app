@@ -140,9 +140,11 @@ class DeviceAudioRouter(
 
     init {
         // The capture can end outside the app: the notification, the system UI, another capture.
+        // A null can reach the collector late, after a new capture started: only a capture that
+        // is still gone ends the share.
         scope.launch {
             share.capture.filter { it == null }.collect {
-                if (_state.value != DeviceAudioShareState.Idle) end(captureEndCause())
+                if (_state.value != DeviceAudioShareState.Idle && share.capture.value == null) end(captureEndCause())
             }
         }
         // A rejected consent leaves the capture null all along: nothing else tells.
