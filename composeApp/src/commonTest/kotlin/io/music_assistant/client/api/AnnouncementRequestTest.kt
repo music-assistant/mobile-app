@@ -27,12 +27,4 @@ class AnnouncementRequestTest {
         assertEquals(JsonPrimitive(false), request.args?.get("pre_announce"))
         assertEquals(JsonPrimitive(40), request.args?.get("volume_level"))
     }
-
-    @Test
-    fun `chime setting reads the player's tts pre-announce value`() {
-        val request = Request.Player.announcementChime("player-1")
-
-        assertEquals("config/players/get_value", request.command)
-        assertEquals(JsonPrimitive("tts_pre_announce"), request.args?.get("key"))
-    }
 }

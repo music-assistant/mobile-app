@@ -251,15 +251,6 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
 
         fun ttsEngines() = Request(command = APICommands.PLAYERS_TTS_ENGINES)
 
-        /** The player's own "chime before an announcement" setting, which the dialog starts from. */
-        fun announcementChime(playerId: String) = Request(
-            command = APICommands.CONFIG_PLAYERS_GET_VALUE,
-            args = buildJsonObject {
-                put("player_id", JsonPrimitive(playerId))
-                put("key", JsonPrimitive("tts_pre_announce"))
-            },
-        )
-
         /** The full config of [playerId], with every entry that the player offers right now. */
         fun config(playerId: String) = Request(
             command = APICommands.CONFIG_PLAYERS_GET,

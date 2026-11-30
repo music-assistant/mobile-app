@@ -96,10 +96,12 @@
   <string name="ambient_sound_volume_hint">Relative to the music volume. At 100%, the sound is as loud as the music.</string>
   <string name="announcement_chime">Play chime first</string>
   <string name="announcement_custom_volume">Custom volume</string>
+  <string name="announcement_custom_volume_unavailable">The announcement volume setting of this player does not allow it</string>
   <string name="announcement_failed">The announcement failed</string>
   <string name="announcement_hold_to_talk">Hold to talk</string>
   <string name="announcement_message">Message</string>
   <string name="announcement_mic_denied">Microphone access is off. Turn it on in the system settings.</string>
+  <string name="announcement_mic_gain">Microphone boost: +%1$d dB</string>
   <string name="announcement_mic_stopped">The microphone stopped</string>
   <string name="announcement_open_settings">Open settings</string>
   <string name="announcement_recording">Release to send · %1$s</string>

@@ -582,6 +582,43 @@ class SettingsRepository(
         _showWaveform.update { show }
     }
 
+    // The last tab of the announcement dialog, so a user who always speaks opens on Speak.
+    private val _announcementMode = MutableStateFlow(
+        settings.getStringOrNull("announcement_mode")
+            ?.let { name -> AnnouncementMode.entries.firstOrNull { it.name == name } }
+            ?: AnnouncementMode.TYPE,
+    )
+    val announcementMode = _announcementMode.asStateFlow()
+
+    fun setAnnouncementMode(mode: AnnouncementMode) {
+        settings.putString("announcement_mode", mode.name)
+        _announcementMode.update { mode }
+    }
+
+    // The chime before an announcement, for all players. Null until the user flips the switch
+    // for the first time: the player's own setting applies until then.
+    private val _announcementChime = MutableStateFlow(settings.getBooleanOrNull("announcement_chime"))
+    val announcementChime = _announcementChime.asStateFlow()
+
+    fun setAnnouncementChime(chime: Boolean) {
+        settings.putBoolean("announcement_chime", chime)
+        _announcementChime.update { chime }
+    }
+
+    // Microphone boost of a spoken announcement, in dB. Phones record speech at very different
+    // levels, so this is a one-time adjustment for each device.
+    private val _announcementMicGainDb = MutableStateFlow(
+        settings.getInt("announcement_mic_gain_db", ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB)
+            .coerceIn(ANNOUNCEMENT_MIC_GAIN_RANGE_DB),
+    )
+    val announcementMicGainDb = _announcementMicGainDb.asStateFlow()
+
+    fun setAnnouncementMicGainDb(db: Int) {
+        val clamped = db.coerceIn(ANNOUNCEMENT_MIC_GAIN_RANGE_DB)
+        settings.putInt("announcement_mic_gain_db", clamped)
+        _announcementMicGainDb.update { clamped }
+    }
+
     // User-tuned client-side playback delay (ms). LocalPlayerAdapter negates it
     // into LocalPlayerConfig.userDelayMs, so each chunk's local target time is
     //   target = serverTimeToLocal(ts) - userDelay*1000
@@ -860,6 +897,10 @@ class SettingsRepository(
     companion object {
         /** The range of the local player's static delay, in ms. Positive plays earlier. */
         val SENDSPIN_STATIC_DELAY_RANGE = -2000..2000
+
+        /** The microphone boost of a spoken announcement, in dB. The default sits in the middle. */
+        val ANNOUNCEMENT_MIC_GAIN_RANGE_DB = 0..24
+        const val ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB = 12
 
         private const val CAR_DSP_CONNECT_KEY = "car_dsp_action_connect"
         private const val CAR_DSP_DISCONNECT_KEY = "car_dsp_action_disconnect"

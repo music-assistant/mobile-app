@@ -57,6 +57,7 @@ data class ServerConfigEntry(
     val options: List<ServerConfigValueOption> = emptyList(),
     @SerialName("depends_on") val dependsOn: String? = null,
     @SerialName("depends_on_value") val dependsOnValue: JsonElement? = null,
+    val hidden: Boolean = false,
 ) {
     /** The effective value: [value], or [defaultValue] when the entry has no stored value. */
     val effective: JsonPrimitive? get() = (value ?: defaultValue) as? JsonPrimitive
