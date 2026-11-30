@@ -53,13 +53,17 @@ import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_refreshing_item
 import musicassistantclient.composeapp.generated.resources.episode_number_season
 import musicassistantclient.composeapp.generated.resources.item_description_more
+import musicassistantclient.composeapp.generated.resources.item_duration_hours
+import musicassistantclient.composeapp.generated.resources.item_duration_hours_minutes
 import musicassistantclient.composeapp.generated.resources.item_duration_minutes
+import musicassistantclient.composeapp.generated.resources.item_finished
 import musicassistantclient.composeapp.generated.resources.item_narrated_by
 import musicassistantclient.composeapp.generated.resources.item_publisher
 import musicassistantclient.composeapp.generated.resources.item_section_review
 import musicassistantclient.composeapp.generated.resources.item_tab_other_episodes
 import musicassistantclient.composeapp.generated.resources.item_tab_similar_tracks
 import musicassistantclient.composeapp.generated.resources.item_tab_versions
+import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
@@ -476,6 +480,24 @@ class ItemDetailsTest {
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(Res.string.item_publisher.get("Pub House"))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `audiobook header shows the total time and the time left or finished on their own line`() {
+        val book = AppMediaItemFixtures.audiobook()
+            .copy(duration = 37_440.0, resumePositionMs = 26_640_000, publisher = "Pub House")
+        var item by mutableStateOf(book)
+
+        composeTestRule.setInspectableContent { ItemHeader(item = item) }
+
+        val total = Res.string.item_duration_hours_minutes.get(10, 24)
+        val left = Res.string.item_time_left.get(Res.string.item_duration_hours.get(3))
+        composeTestRule.onNodeWithText("$total · $left").assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(Res.string.item_publisher.get("Pub House")).assertIsDisplayed()
+
+        item = book.copy(fullyPlayed = true)
+        composeTestRule.onNodeWithText("$total · ${Res.string.item_finished.get()}").assertIsDisplayed()
     }
 
     @Test

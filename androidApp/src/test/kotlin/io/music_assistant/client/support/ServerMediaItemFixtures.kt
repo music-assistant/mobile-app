@@ -5,6 +5,8 @@ import io.music_assistant.client.data.model.server.AI_RADIO_DOMAIN
 import io.music_assistant.client.data.model.server.PARTY_DOMAIN
 import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.data.model.server.ServerMediaItemChapter
+import io.music_assistant.client.data.model.server.ServerMetadata
 import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.utils.UniqueIdGenerator
 
@@ -155,6 +157,8 @@ object ServerMediaItemFixtures {
     fun audiobook(
         itemId: String = uniqueIdGenerator.nextInt().toString(),
         name: String = "Audiobook $itemId",
+        duration: Double? = null,
+        chapters: List<ServerMediaItemChapter>? = null,
     ): ServerMediaItem {
         return ServerMediaItem(
             itemId = itemId,
@@ -162,6 +166,8 @@ object ServerMediaItemFixtures {
             name = name,
             mediaType = MediaType.AUDIOBOOK.serverValue,
             isPlayable = true,
+            duration = duration,
+            metadata = chapters?.let { ServerMetadata(chapters = it) },
             providerMappings = listOf(
                 ProviderMapping(
                     itemId = itemId,

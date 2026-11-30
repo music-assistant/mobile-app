@@ -582,6 +582,19 @@ class SettingsRepository(
         _showWaveform.update { show }
     }
 
+    // The end label of the player timeline, for all players. A tap on the label switches it.
+    private val _timelineEndLabel = MutableStateFlow(
+        settings.getStringOrNull("timeline_end_label")
+            ?.let { name -> TimelineEndLabel.entries.firstOrNull { it.name == name } }
+            ?: TimelineEndLabel.DURATION,
+    )
+    val timelineEndLabel = _timelineEndLabel.asStateFlow()
+
+    fun setTimelineEndLabel(label: TimelineEndLabel) {
+        settings.putString("timeline_end_label", label.name)
+        _timelineEndLabel.update { label }
+    }
+
     // The last tab of the announcement dialog, so a user who always speaks opens on Speak.
     private val _announcementMode = MutableStateFlow(
         settings.getStringOrNull("announcement_mode")

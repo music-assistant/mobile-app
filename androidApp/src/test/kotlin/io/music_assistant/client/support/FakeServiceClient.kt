@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -688,6 +687,7 @@ class FakeServiceClient : ServiceClient {
                         uri = track.uri,
                         mediaType = track.mediaType,
                         title = track.name,
+                        duration = track.duration,
                         sourceId = queueId,
                     )
                 },
@@ -856,7 +856,13 @@ class FakeServiceClient : ServiceClient {
     override fun onAppBackground() {
     }
 
-    override val foregroundEvents: Flow<Unit> = emptyFlow()
+    private val _foregroundEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val foregroundEvents: Flow<Unit> = _foregroundEvents
+
+    /** The app comes back from the background, as `SessionMachine` reports it. */
+    fun returnToForeground() {
+        _foregroundEvents.tryEmit(Unit)
+    }
 
     override fun disconnectByUser() {
         _sessionState.update {

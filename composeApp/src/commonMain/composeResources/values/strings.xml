@@ -160,6 +160,7 @@
   <string name="cd_autoplay_off">Autoplay off</string>
   <string name="cd_autoplay_on">Autoplay on</string>
   <string name="cd_autoplay_repeat_locked">Autoplay off while repeat is on</string>
+  <string name="cd_chapter_progress">Show chapter progress</string>
   <string name="cd_close">Close</string>
   <string name="cd_collapse_sendspin_advanced">Hide advanced configuration</string>
   <string name="cd_connection_history">Connection history</string>
@@ -314,6 +315,7 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
   <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Error loading item</string>
+  <string name="item_finished">Finished</string>
   <string name="item_narrated_by">Narrated by %1$s</string>
   <string name="item_no_data">No data available</string>
   <string name="item_publisher">Publisher: %1$s</string>
@@ -335,6 +337,7 @@
   <string name="item_tab_other_episodes">Other episodes</string>
   <string name="item_tab_similar_tracks">Similar tracks</string>
   <string name="item_tab_versions">Versions</string>
+  <string name="item_time_left">%1$s left</string>
   <plurals name="item_track_count">
     <item quantity="one">%1$d track</item>
     <item quantity="other">%1$d tracks</item>
@@ -647,6 +650,8 @@
   <string name="sort_position">Position</string>
   <string name="sort_release_date">Release date</string>
   <string name="sort_year">Year</string>
+  <string name="timeline_show_duration">Show duration</string>
+  <string name="timeline_show_time_left">Show time left</string>
   <string name="toast_added_to_playlist">Added to %1$s</string>
   <string name="toast_error_add_playlist">Error adding to playlist</string>
   <string name="toast_error_create_playlist">Error creating playlist</string>
