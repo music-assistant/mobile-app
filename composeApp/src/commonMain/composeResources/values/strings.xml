@@ -445,6 +445,8 @@
   <string name="playlist_import_sources_description">Selected music sources are used as a fallback when the original source of a track is not available.</string>
   <string name="playlist_import_title">Import playlist</string>
   <string name="playlist_name_label">Playlist name</string>
+  <string name="playlist_create_provider_label">Save to</string>
+  <string name="playlist_create_contents_label">Contents</string>
   <string name="playlist_no_editable">No editable playlists available</string>
   <string name="playlist_sharing_everyone">Everyone, including guests</string>
   <string name="playlist_sharing_members">All users except guests</string>

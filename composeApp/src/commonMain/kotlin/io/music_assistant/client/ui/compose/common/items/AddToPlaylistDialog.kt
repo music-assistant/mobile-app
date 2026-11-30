@@ -85,12 +85,15 @@ fun AddToPlaylistDialog(
 
     if (showCreateDialog) {
         CreatePlaylistDialog(
+            // The web rule: only a provider that can hold every item, by type and by provider.
+            targets = remember { playlistActions.getPlaylistTargets().filter { it.accepts(items) } },
+            items = items,
             onDismiss = { showCreateDialog = false },
-            onCreate = { name ->
+            onCreate = { playlist ->
                 showCreateDialog = false
                 scope.launch {
                     isLoading = true
-                    val created = playlistActions.createPlaylist(name)
+                    val created = playlistActions.createPlaylist(playlist)
                     if (created != null) {
                         playlists = loadPlaylists()
                         highlighted = created

@@ -4,6 +4,7 @@ import io.music_assistant.client.api.Request.Library.recommendations
 import io.music_assistant.client.data.factory.toLyricsRequestArg
 import io.music_assistant.client.data.factory.toMarkMediaItem
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.MarkableItem
@@ -465,10 +466,14 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        fun create(name: String) = Request(
+        fun create(playlist: NewPlaylist) = Request(
             command = APICommands.MUSIC_PLAYLISTS_CREATE_PLAYLIST,
             args = buildJsonObject {
-                put("name", JsonPrimitive(name.trim()))
+                put("name", JsonPrimitive(playlist.name.trim()))
+                playlist.target?.let { put("provider_instance_or_domain", JsonPrimitive(it.instanceId)) }
+                playlist.mediaTypes.takeIf { it.isNotEmpty() }?.let { types ->
+                    put("media_types", JsonArray(types.map { JsonPrimitive(it.serverValue) }))
+                }
             },
         )
 

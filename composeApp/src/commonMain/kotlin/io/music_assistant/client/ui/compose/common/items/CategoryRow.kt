@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
@@ -530,7 +532,9 @@ fun PreviewCategoryRowEmpty() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },
@@ -570,7 +574,9 @@ fun PreviewCategoryLoading() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },
@@ -610,7 +616,9 @@ fun PreviewCategoryNoData() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },

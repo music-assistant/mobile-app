@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.FileImport
 import compose.icons.tablericons.Plus
 import io.music_assistant.client.data.model.client.ClickContext
+import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
@@ -61,7 +63,7 @@ fun ItemListContent(
     data: DataState<List<AppMediaItem>>,
     onNavigateClick: (AppMediaItem) -> Unit,
     onPlayClick: PlayHandler<AppMediaItem>,
-    onCreatePlaylist: ((String) -> Unit)? = null,
+    onCreatePlaylist: ((NewPlaylist) -> Unit)? = null,
     onImportPlaylist: (() -> Unit)? = null,
     playlistActions: PlaylistActions,
     libraryActions: LibraryActions,
@@ -78,6 +80,7 @@ fun ItemListContent(
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     if (onCreatePlaylist != null && showCreatePlaylistDialog) {
         CreatePlaylistDialog(
+            targets = remember { playlistActions.getPlaylistTargets() },
             onDismiss = { showCreatePlaylistDialog = false },
             onCreate = {
                 showCreatePlaylistDialog = false
