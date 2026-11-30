@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.ClickContext
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Playlist
@@ -58,7 +60,8 @@ class SoundEffectBrowseUiTest {
                         playlistActions = object : PlaylistActions {
                             override suspend fun getEditablePlaylists(): List<Playlist> = emptyList()
                             override fun addToPlaylist(itemUris: List<String>, playlist: Playlist) = Unit
-                            override suspend fun createPlaylist(name: String): Playlist? = null
+                            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+                            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? = null
                         },
                         libraryActions = object : LibraryActions {
                             override fun onLibraryClick(item: AppMediaItem) = Unit

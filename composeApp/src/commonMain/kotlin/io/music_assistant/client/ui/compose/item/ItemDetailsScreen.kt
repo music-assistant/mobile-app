@@ -56,6 +56,8 @@ import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.ProviderDetails
 import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOption
@@ -183,6 +185,7 @@ fun ItemDetailsScreen(
         onNavigateToList = onNavigateToList,
         geEditablePlaylists = actionsViewModel::getEditablePlaylists,
         createPlaylist = actionsViewModel::createPlaylist,
+        playlistTargets = actionsViewModel::getPlaylistTargets,
         addToPlaylist = actionsViewModel::addToPlaylist,
         onLibraryClick = actionsViewModel::onLibraryClick,
         onFavoriteChange = actionsViewModel::onFavoriteChange,
@@ -220,7 +223,8 @@ fun ItemDetails(
     onNavigateToList: (String, ItemList, ClickContext) -> Unit = { _, _, _ -> },
     geEditablePlaylists: suspend () -> List<Playlist> = suspend { emptyList() },
     fetchColors: ExtractedColorsSource? = null,
-    createPlaylist: suspend (String) -> Playlist? = { null },
+    createPlaylist: suspend (NewPlaylist) -> Playlist? = { null },
+    playlistTargets: () -> List<PlaylistTarget> = { emptyList() },
     addToPlaylist: (List<String>, Playlist) -> Unit = { _, _ -> },
     onLibraryClick: (AppMediaItem) -> Unit = {},
     onFavoriteChange: (AppMediaItem, Boolean?) -> Unit = { _, _ -> },
@@ -255,8 +259,10 @@ fun ItemDetails(
             addToPlaylist(itemUris, playlist)
         }
 
-        override suspend fun createPlaylist(name: String): Playlist? =
-            createPlaylist(name)
+        override fun getPlaylistTargets(): List<PlaylistTarget> = playlistTargets()
+
+        override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? =
+            createPlaylist(playlist)
     }
 
     val libraryActions = object : LibraryActions {

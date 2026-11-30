@@ -179,6 +179,15 @@ actual class PlatformFeature {
   because a refresh does not change the favorite. Then it emits `refreshed`. The page replaces its item
   from `refreshed` by uri, because a substitute has no mapping in common with the unavailable item.
   The command changes the listings of the item, so the sub-items load again.
+- **Playlist create**: like the web frontend, `CreatePlaylistDialog` lets the user select the provider of a new
+  playlist. `PlaylistTarget` (`data/model/client/`) makes the choices from the `playlist_create*` features of the
+  available providers, with `builtin` first. Get them with `PlaylistActions.getPlaylistTargets`. The request sends
+  `provider_instance_or_domain` and `media_types` (`NewPlaylist`). A mixed provider gets all its types. Otherwise
+  the items decide the type, and for an empty playlist the user selects it. "Add to playlist" offers only a
+  provider that `accepts` the items: it needs `playlist_tracks_edit`, the item types, and a mapping of each item
+  on the provider. `builtin` and a streaming service need no mapping. Without targets, the request sends the
+  name only, and the server uses `builtin`. A default provider for a client that names no provider is a server
+  feature (issue #1449).
 - **Playlist import and export**: `PlaylistTransfer` (`data/repository/`) sends `music/playlists/export_playlist`
   and `music/playlists/import_playlist`, like the web frontend. The server parses and writes the M3U text.
   "Export playlist" is in the menu of a library playlist page, because the server exports a library playlist
