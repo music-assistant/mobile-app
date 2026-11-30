@@ -385,6 +385,16 @@ actual class PlatformFeature {
   `message`. Voice has no upload endpoint: raw s16le PCM streams live over `/live_announcement`
   (WebSocket) or the `live_announcement` data channel (WebRTC). Closing the link ends the clip, so
   never cancel a session early. The platform microphone is the `MicrophoneCapture` Koin binding.
+  Both platforms record with no voice processing. Android uses `VOICE_RECOGNITION`, because
+  `VOICE_COMMUNICATION` cuts the speech band. Phones record speech at different levels, so the
+  Speak tab has a microphone boost from 0 to +24 dB (default +12). `applyMicGain` applies it to each
+  frame, with a soft limiter above about −2 dBFS. The boost and the last tab of the dialog are local
+  settings (`SettingsRepository`). The chime switch is also a local setting for all players. Until
+  the user changes the switch, the dialog shows the `tts_pre_announce` value of the player.
+  The dialog loads the player config once (`PlayerAnnouncementConfig`). The server clamps a custom
+  volume into `announce_volume_min` and `announce_volume_max` (15 and 75 by default), so the slider
+  shows that range only. The server ignores a custom volume when `announce_volume_strategy` is
+  `none`, so the dialog disables "Custom volume" and tells the user why.
 - **Device audio source**: on Android 10 and newer, the app sends the audio of other apps to the server, and the
   server plays it on a player. The device is then a live input: the local player offers the Sendspin `source@v1` role
   on its own connection, only while a share runs. `DeviceAudioShare` (`data/share/`) is the platform capture, and

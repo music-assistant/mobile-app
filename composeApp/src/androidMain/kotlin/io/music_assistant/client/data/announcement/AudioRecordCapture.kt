@@ -13,8 +13,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 
 /**
- * [MicrophoneCapture] over [AudioRecord]. The voice-communication source brings the platform's
- * echo cancellation, noise suppression and gain control, as the web does in the browser.
+ * [MicrophoneCapture] over [AudioRecord]. The voice-recognition source is full-band speech with no
+ * gain control or noise suppression, like the iOS capture. The voice-communication source is tuned
+ * for telephony: it cuts the speech band, which makes an announcement on a music speaker muffled.
  */
 class AudioRecordCapture(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -26,7 +27,7 @@ class AudioRecordCapture(
             ?: error("No supported microphone sample rate")
         val frameBytes = sampleRate / FRAMES_PER_SECOND * BYTES_PER_SAMPLE
         val record = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             sampleRate,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
