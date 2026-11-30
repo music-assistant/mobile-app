@@ -236,7 +236,7 @@
   <string name="common_create">Skapa</string>
   <string name="common_delete">Radera</string>
   <string name="common_dismiss">Avfärda</string>
-  <string name="common_done">Klart</string>
+  <string name="common_done">Klar</string>
   <string name="common_save">Spara</string>
   <string name="connection_lost">Frånkopplad — återansluter…</string>
   <string name="deep_link_no_player_selected">Ingen spelare är vald, så länken spelade inget.</string>
@@ -248,7 +248,9 @@
   <string name="device_audio_end_refused">Servern godkände inte den här enheten som ljudingång. Uppdatera Music Assistant-servern.</string>
   <string name="device_audio_end_revoked">Systemet stoppade ljudinsamlingen.</string>
   <string name="device_audio_end_server_stopped">Servern stoppade enhetens ljud.</string>
+  <string name="device_audio_end_silence">Delningen avbröts: inget ljud under en minut.</string>
   <string name="device_audio_end_timeout">Enhetens ljud startade inte. Försök igen.</string>
+  <string name="device_audio_end_unpaired">Koppla ihop den här enheten med servern först. Endast en ihopkopplad enhet kan dela sitt ljud. Koppla ihop den i inställningarna och försök sedan igen.</string>
   <string name="device_audio_intro_body">Music Assistant skickar ljudet som andra appar spelar på den här enheten till spelaren. Därefter begär Android behörighet till mikrofonen och skärminspelning. Appen använder bara ljudet. Spelaren ligger cirka 2 sekunder efter, så videon är inte synkroniserad. Vissa appar blockerar insamlingen och ger tystnad.</string>
   <string name="device_audio_intro_continue">Fortsätt</string>
   <string name="device_audio_intro_muted">Medieljudet på den här enheten är avstängt medan ljudet delas, så du hör det bara på spelaren. Ljudet återkommer när delningen stoppas. Om du vill höra enheten också trycker du på en volymknapp.</string>
@@ -507,6 +509,8 @@
   <string name="sendspin_failed_unauthorized">Servern godkände inte den här enheten som spelare. Logga in igen.</string>
   <string name="sendspin_failed_unpaired">Servern har tagit bort den här enheten. Koppla ihop den igen i inställningarna.</string>
   <string name="server_id_mismatch_error">Server-ID har ändrats. Ny autentisering krävs.</string>
+  <string name="server_too_old_dialog_message">Den här Music Assistant-servern är för gammal för den här appen, vilket innebär att vissa funktioner inte fungerar. Uppdatera servern till version 2.10 eller senare.</string>
+  <string name="server_too_old_dialog_title">Serveruppdatering behövs</string>
   <string name="settings_about_description">Music Assistant är en kostnadsfri musikserver med öppen källkod som drivs på egen server. Anslut till din server nedan för att bläddra i ditt musikbibliotek och styra uppspelningen i hela hemmet.</string>
   <string name="settings_about_learn_more">Läs mer på music-assistant.io →</string>
   <string name="settings_accent_color">Accentfärg</string>
@@ -577,6 +581,7 @@
   <string name="settings_local_player_clear_name">Rensa namn</string>
   <string name="settings_local_player_disabled">Lokal spelare (Sendspin-protokollet)</string>
   <string name="settings_local_player_enabled">Lokal spelare aktiverad</string>
+  <string name="settings_logs">Loggar</string>
   <string name="settings_misc">Diverse</string>
   <string name="settings_no_saved_connections">Inga sparade anslutningar ännu</string>
   <string name="settings_path">Sökväg</string>
@@ -653,6 +658,8 @@
   <string name="unsupported_install_description">Den här servern har inte installerats med någon av de installationsmetoder som stöds. Vissa funktioner kanske inte fungerar som förväntat, och felrapporter från den kan avslutas utan hjälp.</string>
   <string name="unsupported_install_link">Installationsmetoder</string>
   <string name="unsupported_install_title">Installation som inte stöds</string>
+  <string name="volume_keys_in_call">Under ett samtal används volymknapparna för att justera samtalsvolymen.</string>
   <string name="volume_keys_no_volume_control">Volymen på %1$s kan inte ändras</string>
   <string name="volume_keys_player_off">%1$s är avstängd</string>
+  <string name="volume_keys_setting_off">Volymknapparna ändrar enhetens volym. För att styra %1$s med dem, slå på "%2$s "i Inställningar.</string>
 </resources>

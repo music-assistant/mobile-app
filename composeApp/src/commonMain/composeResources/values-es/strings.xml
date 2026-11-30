@@ -54,6 +54,7 @@
   <string name="action_remove_from_playlist">Quitar de la lista de reproducción</string>
   <string name="action_replace_next">Añadir la siguiente y reemplazar el resto</string>
   <string name="action_select_multiple">Seleccionar varios</string>
+  <string name="action_share_item">Compartir</string>
   <string name="action_similar_artists">Artistas similares</string>
   <string name="action_start_endless_mix">Iniciar mezcla continua</string>
   <string name="action_start_radio">Iniciar radio</string>
@@ -248,7 +249,9 @@
   <string name="device_audio_end_refused">El servidor no ha aceptado este dispositivo como entrada de audio. Actualiza el servidor de Music Assistant.</string>
   <string name="device_audio_end_revoked">El sistema ha detenido la captura de audio.</string>
   <string name="device_audio_end_server_stopped">El servidor ha detenido el audio del dispositivo.</string>
+  <string name="device_audio_end_silence">Se ha detenido el uso compartido: no se ha recibido audio durante un minuto.</string>
   <string name="device_audio_end_timeout">El audio del dispositivo no se ha iniciado. Inténtalo de nuevo.</string>
+  <string name="device_audio_end_unpaired">Primero, vincula este dispositivo con el servidor. Solo los dispositivos vinculados pueden compartir su audio. Vincúlalo en los ajustes y vuelve a intentarlo.</string>
   <string name="device_audio_intro_body">Music Assistant envía al reproductor el audio que reproducen otras aplicaciones en este dispositivo. A continuación, Android solicitará permiso para usar el micrófono y para grabar la pantalla. La aplicación solo utiliza el audio. El reproductor lleva un retraso de unos 2 segundos, por lo que el vídeo no estará sincronizado. Algunas aplicaciones bloquean la captura y no transmiten ningún sonido.</string>
   <string name="device_audio_intro_continue">Continuar</string>
   <string name="device_audio_intro_muted">El sonido multimedia de este dispositivo se silencia mientras se comparte el audio, por lo que solo se escucha en el reproductor. El sonido se restablece cuando se deja de compartir. Para escuchar también el sonido del dispositivo, pulsa una tecla de volumen.</string>
@@ -507,6 +510,8 @@
   <string name="sendspin_failed_unauthorized">El servidor no ha aceptado este dispositivo como reproductor. Vuelve a iniciar sesión.</string>
   <string name="sendspin_failed_unpaired">El servidor ha eliminado este dispositivo. Vuelve a emparejarlo en los ajustes.</string>
   <string name="server_id_mismatch_error">El ID del servidor ha cambiado. Se requiere volver a autenticarse.</string>
+  <string name="server_too_old_dialog_message">Este servidor de Music Assistant es demasiado antiguo para esta aplicación, por lo que algunas funciones no funcionan. Actualiza el servidor a la versión 2.10 o posterior.</string>
+  <string name="server_too_old_dialog_title">Se necesita actualizar el servidor</string>
   <string name="settings_about_description">Music Assistant es un servidor de música gratuito, de código abierto y autogestionado. Conéctate a tu servidor a continuación para explorar tu biblioteca y controlar la reproducción en toda tu casa.</string>
   <string name="settings_about_learn_more">Más información en music-assistant.io →</string>
   <string name="settings_accent_color">Color de énfasis</string>
@@ -577,6 +582,7 @@
   <string name="settings_local_player_clear_name">Borrar nombre</string>
   <string name="settings_local_player_disabled">Reproductor local (protocolo Sendspin)</string>
   <string name="settings_local_player_enabled">Reproductor local activado</string>
+  <string name="settings_logs">Registros</string>
   <string name="settings_misc">Varios</string>
   <string name="settings_no_saved_connections">Aún no hay conexiones guardadas</string>
   <string name="settings_path">Ruta</string>
@@ -612,6 +618,8 @@
   <string name="settings_webrtc_description">Conéctate desde cualquier lugar sin necesidad de redirigir puertos</string>
   <string name="settings_webrtc_disclaimer">La conexión WebRTC puede ser más lenta y menos fiable que una conexión directa o mediante proxy a tu servidor.</string>
   <string name="settings_webrtc_info">WebRTC utiliza señalización en la nube con cifrado de extremo a extremo. Funciona a través de la mayoría de los cortafuegos y NAT.</string>
+  <string name="share_link_failed">No se ha podido crear un enlace para compartirlo</string>
+  <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Borrar temporizador</string>
   <string name="sleep_timer_end_of_audiobook">Al finalizar el audiolibro</string>
   <string name="sleep_timer_end_of_chapter">Al finalizar el capítulo</string>
@@ -653,6 +661,8 @@
   <string name="unsupported_install_description">Este servidor no se ha instalado mediante uno de los métodos de instalación compatibles. Es posible que algunas funciones no funcionen como se espera y que los problemas notificados se cierren sin ofrecer asistencia.</string>
   <string name="unsupported_install_link">Métodos de instalación</string>
   <string name="unsupported_install_title">Instalación no compatible</string>
+  <string name="volume_keys_in_call">Durante una llamada, los botones de volumen cambian el volumen de la llamada.</string>
   <string name="volume_keys_no_volume_control">No se puede cambiar el volumen de %1$s</string>
   <string name="volume_keys_player_off">%1$s está apagado</string>
+  <string name="volume_keys_setting_off">Los botones de volumen cambian el volumen del dispositivo. Para controlar %1$s con ellos, activa «%2$s» en Ajustes.</string>
 </resources>

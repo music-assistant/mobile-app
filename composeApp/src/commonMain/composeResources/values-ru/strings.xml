@@ -54,6 +54,7 @@
   <string name="action_remove_from_playlist">Удалить из плейлиста</string>
   <string name="action_replace_next">Добавить следующим и заменить остальное</string>
   <string name="action_select_multiple">Выбрать несколько</string>
+  <string name="action_share_item">Поделиться</string>
   <string name="action_similar_artists">Похожие исполнители</string>
   <string name="action_start_endless_mix">Запустить бесконечный микс</string>
   <string name="action_start_radio">Запустить радио</string>
@@ -248,7 +249,9 @@
   <string name="device_audio_end_refused">Сервер не распознал это устройство в качестве аудиовхода. Обновите сервер Music Assistant.</string>
   <string name="device_audio_end_revoked">Система прекратила запись звука.</string>
   <string name="device_audio_end_server_stopped">Сервер остановил аудио на устройстве.</string>
+  <string name="device_audio_end_silence">Трансляция остановлена: не было звука в течение минуты.</string>
   <string name="device_audio_end_timeout">Звук на устройстве не включился. Попробуйте ещё раз.</string>
+  <string name="device_audio_end_unpaired">Сперва надо выполнить сопряжение этого устройства с сервером. Только сопряженное устройство может передавать аудиосигнал. Выполните сопряжение в настройках, а затем попробуйте ещё раз.</string>
   <string name="device_audio_intro_body">Music Assistant отправляет на плеер звук, который другие приложения воспроизводят на этом устройстве. Затем Android запрашивает разрешение на использование микрофона и на запись экрана. Приложение использует только аудио. Плеер воспроизводит с задержкой около 2 секунд, поэтому видео и звук не синхронизированы. Некоторые приложения блокируют захват и передают тишину.</string>
   <string name="device_audio_intro_continue">Продолжить</string>
   <string name="device_audio_intro_muted">Во время передачи аудио звук с этого устройства отключается, поэтому вы слышите его только на плеере. Звук восстанавливается после прекращения передачи. Чтобы слышать звук и с этого устройства, нажмите клавишу регулировки громкости.</string>
@@ -432,7 +435,7 @@
   <string name="playlist_access_personal">Личный</string>
   <string name="playlist_access_shared">Общий</string>
   <string name="playlist_add_button">Добавить плейлист</string>
-  <string name="playlist_add_new">Добавить новый</string>
+  <string name="playlist_add_new">Создать</string>
   <string name="playlist_add_to_title">Добавить в плейлист</string>
   <string name="playlist_create_title">Создать новый плейлист</string>
   <string name="playlist_import">Импорт</string>
@@ -515,6 +518,8 @@
   <string name="sendspin_failed_unauthorized">Сервер не принял это устройство в качестве плеера. Войдите в систему заново.</string>
   <string name="sendspin_failed_unpaired">Сервер удалил это устройство. Выполните повторное сопряжение в настройках.</string>
   <string name="server_id_mismatch_error">Идентификатор сервера был изменен. Требуется повторная аутентификация.</string>
+  <string name="server_too_old_dialog_message">Версия сервера Music Assistant слишком стара для работы приложения, поэтому некоторые функции не работают. Обновите сервер до версии 2.10 или новее.</string>
+  <string name="server_too_old_dialog_title">Требуется обновление сервера</string>
   <string name="settings_about_description">Music Assistant — это бесплатный музыкальный сервер с открытым исходным кодом, который можно развернуть самостоятельно. Подключитесь к своему серверу ниже, чтобы просматривать свою медиатеку и управлять воспроизведением музыки по всему дому.</string>
   <string name="settings_about_learn_more">Узнайте больше на music-assistant.io →</string>
   <string name="settings_accent_color">Акцентный цвет</string>
@@ -530,8 +535,8 @@
   <string name="settings_car">Автомобиль (Android Auto / CarPlay)</string>
   <string name="settings_car_bulk_for">%1$s — действия</string>
   <string name="settings_car_dsp">Предустановки DSP</string>
-  <string name="settings_car_dsp_disable">Отключить DSP</string>
-  <string name="settings_car_dsp_explanation">Выберите, что будет происходить с DSP локального плеера при подключении к автомобилю. Изменения вступят в силу при следующем подключении или отключении телефона.</string>
+  <string name="settings_car_dsp_disable">Отключать DSP</string>
+  <string name="settings_car_dsp_explanation">Что должно происходить с DSP локального плеера при подключении к автомобилю. Изменения вступят в силу при следующем подключении или отключении телефона.</string>
   <string name="settings_car_dsp_nothing">Ничего</string>
   <string name="settings_car_dsp_on_connect">При подключении</string>
   <string name="settings_car_dsp_on_disconnect">При отключении</string>
@@ -585,6 +590,7 @@
   <string name="settings_local_player_clear_name">Очистить имя</string>
   <string name="settings_local_player_disabled">Локальный плеер (протокол Sendspin)</string>
   <string name="settings_local_player_enabled">Локальный плеер включен</string>
+  <string name="settings_logs">Журналы</string>
   <string name="settings_misc">Разное</string>
   <string name="settings_no_saved_connections">Сохраненных подключений пока нет</string>
   <string name="settings_path">Путь</string>
@@ -620,6 +626,8 @@
   <string name="settings_webrtc_description">Подключайтесь из любой точки мира без переадресации портов</string>
   <string name="settings_webrtc_disclaimer">Подключение по WebRTC может быть менее быстрым и менее надёжным, чем прямое или проксированное подключение к вашему серверу.</string>
   <string name="settings_webrtc_info">WebRTC использует облачное подключение со сквозным шифрованием. Работает через большинство брандмауэров и NAT.</string>
+  <string name="share_link_failed">Не удалось создать общедоступную ссылку</string>
+  <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Очистить таймер</string>
   <string name="sleep_timer_end_of_audiobook">Конец аудиокниги</string>
   <string name="sleep_timer_end_of_chapter">Конец главы</string>
@@ -661,6 +669,8 @@
   <string name="unsupported_install_description">Этот сервер установлен способом, который не входит в число поддерживаемых. Некоторые функции могут работать некорректно, а сообщения об ошибках могут быть отклонены без оказания поддержки.</string>
   <string name="unsupported_install_link">Способы установки</string>
   <string name="unsupported_install_title">Неподдерживаемая установка</string>
+  <string name="volume_keys_in_call">Во время звонка кнопки регулировки громкости меняют громкость звонка.</string>
   <string name="volume_keys_no_volume_control">Громкость %1$s не может быть изменена</string>
   <string name="volume_keys_player_off">%1$s выключен</string>
+  <string name="volume_keys_setting_off">Кнопки регулировки громкости позволяют изменять громкость устройства. Чтобы с их помощью контролировать %1$s, включите «%2$s» в настройках.</string>
 </resources>
