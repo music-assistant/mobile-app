@@ -393,8 +393,9 @@ actual class PlatformFeature {
   the user changes the switch, the dialog shows the `tts_pre_announce` value of the player.
   The dialog loads the player config once (`PlayerAnnouncementConfig`). The server clamps a custom
   volume into `announce_volume_min` and `announce_volume_max` (15 and 75 by default), so the slider
-  shows that range only. The server ignores a custom volume when `announce_volume_strategy` is
-  `none`, so the dialog disables "Custom volume" and tells the user why.
+  shows that range only. Before server 2.11 (`SERVER_2_11_SCHEMA`), the server ignores a custom
+  volume when `announce_volume_strategy` is `none`, so the dialog disables "Custom volume" and
+  tells the user why. From 2.11, the server applies a custom volume under `none` too.
 - **Device audio source**: on Android 10 and newer, the app sends the audio of other apps to the server, and the
   server plays it on a player. The device is then a live input: the local player offers the Sendspin `source@v1` role
   on its own connection, only while a share runs. `DeviceAudioShare` (`data/share/`) is the platform capture, and

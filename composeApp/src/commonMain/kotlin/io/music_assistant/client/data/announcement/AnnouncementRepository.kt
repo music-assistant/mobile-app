@@ -80,7 +80,7 @@ class AnnouncementRepository(
     /** The player's announcement settings; null when the server does not say. */
     suspend fun playerConfig(playerId: String): PlayerAnnouncementConfig? =
         apiClient.sendRequest(Request.Player.config(playerId)).resultAs<ServerPlayerConfig>()
-            ?.toAnnouncementConfig()
+            ?.toAnnouncementConfig(apiClient.sessionState.value.authenticatedSchema())
 
     fun type(playerId: String, message: String, options: AnnouncementOptions) {
         scope.launch {

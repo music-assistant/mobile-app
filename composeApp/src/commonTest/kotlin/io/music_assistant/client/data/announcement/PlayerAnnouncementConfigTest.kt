@@ -1,5 +1,6 @@
 package io.music_assistant.client.data.announcement
 
+import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerPlayerConfig
 import io.music_assistant.client.utils.myJson
 import kotlin.test.Test
@@ -9,9 +10,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlayerAnnouncementConfigTest {
-    private fun config(vararg entries: Pair<String, String>) = myJson.decodeFromString<ServerPlayerConfig>(
+    private fun config(
+        vararg entries: Pair<String, String>,
+        schemaVersion: Int? = SERVER_2_11_SCHEMA,
+    ) = myJson.decodeFromString<ServerPlayerConfig>(
         entries.joinToString(prefix = """{"values":{""", postfix = "}}") { (key, entry) -> "\"$key\":$entry" },
-    ).toAnnouncementConfig()
+    ).toAnnouncementConfig(schemaVersion)
 
     @Test
     fun `server defaults give the 15 to 75 range`() {
@@ -38,8 +42,16 @@ class PlayerAnnouncementConfigTest {
     }
 
     @Test
-    fun `strategy none makes the custom volume ineffective`() {
-        assertFalse(config("announce_volume_strategy" to """{"value":"none"}""").volumeAdjustable)
+    fun `strategy none makes the custom volume ineffective before server 2_11`() {
+        val strategy = "announce_volume_strategy" to """{"value":"none"}"""
+
+        assertFalse(config(strategy, schemaVersion = SERVER_2_11_SCHEMA - 1).volumeAdjustable)
+        assertFalse(config(strategy, schemaVersion = null).volumeAdjustable)
+    }
+
+    @Test
+    fun `server 2_11 applies a custom volume under strategy none`() {
+        assertTrue(config("announce_volume_strategy" to """{"value":"none"}""").volumeAdjustable)
     }
 
     @Test
