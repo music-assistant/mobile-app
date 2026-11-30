@@ -345,6 +345,14 @@ actual class PlatformFeature {
   toggle. The setting is not the `show_waveform` preference of the web, because a user can want the
   waveform on one surface only. `WaveformTrack` draws the bars in the slider track. A disabled timeline
   keeps the plain track.
+- **Timeline labels**: in the expanded player, an audiobook with chapters shows a chapter pill beside the
+  speed badge. The pill sets the server preference `audiobook_chapter_progress` with
+  `UserPreferences.setChapterProgress`. The web frontend uses the same preference. The preference also
+  controls the chapter jumps of Next and Previous, like in the web frontend. The server sends no event
+  for a preference change. So `MainDataSource` reads `auth/me` again on each app foreground, and a change
+  from the web shows then. A tap on the end label shows the time left instead of the duration
+  (`TimelineEndLabel`, a local setting for all players). A stream without an end has no time left, so
+  its label does not change.
 - **Queue origin**: `QueueTrack.origin` is the container that the item was played from, from server
   2.11. It is null on an older server, for a single track and for a live stream. The stream details
   dialog shows it. It opens the container only if `opensItemDetails` is true. Add a type to

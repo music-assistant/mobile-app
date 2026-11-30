@@ -137,7 +137,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection"
             tools:targetApi="29" />
-        <provider
+        <provider 
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
