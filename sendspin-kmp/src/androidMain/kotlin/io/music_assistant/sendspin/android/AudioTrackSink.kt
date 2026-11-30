@@ -11,6 +11,8 @@ import android.media.AudioManager
 import android.media.AudioRouting
 import android.media.AudioTrack
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import co.touchlab.kermit.Logger
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.MonotonicClock
@@ -34,6 +36,13 @@ import kotlinx.coroutines.flow.MutableSharedFlow
  * pauses the server, and the next stream opens a new track. Ducking is the
  * track's own gain.
  *
+ * The sink, not the track, owns the audio focus: one request, so one focus client for every
+ * track. A rebuild asks again as the client that already holds the focus, which leaves the focus
+ * stack as it is. A release between two tracks makes Android Auto take the car focus back, and
+ * the new track then loses it (#1448). So a closed track gives the focus back after
+ * [FOCUS_RELEASE_GRACE_MS], and only if no track opened in that time. All focus work runs on the
+ * main thread, in the order of the open and close calls, so it needs no lock.
+ *
  * Position feedback is the playback head only. [AudioTrack.getTimestamp] sits
  * behind the head by the output latency and is unavailable or stale for the
  * first few hundred ms of a fresh track, so mixing the two sources moves the
@@ -48,6 +57,16 @@ public class AudioTrackSink(
     private val logger = Logger.withTag("Sendspin.AudioTrackSink")
     private val context = context.applicationContext
     private val audioManager = this.context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** Main thread only: the track that gets the focus changes; null between a close and the next open. */
+    private var current: Handle? = null
+
+    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(MEDIA_ATTRIBUTES)
+        .setOnAudioFocusChangeListener({ change -> current?.onFocusChange(change) }, mainHandler)
+        .build()
+    private val abandonFocus = Runnable { audioManager.abandonAudioFocusRequest(focusRequest) }
 
     override fun open(format: SinkFormat): SinkHandle {
         require(format.isPcm) { "AudioTrackSink plays PCM only, got ${format.codec}" }
@@ -110,7 +129,7 @@ public class AudioTrackSink(
         override val events: Flow<SinkEvent> = sinkEvents
         override val latencyMicros: Long? = null
 
-        private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        fun onFocusChange(change: Int) {
             logger.i { "Audio focus change: $change" }
             when (change) {
                 AudioManager.AUDIOFOCUS_GAIN -> {
@@ -126,10 +145,6 @@ public class AudioTrackSink(
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> runCatching { track.setVolume(DUCK_GAIN) }
             }
         }
-        private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(MEDIA_ATTRIBUTES)
-            .setOnAudioFocusChangeListener(focusListener)
-            .build()
 
         // Headphones unplugged or Bluetooth gone: the output is no longer what the user hears.
         private val noisyReceiver = object : BroadcastReceiver() {
@@ -169,8 +184,7 @@ public class AudioTrackSink(
 
         init {
             track.addOnRoutingChangedListener(routingListener, null)
-            val granted = audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            if (!granted) logger.w { "Audio focus not granted; playing anyway" }
+            mainHandler.post { acquireFocus(this@Handle) }
             context.registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 modeListener?.let { runCatching { audioManager.addOnModeChangedListener(context.mainExecutor, it) } }
@@ -234,13 +248,29 @@ public class AudioTrackSink(
                 track.stop()
             }
             track.release()
-            audioManager.abandonAudioFocusRequest(focusRequest)
+            mainHandler.post { releaseFocus(this@Handle) }
             logger.i { "AudioTrack closed (${format.sampleRate}Hz)" }
         }
     }
 
+    /** Main thread: [handle] gets the focus changes, and a pending release of the focus is cancelled. */
+    private fun acquireFocus(handle: Handle) {
+        mainHandler.removeCallbacks(abandonFocus)
+        current = handle
+        val granted = audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (!granted) logger.w { "Audio focus not granted; playing anyway" }
+    }
+
+    /** Main thread: gives the focus back after the grace period, unless a newer track holds it. */
+    private fun releaseFocus(handle: Handle) {
+        if (current !== handle) return
+        current = null
+        mainHandler.postDelayed(abandonFocus, FOCUS_RELEASE_GRACE_MS)
+    }
+
     private companion object {
         const val BUFFER_MULTIPLIER = 4
+        const val FOCUS_RELEASE_GRACE_MS = 1_000L
         const val DUCK_GAIN = 0.2f
         val MEDIA_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
