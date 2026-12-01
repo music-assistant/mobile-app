@@ -33,7 +33,7 @@ fun AboutSettingsSection(
 @Composable
 private fun MusicAssistantDescription() {
     val uriHandler = LocalUriHandler.current
-    SectionCard {
+    SettingsSection {
         Text(
             text = stringResource(Res.string.settings_about_description),
             style = MaterialTheme.typography.bodyMedium,
@@ -52,7 +52,7 @@ private fun MusicAssistantDescription() {
 @Composable
 private fun AppVersionSection(appVersion: AppVersion) {
     val uriHandler = LocalUriHandler.current
-    SectionCard {
+    SettingsSection {
         Text(
             text = stringResource(Res.string.settings_app_version_info, appVersion.name, appVersion.code),
             style = MaterialTheme.typography.bodyMedium,

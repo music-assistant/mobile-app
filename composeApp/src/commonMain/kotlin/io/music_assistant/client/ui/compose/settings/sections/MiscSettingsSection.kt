@@ -27,8 +27,8 @@ fun MiscSettingsSection(viewModel: SettingsViewModel) {
     val allowLandscape by viewModel.allowLandscapeOnAllDevices.collectAsStateWithLifecycle()
     val volumeKeysControlPlayer by viewModel.volumeKeysControlSelectedPlayer.collectAsStateWithLifecycle()
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_misc))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_misc))
         CheckboxSetting(
             checked = allowLandscape,
             onCheckedChange = viewModel::setAllowLandscapeOnAllDevices,

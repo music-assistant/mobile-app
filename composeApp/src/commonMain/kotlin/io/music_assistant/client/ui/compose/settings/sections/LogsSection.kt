@@ -32,8 +32,8 @@ fun LogsSection(viewModel: LogsViewModel = koinViewModel()) {
     val shareLogsTitle = stringResource(Res.string.settings_share_logs)
     val shareCrashLogsTitle = stringResource(Res.string.settings_share_crash_logs)
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_logs))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_logs))
 
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

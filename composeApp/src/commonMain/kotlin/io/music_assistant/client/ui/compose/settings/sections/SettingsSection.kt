@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SectionCard(
+internal fun SettingsSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -37,7 +37,7 @@ internal fun SectionCard(
 }
 
 @Composable
-internal fun SectionTitle(
+internal fun SettingsSectionTitle(
     text: String,
     enabled: Boolean = true,
     onEnabledChanged: ((Boolean) -> Unit)? = null,

@@ -121,7 +121,7 @@ fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
             shape = RoundedCornerShape(12.dp),
         ) {
             Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-                SectionTitle(
+                SettingsSectionTitle(
                     text = stringResource(Res.string.settings_local_player),
                     enabled = enabled,
                     onEnabledChanged = viewModel::setEnabled,

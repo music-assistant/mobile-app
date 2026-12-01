@@ -81,9 +81,9 @@ import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersL
 import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.SectionCard
-import io.music_assistant.client.ui.compose.settings.sections.SectionTitle
 import io.music_assistant.client.ui.compose.settings.sections.SendspinSettingsSection
+import io.music_assistant.client.ui.compose.settings.sections.SettingsSection
+import io.music_assistant.client.ui.compose.settings.sections.SettingsSectionTitle
 import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
@@ -218,8 +218,8 @@ fun LocalNetworkOnboardingCard(
     onGotIt: () -> Unit,
 ) {
     if (!visible || resources == null) return
-    SectionCard {
-        SectionTitle(stringResource(resources.title))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(resources.title))
         Text(
             text = stringResource(resources.body),
             style = MaterialTheme.typography.bodyMedium,
@@ -289,8 +289,8 @@ fun ConnectionMethodTabs(
     val webrtcHasToken = webrtcRemoteId.isNotBlank() &&
             viewModel.hasCredentialsForWebRTC(webrtcRemoteId)
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_connection_method))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_connection_method))
 
         // Tabs
         PrimaryTabRow(
@@ -771,7 +771,7 @@ fun ConnectingSection(
     } else {
         stringResource(Res.string.settings_connecting_to, ipAddress, port)
     }
-    SectionCard {
+    SettingsSection {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -800,8 +800,8 @@ fun ServerInfoSection(
     isWebRTC: Boolean = false,
     onDisconnect: () -> Unit,
 ) {
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_server))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_server))
 
         // Older servers send no name, so the address line stays the headline for them.
         serverInfo?.name?.takeIf { it.isNotBlank() }?.let { name ->
@@ -871,8 +871,8 @@ fun ServerInfoSection(
 
 @Composable
 fun LoginSection(user: User?) {
-    SectionCard {
-        SectionTitle(stringResource(Res.string.auth_title))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.auth_title))
 
         AuthenticationPanel(
             modifier = Modifier.fillMaxWidth(),

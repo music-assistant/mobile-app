@@ -15,7 +15,7 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 | `ui/compose/settings/SettingsScreen.kt` | `SettingsScreen`, the connection tabs, the server info and login sections |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
-| `ui/compose/settings/sections/SettingsSection.kt` | `SectionCard` and `SectionTitle` (the title can hold an enable switch) |
+| `ui/compose/settings/sections/SettingsSection.kt` | `SettingsSection` and `SettingsSectionTitle` (the title can hold an enable switch) |
 | `ui/compose/settings/sections/AboutSettingsSection.kt` | About description and app version |
 | `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
 | `ui/compose/settings/sections/InterfaceSettingsSection.kt` | Accent color picker |
@@ -206,8 +206,8 @@ token stays in the settings, so the next connection signs in with it.
 
 ## Local player
 
-`SendspinSettingsSection` controls the built-in Sendspin player. Like the other sections it is a `SectionCard`
-whose `SectionTitle` holds the switch.
+`SendspinSettingsSection` controls the built-in Sendspin player. Like the other sections it is a `SettingsSection`
+whose `SettingsSectionTitle` holds the switch.
 
 - The switch in the title turns the local player on or off (`sendspinEnabled`). It applies at once.
 - `DeviceNameSection`: the player name. The clear button restores "My Phone".

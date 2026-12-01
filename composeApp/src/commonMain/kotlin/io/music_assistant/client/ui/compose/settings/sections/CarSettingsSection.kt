@@ -80,8 +80,8 @@ fun CarSettingsSection() {
     var showTabs by remember { mutableStateOf(false) }
     var showDsp by remember { mutableStateOf(false) }
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_car))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_car))
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = { showTabs = true },

@@ -68,8 +68,8 @@ private fun AccentColorSection(
     darkTheme: Boolean,
     onChange: (AccentColor) -> Unit,
 ) {
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_accent_color))
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_accent_color))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
