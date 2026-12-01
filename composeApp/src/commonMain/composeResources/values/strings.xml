@@ -520,6 +520,7 @@
   <string name="server_id_mismatch_error">Server ID was changed. Re-authentication required.</string>
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>
+  <string name="settings_about">About</string>
   <string name="settings_about_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server below to browse your library and control playback throughout your home.</string>
   <string name="settings_about_learn_more">Learn more at music-assistant.io →</string>
   <string name="settings_accent_color">Accent color</string>
@@ -583,6 +584,7 @@
   <string name="settings_history_direct">Direct</string>
   <string name="settings_history_webrtc">WebRTC (Remote Access)</string>
   <string name="settings_host">Host</string>
+  <string name="settings_interface">Interface</string>
   <string name="settings_local_network_onboarding_body_ios">When you connect to your server for the first time, iOS will ask for permission to access your local network. Tap Allow — without it the app cannot find or reach your server.</string>
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
@@ -626,6 +628,7 @@
   <string name="settings_webrtc_description">Connect from anywhere without port forwarding</string>
   <string name="settings_webrtc_disclaimer">WebRTC connection can be slower and less reliable than direct or proxied connection to your server.</string>
   <string name="settings_webrtc_info">WebRTC uses cloud signalling with end-to-end encryption. Works through most firewalls and NATs.</string>
+  <string name="settings_connection">Connection</string>
   <string name="share_link_failed">Could not create a share link</string>
   <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Clear timer</string>

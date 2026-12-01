@@ -62,6 +62,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Defaults
 import io.music_assistant.client.data.model.server.ServerInfo
@@ -92,6 +97,9 @@ import io.music_assistant.client.utils.isIpPort
 import io.music_assistant.client.utils.isValidBasePath
 import io.music_assistant.client.utils.isValidHost
 import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_title
 import musicassistantclient.composeapp.generated.resources.cd_connection_history
@@ -101,6 +109,8 @@ import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_delete
 import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.nav_settings
+import musicassistantclient.composeapp.generated.resources.settings_about
+import musicassistantclient.composeapp.generated.resources.settings_car
 import musicassistantclient.composeapp.generated.resources.settings_connect
 import musicassistantclient.composeapp.generated.resources.settings_connect_saved
 import musicassistantclient.composeapp.generated.resources.settings_connect_webrtc
@@ -109,6 +119,7 @@ import musicassistantclient.composeapp.generated.resources.settings_connected_we
 import musicassistantclient.composeapp.generated.resources.settings_connecting
 import musicassistantclient.composeapp.generated.resources.settings_connecting_remote
 import musicassistantclient.composeapp.generated.resources.settings_connecting_to
+import musicassistantclient.composeapp.generated.resources.settings_connection
 import musicassistantclient.composeapp.generated.resources.settings_connection_direct
 import musicassistantclient.composeapp.generated.resources.settings_connection_experimental
 import musicassistantclient.composeapp.generated.resources.settings_connection_method
@@ -116,6 +127,9 @@ import musicassistantclient.composeapp.generated.resources.settings_connection_w
 import musicassistantclient.composeapp.generated.resources.settings_disconnect
 import musicassistantclient.composeapp.generated.resources.settings_history_direct
 import musicassistantclient.composeapp.generated.resources.settings_history_webrtc
+import musicassistantclient.composeapp.generated.resources.settings_interface
+import musicassistantclient.composeapp.generated.resources.settings_local_player
+import musicassistantclient.composeapp.generated.resources.settings_logs
 import musicassistantclient.composeapp.generated.resources.settings_no_saved_connections
 import musicassistantclient.composeapp.generated.resources.settings_port
 import musicassistantclient.composeapp.generated.resources.settings_port_home_assistant_hint
@@ -191,21 +205,94 @@ fun SettingsScreen(goHome: () -> Unit) {
                     .windowInsetsPadding(WindowInsets.navigationBars),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AboutSettingsSection()
-                ConnectionSettingsSection(viewModel)
-                SendspinSettingsSection(sendspinSettingsViewModel)
+                val backStack = rememberNavBackStack(
+                    SavedStateConfiguration(
+                        from = SavedStateConfiguration.DEFAULT,
+                        builderAction = {
+                            serializersModule = SerializersModule {
+                                polymorphic(NavKey::class) {
+                                    subclass(Nav.Root::class, Nav.Root.serializer())
+                                    subclass(Nav.About::class, Nav.About.serializer())
+                                    subclass(Nav.Connection::class, Nav.Connection.serializer())
+                                    subclass(Nav.Sendspin::class, Nav.Sendspin.serializer())
+                                    subclass(Nav.Car::class, Nav.Car.serializer())
+                                    subclass(Nav.Interface::class, Nav.Interface.serializer())
+                                    subclass(Nav.Logs::class, Nav.Logs.serializer())
+                                }
+                            }
+                        },
+                    ),
+                    Nav.Root,
+                )
 
-                // Car options route to the local player — only meaningful when
-                // it's reachable (authenticated) and enabled.
-                if (sendspinEnabled) {
-                    CarSettingsSection()
-                }
+                NavDisplay(
+                    modifier = Modifier.fillMaxSize(),
+                    backStack = backStack,
+                    entryProvider = entryProvider {
+                        entry<Nav.Root> {
+                            Column {
+                                SettingsItem(
+                                    stringResource(Res.string.settings_connection),
+                                    onClick = { backStack.add(Nav.Connection) },
+                                )
 
-                InterfaceSettingsSection(themeViewModel)
-                MiscSettingsSection(viewModel)
-                LogsSection()
+                                SettingsItem(
+                                    stringResource(Res.string.settings_local_player),
+                                    onClick = { backStack.add(Nav.Sendspin) },
+                                )
 
-                Spacer(modifier = Modifier.size(16.dp))
+                                // Car options route to the local player — only meaningful when
+                                // it's reachable (authenticated) and enabled.
+                                if (sendspinEnabled) {
+                                    SettingsItem(
+                                        stringResource(Res.string.settings_car),
+                                        onClick = { backStack.add(Nav.Car) },
+                                    )
+                                }
+
+                                SettingsItem(
+                                    stringResource(Res.string.settings_interface),
+                                    onClick = { backStack.add(Nav.Interface) },
+                                )
+
+                                SettingsItem(
+                                    stringResource(Res.string.settings_about),
+                                    onClick = { backStack.add(Nav.About) },
+                                )
+
+                                SettingsItem(
+                                    stringResource(Res.string.settings_logs),
+                                    onClick = { backStack.add(Nav.Logs) },
+                                )
+                            }
+                        }
+
+                        entry<Nav.About> {
+                            AboutSettingsSection()
+                        }
+
+                        entry<Nav.Connection> {
+                            ConnectionSettingsSection(viewModel)
+                        }
+
+                        entry<Nav.Sendspin> {
+                            SendspinSettingsSection(sendspinSettingsViewModel)
+                        }
+
+                        entry<Nav.Car> {
+                            CarSettingsSection()
+                        }
+
+                        entry<Nav.Interface> {
+                            InterfaceSettingsSection(themeViewModel)
+                            MiscSettingsSection(viewModel)
+                        }
+
+                        entry<Nav.Logs> {
+                            LogsSection()
+                        }
+                    },
+                )
             }
         }
     }
@@ -971,6 +1058,29 @@ private fun ConnectionHistoryDialog(
             }
         }
     }
+}
+
+private sealed interface Nav : NavKey {
+    @Serializable
+    data object Root : Nav
+
+    @Serializable
+    data object About : Nav
+
+    @Serializable
+    data object Connection : Nav
+
+    @Serializable
+    data object Sendspin : Nav
+
+    @Serializable
+    data object Car : Nav
+
+    @Serializable
+    data object Interface : Nav
+
+    @Serializable
+    data object Logs : Nav
 }
 
 const val WEB_RTC_URL_PREFIX = "https://app.music-assistant.io/?remote_id="
