@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -75,6 +76,7 @@ import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
 import io.music_assistant.client.ui.compose.auth.AuthenticationPanel
+import io.music_assistant.client.ui.compose.common.DisplayString
 import io.music_assistant.client.ui.compose.common.UnsupportedInstallCard
 import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.toDisplayString
@@ -167,10 +169,17 @@ fun SettingsScreen(goHome: () -> Unit) {
         goHome()
     }
 
+    val backStack = Nav.rememberBackStack()
+
     TopBarLayout(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.nav_settings)) },
+                title = {
+                    Text(
+                        (backStack.last() as? Nav)?.title?.string()
+                            ?: stringResource(Res.string.nav_settings),
+                    )
+                },
                 actions = {
                     ThemeChooser(
                         modifier = Modifier.padding(end = 16.dp),
@@ -180,7 +189,15 @@ fun SettingsScreen(goHome: () -> Unit) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = goHome) {
+                    IconButton(
+                        onClick = {
+                            if (backStack.size > 1) {
+                                backStack.removeLastOrNull()
+                            } else {
+                                goHome()
+                            }
+                        },
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(Res.string.common_back),
@@ -190,110 +207,83 @@ fun SettingsScreen(goHome: () -> Unit) {
             )
         },
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .background(color = MaterialTheme.colorScheme.background)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .clearFocusOnScroll()
+                .verticalScroll(rememberScrollState())
+                // Settings sits outside AdaptiveNavigationBarLayout, so nothing else reserves
+                // the system nav bar; padding the scroll content keeps the last item reachable.
+                .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clearFocusOnScroll()
-                    .verticalScroll(rememberScrollState())
-                    // Settings sits outside AdaptiveNavigationBarLayout, so nothing else reserves
-                    // the system nav bar; padding the scroll content keeps the last item reachable.
-                    .windowInsetsPadding(WindowInsets.navigationBars),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                val backStack = rememberNavBackStack(
-                    SavedStateConfiguration(
-                        from = SavedStateConfiguration.DEFAULT,
-                        builderAction = {
-                            serializersModule = SerializersModule {
-                                polymorphic(NavKey::class) {
-                                    subclass(Nav.Root::class, Nav.Root.serializer())
-                                    subclass(Nav.About::class, Nav.About.serializer())
-                                    subclass(Nav.Connection::class, Nav.Connection.serializer())
-                                    subclass(Nav.Sendspin::class, Nav.Sendspin.serializer())
-                                    subclass(Nav.Car::class, Nav.Car.serializer())
-                                    subclass(Nav.Interface::class, Nav.Interface.serializer())
-                                    subclass(Nav.Logs::class, Nav.Logs.serializer())
-                                }
-                            }
-                        },
-                    ),
-                    Nav.Root,
-                )
+            NavDisplay(
+                modifier = Modifier.fillMaxSize(),
+                backStack = backStack,
+                entryProvider = entryProvider {
+                    entry<Nav.Root> {
+                        Column {
+                            SettingsItem(
+                                stringResource(Res.string.settings_connection),
+                                onClick = { backStack.add(Nav.Connection) },
+                            )
 
-                NavDisplay(
-                    modifier = Modifier.fillMaxSize(),
-                    backStack = backStack,
-                    entryProvider = entryProvider {
-                        entry<Nav.Root> {
-                            Column {
+                            SettingsItem(
+                                stringResource(Res.string.settings_local_player),
+                                onClick = { backStack.add(Nav.Sendspin) },
+                            )
+
+                            // Car options route to the local player — only meaningful when
+                            // it's reachable (authenticated) and enabled.
+                            if (sendspinEnabled) {
                                 SettingsItem(
-                                    stringResource(Res.string.settings_connection),
-                                    onClick = { backStack.add(Nav.Connection) },
-                                )
-
-                                SettingsItem(
-                                    stringResource(Res.string.settings_local_player),
-                                    onClick = { backStack.add(Nav.Sendspin) },
-                                )
-
-                                // Car options route to the local player — only meaningful when
-                                // it's reachable (authenticated) and enabled.
-                                if (sendspinEnabled) {
-                                    SettingsItem(
-                                        stringResource(Res.string.settings_car),
-                                        onClick = { backStack.add(Nav.Car) },
-                                    )
-                                }
-
-                                SettingsItem(
-                                    stringResource(Res.string.settings_interface),
-                                    onClick = { backStack.add(Nav.Interface) },
-                                )
-
-                                SettingsItem(
-                                    stringResource(Res.string.settings_about),
-                                    onClick = { backStack.add(Nav.About) },
-                                )
-
-                                SettingsItem(
-                                    stringResource(Res.string.settings_logs),
-                                    onClick = { backStack.add(Nav.Logs) },
+                                    stringResource(Res.string.settings_car),
+                                    onClick = { backStack.add(Nav.Car) },
                                 )
                             }
-                        }
 
-                        entry<Nav.About> {
-                            AboutSettingsSection()
-                        }
+                            SettingsItem(
+                                stringResource(Res.string.settings_interface),
+                                onClick = { backStack.add(Nav.Interface) },
+                            )
 
-                        entry<Nav.Connection> {
-                            ConnectionSettingsSection(viewModel)
-                        }
+                            SettingsItem(
+                                stringResource(Res.string.settings_about),
+                                onClick = { backStack.add(Nav.About) },
+                            )
 
-                        entry<Nav.Sendspin> {
-                            SendspinSettingsSection(sendspinSettingsViewModel)
+                            SettingsItem(
+                                stringResource(Res.string.settings_logs),
+                                onClick = { backStack.add(Nav.Logs) },
+                            )
                         }
+                    }
 
-                        entry<Nav.Car> {
-                            CarSettingsSection()
-                        }
+                    entry<Nav.About> {
+                        AboutSettingsSection()
+                    }
 
-                        entry<Nav.Interface> {
-                            InterfaceSettingsSection(themeViewModel)
-                            MiscSettingsSection(viewModel)
-                        }
+                    entry<Nav.Connection> {
+                        ConnectionSettingsSection(viewModel)
+                    }
 
-                        entry<Nav.Logs> {
-                            LogsSection()
-                        }
-                    },
-                )
-            }
+                    entry<Nav.Sendspin> {
+                        SendspinSettingsSection(sendspinSettingsViewModel)
+                    }
+
+                    entry<Nav.Car> {
+                        CarSettingsSection()
+                    }
+
+                    entry<Nav.Interface> {
+                        InterfaceSettingsSection(themeViewModel)
+                        MiscSettingsSection(viewModel)
+                    }
+
+                    entry<Nav.Logs> {
+                        LogsSection()
+                    }
+                },
+            )
         }
     }
 }
@@ -1061,26 +1051,67 @@ private fun ConnectionHistoryDialog(
 }
 
 private sealed interface Nav : NavKey {
-    @Serializable
-    data object Root : Nav
+    val title: DisplayString
 
     @Serializable
-    data object About : Nav
+    data object Root : Nav {
+        override val title: DisplayString = Res.string.nav_settings.toDisplayString()
+    }
 
     @Serializable
-    data object Connection : Nav
+    data object About : Nav {
+        override val title: DisplayString = Res.string.settings_about.toDisplayString()
+    }
 
     @Serializable
-    data object Sendspin : Nav
+    data object Connection : Nav {
+        override val title: DisplayString = Res.string.settings_connection.toDisplayString()
+    }
 
     @Serializable
-    data object Car : Nav
+    data object Sendspin : Nav {
+        override val title: DisplayString = Res.string.settings_local_player.toDisplayString()
+    }
 
     @Serializable
-    data object Interface : Nav
+    data object Car : Nav {
+        override val title: DisplayString = Res.string.settings_car.toDisplayString()
+    }
 
     @Serializable
-    data object Logs : Nav
+    data object Interface : Nav {
+        override val title: DisplayString = Res.string.settings_interface.toDisplayString()
+    }
+
+    @Serializable
+    data object Logs : Nav {
+        override val title: DisplayString = Res.string.settings_logs.toDisplayString()
+    }
+
+    companion object {
+        @Composable
+        fun rememberBackStack(): NavBackStack<NavKey> {
+            return rememberNavBackStack(
+                SavedStateConfiguration(
+                    from = SavedStateConfiguration.DEFAULT,
+                    builderAction = {
+                        serializersModule = SerializersModule {
+                            polymorphic(NavKey::class) {
+                                subclass(Root::class, Root.serializer())
+                                subclass(About::class, About.serializer())
+                                subclass(Connection::class, Connection.serializer())
+                                subclass(Sendspin::class, Sendspin.serializer())
+                                subclass(Car::class, Car.serializer())
+                                subclass(Interface::class, Interface.serializer())
+                                subclass(Logs::class, Logs.serializer())
+                            }
+                        }
+                    },
+                ),
+                Root,
+            )
+        }
+    }
 }
 
 const val WEB_RTC_URL_PREFIX = "https://app.music-assistant.io/?remote_id="
