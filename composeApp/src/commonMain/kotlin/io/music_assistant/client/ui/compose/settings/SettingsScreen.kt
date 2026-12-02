@@ -1,18 +1,12 @@
 package io.music_assistant.client.ui.compose.settings
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -28,9 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.compose.common.DisplayString
-import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.toDisplayString
-import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.settings.sections.AboutSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.CarSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
@@ -69,7 +61,7 @@ fun SettingsScreen(goHome: () -> Unit) {
 
     val backStack = Nav.rememberBackStack()
 
-    TopBarLayout(
+    Scaffold(
         topBar = {
             TopAppBar(
                 title = {
@@ -104,85 +96,75 @@ fun SettingsScreen(goHome: () -> Unit) {
                 },
             )
         },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clearFocusOnScroll()
-                .verticalScroll(rememberScrollState())
-                // Settings sits outside AdaptiveNavigationBarLayout, so nothing else reserves
-                // the system nav bar; padding the scroll content keeps the last item reachable.
-                .windowInsetsPadding(WindowInsets.navigationBars),
-        ) {
-            NavDisplay(
-                modifier = Modifier.fillMaxSize(),
-                backStack = backStack,
-                entryProvider = entryProvider {
-                    entry<Nav.Root> {
-                        Column {
-                            SettingsItem(
-                                stringResource(Res.string.settings_connection),
-                                onClick = { backStack.add(Nav.Connection) },
-                            )
+    ) { contentPadding ->
+        NavDisplay(
+            modifier = Modifier.padding(contentPadding),
+            backStack = backStack,
+            entryProvider = entryProvider {
+                entry<Nav.Root> {
+                    Column {
+                        SettingsItem(
+                            stringResource(Res.string.settings_connection),
+                            onClick = { backStack.add(Nav.Connection) },
+                        )
 
-                            SettingsItem(
-                                stringResource(Res.string.settings_local_player),
-                                onClick = { backStack.add(Nav.Sendspin) },
-                            )
+                        SettingsItem(
+                            stringResource(Res.string.settings_local_player),
+                            onClick = { backStack.add(Nav.Sendspin) },
+                        )
 
-                            // Car options route to the local player — only meaningful when
-                            // it's reachable (authenticated) and enabled.
-                            if (sendspinEnabled) {
-                                SettingsItem(
-                                    stringResource(Res.string.settings_car),
-                                    onClick = { backStack.add(Nav.Car) },
-                                )
-                            }
-
+                        // Car options route to the local player — only meaningful when
+                        // it's reachable (authenticated) and enabled.
+                        if (sendspinEnabled) {
                             SettingsItem(
-                                stringResource(Res.string.settings_interface),
-                                onClick = { backStack.add(Nav.Interface) },
-                            )
-
-                            SettingsItem(
-                                stringResource(Res.string.settings_about),
-                                onClick = { backStack.add(Nav.About) },
-                            )
-
-                            SettingsItem(
-                                stringResource(Res.string.settings_logs),
-                                onClick = { backStack.add(Nav.Logs) },
+                                stringResource(Res.string.settings_car),
+                                onClick = { backStack.add(Nav.Car) },
                             )
                         }
-                    }
 
-                    entry<Nav.About> {
-                        AboutSettingsSection()
-                    }
+                        SettingsItem(
+                            stringResource(Res.string.settings_interface),
+                            onClick = { backStack.add(Nav.Interface) },
+                        )
 
-                    entry<Nav.Connection> {
-                        ConnectionSettingsSection(viewModel)
-                    }
+                        SettingsItem(
+                            stringResource(Res.string.settings_about),
+                            onClick = { backStack.add(Nav.About) },
+                        )
 
-                    entry<Nav.Sendspin> {
-                        SendspinSettingsSection(sendspinSettingsViewModel)
+                        SettingsItem(
+                            stringResource(Res.string.settings_logs),
+                            onClick = { backStack.add(Nav.Logs) },
+                        )
                     }
+                }
 
-                    entry<Nav.Car> {
-                        CarSettingsSection()
-                    }
+                entry<Nav.About> {
+                    AboutSettingsSection()
+                }
 
-                    entry<Nav.Interface> {
-                        InterfaceSettingsSection(themeViewModel)
-                        MiscSettingsSection(viewModel)
-                    }
+                entry<Nav.Connection> {
+                    ConnectionSettingsSection(viewModel)
+                }
 
-                    entry<Nav.Logs> {
-                        LogsSection()
-                    }
-                },
-            )
-        }
+                entry<Nav.Sendspin> {
+                    SendspinSettingsSection(sendspinSettingsViewModel)
+                }
+
+                entry<Nav.Car> {
+                    CarSettingsSection()
+                }
+
+                entry<Nav.Interface> {
+                    InterfaceSettingsSection(themeViewModel)
+                    MiscSettingsSection(viewModel)
+                }
+
+                entry<Nav.Logs> {
+                    LogsSection()
+                }
+            },
+        )
     }
 }
 
