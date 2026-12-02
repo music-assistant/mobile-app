@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -102,69 +103,96 @@ fun SettingsScreen(goHome: () -> Unit) {
             backStack = backStack,
             entryProvider = entryProvider {
                 entry<Nav.Root> {
-                    Column {
-                        SettingsItem(
-                            stringResource(Res.string.settings_connection),
-                            onClick = { backStack.add(Nav.Connection) },
-                        )
-
-                        SettingsItem(
-                            stringResource(Res.string.settings_local_player),
-                            onClick = { backStack.add(Nav.Sendspin) },
-                        )
-
+                    RootSettings(
                         // Car options route to the local player — only meaningful when
                         // it's reachable (authenticated) and enabled.
-                        if (sendspinEnabled) {
-                            SettingsItem(
-                                stringResource(Res.string.settings_car),
-                                onClick = { backStack.add(Nav.Car) },
-                            )
-                        }
-
-                        SettingsItem(
-                            stringResource(Res.string.settings_interface),
-                            onClick = { backStack.add(Nav.Interface) },
-                        )
-
-                        SettingsItem(
-                            stringResource(Res.string.settings_about),
-                            onClick = { backStack.add(Nav.About) },
-                        )
-
-                        SettingsItem(
-                            stringResource(Res.string.settings_logs),
-                            onClick = { backStack.add(Nav.Logs) },
-                        )
-                    }
+                        showCarSettings = sendspinEnabled,
+                        navigateTo = { backStack.add(it) },
+                    )
                 }
 
                 entry<Nav.About> {
-                    AboutSettingsSection()
+                    SubSettings {
+                        AboutSettingsSection()
+                    }
                 }
 
                 entry<Nav.Connection> {
-                    ConnectionSettingsSection(viewModel)
+                    SubSettings {
+                        ConnectionSettingsSection(viewModel)
+                    }
                 }
 
                 entry<Nav.Sendspin> {
-                    SendspinSettingsSection(sendspinSettingsViewModel)
+                    SubSettings {
+                        SendspinSettingsSection(sendspinSettingsViewModel)
+                    }
                 }
 
                 entry<Nav.Car> {
-                    CarSettingsSection()
+                    SubSettings {
+                        CarSettingsSection()
+                    }
                 }
 
                 entry<Nav.Interface> {
-                    InterfaceSettingsSection(themeViewModel)
-                    MiscSettingsSection(viewModel)
+                    SubSettings {
+                        InterfaceSettingsSection(themeViewModel)
+                        MiscSettingsSection(viewModel)
+                    }
                 }
 
                 entry<Nav.Logs> {
-                    LogsSection()
+                    SubSettings {
+                        LogsSection()
+                    }
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun RootSettings(showCarSettings: Boolean, navigateTo: (Nav) -> Unit) {
+    Column {
+        SettingsItem(
+            stringResource(Res.string.settings_connection),
+            onClick = { navigateTo(Nav.Connection) },
+        )
+
+        SettingsItem(
+            stringResource(Res.string.settings_local_player),
+            onClick = { navigateTo(Nav.Sendspin) },
+        )
+
+        if (showCarSettings) {
+            SettingsItem(
+                stringResource(Res.string.settings_car),
+                onClick = { navigateTo(Nav.Car) },
+            )
+        }
+
+        SettingsItem(
+            stringResource(Res.string.settings_interface),
+            onClick = { navigateTo(Nav.Interface) },
+        )
+
+        SettingsItem(
+            stringResource(Res.string.settings_about),
+            onClick = { navigateTo(Nav.About) },
+        )
+
+        SettingsItem(
+            stringResource(Res.string.settings_logs),
+            onClick = { navigateTo(Nav.Logs) },
+        )
+    }
+}
+
+@Composable
+private fun SubSettings(content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        content()
     }
 }
 
