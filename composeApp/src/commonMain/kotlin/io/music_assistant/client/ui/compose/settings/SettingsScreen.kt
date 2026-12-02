@@ -3,12 +3,17 @@ package io.music_assistant.client.ui.compose.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -100,7 +105,6 @@ fun SettingsScreen(goHome: () -> Unit) {
         },
     ) { contentPadding ->
         NavDisplay(
-            modifier = Modifier.padding(contentPadding),
             backStack = backStack,
             entryProvider = entryProvider {
                 entry<Nav.Root> {
@@ -109,42 +113,43 @@ fun SettingsScreen(goHome: () -> Unit) {
                         // it's reachable (authenticated) and enabled.
                         showCarSettings = sendspinEnabled,
                         navigateTo = { backStack.add(it) },
+                        contentPadding = contentPadding,
                     )
                 }
 
                 entry<Nav.About> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         AboutSettingsSection()
                     }
                 }
 
                 entry<Nav.Connection> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         ConnectionSettingsSection(viewModel)
                     }
                 }
 
                 entry<Nav.Sendspin> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         SendspinSettingsSection(sendspinSettingsViewModel)
                     }
                 }
 
                 entry<Nav.Car> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         CarSettingsSection()
                     }
                 }
 
                 entry<Nav.Interface> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         InterfaceSettingsSection(themeViewModel)
                         MiscSettingsSection(viewModel)
                     }
                 }
 
                 entry<Nav.Logs> {
-                    SubSettings {
+                    SubSettings(contentPadding = contentPadding) {
                         LogsSection()
                     }
                 }
@@ -154,49 +159,65 @@ fun SettingsScreen(goHome: () -> Unit) {
 }
 
 @Composable
-private fun RootSettings(showCarSettings: Boolean, navigateTo: (Nav) -> Unit) {
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SettingsItem(
-            stringResource(Res.string.settings_connection),
-            onClick = { navigateTo(Nav.Connection) },
-        )
-
-        SettingsItem(
-            stringResource(Res.string.settings_local_player),
-            onClick = { navigateTo(Nav.Sendspin) },
-        )
-
-        if (showCarSettings) {
+private fun RootSettings(
+    showCarSettings: Boolean,
+    navigateTo: (Nav) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    Surface {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding + PaddingValues(horizontal = 16.dp)),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             SettingsItem(
-                stringResource(Res.string.settings_car),
-                onClick = { navigateTo(Nav.Car) },
+                stringResource(Res.string.settings_connection),
+                onClick = { navigateTo(Nav.Connection) },
+            )
+
+            SettingsItem(
+                stringResource(Res.string.settings_local_player),
+                onClick = { navigateTo(Nav.Sendspin) },
+            )
+
+            if (showCarSettings) {
+                SettingsItem(
+                    stringResource(Res.string.settings_car),
+                    onClick = { navigateTo(Nav.Car) },
+                )
+            }
+
+            SettingsItem(
+                stringResource(Res.string.settings_interface),
+                onClick = { navigateTo(Nav.Interface) },
+            )
+
+            SettingsItem(
+                stringResource(Res.string.settings_about),
+                onClick = { navigateTo(Nav.About) },
+            )
+
+            SettingsItem(
+                stringResource(Res.string.settings_logs),
+                onClick = { navigateTo(Nav.Logs) },
             )
         }
-
-        SettingsItem(
-            stringResource(Res.string.settings_interface),
-            onClick = { navigateTo(Nav.Interface) },
-        )
-
-        SettingsItem(
-            stringResource(Res.string.settings_about),
-            onClick = { navigateTo(Nav.About) },
-        )
-
-        SettingsItem(
-            stringResource(Res.string.settings_logs),
-            onClick = { navigateTo(Nav.Logs) },
-        )
     }
 }
 
 @Composable
-private fun SubSettings(content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        content()
+private fun SubSettings(
+    contentPadding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            content()
+        }
     }
 }
 
