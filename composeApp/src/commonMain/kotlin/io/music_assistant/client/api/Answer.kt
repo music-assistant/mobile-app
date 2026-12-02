@@ -16,6 +16,9 @@ data class Answer(
     val messageId: String? = json["message_id"]?.jsonPrimitive?.contentOrNull
     val result: JsonElement? = json["result"]
 
+    /** True when the server refused the command. The transport still delivered the answer. */
+    val isError: Boolean get() = json.containsKey("error_code")
+
     /**
      * Decode the RPC result payload as [T], returning `null` if there's no
      * result (absent or JSON null) or if the payload doesn't match the Kotlin model. Decode

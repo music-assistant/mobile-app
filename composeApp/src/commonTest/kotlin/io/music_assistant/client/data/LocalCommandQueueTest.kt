@@ -1,5 +1,6 @@
 package io.music_assistant.client.data
 
+import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
@@ -13,6 +14,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,14 +26,16 @@ class LocalCommandQueueTest {
     private val ready = MutableStateFlow(true)
     private val sent = mutableListOf<String>()
     private var failSends = false
+    private var answer = OK
+    private val rejected = mutableListOf<PlayerAction>()
     private var recoveries = 0
 
     private fun queue(scope: CoroutineScope) =
-        LocalCommandQueue(ready, ::record, scope) { recoveries++ }
+        LocalCommandQueue(ready, ::record, scope, onRejected = { rejected += it }) { recoveries++ }
 
-    private fun record(request: Request): Result<Unit> {
+    private fun record(request: Request): Result<Answer> {
         sent += request.command
-        return if (failSends) Result.failure(IllegalStateException("down")) else Result.success(Unit)
+        return if (failSends) Result.failure(IllegalStateException("down")) else Result.success(answer)
     }
 
     private fun request(command: String) = Request(command = command)
@@ -70,7 +75,7 @@ class LocalCommandQueueTest {
 
     @Test
     fun aSendThatFailsAfterAReadinessBounceIsReplayedWithoutAnotherBounce() = runTest {
-        val inFlight = CompletableDeferred<Result<Unit>>()
+        val inFlight = CompletableDeferred<Result<Answer>>()
         var first = true
         val queue = LocalCommandQueue(
             ready,
@@ -80,7 +85,7 @@ class LocalCommandQueueTest {
                     first = false
                     inFlight.await()
                 } else {
-                    Result.success(Unit)
+                    Result.success(OK)
                 }
             },
             backgroundScope,
@@ -254,5 +259,36 @@ class LocalCommandQueueTest {
         ready.value = true
         settle()
         assertEquals(emptyList(), sent)
+    }
+
+    @Test
+    fun aCommandTheServerRefusesIsReportedAndNotSentAgain() = runTest {
+        val queue = queue(backgroundScope)
+        answer = REFUSED
+        val toggle = PlayerAction.ToggleCrossfade(current = false)
+        queue.sendOrQueue(toggle, request("crossfade"))
+        ready.value = false
+        ready.value = true
+        settle()
+        assertEquals(listOf("crossfade"), sent, "a refusal is the server's answer, not a lost send")
+        assertEquals(listOf<PlayerAction>(toggle), rejected)
+    }
+
+    @Test
+    fun aReplayTheServerRefusesIsReported() = runTest {
+        val queue = queue(backgroundScope)
+        answer = REFUSED
+        ready.value = false
+        val toggle = PlayerAction.ToggleCrossfade(current = false)
+        queue.sendOrQueue(toggle, request("crossfade"))
+        ready.value = true
+        settle()
+        assertEquals(listOf<PlayerAction>(toggle), rejected)
+    }
+
+    private companion object {
+        val OK = Answer(buildJsonObject {})
+        val REFUSED = Answer(buildJsonObject { put("error_code", JsonPrimitive(INVALID_COMMAND)) })
+        const val INVALID_COMMAND = 5
     }
 }

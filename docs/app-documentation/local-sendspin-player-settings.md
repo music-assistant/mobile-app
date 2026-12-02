@@ -33,6 +33,8 @@ If the player is playing audio, the app shows an **Interrupting Playback** dialo
 
 > **Note:** if you un-hide the player in the Web UI, you can start playback on it or group it from there, and the app shows that playback like any other. While the app is in the background the system may stop it at any time, and the playback ends with it.
 
+> **Caution:** Do not add the Local Player to a stereo pair. A stereo pair is one player, and the Local Player is then not a player of its own. When the system stops the app, the pair loses one channel. The other speaker then plays the two channels until the app starts again.
+
 ## Codec Preference
 
 The codec controls how audio is compressed and streamed from your Music Assistant server to the app. Choose based on your network conditions and how much audio quality matters to you. The selected option shows a short description underneath (for example, "lossless, medium bandwidth").
