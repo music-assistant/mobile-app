@@ -189,6 +189,7 @@ class LocalPlayerAdapter(
         isReady = isReadyForCommands,
         send = apiClient::sendRequest,
         scope = this,
+        onRejected = ::revertOptimisticToggle,
         requestRecovery = apiClient::requestCommandRecovery,
     )
     private var pendingPlayTimeoutJob: Job? = null
@@ -488,6 +489,22 @@ class LocalPlayerAdapter(
             PlayerAction.Next -> if (data.queueInfo?.nextMovesQueue != false) optimisticTrackChange(data)
             PlayerAction.Previous -> optimisticTrackChange(data)
 
+            else -> Unit
+        }
+    }
+
+    /**
+     * The server refused a toggle, for example crossfade with a playback method that cannot
+     * crossfade, and sends no update for it. So the value from before the tap comes back here.
+     * A smart shuffle indicator that the shuffle toggle cleared comes back with the next update.
+     */
+    private fun revertOptimisticToggle(action: PlayerAction) {
+        when (action) {
+            is PlayerAction.ToggleShuffle -> updateOptimisticQueueInfo { it.copy(shuffleEnabled = action.current) }
+            is PlayerAction.ToggleRepeatMode -> updateOptimisticQueueInfo { it.copy(repeatMode = action.current) }
+            is PlayerAction.ToggleDontStopTheMusic ->
+                updateOptimisticQueueInfo { it.copy(autoPlayEnabled = action.current) }
+            is PlayerAction.ToggleCrossfade -> updateOptimisticQueueInfo { it.copy(crossfadeEnabled = action.current) }
             else -> Unit
         }
     }
