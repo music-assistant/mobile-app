@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -154,7 +155,10 @@ fun SettingsScreen(goHome: () -> Unit) {
 
 @Composable
 private fun RootSettings(showCarSettings: Boolean, navigateTo: (Nav) -> Unit) {
-    Column {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         SettingsItem(
             stringResource(Res.string.settings_connection),
             onClick = { navigateTo(Nav.Connection) },
@@ -191,7 +195,7 @@ private fun RootSettings(showCarSettings: Boolean, navigateTo: (Nav) -> Unit) {
 
 @Composable
 private fun SubSettings(content: @Composable ColumnScope.() -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         content()
     }
 }
