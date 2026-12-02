@@ -24,9 +24,9 @@ class ServerMediaItemSerializationTest {
     private val outOfRangePosition = -1_727_938_860_000L
     private val validAlbumPosition = 3L
 
-    private fun trackJson(position: Long) = """
+    private fun trackJson(position: Long, extraFields: String = "") = """
         {"item_id":"t1","provider":"library","name":"Track",
-         "media_type":"${MediaType.TRACK.serverValue}","position":$position}
+         "media_type":"${MediaType.TRACK.serverValue}","position":$position$extraFields}
     """.trimIndent()
 
     @Test
@@ -52,6 +52,26 @@ class ServerMediaItemSerializationTest {
         ) as Track
 
         assertEquals(validAlbumPosition.toInt(), track.position)
+    }
+
+    @Test
+    fun factoryCarriesDiscNumberAndSubtitle() {
+        val item = myJson.decodeFromString<ServerMediaItem>(
+            trackJson(validAlbumPosition, ",\"disc_number\":2,\"disc_subtitle\":\"Bonus Tracks\""),
+        )
+        val track = factory.create(item) as Track
+
+        assertEquals(2, track.discNumber)
+        assertEquals("Bonus Tracks", track.discSubtitle)
+    }
+
+    @Test
+    fun factoryAcceptsMissingOrNullDiscSubtitle() {
+        for (fields in listOf("", ""","disc_subtitle":null""")) {
+            val item = myJson.decodeFromString<ServerMediaItem>(trackJson(validAlbumPosition, fields))
+
+            assertNull((factory.create(item) as Track).discSubtitle)
+        }
     }
 
     // Audiobook authors/narrators arrive as plain strings (legacy) or as

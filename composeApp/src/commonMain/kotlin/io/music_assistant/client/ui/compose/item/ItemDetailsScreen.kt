@@ -132,6 +132,7 @@ import io.music_assistant.client.ui.theme.AppTheme
 import kotlinx.coroutines.flow.StateFlow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.album_disc_header
+import musicassistantclient.composeapp.generated.resources.album_disc_header_with_subtitle
 import musicassistantclient.composeapp.generated.resources.artist_section_albums
 import musicassistantclient.composeapp.generated.resources.artist_section_all_audiobooks
 import musicassistantclient.composeapp.generated.resources.artist_section_appears_on
@@ -1115,10 +1116,13 @@ private fun PlayablesTabContent(
             if (sectionByDisc) {
                 tracks.forEachIndexed { index, track ->
                     // Gate guarantees a non-null disc; Original sort keeps discs contiguous.
-                    val disc = (track as? Track)?.discNumber ?: return@forEachIndexed
+                    val albumTrack = track as? Track ?: return@forEachIndexed
+                    val disc = albumTrack.discNumber ?: return@forEachIndexed
                     val prevDisc = (tracks.getOrNull(index - 1) as? Track)?.discNumber
                     if (index == 0 || disc != prevDisc) {
-                        fullSpanItem("disc-header-$disc") { DiscHeader(disc, controlTint) }
+                        fullSpanItem("disc-header-$disc") {
+                            DiscHeader(disc, albumTrack.discSubtitle, controlTint)
+                        }
                     }
                     item(key = trackKeys[index], span = listSpan) { trackItem(track) }
                 }
@@ -1137,9 +1141,13 @@ private fun PlayablesTabContent(
 }
 
 @Composable
-private fun DiscHeader(disc: Int, controlTint: Color) {
+private fun DiscHeader(disc: Int, subtitle: String?, controlTint: Color) {
+    val discLabel = stringResource(Res.string.album_disc_header, disc)
+    val label = subtitle?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        stringResource(Res.string.album_disc_header_with_subtitle, discLabel, it)
+    } ?: discLabel
     Text(
-        text = stringResource(Res.string.album_disc_header, disc),
+        text = label,
         style = MaterialTheme.typography.titleSmall,
         color = controlTint,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
