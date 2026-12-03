@@ -1,5 +1,9 @@
 # Contributing
 
+## Contributing translations
+
+You can help translate the app by [joining the Lokalise project](https://app.lokalise.com/public/695520566a0e9085a45b61.13739013/).
+
 ## Contributing code
 
 The project is in an early stage of development. Any help (especially from designers and iOS developers) is appreciated. To contribute:
@@ -17,3 +21,9 @@ The project is in an early stage of development. Any help (especially from desig
 
 ## AI Policy
 This project follows the [OHF AI Policy](https://github.com/music-assistant/.github/blob/main/AI_POLICY.md). Please read it before submitting AI-assisted contributions. The TLDR: AI tools are allowed, but a human is responsible and must review and understand every change. Autonomous agents and unreviewed AI output will be rejected.
+
+## Code guidelines
+
+### Translations
+
+Add new (English US) strings for the app in `composeResources/values/strings.xml`. Translations for these strings are provided regularly from [Lokalise](https://app.lokalise.com/public/695520566a0e9085a45b61.13739013/). When changing a string, make sure to rename it so that it will be translators know to translate it.
