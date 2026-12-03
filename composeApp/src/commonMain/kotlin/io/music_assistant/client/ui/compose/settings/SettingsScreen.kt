@@ -30,6 +30,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.compose.common.DisplayString
+import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.toDisplayString
 import io.music_assistant.client.ui.compose.settings.sections.AboutSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.CarSettingsSection
@@ -214,7 +215,10 @@ private fun SubSettings(
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .clearFocusOnScroll() // Close keyboard when scrolling
+                .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             content()
