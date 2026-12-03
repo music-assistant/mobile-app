@@ -29,7 +29,7 @@ import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
-import io.music_assistant.client.ui.compose.settings.SettingsScreen
+import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
 import io.music_assistant.client.utils.DataConnectionState
@@ -194,7 +194,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 }
 
                 entry<Nav.Settings> {
-                    SettingsScreen(
+                    SettingsNavRoot(
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }

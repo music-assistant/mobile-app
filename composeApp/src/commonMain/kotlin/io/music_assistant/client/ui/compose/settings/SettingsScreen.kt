@@ -70,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsNavRoot(onBack: () -> Unit) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val themeViewModel = koinViewModel<ThemeViewModel>()
     val theme = themeViewModel.theme.collectAsStateWithLifecycle(ThemeSetting.FollowSystem)
@@ -120,7 +120,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             backStack = backStack,
             entryProvider = entryProvider {
                 entry<Nav.Root> {
-                    RootSettings(
+                    SettingsMenuScreen(
                         // Car options route to the local player — only meaningful when
                         // it's reachable (authenticated) and enabled.
                         showCarSettings = sendspinEnabled,
@@ -130,38 +130,38 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
 
                 entry<Nav.About> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         AboutSettingsSection()
                     }
                 }
 
                 entry<Nav.Connection> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         ConnectionSettingsSection(viewModel)
                     }
                 }
 
                 entry<Nav.Sendspin> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         SendspinSettingsSection(sendspinSettingsViewModel)
                     }
                 }
 
                 entry<Nav.Car> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         CarSettingsSection()
                     }
                 }
 
                 entry<Nav.Interface> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         InterfaceSettingsSection(themeViewModel)
                         MiscSettingsSection(viewModel)
                     }
                 }
 
                 entry<Nav.Logs> {
-                    SubSettings(contentPadding = contentPadding) {
+                    SettingsScreen(contentPadding = contentPadding) {
                         LogsSection(showTitle = false)
                     }
                 }
@@ -171,7 +171,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun RootSettings(
+private fun SettingsMenuScreen(
     showCarSettings: Boolean,
     navigateTo: (Nav) -> Unit,
     contentPadding: PaddingValues,
@@ -231,7 +231,7 @@ private fun RootSettings(
 }
 
 @Composable
-private fun SubSettings(
+private fun SettingsScreen(
     contentPadding: PaddingValues,
     content: @Composable ColumnScope.() -> Unit,
 ) {

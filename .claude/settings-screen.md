@@ -12,7 +12,7 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 | File | Content |
 |------|---------|
 | `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, connection and Logs sections |
-| `ui/compose/settings/SettingsScreen.kt` | `SettingsScreen`, the connection tabs, the server info and login sections |
+| `ui/compose/settings/SettingsScreen.kt` | `SettingsNavRoot`, the connection tabs, the server info and login sections |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
 | `ui/compose/settings/sections/SettingsSection.kt` | `SettingsSection` and `SettingsSectionTitle` (the title can hold an enable switch) |
@@ -117,7 +117,7 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 
 ## Settings screen
 
-`SettingsScreen` shows these parts from top to bottom:
+`SettingsNavRoot` shows these parts from top to bottom:
 
 1. `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
 2. `ConnectionSettingsSection`: `ServerInfoSection` and `LoginSection` for the connected session, with the
