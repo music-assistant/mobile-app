@@ -31,6 +31,11 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### Player
 
+- A clock probe burst always sends 8 probes, as Sendspin spec 1.0.0 RC2 needs. Before, the
+  first probe without a reply ended the burst. After a probe gets no reply in 1.5 s, the next
+  probes of the burst wait 100 ms for a reply. A silent burst now lasts 2.2 s, so a dead link
+  ends 6.6 s after a connection check, not 4.5 s.
+
 - Android: `AudioTrackSink` keeps one audio focus request for all its tracks. A new track asks
   again as the same focus client, so the focus stack does not change. Before, each track had
   its own request, and a new track released the focus first. Android Auto then gave the focus
