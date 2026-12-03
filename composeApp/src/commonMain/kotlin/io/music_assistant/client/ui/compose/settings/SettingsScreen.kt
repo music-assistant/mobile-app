@@ -11,6 +11,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lan
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -49,11 +55,17 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.settings_about
+import musicassistantclient.composeapp.generated.resources.settings_about_description
 import musicassistantclient.composeapp.generated.resources.settings_car
+import musicassistantclient.composeapp.generated.resources.settings_car_description
 import musicassistantclient.composeapp.generated.resources.settings_connection
+import musicassistantclient.composeapp.generated.resources.settings_connection_description
 import musicassistantclient.composeapp.generated.resources.settings_interface
+import musicassistantclient.composeapp.generated.resources.settings_interface_description
 import musicassistantclient.composeapp.generated.resources.settings_local_player
+import musicassistantclient.composeapp.generated.resources.settings_local_player_description
 import musicassistantclient.composeapp.generated.resources.settings_logs
+import musicassistantclient.composeapp.generated.resources.settings_logs_description
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -173,33 +185,45 @@ private fun RootSettings(
         ) {
             SettingsItem(
                 stringResource(Res.string.settings_connection),
+                subtitle = stringResource(Res.string.settings_connection_description),
+                icon = Icons.Default.Lan,
                 onClick = { navigateTo(Nav.Connection) },
             )
 
             SettingsItem(
                 stringResource(Res.string.settings_local_player),
+                subtitle = stringResource(Res.string.settings_local_player_description),
+                icon = Icons.Default.Tune,
                 onClick = { navigateTo(Nav.Sendspin) },
             )
 
             if (showCarSettings) {
                 SettingsItem(
                     stringResource(Res.string.settings_car),
+                    subtitle =  stringResource(Res.string.settings_car_description),
+                    icon = Icons.Default.DirectionsCar,
                     onClick = { navigateTo(Nav.Car) },
                 )
             }
 
             SettingsItem(
                 stringResource(Res.string.settings_interface),
+                subtitle =  stringResource(Res.string.settings_interface_description),
+                icon = Icons.Default.Palette,
                 onClick = { navigateTo(Nav.Interface) },
             )
 
             SettingsItem(
                 stringResource(Res.string.settings_about),
+                subtitle =  stringResource(Res.string.settings_about_description),
+                icon = Icons.Default.Info,
                 onClick = { navigateTo(Nav.About) },
             )
 
             SettingsItem(
                 stringResource(Res.string.settings_logs),
+                subtitle =  stringResource(Res.string.settings_logs_description),
+                icon = Icons.Default.History,
                 onClick = { navigateTo(Nav.Logs) },
             )
         }

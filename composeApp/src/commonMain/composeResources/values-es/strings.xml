@@ -512,7 +512,7 @@
   <string name="server_id_mismatch_error">El ID del servidor ha cambiado. Se requiere volver a autenticarse.</string>
   <string name="server_too_old_dialog_message">Este servidor de Music Assistant es demasiado antiguo para esta aplicación, por lo que algunas funciones no funcionan. Actualiza el servidor a la versión 2.10 o posterior.</string>
   <string name="server_too_old_dialog_title">Se necesita actualizar el servidor</string>
-  <string name="settings_about_description">Music Assistant es un servidor de música gratuito, de código abierto y autogestionado. Conéctate a tu servidor a continuación para explorar tu biblioteca y controlar la reproducción en toda tu casa.</string>
+  <string name="settings_about_app_description">Music Assistant es un servidor de música gratuito, de código abierto y autogestionado. Conéctate a tu servidor a continuación para explorar tu biblioteca y controlar la reproducción en toda tu casa.</string>
   <string name="settings_about_learn_more">Más información en music-assistant.io →</string>
   <string name="settings_accent_color">Color de énfasis</string>
   <string name="settings_allow_landscape">Permitir la orientación horizontal en todos los dispositivos</string>

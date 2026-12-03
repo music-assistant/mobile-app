@@ -508,7 +508,7 @@
   <string name="server_id_mismatch_error">伺服器 ID 已變更，需要重新驗證。</string>
   <string name="server_too_old_dialog_message">此 Music Assistant 伺服器版本過舊，部分功能無法使用。請將伺服器更新至 2.10 或更新版本。</string>
   <string name="server_too_old_dialog_title">需要更新伺服器</string>
-  <string name="settings_about_description">Music Assistant 是一款免費、開源、可自行託管的音樂伺服器。請在下方連接到您的伺服器，即可瀏覽您的資料庫、並控制家中各處的播放。</string>
+  <string name="settings_about_app_description">Music Assistant 是一款免費、開源、可自行託管的音樂伺服器。請在下方連接到您的伺服器，即可瀏覽您的資料庫、並控制家中各處的播放。</string>
   <string name="settings_about_learn_more">請造訪 music-assistant.io 以了解更多資訊 →</string>
   <string name="settings_accent_color">強調色</string>
   <string name="settings_allow_landscape">在所有裝置上允許橫向模式</string>

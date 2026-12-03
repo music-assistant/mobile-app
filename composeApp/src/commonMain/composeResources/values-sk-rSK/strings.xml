@@ -370,7 +370,7 @@
   <string name="sendspin_failed_unauthorized">Server neprijal toto zariadenie ako prehrávač. Prihláste sa znova.</string>
   <string name="sendspin_failed_unpaired">Server toto zariadenie odstránil. Spárujte ho znova v nastaveniach.</string>
   <string name="server_id_mismatch_error">ID servera sa zmenilo. Vyžaduje sa opätovné overenie.</string>
-  <string name="settings_about_description">Music Assistant je bezplatný hudobný server s otvoreným zdrojovým kódom, ktorý si prevádzkujete sami. Nižšie sa pripojte k svojmu serveru a prehliadajte knižnicu a ovládajte prehrávanie v celej domácnosti.</string>
+  <string name="settings_about_app_description">Music Assistant je bezplatný hudobný server s otvoreným zdrojovým kódom, ktorý si prevádzkujete sami. Nižšie sa pripojte k svojmu serveru a prehliadajte knižnicu a ovládajte prehrávanie v celej domácnosti.</string>
   <string name="settings_about_learn_more">Viac informácií na music-assistant.io →</string>
   <string name="settings_accent_color">Kontrastná farba</string>
   <string name="settings_allow_landscape">Povoliť zobrazenie na šírku na všetkých zariadeniach</string>

@@ -511,7 +511,7 @@
   <string name="server_id_mismatch_error">De server-ID is gewijzigd. Je moet je opnieuw authenticeren.</string>
   <string name="server_too_old_dialog_message">Deze Music Assistant-server is te oud voor deze app, waardoor sommige functies niet werken. Werk de server bij naar versie 2.10 of nieuwer.</string>
   <string name="server_too_old_dialog_title">Serverupdate nodig</string>
-  <string name="settings_about_description">Music Assistant is een gratis, open-source, zelfgehoste muziekserver. Maak hieronder verbinding met jouw server om door je bibliotheek te bladeren en de weergave in je hele huis te bedienen.</string>
+  <string name="settings_about_app_description">Music Assistant is een gratis, open-source, zelfgehoste muziekserver. Maak hieronder verbinding met jouw server om door je bibliotheek te bladeren en de weergave in je hele huis te bedienen.</string>
   <string name="settings_about_learn_more">Meer informatie op music-assistant.io →</string>
   <string name="settings_accent_color">Accentkleur</string>
   <string name="settings_allow_landscape">Sta landschapsmodus toe op alle apparaten</string>

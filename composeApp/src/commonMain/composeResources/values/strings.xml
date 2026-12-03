@@ -521,7 +521,7 @@
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>
   <string name="settings_about">About</string>
-  <string name="settings_about_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server below to browse your library and control playback throughout your home.</string>
+  <string name="settings_about_app_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server below to browse your library and control playback throughout your home.</string>
   <string name="settings_about_learn_more">Learn more at music-assistant.io →</string>
   <string name="settings_accent_color">Accent color</string>
   <string name="settings_allow_landscape">Allow landscape on all devices</string>
@@ -629,6 +629,12 @@
   <string name="settings_webrtc_disclaimer">WebRTC connection can be slower and less reliable than direct or proxied connection to your server.</string>
   <string name="settings_webrtc_info">WebRTC uses cloud signalling with end-to-end encryption. Works through most firewalls and NATs.</string>
   <string name="settings_connection">Connection</string>
+  <string name="settings_connection_description">Configure connection to Music Assistant server</string>
+  <string name="settings_local_player_description">Use the built-in Sendspin client for local audio playback</string>
+  <string name="settings_car_description">Manage settings for CarPlay/Android Auto</string>
+  <string name="settings_interface_description">Manage app interface and behaviour</string>
+  <string name="settings_about_description">Version information and more</string>
+  <string name="settings_logs_description">Logs and crash reports for diagnosing issues</string>
   <string name="share_link_failed">Could not create a share link</string>
   <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Clear timer</string>
