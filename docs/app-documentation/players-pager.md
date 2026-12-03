@@ -105,6 +105,8 @@ Below the progress bar, the expanded view can show these items:
 
 If the current track has lyrics, tap the **lyrics button** next to the title to show the lyrics. For a podcast episode, the same button shows the transcript, on server 2.11 or later.
 
+The lyrics close when the track changes. To keep the lyrics open from track to track, tap the **pin button** at the top of the lyrics. If a track has no lyrics, the pinned view shows "No lyrics". Tap the pin button again to let the lyrics close with the track.
+
 ## Volume Control
 
 The expanded view shows a volume slider for a player that supports volume control.

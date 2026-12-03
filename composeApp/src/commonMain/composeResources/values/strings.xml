@@ -185,6 +185,8 @@
   <string name="cd_library_filters">Filters</string>
   <string name="cd_lyrics">Lyrics</string>
   <string name="cd_lyrics_close">Close lyrics</string>
+  <string name="cd_lyrics_pin">Keep open between tracks</string>
+  <string name="cd_lyrics_unpin">Close when the track changes</string>
   <string name="cd_lyrics_offset_decrease">Show lyrics later</string>
   <string name="cd_lyrics_offset_increase">Show lyrics earlier</string>
   <string name="cd_more">More</string>
@@ -358,6 +360,8 @@
   <string name="library_search_global">Search everywhere</string>
   <string name="loading">Loading…</string>
   <string name="lyrics_screen_wake_on">Screen wake is on</string>
+  <string name="lyrics_none">No lyrics</string>
+  <string name="transcript_none">No transcript</string>
   <string name="media_action_forward">Forward 30s</string>
   <string name="media_action_next">Next</string>
   <string name="media_action_next_player">Next player</string>

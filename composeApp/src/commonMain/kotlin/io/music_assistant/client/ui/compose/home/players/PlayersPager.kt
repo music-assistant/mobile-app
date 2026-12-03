@@ -299,6 +299,7 @@ fun PlayersPager(
                 navigateToItem(it)
                 onClose()
             },
+            onRequestChange = { dialogRequest = it },
             onDismiss = { dialogRequest = null },
         )
 
@@ -582,6 +583,7 @@ fun PlayersPager(
                                                 request = request,
                                                 players = playerDataList,
                                                 homeScreenViewModel = homeScreenViewModel,
+                                                onRequestChange = { dialogRequest = it },
                                                 onDismiss = { dialogRequest = null },
                                                 modifier = pageModifier,
                                             )

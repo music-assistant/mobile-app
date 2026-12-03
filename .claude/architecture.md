@@ -337,6 +337,9 @@ actual class PlatformFeature {
   The server selects the lyrics provider. The expanded player shows the Lyrics button when lyrics are available.
   A delayed response cannot replace lyrics for a different track.
   Requests continue when the user changes screens. A failed request can be tried again.
+  The lyrics sheet of the player closes when the current item changes (`PlayerDialogRequest.Lyrics.itemId`).
+  A `pinned` request keeps it open from item to item, and an item without lyrics shows "No lyrics".
+  Unpinning anchors the request on the current item again. The sheet has no player controls.
 - **Seek bar waveform**: `audio_analysis/wave_form` gives 1800 RMS bins (0.0 to 1.0) for the whole track,
   or null if the server has no analysis. The command needs schema 36 (`supportsWaveform`). The request
   uses the stream ids (`StreamDetails.item_id` and `provider`), because the server stores the analysis
