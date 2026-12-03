@@ -36,6 +36,20 @@ object WatchLinkContract {
     /** The Wearable Data Layer path of the data item (Wear OS). */
     const val DATA_PATH = "/ma/server-config"
 
+    /**
+     * The CapabilityClient capability that the Wear OS app declares in `res/values/wear.xml`:
+     *
+     * ```xml
+     * <string-array name="android_wear_capabilities">
+     *     <item>ma_watch_app</item>
+     * </string-array>
+     * ```
+     *
+     * The phone checks it before it puts the token-bearing [WatchLinkState.Configured], so a
+     * phone without the watch app installed never leaves the token in the Data Layer.
+     */
+    const val WEAR_CAPABILITY = "ma_watch_app"
+
     const val KEY_STATUS = "status"
     const val KEY_HOST = "host"
     const val KEY_PORT = "port"
