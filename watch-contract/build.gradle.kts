@@ -18,15 +18,11 @@ kotlin {
         }
     }
 
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "WatchContract"
-            isStatic = true
-        }
-    }
+    // :composeApp consumes this as a project dependency, so its code is linked into the app's own
+    // Kotlin framework. We deliberately expose no framework of our own: a second static Kotlin
+    // framework in the iOS app duplicates the runtime and is a problem we do not need.
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         commonTest {
