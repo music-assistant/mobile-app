@@ -164,7 +164,8 @@ fun sharedModule(
             )
         }  // Eager - needs to start monitoring immediately
         // Eager - sends the server and token to the paired watch from the first session on.
-        // A platform without a watch link gets a no-op.
+        // Android binds WearDataLayerLink. iOS binds no WatchLink until the watchOS PR adds
+        // WatchConnectivityLink, so it falls back to a no-op and starts no watch link here.
         single(createdAtStart = true) {
             WatchConfigPublisher(
                 sessionState = get<ServiceClient>().sessionState,
