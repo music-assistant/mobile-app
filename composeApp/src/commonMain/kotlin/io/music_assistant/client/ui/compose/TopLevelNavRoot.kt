@@ -165,7 +165,6 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         NavDisplay(
             modifier = Modifier.fillMaxSize(),
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
             sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy),
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(
@@ -196,10 +195,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 entry<Nav.Settings> {
                     SettingsScreen(
-                        goHome = {
-                            backStack.clear()
-                            backStack.add(Nav.Main)
-                        },
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
             },

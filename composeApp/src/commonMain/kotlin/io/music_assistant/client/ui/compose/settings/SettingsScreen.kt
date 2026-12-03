@@ -28,7 +28,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.compose.common.DisplayString
 import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.toDisplayString
@@ -57,16 +56,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SettingsScreen(goHome: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val themeViewModel = koinViewModel<ThemeViewModel>()
     val theme = themeViewModel.theme.collectAsStateWithLifecycle(ThemeSetting.FollowSystem)
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
-
-    BackHandler(enabled = true) {
-        goHome()
-    }
 
     val backStack = Nav.rememberBackStack()
 
@@ -93,7 +88,7 @@ fun SettingsScreen(goHome: () -> Unit) {
                             if (backStack.size > 1) {
                                 backStack.removeLastOrNull()
                             } else {
-                                goHome()
+                                onBack()
                             }
                         },
                     ) {
