@@ -11,8 +11,9 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 
 | File | Content |
 |------|---------|
-| `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, connection and Logs sections |
-| `ui/compose/settings/SettingsScreen.kt` | `SettingsNavRoot`, the connection tabs, the server info and login sections |
+| `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, `ConnectionMethodTabs` and the other connection form components, Logs section |
+| `ui/compose/settings/SettingsScreen.kt` | `SettingsNavRoot`: the settings menu (`SettingsMenuScreen`) and the nested nav (`Nav`) for the sub-pages |
+| `ui/compose/settings/SettingsItem.kt` | `SettingsItem`: a menu card with icon, title and subtitle |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
 | `ui/compose/settings/sections/SettingsSection.kt` | `SettingsSection` and `SettingsSectionTitle` (the title can hold an enable switch) |
@@ -117,19 +118,21 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 
 ## Settings screen
 
-`SettingsNavRoot` shows these parts from top to bottom:
+`SettingsNavRoot` hosts a nested `NavDisplay` with its own back stack (`Nav`). `Nav.Root` shows
+`SettingsMenuScreen`: a list of `SettingsItem` cards — Connection, Local player, Car (only if the local player
+is on), Interface, About, Logs. Tapping a card pushes the matching `Nav` entry, whose page shows the section:
 
-1. `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
-2. `ConnectionSettingsSection`: `ServerInfoSection` and `LoginSection` for the connected session, with the
-   Disconnect button.
-3. `SendspinSettingsSection`.
-4. `CarSettingsSection`, if the local player is on.
-5. `InterfaceSettingsSection` (accent color), always.
-6. `MiscSettingsSection`, always.
-7. `LogsSection`, always.
+- `Nav.Connection`: `ConnectionSettingsSection` (`ServerInfoSection` and `LoginSection` for the connected
+  session, with the Disconnect button).
+- `Nav.Sendspin`: `SendspinSettingsSection`.
+- `Nav.Car`: `CarSettingsSection`, if the local player is on.
+- `Nav.Interface`: `InterfaceSettingsSection` (accent color) and `MiscSettingsSection`.
+- `Nav.About`: `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
+- `Nav.Logs`: `LogsSection` with `showTitle = false` (the top bar already shows the title).
 
-The back button and the back gesture always go to the home screen. The light, system and dark toggle is in the
-top bar (`ThemeChooser`).
+The top bar title follows the current `Nav` entry. The back button and the back gesture pop the inner back
+stack; from `Nav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and returns to the
+home screen. The light, system and dark toggle is in the top bar (`ThemeChooser`).
 
 ## Server info
 
