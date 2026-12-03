@@ -526,13 +526,13 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
 
     @Test
     fun aServerSilentOnClientTimeIsDroppedAfterThreeBursts() = playerTest { h ->
-        // A burst ends 1.5 s after its unanswered probe; bursts start 2 s apart while warming up.
-        h.connectServer(silent = true) // 1.5 s: the first burst went unanswered
+        // A silent burst lasts 2.2 s, longer than the warm-up cadence, so the bursts run back to back.
+        h.connectServer(silent = true) // 1.5 s: the first burst is still unanswered
         h.awaitConnected()
-        advanceTimeBy(2_000) // 3.5 s: two silent bursts
+        advanceTimeBy(2_500) // 4.0 s: the second silent burst runs
         runCurrent()
         assertIs<PlayerState.Connected>(h.player.state.value, "two silent bursts are tolerated")
-        advanceTimeBy(2_000) // 5.5 s: the third ends the attempt
+        advanceTimeBy(3_000) // 7.0 s: the third ended the attempt at 6.6 s
         runCurrent()
         assertIs<PlayerState.Reconnecting>(h.player.state.value)
         assertEquals(1, h.handedOut.size)
