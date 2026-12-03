@@ -597,7 +597,7 @@
   <string name="settings_scan_qr">Skanna QR-koden</string>
   <string name="settings_sendspin_advanced_summary">buffert, anpassad anslutning och annat</string>
   <string name="settings_sendspin_advanced_title">Avancerad konfiguration</string>
-  <string name="settings_sendspin_intro">Gör det möjligt att spela upp musik direkt via din enhet.</string>
+  <string name="settings_sendspin_explanation">Gör det möjligt att spela upp musik direkt via din enhet.</string>
   <string name="settings_sendspin_require_encryption">Kräv krypterad anslutning</string>
   <string name="settings_sendspin_reset_defaults">Återställ till standardinställningarna</string>
   <string name="settings_sendspin_save_changes">Spara ändringar</string>

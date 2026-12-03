@@ -162,7 +162,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
                 entry<Nav.Logs> {
                     SubSettings(contentPadding = contentPadding) {
-                        LogsSection()
+                        LogsSection(showTitle = false)
                     }
                 }
             },

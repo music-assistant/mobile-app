@@ -85,14 +85,14 @@ import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_lossless_only
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_unsupported
 import musicassistantclient.composeapp.generated.resources.settings_host
-import musicassistantclient.composeapp.generated.resources.settings_local_player
 import musicassistantclient.composeapp.generated.resources.settings_local_player_clear_name
 import musicassistantclient.composeapp.generated.resources.settings_path
 import musicassistantclient.composeapp.generated.resources.settings_player_name
 import musicassistantclient.composeapp.generated.resources.settings_port
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_advanced_summary
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_advanced_title
-import musicassistantclient.composeapp.generated.resources.settings_sendspin_intro
+import musicassistantclient.composeapp.generated.resources.settings_sendspin_enable
+import musicassistantclient.composeapp.generated.resources.settings_sendspin_explanation
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_reset_defaults
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_save_changes
 import org.jetbrains.compose.resources.stringResource
@@ -122,14 +122,14 @@ fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
         ) {
             Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                 SettingsSectionTitle(
-                    text = stringResource(Res.string.settings_local_player),
+                    text = stringResource(Res.string.settings_sendspin_enable),
                     enabled = enabled,
                     onEnabledChanged = viewModel::setEnabled,
                 )
             }
 
             Text(
-                text = stringResource(Res.string.settings_sendspin_intro),
+                text = stringResource(Res.string.settings_sendspin_explanation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),

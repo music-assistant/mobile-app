@@ -608,7 +608,8 @@
   <string name="settings_scan_qr">Scan QR code</string>
   <string name="settings_sendspin_advanced_summary">buffer, custom connection, and more</string>
   <string name="settings_sendspin_advanced_title">Advanced Configuration</string>
-  <string name="settings_sendspin_intro">Enable to play music directly through your device.</string>
+  <string name="settings_sendspin_enable">Enable Sendspin player</string>
+  <string name="settings_sendspin_explanation">Allows playback directly through your device.</string>
   <string name="settings_sendspin_require_encryption">Require encrypted connection</string>
   <string name="settings_sendspin_reset_defaults">Reset to defaults</string>
   <string name="settings_sendspin_save_changes">Save changes</string>
@@ -684,4 +685,5 @@
   <string name="volume_keys_no_volume_control">The volume of %1$s cannot be changed</string>
   <string name="volume_keys_player_off">%1$s is off</string>
   <string name="volume_keys_setting_off">The volume buttons change the device volume. To control %1$s with them, turn on "%2$s" in Settings.</string>
+    <string name="settings_logs_share">Share</string>
 </resources>

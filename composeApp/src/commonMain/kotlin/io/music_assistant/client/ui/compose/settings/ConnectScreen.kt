@@ -295,7 +295,7 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                 }
             }
 
-            LogsSection()
+            LogsSection(showTitle = true)
         }
     }
 }

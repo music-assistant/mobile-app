@@ -26,14 +26,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun LogsSection(viewModel: LogsViewModel = koinViewModel()) {
+fun LogsSection(viewModel: LogsViewModel = koinViewModel(), showTitle: Boolean) {
     val hasCrashLog by viewModel.hasCrashLog.collectAsStateWithLifecycle()
     val isPreparingShare by viewModel.isPreparingShare.collectAsStateWithLifecycle()
     val shareLogsTitle = stringResource(Res.string.settings_share_logs)
     val shareCrashLogsTitle = stringResource(Res.string.settings_share_crash_logs)
 
     SettingsSection {
-        SettingsSectionTitle(stringResource(Res.string.settings_logs))
+        if (showTitle) {
+            SettingsSectionTitle(stringResource(Res.string.settings_logs))
+        }
 
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

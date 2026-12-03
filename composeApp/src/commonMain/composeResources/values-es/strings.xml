@@ -598,7 +598,7 @@
   <string name="settings_scan_qr">Escanear código QR</string>
   <string name="settings_sendspin_advanced_summary">búfer, conexión personalizada y más</string>
   <string name="settings_sendspin_advanced_title">Configuración avanzada</string>
-  <string name="settings_sendspin_intro">Actívalo para reproducir música directamente a través de tu dispositivo.</string>
+  <string name="settings_sendspin_explanation">Actívalo para reproducir música directamente a través de tu dispositivo.</string>
   <string name="settings_sendspin_require_encryption">Requerir conexión cifrada</string>
   <string name="settings_sendspin_reset_defaults">Restablecer valores predeterminados</string>
   <string name="settings_sendspin_save_changes">Guardar cambios</string>
