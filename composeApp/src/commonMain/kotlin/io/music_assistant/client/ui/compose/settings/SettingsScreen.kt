@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.rememberScrollState
@@ -164,7 +165,7 @@ private fun RootSettings(
     navigateTo: (Nav) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    Surface {
+    Surface(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -211,7 +212,7 @@ private fun SubSettings(
     contentPadding: PaddingValues,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface {
+    Surface(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
