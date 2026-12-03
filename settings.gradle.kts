@@ -37,8 +37,9 @@ include(":nav")
 include(":ui-utils")
 
 // The phone-to-watch wire format. Pure Kotlin, consumed by :composeApp so the phone can hand
-// its server and token to the watch apps. The Wear OS (:wearApp) and watchOS (:watchShared)
-// app modules live on their own branches and add their own includes there.
+// its server and token to the watch apps. The watch apps live on their own branches and add
+// their own includes there: the Wear OS app (:wearApp) with its :watchShared data layer
+// ("Add Wear OS companion app (Android-only)" #1459), and the watchOS app (:watchApp).
 include(":watch-contract")
 
 include(":sendspin-kmp")
