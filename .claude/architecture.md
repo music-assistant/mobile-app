@@ -478,6 +478,14 @@ actual class PlatformFeature {
   again the hints that the client lost. The queue DJ menu (`QueueDjViewModel`) and the stations
   screen show their cache and use only these changes. A show on a queue does not lock the queue DJ.
 
+- **Watch link**: the Wear OS app has no sign-in. `WatchConfigPublisher` (`watchlink/`) sends the address and
+  the token of the phone session to the paired watch: on each authenticated session, and `SignedOut` on a
+  logout or a rejected token. Other session states send nothing, so a reconnect keeps the watch configured.
+  A WebRTC session sends `RemoteOnly`, because the watch cannot speak WebRTC. `WatchLink` is the platform
+  seam, implemented on Android by the Wearable Data Layer (`WearDataLayerLink`). `WatchLinkContract`
+  (`:watch-contract`) is the wire format that both the phone app and the Wear app import, so the two sides
+  cannot drift. The watch shares the phone token. See `.claude/wear-app.md`.
+
 ## Session Lifecycle
 
 - `api/SessionMachine.kt` holds the connection lifecycle of the MA session. `transition` is a pure
