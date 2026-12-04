@@ -73,6 +73,7 @@ import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.utils.resultAs
+import io.music_assistant.client.utils.resultAsEach
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -1694,7 +1695,7 @@ class MainDataSource(
         log.i { "Updating players and queues" }
         launch {
             apiClient.sendRequest(Request.Player.all())
-                .resultAs<List<ServerPlayer>>()?.let { playerFactory.createList(it) }
+                .resultAsEach<ServerPlayer>()?.let { playerFactory.createList(it) }
                 ?.let { list ->
                     val visiblePlayers = list.filter { it.isListed }
                     _serverPlayers.update {
@@ -1716,7 +1717,7 @@ class MainDataSource(
         }
         launch {
             apiClient.sendRequest(Request.Queue.all())
-                .resultAs<List<ServerQueue>>()?.let { queueFactory.createList(it) }?.let { list ->
+                .resultAsEach<ServerQueue>()?.let { queueFactory.createList(it) }?.let { list ->
                     var mergedSnapshot = list
                     _queueInfos.update { retained ->
                         mergeFullQueueSnapshot(retained, list).also { mergedSnapshot = it }

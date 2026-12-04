@@ -77,3 +77,5 @@ fun Modifier.conditional(
 }
 
 inline fun <reified T : Any> Result<Answer>.resultAs(): T? = getOrNull()?.resultAs()
+
+inline fun <reified T : Any> Result<Answer>.resultAsEach(): List<T>? = getOrNull()?.resultAsEach()
