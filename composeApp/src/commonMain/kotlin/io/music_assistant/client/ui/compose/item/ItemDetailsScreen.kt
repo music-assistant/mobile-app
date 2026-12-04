@@ -60,6 +60,7 @@ import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.ProviderDetails
 import io.music_assistant.client.data.model.client.SortField
+import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.itemDescription
@@ -558,6 +559,7 @@ private fun ItemContent(
                             onTabSelected = { onTabSelected(tabs[it]) },
                             albumsSortOption = state.albumsSortOption,
                             playableItemsSortOption = state.playableItemsSortOption,
+                            playableItemsSortOffers = state.playableItemsSortOffers,
                             onPlayableItemsSortChanged = onPlayableItemsSortChanged,
                             episodesPlayedFilter = state.episodesPlayedFilter,
                             onEpisodesPlayedFilterToggled = onEpisodesPlayedFilterToggled,
@@ -628,6 +630,7 @@ private fun TabsBar(
     onTabSelected: (Int) -> Unit,
     albumsSortOption: SortOption?,
     playableItemsSortOption: SortOption?,
+    playableItemsSortOffers: List<SortOffer>?,
     onPlayableItemsSortChanged: (SubItemContext, SortOption) -> Unit,
     episodesPlayedFilter: PlayedFilter,
     onEpisodesPlayedFilterToggled: () -> Unit,
@@ -702,13 +705,13 @@ private fun TabsBar(
             }
 
             if (sortCtx != null && currentSort != null) {
-                ItemSortChip(
-                    sortOption = currentSort,
-                    sortContext = sortCtx,
-                    onSortChanged = { opt ->
-                        onPlayableItemsSortChanged(sortCtx, opt)
-                    },
-                )
+                val onSortChanged = { opt: SortOption -> onPlayableItemsSortChanged(sortCtx, opt) }
+                // Only an album or a playlist page gets server offers, and its tracks are its only tab.
+                if (playableItemsSortOffers != null) {
+                    ItemSortChip(currentSort, playableItemsSortOffers, onSortChanged)
+                } else {
+                    ItemSortChip(currentSort, sortCtx, onSortChanged)
+                }
             }
 
             currentTab.viewMediaType?.let { viewMediaType ->
@@ -1102,12 +1105,12 @@ private fun PlayablesTabContent(
     val trackRows = playableItemsState.tabRows()
     SelectableItems(trackRows.filterIsInstance<AppMediaItem>())
     val trackKeys = remember(trackRows) { trackRows.playableLazyListOccurrenceKeys() }
-    // Section a multi-disc album by disc, but only in its natural ("Original") order —
-    // any other sort intentionally mixes discs, so headers would lie. Requiring every
-    // track to carry a disc number avoids a bogus "Disc null" header on partial tags.
-    val isOriginalOrder = playableItemsSortOption?.field == SortField.ORIGINAL
-    val sectionByDisc = remember(trackRows, parentItem is Album, isOriginalOrder) {
-        parentItem is Album && isOriginalOrder &&
+    // Section a multi-disc album by disc, but only in its disc order ("Original", or "Track
+    // number" on server 2.11) — any other sort intentionally mixes discs, so headers would lie.
+    // Requiring every track to carry a disc number avoids a bogus "Disc null" header on partial tags.
+    val isDiscOrder = playableItemsSortOption?.field in setOf(SortField.ORIGINAL, SortField.TRACK_NUMBER)
+    val sectionByDisc = remember(trackRows, parentItem is Album, isDiscOrder) {
+        parentItem is Album && isDiscOrder &&
                 trackRows.all { it is Track && it.discNumber != null } &&
                 trackRows.mapNotNull { (it as? Track)?.discNumber }.distinct().size > 1
     }

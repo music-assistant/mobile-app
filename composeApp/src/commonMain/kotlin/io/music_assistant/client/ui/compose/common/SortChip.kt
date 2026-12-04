@@ -121,4 +121,6 @@ private fun SortField.localizedName(): String = when (this) {
     SortField.POSITION -> stringResource(Res.string.sort_position)
     SortField.ARTIST_NAME -> stringResource(Res.string.sort_artist)
     SortField.RELEASE_DATE -> stringResource(Res.string.sort_release_date)
+    SortField.TRACK_NUMBER -> stringResource(Res.string.sort_track_number)
+    SortField.ALBUM_NAME -> stringResource(Res.string.sort_album)
 }
