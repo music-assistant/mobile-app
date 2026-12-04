@@ -8,6 +8,7 @@ import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
+import io.music_assistant.client.support.pages.clickCurrentPlayer
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
@@ -43,6 +44,34 @@ class QueueTest {
             .expandPlayer(player.displayName, playing = true, item = track1.name)
             .openQueue(1, 2)
             .assertQueue(track1.name, track2.name)
+    }
+
+    @Test
+    fun `shows an item that another client appends to the queue of a group leader`() {
+        val album = ServerMediaItemFixtures.album()
+        val track1 = ServerMediaItemFixtures.track(album = album)
+        val track2 = ServerMediaItemFixtures.track(album = album)
+        val appended = ServerMediaItemFixtures.track()
+        serviceClient.addItems(track1, track2, appended)
+
+        // The child sorts before the leader and names the queue of the leader, as the server does.
+        val leader = ServerPlayerFixtures.player(name = "Living room")
+        val child = ServerPlayerFixtures.player(name = "Bedroom")
+            .copy(syncedTo = leader.playerId, activeSource = leader.playerId)
+        serviceClient.addPlayers(leader.copy(groupMembers = setOf(leader.playerId, child.playerId)), child)
+
+        val page = launchLoggedInApp(composeTestRule, serviceClient)
+            .clickCurrentPlayer(child.displayName)
+            .selectPlayer(leader.displayName)
+            .clickOnMedia(album)
+            .clickPlay()
+            .expandPlayer(leader.displayName, playing = true, item = track1.name)
+            .openQueue(1, 2)
+            .assertQueue(track1.name, track2.name)
+
+        serviceClient.enqueueOnServer(leader, appended)
+
+        page.assertQueue(appended.name)
     }
 
     @Test

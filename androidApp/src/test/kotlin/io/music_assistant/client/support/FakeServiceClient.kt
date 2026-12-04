@@ -937,7 +937,8 @@ class FakeServiceClient : ServiceClient {
 
     fun addPlayers(vararg players: ServerPlayer) {
         players.forEach { player ->
-            player.activeSource?.let {
+            // A sync child names the queue of its leader, so the queue can exist already.
+            player.activeSource?.takeIf { id -> queues.none { it.queueId == id } }?.let {
                 this.queues.add(ServerQueue(queueId = it, available = true))
             }
         }
@@ -1061,6 +1062,15 @@ class FakeServiceClient : ServiceClient {
     /** Plays [track] on [player] from the server side, for example when a track ends. */
     fun playOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
         play(requireNotNull(player.activeSource), listOf(track))
+    }
+
+    /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
+    fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
+        val queueId = requireNotNull(player.activeSource)
+        updateQueue(
+            queueId,
+            queueItems[queueId].orEmpty() + ServerQueueItem(uniqueIdGenerator.nextInt().toString(), track),
+        )
     }
 
     fun setRequestErrors(requestError: Boolean) {
