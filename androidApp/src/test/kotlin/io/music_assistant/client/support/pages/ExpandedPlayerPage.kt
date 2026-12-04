@@ -164,11 +164,14 @@ class ExpandedPlayerPage(
         return this
     }
 
+    /** waitUntil — the rows come from a refetch after the queue event, which lags the event. */
     fun assertQueue(vararg titles: String): ExpandedPlayerPage {
         titles.forEach {
-            composeTestRule
-                .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
-                .assertIsDisplayed()
+            composeTestRule.waitUntil("queue shows '$it'") {
+                composeTestRule
+                    .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
+                    .isDisplayed()
+            }
         }
 
         return this

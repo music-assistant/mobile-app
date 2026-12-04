@@ -1833,7 +1833,11 @@ class MainDataSource(
 
                         is DataState.Data -> DataState.Data(
                             currentState.data.map { playerData ->
-                                if (playerData.player.id == fullData.player.id) {
+                                // Items belong to the queue: a sync child shows the queue of its
+                                // leader, so every row of the queue gets them.
+                                if (playerData.player.id == fullData.player.id ||
+                                    playerData.queueId == queueInfo.id
+                                ) {
                                     // `info` is owned by the combine() over
                                     // `_queueInfos`/`localData`; only swap in the
                                     // freshly loaded items here. Writing `info`
