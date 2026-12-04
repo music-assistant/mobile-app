@@ -477,6 +477,23 @@ actual class PlatformFeature {
   It also sends `RESYNC` when the command session comes back, because the server does not send
   again the hints that the client lost. The queue DJ menu (`QueueDjViewModel`) and the stations
   screen show their cache and use only these changes. A show on a queue does not lock the queue DJ.
+- **Watch link**: the watches cannot sign in or speak WebRTC, so the phone hands its watch app the
+  address and the token of its own direct session. `WatchConfigPublisher` (`watchlink/`, shared)
+  maps the session to a `WatchLinkState` (`watch-contract` module, the wire format both watches read):
+  `Configured` (host, port, tls, basePath, token, serverId) for a signed-in direct session,
+  `RemoteOnly` for a WebRTC session, and `SignedOut` on a sign-out. It sends only when the session
+  says something new (`distinctUntilChanged`): a reconnect, a background teardown, an error or a
+  failed auto-login that keeps the token (`SavedToken.KEEP_AND_RETRY`) say nothing, so the watch
+  keeps the last state. The platform `WatchLink` keeps the last state too, so a watch that was off
+  gets it when it comes back. On Android, `WearDataLayerLink` puts the state in a Wearable Data Layer
+  item (`WatchLinkContract.DATA_PATH`). The Data Layer delivers it only to an app with the same
+  application id and the same signing key, and encrypts the phone-to-watch link. The token-bearing
+  `Configured` goes out only while a reachable node declares `WatchLinkContract.WEAR_CAPABILITY`
+  (`CapabilityClient`), that is, has the watch app installed; the link keeps the last state and
+  publishes it again from an `OnCapabilityChangedListener` when the watch app appears. The token-free
+  `RemoteOnly` and `SignedOut` always replace the item, so a sign-out clears the token whether or not
+  a watch is reachable. iOS binds no `WatchLink` (a no-op fallback); the watchOS `WatchConnectivityLink`
+  ships with the watchOS companion app.
 
 ## Session Lifecycle
 
