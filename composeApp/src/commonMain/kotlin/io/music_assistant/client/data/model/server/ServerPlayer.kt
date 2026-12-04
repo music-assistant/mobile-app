@@ -99,10 +99,14 @@ data class ServerPlayerMedia(
 //    @SerialName("custom_data") val customData: JsonObject? = null,
 )
 
-/** An entry of the source list of a player: its queue, a live input, or an input of the device. */
+/**
+ * An entry of the source list of a player: its queue, a live input, or an input of the device.
+ * [id] is nullable because the 2.10 Bluesound provider sends a null id for an unknown input;
+ * a required field would fail the decode of every player in `players/all` (#1478).
+ */
 @Serializable
 data class ServerPlayerSource(
-    @SerialName("id") val id: String,
+    @SerialName("id") val id: String? = null,
     @SerialName("name") val name: String = "",
     @SerialName("passive") val passive: Boolean = false,
     @SerialName("can_play_pause") val canPlayPause: Boolean = false,
