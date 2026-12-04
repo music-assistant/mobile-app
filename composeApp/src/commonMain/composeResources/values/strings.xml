@@ -642,6 +642,7 @@
   <string name="sleep_timer_hours">%1$d hours</string>
   <string name="sleep_timer_minutes">%1$d minutes</string>
   <string name="sleep_timer_stops_in">Stops in %1$s</string>
+  <string name="sort_album">Album</string>
   <string name="sort_artist">Artist</string>
   <string name="sort_date_added">Date added</string>
   <string name="sort_date_favorited">Date favorited</string>
@@ -654,6 +655,7 @@
   <string name="sort_play_count">Play count</string>
   <string name="sort_position">Position</string>
   <string name="sort_release_date">Release date</string>
+  <string name="sort_track_number">Track number</string>
   <string name="sort_year">Year</string>
   <string name="timeline_show_duration">Show duration</string>
   <string name="timeline_show_time_left">Show time left</string>

@@ -897,6 +897,18 @@ class SettingsRepository(
         settings.putString("sort_sub_${context.name}", serializeSortOption(option))
     }
 
+    /**
+     * The server sort of an album or playlist track listing (server 2.11). A key of its own, so a
+     * client-side choice that an older app version stored for the context does not come back.
+     * Resolve it against the server offers before use.
+     */
+    fun getListingSort(context: SubItemContext): SortOption? =
+        settings.getStringOrNull("sort_listing_${context.name}")?.let { parseSortOption(it) }
+
+    fun setListingSort(context: SubItemContext, option: SortOption) {
+        settings.putString("sort_listing_${context.name}", serializeSortOption(option))
+    }
+
     private fun serializeSortOption(option: SortOption) = "${option.field.name}:${option.descending}"
 
     private fun parseSortOption(raw: String): SortOption? {

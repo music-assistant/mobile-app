@@ -459,8 +459,9 @@ class AutoLibrary(
         parent: ParentRef,
         sort: SortOption,
     ): List<MediaItem>? {
-        // Fetch in natural order and sort client-side, matching ItemDetailsViewModel. The
-        // context-aware clientSorted is what makes SortField.ORIGINAL mean track/disc number
+        // Fetch in natural order and sort client-side, like ItemDetailsViewModel before server 2.11
+        // (which sorts album and playlist tracks on the server, with a chip). The car sends no sort,
+        // so this order is also the order that a car play request plays. The context-aware clientSorted is what makes SortField.ORIGINAL mean track/disc number
         // (albums) or playlist position rather than server name order.
         val request = when (context) {
             SubItemContext.ARTIST_ALBUMS ->

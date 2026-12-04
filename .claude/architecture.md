@@ -228,8 +228,19 @@ actual class PlatformFeature {
   `order_by`. The `SortConfig` default stays the list default while the server offers its field, so podcasts
   stay newest first. If the server does not offer it, the first server option is the default. A 2.11 server
   rejects a field that the list does not offer, so resolve the stored choice with
-  `LibrarySortMenu.resolve` before the request. Send a sort only as a `ListSort`. The sub-item lists (album
-  tracks, playlist tracks, episodes, artist lists) keep `SortConfig` and sort on the client.
+  `LibrarySortMenu.resolve` before the request. Send a sort only as a `ListSort`. The sub-item lists (episodes,
+  artist lists) keep `SortConfig` and sort on the client.
+- **Album and playlist track sort**: from server 2.11, the server sorts the track listing of an album or a
+  playlist. `LibrarySortRepository.trackListingMenu` gives the fields of `music/sort_options`, the server default
+  first. `ItemDetailsViewModel` sends the sort with `album_tracks` or `playlist_tracks` and keeps the order of the
+  answer. A sort change loads the list again. A play request of the page item sends the same sort to
+  `play_media` (`PlayRequest.sort`, schema 95), so the queue plays the order that the page shows. Without the
+  sort, the server plays the default order, and that order is different from the page. This also applies to
+  "play from here" on a track of the page. A play request of one track, a multi-select request and the requests
+  of the other surfaces send no sort, like the web frontend. The choice has its own settings key
+  (`getListingSort`), so a stored choice of an older app version does not come back. An older server, or a
+  failed load of the fields, gets the fixed `SortConfig` order and no chip. The disc headers of an album show
+  in the "Original" and "Track number" orders only.
 - **Library filters**: `LibraryFilters` (`data/model/client/`) is the filter set of one library list. The
   settings store one instance for each media type, and the list ViewModel reads it from the settings flow.
   Each field is one `library_items` argument that the server applies. Do not add a field for an argument
