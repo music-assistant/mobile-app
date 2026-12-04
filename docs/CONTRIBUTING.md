@@ -26,4 +26,6 @@ This project follows the [OHF AI Policy](https://github.com/music-assistant/.git
 
 ### Translations
 
-Add new (English US) strings for the app in `composeResources/values/strings.xml`. Translations for these strings are provided regularly from [Lokalise](https://app.lokalise.com/public/695520566a0e9085a45b61.13739013/). When changing a string, create a new one and delete the old one so it's clear that the contents should re-translated.
+- Edit only the English file, `composeResources/values/strings.xml`. Lokalise syncs the `values-*` locale files.
+- Do not edit a `values-*` file. If you remove a key from the English file, Lokalise removes it from the locale files.
+- To change a string, add a new key and remove the old key. Translators see a new key, but they do not see a changed text.

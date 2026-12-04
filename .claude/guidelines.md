@@ -163,3 +163,7 @@ Music Assistant server required. Configure:
 1. Enable developer mode in Android Auto app
 2. Enable "Unknown sources"
 3. VPN config: exclude Android Auto from VPN
+
+## Additional rules
+
+See `CONTRIBUTING.md` and any documentation linked there for additional rules and guidelines intended for both humans and agents.
