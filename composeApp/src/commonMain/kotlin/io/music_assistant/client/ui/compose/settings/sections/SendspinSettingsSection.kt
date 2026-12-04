@@ -65,6 +65,7 @@ import io.music_assistant.client.ui.compose.common.localizedDescription
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.sendspin.api.AudioCodec
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.estimatedBytesPerSecond
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_collapse_sendspin_advanced
@@ -73,6 +74,11 @@ import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback_confirm
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback_message
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_confirm
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_message
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_title
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_hint
 import musicassistantclient.composeapp.generated.resources.settings_buffer_seconds_value
 import musicassistantclient.composeapp.generated.resources.settings_buffer_size
 import musicassistantclient.composeapp.generated.resources.settings_buffer_size_estimate
@@ -145,6 +151,10 @@ fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
             HiResAudioSection(
                 settings = settings,
                 onBitDepthChange = { depth -> viewModel.update { it.copy(bitDepth = depth) } },
+            )
+            AudiophileModeSection(
+                settings = settings,
+                onSampleRatesChange = { rates -> viewModel.update { it.copy(sampleRates = rates) } },
             )
             AdvancedConfigToggleSection(
                 expanded = showAdvancedConfig,
@@ -531,13 +541,72 @@ private fun HiResAudioSection(
     )
 }
 
+/** Turning the mode on asks first: it helps only on a few outputs and costs memory and data. */
+@Composable
+private fun AudiophileModeSection(
+    settings: SendspinPlayerSettings,
+    onSampleRatesChange: (SampleRateRange) -> Unit,
+) {
+    var showWarning by rememberSaveable { mutableStateOf(false) }
+    if (showWarning) {
+        AlertDialog(
+            onDismissRequest = { showWarning = false },
+            title = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_title)) },
+            text = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showWarning = false
+                    onSampleRatesChange(SampleRateRange.HIGH)
+                }) {
+                    Text(stringResource(Res.string.settings_audiophile_mode_dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWarning = false }) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(Res.string.settings_audiophile_mode)) },
+        supportingContent = {
+            Text(
+                stringResource(
+                    when {
+                        settings.isLossless -> Res.string.settings_audiophile_mode_hint
+                        else -> Res.string.settings_hi_res_audio_lossless_only
+                    },
+                ),
+            )
+        },
+        trailingContent = {
+            Switch(
+                checked = settings.effectiveSampleRates() == SampleRateRange.HIGH,
+                onCheckedChange = { high ->
+                    when {
+                        high -> showWarning = true
+                        else -> onSampleRatesChange(SampleRateRange.STANDARD)
+                    }
+                },
+                enabled = settings.isLossless,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
 @Composable
 private fun BufferSizeSection(
     settings: SendspinPlayerSettings,
     onBufferSecondsChange: (Int) -> Unit,
 ) {
     val seconds = settings.bufferSeconds
-    val estimateBytes = seconds.toLong() * estimatedBytesPerSecond(settings.codecPreference, settings.effectiveBitDepth())
+    val estimateBytes = seconds.toLong() * estimatedBytesPerSecond(
+        settings.codecPreference,
+        settings.effectiveBitDepth(),
+        settings.effectiveSampleRates(),
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),

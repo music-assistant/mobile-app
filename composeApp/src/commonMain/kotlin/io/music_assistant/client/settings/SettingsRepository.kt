@@ -15,6 +15,7 @@ import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.utils.myJson
 import io.music_assistant.sendspin.api.AudioCodec
+import io.music_assistant.sendspin.api.SampleRateRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -504,6 +505,9 @@ class SettingsRepository(
             codecPreference = storedCodecOrPinnedDefault(),
             bitDepth = settings.getInt("sendspin_bit_depth", BIT_DEPTH_DEFAULT)
                 .takeIf { it == BIT_DEPTH_HI_RES } ?: BIT_DEPTH_DEFAULT,
+            sampleRates = settings.getStringOrNull("sendspin_sample_rates")
+                ?.let { name -> SampleRateRange.entries.firstOrNull { it.name == name } }
+                ?: SampleRateRange.STANDARD,
             connectionOverride = SendspinConnectionSettings(
                 // Migration logic: if user has custom host or non-default port, they're using custom connection
                 enabled = settings.getBooleanOrNull("sendspin_use_custom_connection") ?: run {
@@ -548,6 +552,7 @@ class SettingsRepository(
         settings.remove("sendspin_buffer_capacity_mb") // Replaced by the seconds above.
         settings.putString("sendspin_codec_preference", value.codecPreference.name)
         settings.putInt("sendspin_bit_depth", value.bitDepth)
+        settings.putString("sendspin_sample_rates", value.sampleRates.name)
         with(value.connectionOverride) {
             settings.putBoolean("sendspin_use_custom_connection", enabled)
             settings.putBoolean("sendspin_use_tls", tls)

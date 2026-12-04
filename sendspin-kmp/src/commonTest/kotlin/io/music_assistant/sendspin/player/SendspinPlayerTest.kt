@@ -15,6 +15,7 @@ import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.SendspinDeps
 import io.music_assistant.sendspin.api.SourceConfig
 import io.music_assistant.sendspin.api.StopCause
@@ -580,6 +581,23 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         }
         assertEquals(listOf("flac24", "flac16", "flac24", "flac16", "pcm16"), formats)
         assertEquals(30 * 288_000, support.getValue("buffer_capacity").jsonPrimitive.content.toInt())
+    }
+
+    @Test
+    fun aSampleRateRangeChangeRestartsWithTheHighRatesAndABufferSizedFor192kHz() = playerTest { h ->
+        h.connectServer()
+        h.awaitConnected()
+        h.config.value = h.config.value?.copy(sampleRates = SampleRateRange.HIGH)
+        runCurrent()
+        val server = h.connectServer()
+        assertEquals(2, h.handedOut.size, "the new rates need a new hello")
+        val support = SendspinJson.parseToJsonElement(server.clientHello ?: "").jsonObject
+            .getValue("payload").jsonObject.getValue("player@v1_support").jsonObject
+        val rates = support.getValue("supported_formats").jsonArray.map {
+            it.jsonObject.getValue("sample_rate").jsonPrimitive.content.toInt()
+        }
+        assertEquals(listOf(48_000, 44_100, 88_200, 96_000, 176_400, 192_000, 48_000), rates)
+        assertEquals(30 * 768_000, support.getValue("buffer_capacity").jsonPrimitive.content.toInt())
     }
 
     @Test
