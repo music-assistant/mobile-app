@@ -104,6 +104,7 @@ class ConnectionErrorTest {
         serviceClient.serverId = "1"
         val connectPage = launchLoggedInApp(composeTestRule, serviceClient)
             .clickSettings()
+            .clickConnection()
             .disconnect()
 
         // Tokens are keyed by server id, so server "2" has none: the login form

@@ -55,7 +55,6 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.default_click_dialog_save
-import musicassistantclient.composeapp.generated.resources.settings_car
 import musicassistantclient.composeapp.generated.resources.settings_car_bulk_for
 import musicassistantclient.composeapp.generated.resources.settings_car_dsp
 import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_action
@@ -80,8 +79,7 @@ fun CarSettingsSection() {
     var showTabs by remember { mutableStateOf(false) }
     var showDsp by remember { mutableStateOf(false) }
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_car))
+    SettingsSection {
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = { showTabs = true },
