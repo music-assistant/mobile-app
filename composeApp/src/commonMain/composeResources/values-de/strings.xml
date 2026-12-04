@@ -598,7 +598,6 @@
   <string name="settings_scan_qr">QR-Code scannen</string>
   <string name="settings_sendspin_advanced_summary">Puffer, benutzerdefinierte Verbindung und mehr</string>
   <string name="settings_sendspin_advanced_title">Erweiterte Einstellungen</string>
-  <string name="settings_sendspin_explanation">Aktivieren, um Musik direkt über dieses Gerät abzuspielen.</string>
   <string name="settings_sendspin_require_encryption">Verschlüsselte Verbindung erzwingen</string>
   <string name="settings_sendspin_reset_defaults">Zurücksetzen</string>
   <string name="settings_sendspin_save_changes">Speichern</string>

@@ -597,7 +597,6 @@
   <string name="settings_scan_qr">Scan QR-code</string>
   <string name="settings_sendspin_advanced_summary">buffer, aangepaste verbinding en meer</string>
   <string name="settings_sendspin_advanced_title">Geavanceerde instellingen</string>
-  <string name="settings_sendspin_explanation">Schakel deze functie in om muziek rechtstreeks via je apparaat af te spelen.</string>
   <string name="settings_sendspin_require_encryption">Vereis een versleutelde verbinding</string>
   <string name="settings_sendspin_reset_defaults">Standaardwaarden</string>
   <string name="settings_sendspin_save_changes">Opslaan</string>
