@@ -238,8 +238,8 @@ private fun SettingsScreen(
     Surface(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
                 .clearFocusOnScroll() // Close keyboard when scrolling
+                .verticalScroll(rememberScrollState())
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
