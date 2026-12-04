@@ -531,6 +531,11 @@
   <string name="settings_allow_landscape_hint">Experimental: some screens can look wrong in landscape. Use at your own risk.</string>
   <string name="settings_app_documentation">App documentation →</string>
   <string name="settings_app_version_info">Version %1$s, Build %2$s</string>
+  <string name="settings_audiophile_mode">Audiophile mode</string>
+  <string name="settings_audiophile_mode_dialog_confirm">Turn on</string>
+  <string name="settings_audiophile_mode_dialog_message">Use this mode only with a USB DAC or another output that plays more than 48 kHz. Other outputs convert the audio back to 48 kHz, so you hear no difference.\n\nThe player receives up to 4 times more data and needs up to 4 times more memory for its buffer.</string>
+  <string name="settings_audiophile_mode_dialog_title">Turn on audiophile mode?</string>
+  <string name="settings_audiophile_mode_hint">Plays the original sample rate, up to 192 kHz</string>
   <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">Buffer size</string>
   <string name="settings_buffer_size_estimate">approx. %1$s MB</string>

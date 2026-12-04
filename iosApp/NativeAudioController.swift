@@ -31,6 +31,9 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     private var currentChannels: Int32 = 2
     private var currentBitDepth: Int32 = 16
     private var codecHeader: Data?
+    /// True once a stream above 48 kHz set the preferred hardware rate; from then on every
+    /// stream sets it, so a later 44.1 or 48 kHz stream does not play at the old high rate.
+    private var followsStreamRate = false
 
     // MARK: - State
     private var isPlaying = false
@@ -323,6 +326,8 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     // MARK: - AudioQueue Management
 
     private func startAudioQueue() {
+        applyPreferredSampleRate()
+
         // Configure audio format (always output PCM)
         audioFormat.mSampleRate = Float64(currentSampleRate)
         audioFormat.mFormatID = kAudioFormatLinearPCM
@@ -386,6 +391,22 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             logInfo("AudioQueue started")
         } else {
             logError("Failed to start AudioQueue: \(startStatus)")
+        }
+    }
+
+    /// Without a preferred rate, iOS keeps the route at its own rate (usually 48 kHz) and
+    /// resamples a stream above it. Only audiophile mode gets a stream above 48 kHz, so only
+    /// that mode changes the hardware rate. iOS clamps the request to what the route plays:
+    /// a USB DAC can follow it, the built-in speaker and Bluetooth stay where they are.
+    private func applyPreferredSampleRate() {
+        guard currentSampleRate > 48000 || followsStreamRate else { return }
+        followsStreamRate = true
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setPreferredSampleRate(Double(currentSampleRate))
+            logInfo("Preferred sample rate \(currentSampleRate) Hz, hardware \(Int(session.sampleRate)) Hz")
+        } catch {
+            logError("Failed to set the preferred sample rate \(currentSampleRate) Hz: \(error)")
         }
     }
 

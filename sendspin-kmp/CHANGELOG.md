@@ -4,6 +4,13 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ## 0.3.0
 
+### API
+
+- `LocalPlayerConfig` has the new last field `sampleRates` (`SampleRateRange`, default
+  `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
+  PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
+- `estimatedBytesPerSecond` has the new optional parameter `rates`.
+
 ### Player
 
 - Android: `AudioTrackSink` keeps one audio focus request for all its tracks. A new track asks

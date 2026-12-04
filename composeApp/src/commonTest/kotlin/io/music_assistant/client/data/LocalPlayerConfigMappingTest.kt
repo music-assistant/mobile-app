@@ -3,6 +3,7 @@ package io.music_assistant.client.data
 import io.music_assistant.client.data.LocalPlayerAdapter.Companion.localPlayerConfig
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.Endpoint
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.WireVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +13,7 @@ class LocalPlayerConfigMappingTest {
     private val endpoint = Endpoint.WebSocket("wss://ma/sendspin", WireVersion.LEGACY_9, authToken = "token")
 
     private fun config(staticDelayMs: Int, enabled: Boolean = true, endpoint: Endpoint? = this.endpoint) =
-        localPlayerConfig(enabled, endpoint, "Phone", AudioCodec.FLAC, 24, 15, staticDelayMs)
+        localPlayerConfig(enabled, endpoint, "Phone", AudioCodec.FLAC, 24, SampleRateRange.HIGH, 15, staticDelayMs)
 
     @Test
     fun persistedPositiveCompensationPlaysEarlierAndNegativePlaysLater() {
@@ -29,8 +30,9 @@ class LocalPlayerConfigMappingTest {
     }
 
     @Test
-    fun bitDepthAndBufferSecondsPassThrough() {
+    fun bitDepthSampleRatesAndBufferSecondsPassThrough() {
         assertEquals(24, config(staticDelayMs = 0)?.bitDepth)
+        assertEquals(SampleRateRange.HIGH, config(staticDelayMs = 0)?.sampleRates)
         assertEquals(15, config(staticDelayMs = 0)?.bufferSeconds)
     }
 }

@@ -31,6 +31,7 @@ import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.StopCause
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +143,7 @@ class LocalPlayerAdapter(
             deviceName = playerSettings.name,
             codec = playerSettings.codecPreference,
             bitDepth = playerSettings.effectiveBitDepth(),
+            sampleRates = playerSettings.effectiveSampleRates(),
             bufferSeconds = playerSettings.bufferSeconds,
             staticDelayMs = staticDelayMs,
         )?.copy(source = source)
@@ -231,7 +233,7 @@ class LocalPlayerAdapter(
 
     /**
      * The server builds the audio chain, and with it the quality badge, when a stream starts.
-     * A reconnect with a new codec or bit depth starts no stream, so the chain would show the
+     * A reconnect with a new codec, bit depth or sample rate range starts no stream, so the chain would show the
      * old format until the next track. After such a change, a playing player pauses and plays
      * once the new connection is active, which gives a fresh stream (a seek would fail on
      * radio). The save already warned that it interrupts playback.
@@ -239,7 +241,7 @@ class LocalPlayerAdapter(
      * [formatAtStart] is read when the adapter starts, not when this collector subscribes:
      * a collector that subscribes late would take a change made in between as its baseline.
      */
-    private suspend fun restartStreamOnFormatChange(formatAtStart: Pair<AudioCodec, Int>) {
+    private suspend fun restartStreamOnFormatChange(formatAtStart: Triple<AudioCodec, Int, SampleRateRange>) {
         settings.sendspinPlayerSettings
             .map { it.streamFormat() }
             .distinctUntilChanged()
@@ -257,7 +259,8 @@ class LocalPlayerAdapter(
             }
     }
 
-    private fun SendspinPlayerSettings.streamFormat() = codecPreference to effectiveBitDepth()
+    private fun SendspinPlayerSettings.streamFormat() =
+        Triple(codecPreference, effectiveBitDepth(), effectiveSampleRates())
 
     private val FailureCause.message
         get() = when (this) {
@@ -740,6 +743,7 @@ class LocalPlayerAdapter(
             deviceName: String,
             codec: AudioCodec,
             bitDepth: Int,
+            sampleRates: SampleRateRange,
             bufferSeconds: Int,
             staticDelayMs: Int,
         ): LocalPlayerConfig? {
@@ -749,6 +753,7 @@ class LocalPlayerAdapter(
                 deviceName = deviceName,
                 codecPreference = listOf(codec),
                 bitDepth = bitDepth,
+                sampleRates = sampleRates,
                 bufferSeconds = bufferSeconds,
                 userDelayMs = -staticDelayMs,
             )

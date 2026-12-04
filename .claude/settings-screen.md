@@ -213,6 +213,9 @@ whose `SectionTitle` holds the switch.
 - `DeviceNameSection`: the player name. The clear button restores "My Phone".
 - `CodecPreferenceSection`: Opus, FLAC or PCM.
 - `HiResAudioSection`: 24-bit audio. It is off where `supportsHiResAudio` is false, and for Opus.
+- `AudiophileModeSection`: audiophile mode (`SendspinPlayerSettings.sampleRates`, `SampleRateRange.HIGH`).
+  It is off for Opus, and it does not depend on 24-bit audio. Turning it on shows a dialog first: the mode
+  helps only with a USB DAC or another output above 48 kHz, and the data and the buffer grow up to 4 times.
 - "Advanced Configuration" opens:
   - `CustomConnectionSection` with `ConnectionFieldsSection`: a custom Sendspin server (`ws://` or `wss://`,
     host, port 8095 by default, path `/sendspin` by default), and "Sign in through Music Assistant".
