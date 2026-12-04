@@ -511,7 +511,7 @@
   <string name="server_id_mismatch_error">Server-ID har ändrats. Ny autentisering krävs.</string>
   <string name="server_too_old_dialog_message">Den här Music Assistant-servern är för gammal för den här appen, vilket innebär att vissa funktioner inte fungerar. Uppdatera servern till version 2.10 eller senare.</string>
   <string name="server_too_old_dialog_title">Serveruppdatering behövs</string>
-  <string name="settings_about_app_description">Music Assistant är en kostnadsfri musikserver med öppen källkod som drivs på egen server. Anslut till din server nedan för att bläddra i ditt musikbibliotek och styra uppspelningen i hela hemmet.</string>
+  <string name="settings_about_description">Music Assistant är en kostnadsfri musikserver med öppen källkod som drivs på egen server. Anslut till din server nedan för att bläddra i ditt musikbibliotek och styra uppspelningen i hela hemmet.</string>
   <string name="settings_about_learn_more">Läs mer på music-assistant.io →</string>
   <string name="settings_accent_color">Accentfärg</string>
   <string name="settings_allow_landscape">Tillåt liggande läge på alla enheter</string>
@@ -597,6 +597,7 @@
   <string name="settings_scan_qr">Skanna QR-koden</string>
   <string name="settings_sendspin_advanced_summary">buffert, anpassad anslutning och annat</string>
   <string name="settings_sendspin_advanced_title">Avancerad konfiguration</string>
+  <string name="settings_sendspin_intro">Gör det möjligt att spela upp musik direkt via din enhet.</string>
   <string name="settings_sendspin_require_encryption">Kräv krypterad anslutning</string>
   <string name="settings_sendspin_reset_defaults">Återställ till standardinställningarna</string>
   <string name="settings_sendspin_save_changes">Spara ändringar</string>

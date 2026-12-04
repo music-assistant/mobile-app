@@ -520,7 +520,7 @@
   <string name="server_id_mismatch_error">Идентификатор сервера был изменен. Требуется повторная аутентификация.</string>
   <string name="server_too_old_dialog_message">Версия сервера Music Assistant слишком стара для работы приложения, поэтому некоторые функции не работают. Обновите сервер до версии 2.10 или новее.</string>
   <string name="server_too_old_dialog_title">Требуется обновление сервера</string>
-  <string name="settings_about_app_description">Music Assistant — это бесплатный музыкальный сервер с открытым исходным кодом, который можно развернуть самостоятельно. Подключитесь к своему серверу ниже, чтобы просматривать свою медиатеку и управлять воспроизведением музыки по всему дому.</string>
+  <string name="settings_about_description">Music Assistant — это бесплатный музыкальный сервер с открытым исходным кодом, который можно развернуть самостоятельно. Подключитесь к своему серверу ниже, чтобы просматривать свою медиатеку и управлять воспроизведением музыки по всему дому.</string>
   <string name="settings_about_learn_more">Узнайте больше на music-assistant.io →</string>
   <string name="settings_accent_color">Акцентный цвет</string>
   <string name="settings_allow_landscape">Разрешить альбомную ориентацию на всех устройствах</string>
@@ -606,6 +606,7 @@
   <string name="settings_scan_qr">Сканировать QR-код</string>
   <string name="settings_sendspin_advanced_summary">буфер, пользовательское подключение и прочее</string>
   <string name="settings_sendspin_advanced_title">Расширенные настройки</string>
+  <string name="settings_sendspin_intro">Включите, чтобы играть музыку прямо на этом устройстве.</string>
   <string name="settings_sendspin_require_encryption">Требовать шифрование подключения</string>
   <string name="settings_sendspin_reset_defaults">Сбросить</string>
   <string name="settings_sendspin_save_changes">Сохранить</string>
