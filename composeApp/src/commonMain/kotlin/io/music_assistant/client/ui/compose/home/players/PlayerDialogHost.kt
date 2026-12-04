@@ -17,6 +17,7 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.data.model.client.sleepTimerEndModes
 import io.music_assistant.client.data.repository.QueueOverlayRepository
+import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.items.AddToPlaylistDialog
 import io.music_assistant.client.ui.compose.common.items.ChooseArtistDialog
@@ -50,6 +51,7 @@ fun PlayerDialogHost(
     providerViewModel: ProviderViewModel,
     playlistActions: PlaylistActions?,
     onNavigateToItem: (AppMediaItem) -> Unit,
+    onRequestChange: (PlayerDialogRequest) -> Unit,
     onDismiss: () -> Unit,
 ) {
     request ?: return
@@ -79,8 +81,16 @@ fun PlayerDialogHost(
         )
 
         is PlayerDialogRequest.Lyrics -> if (pageSplitOrNull(lyricsOpen = true) == null) {
-            ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
-                LyricsSheet(lyrics, livePositionFlow, onDismiss, kind)
+            ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { content ->
+                LyricsSheet(
+                    lyrics = content.lyrics,
+                    livePositionFlow = content.livePositionFlow,
+                    onDismiss = onDismiss,
+                    kind = content.kind,
+                    loading = content.loading,
+                    pinned = request.pinned,
+                    onPinnedChange = { onRequestChange(content.pinnedRequest(it)) },
+                )
             }
         }
 
@@ -163,42 +173,78 @@ fun LyricsPage(
     request: PlayerDialogRequest.Lyrics,
     players: List<PlayerData>,
     homeScreenViewModel: HomeScreenViewModel,
+    onRequestChange: (PlayerDialogRequest) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = players.byId(request.playerId) ?: return
-    ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
-        LyricsPanel(lyrics, livePositionFlow, onDismiss, kind, modifier, closeIcon = Icons.Default.Close)
+    ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { content ->
+        LyricsPanel(
+            lyrics = content.lyrics,
+            livePositionFlow = content.livePositionFlow,
+            onDismiss = onDismiss,
+            kind = content.kind,
+            modifier = modifier,
+            closeIcon = Icons.Default.Close,
+            loading = content.loading,
+            pinned = request.pinned,
+            onPinnedChange = { onRequestChange(content.pinnedRequest(it)) },
+        )
     }
+}
+
+/** What [ResolvedLyrics] gives its content; [lyrics] is null only for a pinned request. */
+private class ResolvedLyricsContent(
+    val lyrics: Lyrics?,
+    val loading: Boolean,
+    val livePositionFlow: Flow<Double>?,
+    val kind: LyricsSheetKind,
+    private val request: PlayerDialogRequest.Lyrics,
+    private val currentItemId: String?,
+) {
+    /**
+     * [request] re-anchored on the current item, so unpinning keeps the sheet on this track. With no
+     * current item the old anchor stays, and the host closes the unpinned request.
+     */
+    fun pinnedRequest(pinned: Boolean) =
+        request.copy(itemId = currentItemId ?: request.itemId, pinned = pinned)
 }
 
 @Composable
 private fun ResolvedLyrics(
     player: PlayerData,
     homeScreenViewModel: HomeScreenViewModel,
-    request: PlayerDialogRequest,
+    request: PlayerDialogRequest.Lyrics,
     onDismiss: () -> Unit,
-    content: @Composable (Lyrics, Flow<Double>?, LyricsSheetKind) -> Unit,
+    content: @Composable (ResolvedLyricsContent) -> Unit,
 ) {
     val item = player.queueInfo?.currentItem?.track
-    val lyrics = when (item) {
+    val state = when (item) {
         is Track -> key(item.provider, item.itemId, item.lyrics) {
             remember { homeScreenViewModel.trackLyrics(item) }
-                .collectAsStateWithLifecycle().value.dataOrNull
+                .collectAsStateWithLifecycle().value
         }
 
         is PodcastEpisode -> remember(item.provider, item.itemId) { homeScreenViewModel.transcript(item) }
-            .collectAsStateWithLifecycle().value.dataOrNull
+            .collectAsStateWithLifecycle().value
 
         else -> null
-    } ?: return DismissEffect(request, onDismiss)
+    }
+    // A pinned sheet stays open over an item without lyrics, because the next item can have them.
+    val lyrics = state?.dataOrNull
+    if (lyrics == null && !request.pinned) return DismissEffect(request, onDismiss)
     val queueId = player.queueId
     val livePositionFlow = remember(queueId) {
         queueId?.let { homeScreenViewModel.observePosition(it) }
     }
     content(
-        lyrics,
-        livePositionFlow,
-        if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
+        ResolvedLyricsContent(
+            lyrics = lyrics,
+            loading = state is DataState.Loading,
+            livePositionFlow = livePositionFlow,
+            kind = if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
+            request = request,
+            currentItemId = item?.itemId,
+        ),
     )
 }
