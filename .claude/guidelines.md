@@ -127,7 +127,6 @@ Button(onClick = {}) { Text("Click") }  // ✓
 - One primary composable per file
 - Split by meaning, not by size
 - Name file after main composable: `PlayerControls.kt` → `@Composable fun PlayerControls()`
-- No previews unless explicitly requested
 
 ## Logging
 
