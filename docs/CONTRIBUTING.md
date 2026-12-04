@@ -26,4 +26,4 @@ This project follows the [OHF AI Policy](https://github.com/music-assistant/.git
 
 ### Translations
 
-Add new (English US) strings for the app in `composeResources/values/strings.xml`. Translations for these strings are provided regularly from [Lokalise](https://app.lokalise.com/public/695520566a0e9085a45b61.13739013/). When changing a string, make sure to rename it so that translators know to translate it.
+Add new (English US) strings for the app in `composeResources/values/strings.xml`. Translations for these strings are provided regularly from [Lokalise](https://app.lokalise.com/public/695520566a0e9085a45b61.13739013/). When changing a string, create a new one and delete the old one so it's clear that the contents should re-translated.
