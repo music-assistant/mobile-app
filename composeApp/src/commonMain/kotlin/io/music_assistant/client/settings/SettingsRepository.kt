@@ -12,7 +12,6 @@ import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.ui.theme.AccentColor
-import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.utils.myJson
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.SampleRateRange
@@ -86,18 +85,6 @@ class SettingsRepository(
             ?.takeIf { !secrets.hasKey(key) }
             ?.let { secrets.putBoolean(key, it) }
         settings.remove(key)
-    }
-
-    private val _theme = MutableStateFlow(
-        ThemeSetting.valueOf(
-            settings.getString("theme", ThemeSetting.FollowSystem.name),
-        ),
-    )
-    val theme = _theme.asStateFlow()
-
-    fun switchTheme(theme: ThemeSetting) {
-        settings.putString("theme", theme.name)
-        _theme.update { theme }
     }
 
     private val _accentColor = MutableStateFlow(

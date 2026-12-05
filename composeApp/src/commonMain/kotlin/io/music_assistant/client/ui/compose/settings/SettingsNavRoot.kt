@@ -46,7 +46,6 @@ import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsS
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.SendspinSettingsSection
-import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -73,7 +72,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsNavRoot(onBack: () -> Unit) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val themeViewModel = koinViewModel<ThemeViewModel>()
-    val theme = themeViewModel.theme.collectAsStateWithLifecycle(ThemeSetting.FollowSystem)
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
 
@@ -88,14 +86,6 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                             ?: stringResource(Res.string.nav_settings),
                         modifier = Modifier.testTag(ScreenSemantics.TITLE_TAG),
                     )
-                },
-                actions = {
-                    ThemeChooser(
-                        modifier = Modifier.padding(end = 16.dp),
-                        currentTheme = theme.value,
-                    ) { changedTheme ->
-                        themeViewModel.switchTheme(changedTheme)
-                    }
                 },
                 navigationIcon = {
                     IconButton(
