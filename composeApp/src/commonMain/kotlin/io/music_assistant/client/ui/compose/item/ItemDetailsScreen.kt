@@ -100,6 +100,7 @@ import io.music_assistant.client.ui.compose.common.items.ItemSelection
 import io.music_assistant.client.ui.compose.common.items.ItemSortChip
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
 import io.music_assistant.client.ui.compose.common.items.LocalItemSelection
+import io.music_assistant.client.ui.compose.common.items.MediaItemWithMenu
 import io.music_assistant.client.ui.compose.common.items.PlayHandler
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.PodcastEpisodeWithMenu
@@ -828,6 +829,26 @@ private fun TabContent(
             gridState = gridState,
         )
 
+        ItemDetailsTab.GENRE_TRACKS,
+        ItemDetailsTab.GENRE_PLAYLISTS,
+        ItemDetailsTab.GENRE_RADIOS,
+        ItemDetailsTab.GENRE_PODCASTS,
+        ItemDetailsTab.GENRE_AUDIOBOOKS,
+            -> GenreItemsTabContent(
+            itemsState = state.genreItems(tab),
+            viewMode = tab.viewMediaType?.let { viewModeProvider(it) } ?: ViewMode.LIST,
+            onNavigateClick = onNavigateClick,
+            onPlayChildClick = onPlayChildClick,
+            playlistActions = playlistActions,
+            progressActions = progressActions,
+            libraryActions = libraryActions,
+            providerIconFetcher = providerIconFetcher,
+            contentPadding = contentPadding,
+            heroSlot = heroSlot,
+            tabsSlot = tabsSlot,
+            gridState = gridState,
+        )
+
         ItemDetailsTab.AUDIOBOOK_CHAPTERS -> ChaptersTabContent(
             chapters = (item as? Audiobook)?.chapters.orEmpty(),
             resumeChapterPosition = (item as? Audiobook)?.resumeChapter()?.position,
@@ -1008,6 +1029,50 @@ private fun ArtistsTabContent(
                     onNavigateClick = onNavigateClick,
                     onPlayOption = onPlayChildClick,
                     libraryActions = libraryActions,
+                    providerIconFetcher = providerIconFetcher,
+                )
+            }
+        }
+    }
+}
+
+/** A genre row after artists and albums. The rows hold one media type each, in the order of the server. */
+@Composable
+private fun GenreItemsTabContent(
+    itemsState: DataState<List<AppMediaItem>>,
+    viewMode: ViewMode,
+    onNavigateClick: (AppMediaItem) -> Unit,
+    onPlayChildClick: PlayHandler<AppMediaItem>,
+    playlistActions: PlaylistActions,
+    progressActions: ProgressActions?,
+    libraryActions: LibraryActions,
+    providerIconFetcher: ProviderIconFetcher,
+    contentPadding: PaddingValues,
+    heroSlot: @Composable () -> Unit,
+    tabsSlot: @Composable () -> Unit,
+    gridState: LazyGridState,
+) {
+    val rows = itemsState.tabRows()
+    SelectableItems(rows)
+    val keys = remember(rows) { rows.lazyListOccurrenceKeys() }
+    DetailGrid(contentPadding, heroSlot, tabsSlot, gridState) {
+        tabListBody(itemsState) { items ->
+            itemsIndexed(
+                items = items,
+                key = { index, _ -> keys[index] },
+                span = when (viewMode) {
+                    ViewMode.LIST -> { _, _ -> GridItemSpan(maxLineSpan) }
+                    ViewMode.GRID -> null
+                },
+            ) { _, item ->
+                MediaItemWithMenu(
+                    item = item,
+                    viewMode = viewMode,
+                    onNavigateClick = onNavigateClick,
+                    onPlayClick = onPlayChildClick,
+                    playlistActions = playlistActions,
+                    libraryActions = libraryActions,
+                    progressActions = progressActions,
                     providerIconFetcher = providerIconFetcher,
                 )
             }

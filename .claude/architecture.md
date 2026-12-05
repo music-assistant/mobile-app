@@ -330,6 +330,11 @@ actual class PlatformFeature {
   the subtitle. The phone gets the templates in `localizedSubtitle`. Android Auto and CarPlay load
   them once (`AutoLibrary`, `MediaSessionStrings`, `CarPlayStrings`), because their item builders are
   synchronous. Do not format the label in a different place.
+- **Genre page**: `ItemDetailsScreen` loads `music/genres/overview` for a `Genre`. The server sends one row for each
+  media type: artists, albums, tracks, playlists, radio, podcasts and audiobooks. Each row gets its own tab
+  (`GENRE_TABS`), in the order of the server. The page shows only the tabs that have items. If no row has items,
+  the page shows the Artists and Albums tabs with the empty or error text. Each row holds 25 items at most, and
+  the page has no "View all".
 - **Episode page**: `ItemDetailsScreen` opens a `PodcastEpisode` (`music/podcasts/podcast_episode`, every server 2.x).
   The header shows the podcast name, which opens the podcast, the played state, and the playing time. The
   "Other episodes" tab (`ItemDetailsTab.OTHER_EPISODES`) lists the podcast episodes without the open one, with
