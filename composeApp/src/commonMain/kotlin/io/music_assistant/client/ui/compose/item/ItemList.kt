@@ -49,6 +49,17 @@ sealed interface ItemList {
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_TOP_TRACKS
     }
 
+    /**
+     * The artist's own track list, as the server lists it. Unlike [ArtistLibraryTopTracks] this is
+     * available for providers that implement no "top tracks" listing (e.g. a local files library).
+     */
+    @Serializable
+    data class ArtistTracks(val artistId: String) : ItemList {
+        override val mediaType: MediaType = MediaType.TRACK
+        override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
+        override val sortContext: SubItemContext get() = SubItemContext.ARTIST_TRACKS
+    }
+
     /** The library [releases] of a library artist. */
     @Serializable
     data class ArtistLibrary(
@@ -112,6 +123,13 @@ fun ItemList.toRequests(): List<Request> {
                 this.artistId,
                 ServerMediaItem.LIBRARY_PROVIDER,
                 this.providerFilter,
+            ),
+        )
+
+        is ItemList.ArtistTracks -> listOf(
+            Request.Artist.getTracks(
+                this.artistId,
+                ServerMediaItem.LIBRARY_PROVIDER,
             ),
         )
 
