@@ -277,6 +277,11 @@ class MainDataSource(
             .map { playMediaSupport((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(this, SharingStarted.Eagerly, PlayMediaSupport.NONE)
 
+    private val _tapSettings = MutableStateFlow(TapSettings.DEFAULT)
+
+    /** The Tap & play settings of the server, read once per connection. */
+    val tapSettings: StateFlow<TapSettings> = _tapSettings.asStateFlow()
+
     /**
      * Authoritative favorite state per track, keyed by [favKey]. The server's
      * queue payload reports a stale `favorite` for the now-playing track (it
@@ -1041,6 +1046,7 @@ class MainDataSource(
         // Server-scoped: the user's role belongs to the old connection, so another server
         // must not inherit this one's gates. The provider list resets with the session.
         _grantedScopes.value = GrantedScopes.NONE
+        _tapSettings.value = TapSettings.DEFAULT
         // Note: _providersIcons deliberately NOT cleared (static data)
     }
 
@@ -1759,17 +1765,20 @@ class MainDataSource(
     }
 
     /**
-     * Resolves [grantedScopes]. Fails closed: an unknown role or a failed fetch grants nothing,
-     * which also hides the AI Radio gates.
+     * Resolves [grantedScopes], then [tapSettings], which need a scope. Fails closed: an unknown
+     * role or a failed fetch grants nothing, which also hides the AI Radio gates.
      */
     private fun updateAccess() {
         launch {
-            _grantedScopes.value = GrantedScopes.of(
+            val scopes = GrantedScopes.of(
                 roleScopes = apiClient.sendRequest(Request(APICommands.AUTH_SCOPES))
                     .resultAs<Map<String, List<String>>>()
                     .orEmpty(),
                 role = (apiClient.sessionState.value as? HasConnectionData)?.user?.role,
             )
+            _grantedScopes.value = scopes
+            val schemaVersion = (apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion
+            _tapSettings.value = apiClient.fetchTapSettings(scopes, schemaVersion)
         }
     }
 

@@ -8,7 +8,8 @@ import io.music_assistant.client.data.model.client.QueueOption
  * [fromHereInParent], which only the item detail screen can resolve.
  */
 data class PlayMode(
-    val option: QueueOption,
+    /** Null lets the server apply its default queue option for the media type. */
+    val option: QueueOption?,
     /** `radio_mode`: an endless mix seeded by the item. */
     val endlessMix: Boolean = false,
     /** `shuffle=true`: the server shuffles the container before it plays. */

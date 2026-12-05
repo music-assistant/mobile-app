@@ -24,19 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.settings.DefaultClickOption
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Dropdown over [DefaultClickOption]s. Both the selected value and open-menu options wrap long
- * labels; the open menu is bounded and uses the menu's built-in scrolling. Shared by the
- * per-context customize dialog and the car tap-behaviour dialog so the look stays identical.
+ * labels; the open menu is bounded and uses the menu's built-in scrolling. Used by the car
+ * tap-behaviour dialog.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionDropdown(
-    context: ClickContext?,
     options: List<DefaultClickOption>,
     selected: DefaultClickOption,
     onSelect: (DefaultClickOption) -> Unit,
@@ -62,9 +60,9 @@ fun ActionDropdown(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(selectedAction.icon(context), contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(selectedAction.icon(null), contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
-                text = stringResource(selectedAction.title(context)),
+                text = stringResource(selectedAction.title()),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -74,10 +72,10 @@ fun ActionDropdown(
             options.forEach { action ->
                 val itemAction = action.toItemAction()
                 DropdownMenuItem(
-                    text = { Text(stringResource(itemAction.title(context))) },
+                    text = { Text(stringResource(itemAction.title())) },
                     leadingIcon = {
                         Icon(
-                            itemAction.icon(context),
+                            itemAction.icon(null),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

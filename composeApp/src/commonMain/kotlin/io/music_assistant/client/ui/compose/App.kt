@@ -36,8 +36,8 @@ import io.music_assistant.client.ui.SchemaWarning
 import io.music_assistant.client.ui.compose.common.ProvideDislikeSupport
 import io.music_assistant.client.ui.compose.common.ProvideGrantedScopes
 import io.music_assistant.client.ui.compose.common.ProvidePlayMediaSupport
+import io.music_assistant.client.ui.compose.common.ProvideTapSettings
 import io.music_assistant.client.ui.compose.common.dismissKeyboardOnTap
-import io.music_assistant.client.ui.compose.common.items.ProvideClickActionPrefs
 import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.AppTheme
@@ -107,7 +107,7 @@ fun App(deviceChrome: DeviceChrome = DeviceChrome.None) {
                     ProvideGrantedScopes {
                         ProvideDislikeSupport {
                             ProvidePlayMediaSupport {
-                                ProvideClickActionPrefs {
+                                ProvideTapSettings {
                                     TopLevelNavRoot()
                                 }
                             }

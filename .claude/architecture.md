@@ -103,7 +103,8 @@ actual class PlatformFeature {
 - **Play requests**: send every `player_queues/play_media` through `PlayDispatcher` (`data/play/`). Do not send it
   from a screen or from a car surface directly. The dispatcher runs each request in an app scope, because the server
   answers only after playback starts, and that can take tens of seconds. It sends one request for each queue at a
-  time. It drops a double tap, and a new "play" or "replace" request replaces a waiting one (`coalesce`).
+  time. It drops a double tap, and a new request that starts playback ("play", "replace" or no option) replaces a
+  waiting one (`coalesce`).
   Before a request leaves, the dispatcher calls `LocalPlayerAdapter.prepareQueue` with the queue id. For the local
   player, that lifts the hold and brings the audio link up first (see the link policy in the Sendspin section).
   If the media holds an audiobook or a series (`PlayRequest.playsAudiobook`), the dispatcher first sets the repeat
@@ -119,12 +120,20 @@ actual class PlatformFeature {
   `replace`, `next`, `add` and `replace_next` (insert after the current item and drop the rest; every server 2.x
   has it). `shuffle=true` ("Play shuffled") and `start_from_beginning` ("Play from beginning") are optional flags
   of `play_media`. An older server ignores an unknown argument, so `PlayMediaSupport` (`data/model/server/`)
-  gates each flag on its first schema, 52 and 40, and `LocalPlayMediaSupport` carries it to the menus and to
-  `ClickActionConfig`. Offer "Play shuffled" for the containers in `canPlayShuffled` only. Offer "Play from
-  beginning" for a podcast episode with progress only, because the server resets the resume point of an episode
-  and not of an audiobook. "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes
-  tab of a podcast. The car bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays
-  the container in order.
+  gates each flag on its first schema, 52 and 40, and `LocalPlayMediaSupport` carries it to the menus. Offer
+  "Play shuffled" for the containers in `canPlayShuffled` only. Offer "Play from beginning" for a podcast episode
+  with progress only, because the server resets the resume point of an episode and not of an audiobook.
+  "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes tab of a podcast. The car
+  bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays the container in order.
+- **Tap & play**: the admin settings of the server decide what a tap on a list item does (`TapSettings`, `data/`).
+  `MainDataSource` reads them once for each connection with `config/core/get_value` (domain `player_queues`),
+  after the scopes, because the command needs `config.core.read`. Before server 2.11, without the scope, or for a
+  key whose call fails, the 2.11 defaults apply. Compose reads `LocalTapSettings`, which `App` provides.
+  `tapActionFor` turns an item and its `LocalClickContext` into play or open. A tap that plays, and the leading
+  "Play" button of the item page, send `play_media` without `option`, so the server applies its default queue
+  option for the type. A track tapped on an album or a playlist page plays the container from that track, unless
+  the setting is `play_track`. A browsable item that plays on tap gets "Open" in its long-press menu. Android Auto
+  and CarPlay keep their own local actions (`CarActionPrefs`).
 - **Play deep link**: `musicassistant://app/play?uri=<uri>` and `https://www.music-assistant.io/app/play?uri=<uri>`
   play a media item. `uri` is a Music Assistant media uri, for example `library://radio/12`. `player` is optional.
   It takes a player id, a player name, or `local` for the built-in player of the device. Without it, the link

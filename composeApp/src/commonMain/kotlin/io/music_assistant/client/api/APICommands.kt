@@ -38,6 +38,7 @@ object APICommands {
     const val PLAYER_QUEUES_CROSSFADE = "player_queues/crossfade"
     const val PLAYER_QUEUES_SET_PLAYBACK_SPEED = "player_queues/set_playback_speed"
     const val PLAYER_QUEUES_OVERLAY = "player_queues/overlay"
+    const val CONFIG_CORE_GET_VALUE = "config/core/get_value"
 
     // Playlist commands
     const val MUSIC_PLAYLISTS_LIBRARY_ITEMS = "music/playlists/library_items"

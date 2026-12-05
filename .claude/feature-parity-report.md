@@ -195,7 +195,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Update metadata, edit builtin items | yes | yes | no | no | no | Out of scope | Needs `library.manage` |
 | Export, migrate, share playlist | export | all three | no | no | no | Missing | See 4.10 |
 | Go to artist and album | yes | yes | yes | no | no | Parity | |
-| Default click and enqueue customization | server config | same | local matrix | yes | yes | Parity | Storage differs. App stores it in settings |
+| Default click and enqueue customization | server config | same | server config | yes | yes | Parity | The phone follows the Tap & play settings from 2.11. Android Auto and CarPlay keep their own local actions |
 | Show info | yes | yes | part | no | no | Adjust-partial | App has no info sheet for tracks and radios |
 
 ### 4.7 Player and now playing

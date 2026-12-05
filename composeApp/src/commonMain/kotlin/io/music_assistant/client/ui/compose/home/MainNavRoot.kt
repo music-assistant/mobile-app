@@ -51,7 +51,6 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.ErrorMessageBus
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.Artist
@@ -61,6 +60,7 @@ import io.music_assistant.client.data.model.client.items.MediaCollection
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.client.items.Podcast
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
+import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.input.UnroutedVolumeKey
@@ -698,6 +698,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -753,6 +754,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -805,6 +807,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> multiBackStack.add(
                             MainNav.ItemDetails(
                                 itemId = item.itemId,
@@ -842,6 +845,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -857,7 +861,6 @@ private fun mainNavEntryProvider(
                 },
                 onBack = { multiBackStack.removeLastOrNull() },
                 contentPadding = contentPadding,
-                clickContext = it.clickContext,
             )
         }
 
@@ -881,8 +884,8 @@ private fun mainNavEntryProvider(
                         ),
                     )
                 },
-                onNavigateToList = { title, itemList, clickContext ->
-                    multiBackStack.add(MainNav.ItemList(title, itemList, clickContext))
+                onNavigateToList = { title, itemList ->
+                    multiBackStack.add(MainNav.ItemList(title, itemList))
                 },
                 contentPadding = contentPadding,
             )
@@ -977,7 +980,6 @@ private sealed interface MainNav : NavKey {
     data class ItemList(
         val title: String,
         val itemList: io.music_assistant.client.ui.compose.item.ItemList,
-        val clickContext: ClickContext,
     ) : MainNav
 }
 

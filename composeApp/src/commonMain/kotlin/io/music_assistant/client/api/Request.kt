@@ -275,6 +275,19 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object Queue {
         fun all() = Request(command = APICommands.PLAYER_QUEUES_ALL)
 
+        /**
+         * The value of the queue setting [key], or [default] when the server has no such setting.
+         * Needs `config.core.read`.
+         */
+        fun settingValue(key: String, default: String) = Request(
+            command = APICommands.CONFIG_CORE_GET_VALUE,
+            args = buildJsonObject {
+                put("domain", JsonPrimitive("player_queues"))
+                put("key", JsonPrimitive(key))
+                put("default", JsonPrimitive(default))
+            },
+        )
+
         fun items(
             queueId: String,
             limit: Int = SERVER_PAGE_SIZE,
@@ -1075,10 +1088,11 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        /** A null [option] lets the server apply its default queue option for the media type. */
         fun play(
             media: List<String>,
             queueOrPlayerId: String,
-            option: QueueOption,
+            option: QueueOption?,
             endlessMixMode: Boolean,
             startItem: String? = null,
             shuffle: Boolean = false,
@@ -1088,7 +1102,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             command = APICommands.PLAYER_QUEUES_PLAY_MEDIA,
             args = buildJsonObject {
                 put("media", JsonArray(media.map { JsonPrimitive(it) }))
-                put("option", JsonPrimitive(option.serverValue))
+                option?.let { put("option", JsonPrimitive(it.serverValue)) }
                 put("radio_mode", JsonPrimitive(endlessMixMode))
                 put("queue_id", JsonPrimitive(queueOrPlayerId))
                 startItem?.let { put("start_item", JsonPrimitive(it)) }
