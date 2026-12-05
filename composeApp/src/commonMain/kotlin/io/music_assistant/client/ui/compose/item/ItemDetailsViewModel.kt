@@ -90,6 +90,8 @@ class ItemDetailsViewModel(
         val albumsState: DataState<List<Album>>,
         val playableItemsState: DataState<List<PlayableItem>>,
         val artistsState: DataState<List<Artist>> = DataState.Loading(),
+        /** The genre overview rows after artists and albums (tracks, playlists, radio, podcasts, audiobooks). */
+        val genreItemsState: DataState<List<AppMediaItem>> = DataState.NoData(),
         /** Lazily loaded on demand from the artist overflow menu; NoData until then. */
         val similarArtistsState: DataState<List<Artist>> = DataState.NoData(),
         val trackVersionsState: DataState<List<Track>> = DataState.NoData(),
@@ -146,10 +148,23 @@ class ItemDetailsViewModel(
                                 is DataState.Stale -> state.data.isEmpty()
                                 else -> false
                             }
+                        in GENRE_TABS -> isHiddenGenreTab(tab)
                         else -> false
                     }
                 }
             } ?: emptyList()
+
+        /** The genre overview items of the media type of [tab]. */
+        fun genreItems(tab: ItemDetailsTab): DataState<List<AppMediaItem>> =
+            genreItemsState.map { items -> items.filter { it.mediaType == tab.viewMediaType } }
+
+        /**
+         * A genre shows only the rows that have items. While no row has items (a load, an error or
+         * an empty genre), it shows the artist and album tabs only.
+         */
+        private fun isHiddenGenreTab(tab: ItemDetailsTab): Boolean =
+            !tab.subState(this).hasItems() &&
+                (GENRE_TABS.any { it.subState(this).hasItems() } || tab !in GENRE_BASE_TABS)
 
         /** While any visible tab's backing list is still loading, defer the tabs bar entirely. */
         val subItemsLoading: Boolean get() = tabs.any { it.subState(this) is DataState.Loading }
@@ -585,6 +600,7 @@ class ItemDetailsViewModel(
                 it.copy(
                     artistsState = DataState.Loading(),
                     albumsState = DataState.Loading(),
+                    genreItemsState = DataState.Loading(),
                 )
             }
 
@@ -601,11 +617,13 @@ class ItemDetailsViewModel(
                 val allItems = folders.flatMap { it.items.orEmpty() }
                 val artists = allItems.filterIsInstance<Artist>()
                 val albums = allItems.filterIsInstance<Album>()
+                val others = allItems.filter { it !is Artist && it !is Album }
 
                 _state.update {
                     it.copy(
                         artistsState = DataState.Data(artists),
                         albumsState = DataState.Data(albums),
+                        genreItemsState = DataState.Data(others),
                     )
                 }
             } catch (e: Exception) {
@@ -614,6 +632,7 @@ class ItemDetailsViewModel(
                     it.copy(
                         artistsState = DataState.Error(),
                         albumsState = DataState.Error(),
+                        genreItemsState = DataState.Error(),
                     )
                 }
             }
@@ -865,6 +884,7 @@ class ItemDetailsViewModel(
     }
 
     private fun updateSubItemIfNeeded(changed: AppMediaItem, change: MediaItemChange) {
+        _state.update { it.copy(genreItemsState = it.genreItemsState.replacingItem(changed, change)) }
         when (changed) {
             is Artist -> {
                 val artistsData = (_state.value.artistsState as? DataState.Data)?.data ?: return
@@ -931,6 +951,17 @@ class ItemDetailsViewModel(
         )
     }
 
+    private fun DataState<List<AppMediaItem>>.replacingItem(
+        changed: AppMediaItem,
+        change: MediaItemChange,
+    ): DataState<List<AppMediaItem>> {
+        val isChanged = { item: AppMediaItem -> item.mediaType == changed.mediaType && item.itemId == changed.itemId }
+        val items = (this as? DataState.Data)?.data?.takeIf { list -> list.any(isChanged) } ?: return this
+        return DataState.Data(
+            items.map { if (isChanged(it)) changed.withFavorite(change.favoriteAfter(it.favorite)) else it },
+        )
+    }
+
     companion object {
         const val SIMILAR_TRACKS_FEATURE = "similar_tracks"
         const val ARTIST_SECTION_LIMIT = 10
@@ -967,9 +998,18 @@ private fun ItemDetailsTab.subState(
         -> state.playableItemsState
 
     ItemDetailsTab.GENRE_ARTISTS -> state.artistsState
+    ItemDetailsTab.GENRE_TRACKS,
+    ItemDetailsTab.GENRE_PLAYLISTS,
+    ItemDetailsTab.GENRE_RADIOS,
+    ItemDetailsTab.GENRE_PODCASTS,
+    ItemDetailsTab.GENRE_AUDIOBOOKS,
+        -> state.genreItems(this)
     ItemDetailsTab.AUDIOBOOK_CHAPTERS ->
         DataState.Data((state.itemOrNull() as? Audiobook)?.chapters.orEmpty())
 }
+
+/** The genre tabs that show also without items; see `isHiddenGenreTab`. */
+private val GENRE_BASE_TABS = setOf(ItemDetailsTab.GENRE_ARTISTS, ItemDetailsTab.GENRE_ALBUMS)
 
 private fun DataState<List<*>>.hasItems(): Boolean = when (this) {
     is DataState.Data -> data.isNotEmpty()
