@@ -66,4 +66,15 @@ class ArtistSectionOptionsTest {
             artist.topTracksOptions(listOf(provider("lastfm-1", "metadata"))),
         )
     }
+
+    @Test
+    fun `the artist's own tracks are newest first by album year`() {
+        val old = AppMediaItemFixtures.track(name = "old", album = AppMediaItemFixtures.album(year = 2001))
+        val new = AppMediaItemFixtures.track(name = "new", album = AppMediaItemFixtures.album(year = 2024))
+        val unknown = AppMediaItemFixtures.track(name = "unknown")
+
+        val sorted = listOf(old, unknown, new).newestFirstByAlbumYear()
+
+        assertEquals(listOf("new", "old", "unknown"), sorted.map { it.name })
+    }
 }
