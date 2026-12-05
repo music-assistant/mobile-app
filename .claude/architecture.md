@@ -531,7 +531,7 @@ actual class PlatformFeature {
   with MaterialKolor, and `WALLPAPER` reads the Material You scheme (`wallpaperColorScheme`, Android 12 and newer, null on
   iOS). `withPrimaryGroupOf` copies only the primary roles and the surface tint into the default scheme. The secondary,
   tertiary and neutral roles never change, so the favorite heart (`favoriteTint`, tertiary) and the surfaces keep their
-  colors. `ThemeSetting.isDark()` resolves the light or dark choice. The settings picker (`AccentColorSection`) shows one
+  colors. `isSystemInDarkTheme()` resolves the light or dark choice; the app always follows the system theme. The settings picker (`AccentColorSection`) shows one
   swatch for each accent that `accentColorScheme` can give on the platform. CarPlay tints its browse icons with
   `accentPrimary` through `KmpHelper.carPlayAccent`, read on each connect.
 - **Sidebar sections**: the sidebar has three sections: Explore (Discover, Search, Browse), Library and System.

@@ -35,7 +35,7 @@ The app saves a small amount of configuration and cache data in your device's st
 | **Connection & sign-in** | Server host, port, TLS flag, WebRTC remote ID; an access token for each server you connect to; your last/preferred connection method | To reconnect to your server without re-entering details each time |
 | **Connection history** | The last 10 servers you connected to (host/port or remote ID) | To let you quickly reconnect to a previous server |
 | **Device identity** | An auto-generated client identifier; plus, for the optional Sendspin local-playback feature, a device name **you** choose and a randomly-generated ID | To identify this device to *your* server |
-| **App preferences** | Theme, list/grid view modes, sort orders, tab and Android Auto/CarPlay layout, default tap actions, last selected player, Sendspin settings (port, codec, TLS, delay, etc.) | To remember how you like the app set up |
+| **App preferences** | List/grid view modes, sort orders, tab and Android Auto/CarPlay layout, default tap actions, last selected player, Sendspin settings (port, codec, TLS, delay, etc.) | To remember how you like the app set up |
 | **Image cache** | Album/artist/playlist artwork, up to ~256 MB on disk, plus an in-memory colour cache | To display artwork quickly and reduce network use |
 | **Diagnostic logs** | Recent app logs and, if a crash occurs, a crash log — written to the app's local cache | For on-device troubleshooting (see **[Logs & diagnostics](#logs--diagnostics)**) |
 
@@ -144,7 +144,7 @@ Your phone's operating system can back app data up so that you can restore it on
 
 | Backed up | Never backed up |
 |---|---|
-| Theme, view modes, sort orders, tab and Android Auto layout, tap actions, Sendspin playback settings | **Access tokens**, your server's **host, port and TLS setting**, its **remote ID**, your **connection history**, and any custom Sendspin host |
+| View modes, sort orders, tab and Android Auto layout, tap actions, Sendspin playback settings | **Access tokens**, your server's **host, port and TLS setting**, its **remote ID**, your **connection history**, and any custom Sendspin host |
 
 So a restored phone keeps how you like the app set up, but asks you to sign in to your server again. The exclusion covers **both** a cloud backup and a direct phone-to-phone transfer.
 
