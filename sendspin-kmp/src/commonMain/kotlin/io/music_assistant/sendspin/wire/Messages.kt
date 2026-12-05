@@ -2,6 +2,7 @@ package io.music_assistant.sendspin.wire
 
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioFormatSpec
+import io.music_assistant.sendspin.api.VolumeLevel
 import io.music_assistant.sendspin.api.WireVersion
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -149,6 +150,12 @@ internal enum class PlayerCommand {
 
     @SerialName("mute")
     MUTE,
+    ;
+
+    companion object {
+        /** What a player with a [io.music_assistant.sendspin.api.VolumeControl] accepts. */
+        val VOLUME_COMMANDS = listOf(VOLUME, MUTE)
+    }
 }
 
 /** One `supported_formats` entry. The wire codec is the lowercase [AudioCodec] name. */
@@ -308,21 +315,36 @@ internal data class SourceStateObject(val signal: String) {
 @Serializable
 internal data class PlayerStateObject(
     val state: PlayerStateValue? = null,
+    /** Both wires: required while `volume` is a supported command. */
+    val volume: Int? = null,
+    /** Both wires: required while `mute` is a supported command. */
+    val muted: Boolean? = null,
     @SerialName("output_delay_ms") val outputDelayMs: Int? = null,
     @SerialName("required_lead_time_ms") val requiredLeadTimeMs: Int? = null,
     @SerialName("min_buffer_ms") val minBufferMs: Int? = null,
     @SerialName("supported_commands") val supportedCommands: List<PlayerCommand>? = null,
 ) {
     companion object {
-        fun legacy(state: PlayerStateValue) = PlayerStateObject(state = state)
-
-        /** This client accepts no commands: the control plane stays with the host application. */
-        fun spec(outputDelayMs: Int, requiredLeadTimeMs: Int, minBufferMs: Int) = PlayerStateObject(
-            outputDelayMs = outputDelayMs,
-            requiredLeadTimeMs = requiredLeadTimeMs,
-            minBufferMs = minBufferMs,
-            supportedCommands = emptyList(),
+        /** The 9.x wire lists the commands in `client/hello`, so the state carries only the level. */
+        fun legacy(state: PlayerStateValue, level: VolumeLevel? = null) = PlayerStateObject(
+            state = state,
+            volume = level?.volume,
+            muted = level?.muted,
         )
+
+        /**
+         * Without a [level], this client accepts no commands. With one, it accepts `volume` and `mute`,
+         * and reports both. The other commands stay with the host application.
+         */
+        fun spec(outputDelayMs: Int, requiredLeadTimeMs: Int, minBufferMs: Int, level: VolumeLevel? = null) =
+            PlayerStateObject(
+                volume = level?.volume,
+                muted = level?.muted,
+                outputDelayMs = outputDelayMs,
+                requiredLeadTimeMs = requiredLeadTimeMs,
+                minBufferMs = minBufferMs,
+                supportedCommands = level?.let { PlayerCommand.VOLUME_COMMANDS } ?: emptyList(),
+            )
     }
 }
 
@@ -457,7 +479,12 @@ internal data class PlayerCommandObject(
     val command: String,
     val volume: Int? = null,
     val mute: Boolean? = null,
-)
+) {
+    companion object {
+        const val VOLUME = "volume"
+        const val MUTE = "mute"
+    }
+}
 
 // MARK: - Client-to-server stream (source role)
 

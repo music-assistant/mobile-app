@@ -33,6 +33,7 @@ import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.StopCause
+import io.music_assistant.sendspin.api.VolumeControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -102,6 +103,11 @@ class LocalPlayerAdapter(
     private val endpoints: LocalPlayerEndpoints,
     playerFactory: LocalPlayerFactory,
     deviceAudioSource: DeviceAudioSource,
+    /**
+     * The device output level, offered to the server while the user turns it on. Null on a platform that
+     * cannot set it ([io.music_assistant.client.utils.supportsServerVolume]).
+     */
+    private val volumeControl: VolumeControl? = null,
 ) : CoroutineScope {
     private val log = Logger.withTag("Sendspin.LocalPlayerAdapter")
     private val supervisorJob = SupervisorJob()
@@ -146,6 +152,7 @@ class LocalPlayerAdapter(
             sampleRates = playerSettings.effectiveSampleRates(),
             bufferSeconds = playerSettings.bufferSeconds,
             staticDelayMs = staticDelayMs,
+            volume = volumeControl.takeIf { playerSettings.effectiveServerVolume() },
         )?.copy(source = source)
     }.stateIn(this, SharingStarted.Eagerly, null)
 
@@ -746,6 +753,7 @@ class LocalPlayerAdapter(
             sampleRates: SampleRateRange,
             bufferSeconds: Int,
             staticDelayMs: Int,
+            volume: VolumeControl? = null,
         ): LocalPlayerConfig? {
             if (!enabled || endpoint == null) return null
             return LocalPlayerConfig(
@@ -756,6 +764,7 @@ class LocalPlayerAdapter(
                 sampleRates = sampleRates,
                 bufferSeconds = bufferSeconds,
                 userDelayMs = -staticDelayMs,
+                volume = volume,
             )
         }
 
