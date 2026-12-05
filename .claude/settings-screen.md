@@ -132,7 +132,7 @@ is on), Interface, About, Logs. Tapping a card pushes the matching `Nav` entry, 
 
 The top bar title follows the current `Nav` entry. The back button and the back gesture pop the inner back
 stack; from `Nav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and returns to the
-home screen. The light, system and dark toggle is in the top bar (`ThemeChooser`).
+home screen.
 
 ## Server info
 

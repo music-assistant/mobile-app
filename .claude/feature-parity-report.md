@@ -313,7 +313,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 
 | Feature | Web 2.10 | Web 2.11 | Phone | AA | CP | Class | Note |
 |---|---|---|---|---|---|---|---|
-| Theme | yes | yes | yes | n/a | n/a | Parity | |
+| Theme | yes | yes | follows the device | n/a | n/a | Missing | App follows the system theme |
 | Language | explicit | explicit | follows the device | n/a | n/a | Parity | App sends the locale on `auth` |
 | Menu customization | yes | yes | yes | yes | yes | Parity | App: library tiles and car tabs |
 | Audiobook chapter progress preference | yes | yes | yes | n/a | n/a | Parity | |
