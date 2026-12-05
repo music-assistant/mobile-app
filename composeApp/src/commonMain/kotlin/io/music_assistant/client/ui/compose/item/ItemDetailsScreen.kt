@@ -768,8 +768,13 @@ private fun TabContent(
         ItemDetailsTab.PODCAST_EPISODES,
         ItemDetailsTab.OTHER_EPISODES,
         ItemDetailsTab.COLLECTION_ITEMS,
+        ItemDetailsTab.GENRE_TRACKS,
             -> PlayablesTabContent(
-            playableItemsState = state.playableItemsState,
+            playableItemsState = if (tab == ItemDetailsTab.GENRE_TRACKS) {
+                state.genreTracksState
+            } else {
+                state.playableItemsState
+            },
             parentItem = item,
             playableItemsSortOption = state.playableItemsSortOption,
             playableItemsQuery = state.playableItemsQuery,

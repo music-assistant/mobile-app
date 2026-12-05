@@ -90,6 +90,8 @@ class ItemDetailsViewModel(
         val albumsState: DataState<List<Album>>,
         val playableItemsState: DataState<List<PlayableItem>>,
         val artistsState: DataState<List<Artist>> = DataState.Loading(),
+        /** The tracks of a genre, taken from the genre overview rows. */
+        val genreTracksState: DataState<List<Track>> = DataState.NoData(),
         /** Lazily loaded on demand from the artist overflow menu; NoData until then. */
         val similarArtistsState: DataState<List<Artist>> = DataState.NoData(),
         val trackVersionsState: DataState<List<Track>> = DataState.NoData(),
@@ -585,6 +587,7 @@ class ItemDetailsViewModel(
                 it.copy(
                     artistsState = DataState.Loading(),
                     albumsState = DataState.Loading(),
+                    genreTracksState = DataState.Loading(),
                 )
             }
 
@@ -601,11 +604,13 @@ class ItemDetailsViewModel(
                 val allItems = folders.flatMap { it.items.orEmpty() }
                 val artists = allItems.filterIsInstance<Artist>()
                 val albums = allItems.filterIsInstance<Album>()
+                val tracks = allItems.filterIsInstance<Track>()
 
                 _state.update {
                     it.copy(
                         artistsState = DataState.Data(artists),
                         albumsState = DataState.Data(albums),
+                        genreTracksState = DataState.Data(tracks),
                     )
                 }
             } catch (e: Exception) {
@@ -614,6 +619,7 @@ class ItemDetailsViewModel(
                     it.copy(
                         artistsState = DataState.Error(),
                         albumsState = DataState.Error(),
+                        genreTracksState = DataState.Error(),
                     )
                 }
             }
@@ -966,6 +972,7 @@ private fun ItemDetailsTab.subState(
     ItemDetailsTab.COLLECTION_ITEMS,
         -> state.playableItemsState
 
+    ItemDetailsTab.GENRE_TRACKS -> state.genreTracksState
     ItemDetailsTab.GENRE_ARTISTS -> state.artistsState
     ItemDetailsTab.AUDIOBOOK_CHAPTERS ->
         DataState.Data((state.itemOrNull() as? Audiobook)?.chapters.orEmpty())

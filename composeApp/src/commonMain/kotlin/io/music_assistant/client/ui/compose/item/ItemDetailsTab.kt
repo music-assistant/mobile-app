@@ -32,6 +32,7 @@ enum class ItemDetailsTab(
     OTHER_EPISODES(SubItemContext.PODCAST_EPISODES, MediaType.TRACK),
     COLLECTION_ITEMS(SubItemContext.COLLECTION_ITEMS, MediaType.TRACK),
     AUDIOBOOK_CHAPTERS(null, null),
+    GENRE_TRACKS(null, MediaType.TRACK),
     GENRE_ARTISTS(null, MediaType.ARTIST),
     GENRE_ALBUMS(null, MediaType.ALBUM),
     TRACK_ALBUMS(null, MediaType.ALBUM),
@@ -47,7 +48,7 @@ fun tabsFor(item: AppMediaItem): List<ItemDetailsTab> = when (item) {
     is PodcastEpisode -> listOfNotNull(ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null })
     is Audiobook -> listOf(ItemDetailsTab.AUDIOBOOK_CHAPTERS)
     is MediaCollection -> listOf(ItemDetailsTab.COLLECTION_ITEMS)
-    is Genre -> listOf(ItemDetailsTab.GENRE_ARTISTS, ItemDetailsTab.GENRE_ALBUMS)
+    is Genre -> listOf(ItemDetailsTab.GENRE_TRACKS, ItemDetailsTab.GENRE_ARTISTS, ItemDetailsTab.GENRE_ALBUMS)
     is Track -> listOf(ItemDetailsTab.TRACK_ALBUMS, ItemDetailsTab.TRACK_VERSIONS, ItemDetailsTab.SIMILAR_TRACKS)
     else -> emptyList()
 }
