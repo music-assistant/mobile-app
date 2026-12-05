@@ -29,6 +29,18 @@ class ItemListSortContextTest {
     }
 
     @Test
+    fun `artist tracks ask the library for the artist's own tracks`() {
+        val list = ItemList.ArtistTracks("1")
+
+        assertEquals(SubItemContext.ARTIST_TRACKS, list.sortContext)
+
+        val request = list.toRequests().single()
+        assertEquals("music/artists/artist_tracks", request.command)
+        assertEquals("1", request.args?.get("item_id")?.jsonPrimitive?.content)
+        assertEquals("library", request.args?.get("provider_instance_id_or_domain")?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `author lists send the artist type and the library list stays in the library`() {
         val provider = ItemList.ArtistAudiobooks(listOf(mapping), ArtistType.NARRATOR).toRequests().single()
         assertEquals("music/artists/artist_audiobooks", provider.command)

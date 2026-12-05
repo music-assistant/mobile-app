@@ -261,7 +261,11 @@ actual class PlatformFeature {
   Appears on and Discography, like the web frontend. Albums and Singles & EPs list the same sources: the
   library first, then each provider instance. `FetchArtistItemsUseCase` fetches each source once, and
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
-  An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. Appears on
+  An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
+  top-tracks source answers for a library artist, Top tracks falls back to the artist's own tracks
+  (`music/artists/artist_tracks` through `ItemList.ArtistTracks`, newest first by album year) — a
+  local files library has no top-tracks listing. A provider artist gets no fallback: on server 2.10
+  a provider without an artist-tracks endpoint would fetch every release's tracks. Appears on
   (`music/artists/artist_appears_on`) and Discography (`music/artists/discography`) need server 2.11
   (`supportsArtistAppearsOnAndDiscography`) and a library artist. The discography shows all release
   types. A release that no music provider has is an external `Album` (see External items). It is
