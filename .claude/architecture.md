@@ -125,15 +125,21 @@ actual class PlatformFeature {
   with progress only, because the server resets the resume point of an episode and not of an audiobook.
   "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes tab of a podcast. The car
   bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays the container in order.
-- **Tap & play**: the admin settings of the server decide what a tap on a list item does (`TapSettings`, `data/`).
-  `MainDataSource` reads them once for each connection with `config/core/get_value` (domain `player_queues`),
-  after the scopes, because the command needs `config.core.read`. Before server 2.11, without the scope, or for a
-  key whose call fails, the 2.11 defaults apply. Compose reads `LocalTapSettings`, which `App` provides.
-  `tapActionFor` turns an item and its `LocalClickContext` into play or open. A tap that plays, and the leading
-  "Play" button of the item page, send `play_media` without `option`, so the server applies its default queue
-  option for the type. A track tapped on an album or a playlist page plays the container from that track, unless
-  the setting is `play_track`. A browsable item that plays on tap gets "Open" in its long-press menu. Android Auto
-  and CarPlay keep their own local actions (`CarActionPrefs`).
+- **Tap & play**: `TapSettings` (`data/`) decides what a tap on a list item does, like in the web app. Whether a
+  tap opens or plays an item is a choice of each user (`ClickActionPreference`): the user preferences
+  `click_action_<type>` (`browse` or `play`), which the web app shares, read on every server version through
+  `UserPreferences.clickActions`. A missing or unknown value uses the default of the type: tracks, radio stations
+  and podcast episodes play, the rest opens. A tap plays only for a user with `queues.control`. Settings → Tap sets
+  the choices, and only users with that scope see it. How a track tapped on an album or a playlist page plays
+  (`PlayActions`) is an admin setting: `MainDataSource` reads it once for each connection with
+  `config/core/get_value` (domain `player_queues`), after the scopes, because the command needs
+  `config.core.read`. Without the scope, or for a key whose call fails, the default `play_from_here` applies.
+  `MainDataSource.tapSettings` combines the two with the scopes. Compose reads `LocalTapSettings`, which `App`
+  provides. `tapActionFor` turns an item and its `LocalClickContext` into play or open. A tap that plays, and the
+  leading "Play" button of the item page, send `play_media` without `option`, so the server applies its default
+  queue option for the type. A track tapped on an album or a playlist page plays the container from that track,
+  unless the setting is `play_track`. A browsable item that plays on tap gets "Open" in its long-press menu.
+  Android Auto and CarPlay keep their own local actions (`CarActionPrefs`).
 - **Play deep link**: `musicassistant://app/play?uri=<uri>` and `https://www.music-assistant.io/app/play?uri=<uri>`
   play a media item. `uri` is a Music Assistant media uri, for example `library://radio/12`. `player` is optional.
   It takes a player id, a player name, or `local` for the built-in player of the device. Without it, the link
@@ -300,7 +306,8 @@ actual class PlatformFeature {
   sends no change event. So write one key with `UserPreferences.update`. It gets the latest object from
   `auth/me`, changes the key, and sends the whole object. One mutex orders the reads and the writes. If
   the read fails, nothing is written. A change from another client between the read and the write is
-  lost. Recent searches (`search.recent`, 5 terms) and search sources (`search.sources`) use this path.
+  lost. Recent searches (`search.recent`, 5 terms), search sources (`search.sources`) and the click actions
+  (`click_action_<type>`) use this path.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one

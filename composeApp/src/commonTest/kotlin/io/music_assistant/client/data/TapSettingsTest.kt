@@ -5,7 +5,6 @@ import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.server.GrantedScopes
-import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.StubServiceClient
 import kotlinx.coroutines.test.runTest
@@ -14,40 +13,25 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TapSettingsTest {
     @Test
-    fun `a server before 2_11 gets the defaults without a request`() = runTest {
-        val client = SettingsClient(mapOf("default_click_action_track" to "browse"))
+    fun `a user without config core read gets the default play actions without a request`() = runTest {
+        val client = SettingsClient(mapOf("default_play_action_album_track" to "play_track"))
 
-        assertEquals(TapSettings.DEFAULT, client.fetchTapSettings(CORE_READ, SERVER_2_11_SCHEMA - 1))
-        assertEquals(TapSettings.DEFAULT, client.fetchTapSettings(CORE_READ, schemaVersion = null))
+        assertEquals(PlayActions(), client.fetchPlayActions(GrantedScopes(setOf(Scope.QUEUES_CONTROL))))
         assertTrue(client.requests.isEmpty())
     }
 
     @Test
-    fun `a user without config core read gets the defaults without a request`() = runTest {
-        val client = SettingsClient(mapOf("default_click_action_track" to "browse"))
-
-        assertEquals(TapSettings.DEFAULT, client.fetchTapSettings(GrantedScopes.NONE, SERVER_2_11_SCHEMA))
-        assertTrue(client.requests.isEmpty())
-    }
-
-    @Test
-    fun `each setting is read from the queue settings with its 2_11 default`() = runTest {
+    fun `each play action is read from the queue settings with its default`() = runTest {
         val client = SettingsClient()
 
-        assertEquals(TapSettings.DEFAULT, client.fetchTapSettings(CORE_READ, SERVER_2_11_SCHEMA))
+        assertEquals(PlayActions(), client.fetchPlayActions(CORE_READ))
         assertEquals(
             mapOf(
-                "default_click_action_artist" to "browse",
-                "default_click_action_album" to "browse",
-                "default_click_action_playlist" to "browse",
-                "default_click_action_genre" to "browse",
-                "default_click_action_track" to "play",
-                "default_click_action_radio" to "play",
-                "default_click_action_podcast_episode" to "play",
                 "default_play_action_album_track" to "play_from_here",
                 "default_play_action_playlist_track" to "play_from_here",
             ),
@@ -60,45 +44,76 @@ class TapSettingsTest {
     }
 
     @Test
-    fun `the server values decide what a tap plays`() = runTest {
-        val client = SettingsClient(
-            mapOf(
-                "default_click_action_track" to "browse",
-                "default_click_action_album" to "play",
-                "default_play_action_album_track" to "play_track",
-            ),
-        )
+    fun `the server values decide how a tapped track plays`() = runTest {
+        val client = SettingsClient(mapOf("default_play_action_album_track" to "play_track"))
 
         assertEquals(
-            TapSettings(
-                playOnTap = setOf(MediaType.ALBUM, MediaType.RADIO, MediaType.PODCAST_EPISODE),
-                albumTrackPlaysFromHere = false,
-                playlistTrackPlaysFromHere = true,
-            ),
-            client.fetchTapSettings(CORE_READ, SERVER_2_11_SCHEMA),
+            PlayActions(albumTrackPlaysFromHere = false, playlistTrackPlaysFromHere = true),
+            client.fetchPlayActions(CORE_READ),
         )
     }
 
     @Test
-    fun `a setting that fails keeps its default and the others follow the server`() = runTest {
-        val client = SettingsClient(
-            values = mapOf(
-                "default_click_action_album" to "play",
-                "default_play_action_playlist_track" to "play_track",
-            ),
-            refused = setOf("default_click_action_track"),
-            failed = setOf("default_click_action_radio"),
+    fun `a play action that fails keeps its default and the other follows the server`() = runTest {
+        val refused = SettingsClient(
+            values = mapOf("default_play_action_playlist_track" to "play_track"),
+            refused = setOf("default_play_action_album_track"),
+        )
+        val failed = SettingsClient(
+            values = mapOf("default_play_action_album_track" to "play_track"),
+            failed = setOf("default_play_action_playlist_track"),
         )
 
         assertEquals(
-            TapSettings(
-                playOnTap = setOf(MediaType.ALBUM, MediaType.TRACK, MediaType.RADIO, MediaType.PODCAST_EPISODE),
-                albumTrackPlaysFromHere = true,
-                playlistTrackPlaysFromHere = false,
-            ),
+            PlayActions(albumTrackPlaysFromHere = true, playlistTrackPlaysFromHere = false),
             // The admin wildcard grants the scope too.
-            client.fetchTapSettings(GrantedScopes(setOf(Scope.ALL)), SERVER_2_11_SCHEMA),
+            refused.fetchPlayActions(GrantedScopes(setOf(Scope.ALL))),
         )
+        assertEquals(
+            PlayActions(albumTrackPlaysFromHere = false, playlistTrackPlaysFromHere = true),
+            failed.fetchPlayActions(CORE_READ),
+        )
+    }
+
+    @Test
+    fun `a tap plays the types that the user chose to play`() {
+        val clickActions = DEFAULT_CLICK_ACTIONS + mapOf(
+            ClickActionPreference.ALBUM to ClickAction.PLAY,
+            ClickActionPreference.TRACK to ClickAction.BROWSE,
+        )
+        val playActions = PlayActions(albumTrackPlaysFromHere = false)
+
+        assertEquals(
+            TapSettings(
+                playOnTap = setOf(MediaType.ALBUM, MediaType.RADIO, MediaType.PODCAST_EPISODE),
+                playActions = playActions,
+            ),
+            TapSettings.of(clickActions, QUEUES_CONTROL, playActions),
+        )
+    }
+
+    @Test
+    fun `a user who may not control queues opens every item`() {
+        val everythingPlays = ClickActionPreference.entries.associateWith { ClickAction.PLAY }
+
+        val settings = TapSettings.of(everythingPlays, GrantedScopes(setOf(Scope.LIBRARY_READ)), PlayActions())
+
+        assertEquals(emptySet(), settings.playOnTap)
+        ClickActionPreference.entries.forEach { assertEquals(false, settings.playsOnTap(it.mediaType)) }
+        // The admin wildcard grants the scope.
+        val admin = TapSettings.of(everythingPlays, GrantedScopes(setOf(Scope.ALL)), PlayActions())
+        assertTrue(admin.playOnTap.isNotEmpty())
+    }
+
+    @Test
+    fun `by default a tap plays a track and a radio station and a podcast episode`() {
+        assertEquals(TapSettings.of(DEFAULT_CLICK_ACTIONS, QUEUES_CONTROL, PlayActions()), TapSettings.DEFAULT)
+        assertEquals(
+            setOf(MediaType.TRACK, MediaType.RADIO, MediaType.PODCAST_EPISODE),
+            TapSettings.DEFAULT.playOnTap,
+        )
+        assertEquals(false, TapSettings.DEFAULT.playsOnTap(MediaType.ALBUM))
+        assertNull(TapSettings.DEFAULT.playsOnTap(MediaType.PODCAST))
     }
 
     /**
@@ -133,6 +148,8 @@ class TapSettingsTest {
 
     private companion object {
         val CORE_READ = GrantedScopes(setOf(Scope.CONFIG_CORE_READ))
+        val QUEUES_CONTROL = GrantedScopes(setOf(Scope.QUEUES_CONTROL))
+        val DEFAULT_CLICK_ACTIONS = ClickActionPreference.entries.associateWith { it.default }
 
         fun Request.arg(name: String): String = args!!.getValue(name).jsonPrimitive.content
     }

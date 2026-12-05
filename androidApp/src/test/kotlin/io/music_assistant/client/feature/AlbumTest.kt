@@ -3,7 +3,6 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
-import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
@@ -60,7 +59,6 @@ class AlbumTest {
         val track2 = ServerMediaItemFixtures.track(album = album)
         val track3 = ServerMediaItemFixtures.track(album = album)
         serviceClient.addItems(track1, track2, track3)
-        serviceClient.schemaVersion = SERVER_2_11_SCHEMA
         serviceClient.extraScopes += Scope.CONFIG_CORE_READ
         serviceClient.coreSettings["default_play_action_album_track"] = "play_track"
 

@@ -277,10 +277,17 @@ class MainDataSource(
             .map { playMediaSupport((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(this, SharingStarted.Eagerly, PlayMediaSupport.NONE)
 
-    private val _tapSettings = MutableStateFlow(TapSettings.DEFAULT)
+    /** The play actions of the server, read once per connection. */
+    private val _playActions = MutableStateFlow(PlayActions())
 
-    /** The Tap & play settings of the server, read once per connection. */
-    val tapSettings: StateFlow<TapSettings> = _tapSettings.asStateFlow()
+    /** What a tap on a list item does: the user's click actions and the server's play actions. */
+    val tapSettings: StateFlow<TapSettings> =
+        combine(userPreferences.clickActions, _grantedScopes, _playActions, TapSettings::of)
+            .stateIn(
+                this,
+                SharingStarted.Eagerly,
+                TapSettings.of(userPreferences.clickActions.value, _grantedScopes.value, _playActions.value),
+            )
 
     /**
      * Authoritative favorite state per track, keyed by [favKey]. The server's
@@ -1046,7 +1053,7 @@ class MainDataSource(
         // Server-scoped: the user's role belongs to the old connection, so another server
         // must not inherit this one's gates. The provider list resets with the session.
         _grantedScopes.value = GrantedScopes.NONE
-        _tapSettings.value = TapSettings.DEFAULT
+        _playActions.value = PlayActions()
         // Note: _providersIcons deliberately NOT cleared (static data)
     }
 
@@ -1765,8 +1772,8 @@ class MainDataSource(
     }
 
     /**
-     * Resolves [grantedScopes], then [tapSettings], which need a scope. Fails closed: an unknown
-     * role or a failed fetch grants nothing, which also hides the AI Radio gates.
+     * Resolves [grantedScopes], then the play actions of [tapSettings], which need a scope. Fails
+     * closed: an unknown role or a failed fetch grants nothing, which also hides the AI Radio gates.
      */
     private fun updateAccess() {
         launch {
@@ -1777,8 +1784,7 @@ class MainDataSource(
                 role = (apiClient.sessionState.value as? HasConnectionData)?.user?.role,
             )
             _grantedScopes.value = scopes
-            val schemaVersion = (apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion
-            _tapSettings.value = apiClient.fetchTapSettings(scopes, schemaVersion)
+            _playActions.value = apiClient.fetchPlayActions(scopes)
         }
     }
 

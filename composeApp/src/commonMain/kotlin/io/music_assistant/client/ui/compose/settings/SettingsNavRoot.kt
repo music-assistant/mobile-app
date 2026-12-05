@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.common.DisplayString
+import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.toDisplayString
 import io.music_assistant.client.ui.compose.settings.sections.AboutSettingsSection
@@ -46,6 +48,7 @@ import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsS
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.SendspinSettingsSection
+import io.music_assistant.client.ui.compose.settings.sections.TapSettingsSection
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -65,6 +68,8 @@ import musicassistantclient.composeapp.generated.resources.settings_local_player
 import musicassistantclient.composeapp.generated.resources.settings_local_player_subtitle
 import musicassistantclient.composeapp.generated.resources.settings_logs
 import musicassistantclient.composeapp.generated.resources.settings_logs_subtitle
+import musicassistantclient.composeapp.generated.resources.settings_tap
+import musicassistantclient.composeapp.generated.resources.settings_tap_subtitle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -114,6 +119,8 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                         // Car options route to the local player — only meaningful when
                         // it's reachable (authenticated) and enabled.
                         showCarSettings = sendspinEnabled,
+                        // A tap can only play for a user who may control queues.
+                        showTapSettings = LocalGrantedScopes.current.canControlQueues,
                         navigateTo = { backStack.add(it) },
                         contentPadding = contentPadding,
                     )
@@ -150,6 +157,12 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                     }
                 }
 
+                entry<Nav.Tap> {
+                    SettingsScreen(contentPadding = contentPadding) {
+                        TapSettingsSection()
+                    }
+                }
+
                 entry<Nav.Logs> {
                     SettingsScreen(contentPadding = contentPadding) {
                         LogsSection(showTitle = false)
@@ -163,6 +176,7 @@ fun SettingsNavRoot(onBack: () -> Unit) {
 @Composable
 private fun SettingsMenuScreen(
     showCarSettings: Boolean,
+    showTapSettings: Boolean,
     navigateTo: (Nav) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -202,6 +216,15 @@ private fun SettingsMenuScreen(
                 icon = Icons.Default.Palette,
                 onClick = { navigateTo(Nav.Interface) },
             )
+
+            if (showTapSettings) {
+                SettingsItem(
+                    stringResource(Res.string.settings_tap),
+                    subtitle = stringResource(Res.string.settings_tap_subtitle),
+                    icon = Icons.Default.TouchApp,
+                    onClick = { navigateTo(Nav.Tap) },
+                )
+            }
 
             SettingsItem(
                 stringResource(Res.string.settings_about),
@@ -272,6 +295,11 @@ private sealed interface Nav : NavKey {
     }
 
     @Serializable
+    data object Tap : Nav {
+        override val title: DisplayString = Res.string.settings_tap.toDisplayString()
+    }
+
+    @Serializable
     data object Logs : Nav {
         override val title: DisplayString = Res.string.settings_logs.toDisplayString()
     }
@@ -291,6 +319,7 @@ private sealed interface Nav : NavKey {
                                 subclass(Sendspin::class, Sendspin.serializer())
                                 subclass(Car::class, Car.serializer())
                                 subclass(Interface::class, Interface.serializer())
+                                subclass(Tap::class, Tap.serializer())
                                 subclass(Logs::class, Logs.serializer())
                             }
                         }

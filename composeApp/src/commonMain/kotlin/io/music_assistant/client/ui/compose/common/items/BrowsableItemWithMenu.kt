@@ -364,7 +364,7 @@ fun FolderWithMenu(
 
 /**
  * Browsable item with a long-press dropdown menu. A tap opens the item, or plays it when the
- * server's Tap & play settings say so; the menu then starts with "Open".
+ * [LocalTapSettings] say so; the menu then starts with "Open".
  */
 @Composable
 private fun <T : AppMediaItem> BrowsableItemWithMenu(

@@ -239,8 +239,8 @@ fun <T> LiveStreamWithMenu(
 private class SelectionMark(val selected: Boolean, val onToggle: () -> Unit)
 
 /**
- * Playable item with a long-press dropdown menu. A tap plays or opens the item as the server's
- * Tap & play settings say; a tap on an item that cannot play opens the menu.
+ * Playable item with a long-press dropdown menu. A tap plays or opens the item as the
+ * [LocalTapSettings] say; a tap on an item that cannot play opens the menu.
  * Where the screen provides an [ItemSelection] that can select the item, the menu starts with
  * "Select multiple". While the selection is active, a tap toggles the item and a long press does
  * nothing.
@@ -268,7 +268,7 @@ private fun <T> PlayableItemWithMenu(
     var showRemovePlaylistConfirmation by remember { mutableStateOf(false) }
 
     val clickContext = LocalClickContext.current
-    // A type without a Tap & play setting plays now.
+    // A type without a click action plays now.
     val tapAction = LocalTapSettings.current.tapActionFor(item, clickContext)
         ?: TapAction.Play(PlayMode(QueueOption.REPLACE))
 

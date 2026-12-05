@@ -10,8 +10,8 @@ import io.music_assistant.client.data.TapSettings
 import org.koin.compose.koinInject
 
 /**
- * The Tap & play settings of the server, so a tap on a list item plays or opens it like in the web
- * app. [TapSettings.DEFAULT] when nothing provides it.
+ * What a tap on a list item does for the signed-in user, so it plays or opens the item like in the
+ * web app. [TapSettings.DEFAULT] when nothing provides it.
  */
 val LocalTapSettings = compositionLocalOf { TapSettings.DEFAULT }
 

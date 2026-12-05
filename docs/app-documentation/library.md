@@ -67,7 +67,7 @@ From server 2.9, the top level of **Browse** also shows the input sources of the
 
 ## Interacting with Items
 
-A tap on an item plays it or opens its [item details page](item-details.md), as the **Tap & play** settings of your server say. For more information, see [Interacting with Items](home.md#interacting-with-items).
+A tap on an item plays it or opens its [item details page](item-details.md), as you choose in the [Tap settings](app-settings.md#tap). For more information, see [Interacting with Items](home.md#interacting-with-items).
 
 Long-press an item to open a menu with more actions. The actions in the menu change with the item type.
 

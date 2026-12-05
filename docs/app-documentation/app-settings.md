@@ -4,6 +4,12 @@
 
 The **Accent color** section sets the main color of the app. Tap a color to select it. **Default** keeps the standard colors of the app. **Wallpaper** uses the colors of your wallpaper. **Wallpaper** shows only on Android 12 or later.
 
+## Tap
+
+**Tap** sets what a tap on an item in a list does, for each item type: artists, albums, playlists, genres, tracks, radio stations and podcast episodes. Select **Open it** to open the [item details page](item-details.md) of the item, or **Play it** to play the item. Tracks, radio stations and podcast episodes play until you choose otherwise. The other types open.
+
+Your choices are saved for your user, so the web app and your other devices use them too. **Tap** shows only if your user may play music.
+
 ## Misc
 
 | Option | Description |

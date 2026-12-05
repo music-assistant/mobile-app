@@ -34,6 +34,9 @@ data class GrantedScopes(private val scopes: Set<String>) {
     /** Player settings, DSP included. */
     val canConfigurePlayers: Boolean get() = has(Scope.CONFIG_PLAYERS_WRITE)
 
+    /** Playing items and changing queues. */
+    val canControlQueues: Boolean get() = has(Scope.QUEUES_CONTROL)
+
     companion object {
         /** Nothing granted: the state before `auth/scopes` answers, and after it fails. */
         val NONE = GrantedScopes(emptySet())

@@ -744,7 +744,7 @@ class SettingsRepository(
             }
             settings.remove(legacyKey)
         }
-        // A tap follows the server's Tap & play settings, so the local tap table is unused.
+        // A tap follows the user's click actions on the server, so the local tap table is unused.
         settings.remove("default_click_actions")
     }
 

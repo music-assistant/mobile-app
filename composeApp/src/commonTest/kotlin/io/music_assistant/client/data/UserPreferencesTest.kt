@@ -85,6 +85,52 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun `a click action is the choice of the user or else the default of its type`() = runTest {
+        val client = FakePreferencesClient(
+            buildJsonObject {
+                put("click_action_album", "play")
+                put("click_action_track", "browse")
+                put("click_action_radio", "shuffle")
+                put("click_action_genre", true)
+            },
+        )
+        val preferences = UserPreferences(client)
+        assertEquals(ClickActionPreference.entries.associateWith { it.default }, preferences.clickActions.value)
+
+        preferences.refresh()
+
+        assertEquals(
+            mapOf(
+                ClickActionPreference.ARTIST to ClickAction.BROWSE,
+                ClickActionPreference.ALBUM to ClickAction.PLAY,
+                ClickActionPreference.PLAYLIST to ClickAction.BROWSE,
+                ClickActionPreference.GENRE to ClickAction.BROWSE,
+                ClickActionPreference.TRACK to ClickAction.BROWSE,
+                ClickActionPreference.RADIO to ClickAction.PLAY,
+                ClickActionPreference.PODCAST_EPISODE to ClickAction.PLAY,
+            ),
+            preferences.clickActions.value,
+        )
+    }
+
+    @Test
+    fun `a click action is saved under its key and keeps the other keys`() = runTest {
+        val client = FakePreferencesClient(buildJsonObject { put("click_action_album", "play") })
+        val preferences = UserPreferences(client)
+
+        assertTrue(preferences.setClickAction(ClickActionPreference.PODCAST_EPISODE, ClickAction.BROWSE))
+
+        assertEquals(
+            buildJsonObject {
+                put("click_action_album", "play")
+                put("click_action_podcast_episode", "browse")
+            },
+            client.updates.single(),
+        )
+        assertEquals(ClickAction.BROWSE, preferences.clickActions.value[ClickActionPreference.PODCAST_EPISODE])
+    }
+
+    @Test
     fun `a recent search goes first trimmed without its other spellings`() {
         assertEquals(listOf("Jazz", "rock"), withRecentSearch(listOf("rock", "jazz"), "  Jazz "))
     }

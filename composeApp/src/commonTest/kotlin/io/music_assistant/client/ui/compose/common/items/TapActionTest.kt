@@ -1,5 +1,8 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.data.ClickAction
+import io.music_assistant.client.data.ClickActionPreference
+import io.music_assistant.client.data.PlayActions
 import io.music_assistant.client.data.TapSettings
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.MediaType
@@ -13,6 +16,8 @@ import io.music_assistant.client.data.model.client.testPodcast
 import io.music_assistant.client.data.model.client.testPodcastEpisode
 import io.music_assistant.client.data.model.client.testRadio
 import io.music_assistant.client.data.model.client.testTrack
+import io.music_assistant.client.data.model.server.GrantedScopes
+import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.play.PlayMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +48,18 @@ class TapActionTest {
     }
 
     @Test
+    fun `a user who may not control queues opens what a tap would play`() {
+        val guest = TapSettings.of(
+            ClickActionPreference.entries.associateWith { ClickAction.PLAY },
+            GrantedScopes(setOf(Scope.LIBRARY_READ)),
+            PlayActions(),
+        )
+        (playables + browsables).forEach {
+            assertEquals(TapAction.Open, guest.tapActionFor(it, null), "${it.mediaType}")
+        }
+    }
+
+    @Test
     fun `a type without a setting keeps the tap of its list`() {
         assertNull(TapSettings.DEFAULT.tapActionFor(testPodcast(), null))
         assertNull(TapSettings.DEFAULT.tapActionFor(testAudiobook(), null))
@@ -61,11 +78,11 @@ class TapActionTest {
 
     @Test
     fun `play track plays the track alone on its own page only`() {
-        val albumTrackAlone = TapSettings.DEFAULT.copy(albumTrackPlaysFromHere = false)
+        val albumTrackAlone = TapSettings.DEFAULT.copy(playActions = PlayActions(albumTrackPlaysFromHere = false))
         assertEquals(play, albumTrackAlone.tapActionFor(testTrack(), ClickContext.ALBUM))
         assertEquals(playFromHere, albumTrackAlone.tapActionFor(testTrack(), ClickContext.PLAYLIST))
 
-        val playlistTrackAlone = TapSettings.DEFAULT.copy(playlistTrackPlaysFromHere = false)
+        val playlistTrackAlone = TapSettings.DEFAULT.copy(playActions = PlayActions(playlistTrackPlaysFromHere = false))
         assertEquals(playFromHere, playlistTrackAlone.tapActionFor(testTrack(), ClickContext.ALBUM))
         assertEquals(play, playlistTrackAlone.tapActionFor(testTrack(), ClickContext.PLAYLIST))
     }
