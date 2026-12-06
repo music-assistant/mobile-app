@@ -46,7 +46,7 @@ fun SettingsMenuScreen(
             columns = GridCells.Adaptive(minSize = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp),
             contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 SettingsItem(

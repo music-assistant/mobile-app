@@ -1,19 +1,11 @@
 package io.music_assistant.client.ui.compose.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -25,9 +17,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
-import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
+import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsMenuScreen
-import io.music_assistant.client.ui.compose.settings.sections.AboutSettingsSection
+import io.music_assistant.client.ui.compose.settings.screens.SettingsScreen
 import io.music_assistant.client.ui.compose.settings.sections.CarSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsSection
@@ -93,9 +85,7 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 }
 
                 entry<SettingsNav.About> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        AboutSettingsSection()
-                    }
+                    AboutSettingsScreen(contentPadding = contentPadding)
                 }
 
                 entry<SettingsNav.Connection> {
@@ -130,23 +120,5 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun SettingsScreen(
-    contentPadding: PaddingValues,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .clearFocusOnScroll() // Close keyboard when scrolling
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            content()
-        }
     }
 }
