@@ -42,6 +42,8 @@ import io.music_assistant.client.settings.carTapAction
 import io.music_assistant.client.settings.currentCarPlatform
 import io.music_assistant.client.settings.defaultCarBulkActions
 import io.music_assistant.client.settings.isCarSupported
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.ReorderableEnabledList
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
@@ -53,7 +55,6 @@ import io.music_assistant.client.ui.compose.common.items.toItemAction
 import io.music_assistant.client.ui.compose.library.CustomizeLibraryCategoriesDialog
 import io.music_assistant.client.ui.compose.settings.CarActionsViewModel
 import io.music_assistant.client.ui.compose.settings.CarDspSettingsDialog
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSection
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_done

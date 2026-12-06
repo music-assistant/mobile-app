@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier

@@ -60,10 +60,11 @@ import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinConnectionSettings
 import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSectionTitle
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.SampleRateRange
