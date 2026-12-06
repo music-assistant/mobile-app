@@ -59,6 +59,13 @@ class UserPreferences(private val apiClient: ServiceClient) {
     /** The `providers` of a search: "library" and provider ids. Empty searches all. The web shares it. */
     val searchSources: StateFlow<List<String>> = raw.mapState { it[SEARCH_SOURCES].strings() }
 
+    /** What a tap does per media type: the user's choice, else its default. The web frontend shares them. */
+    val clickActions: StateFlow<Map<ClickActionPreference, ClickAction>> = raw.mapState { preferences ->
+        ClickActionPreference.entries.associateWith {
+            ClickAction.fromValue((preferences[it.key] as? JsonPrimitive)?.content) ?: it.default
+        }
+    }
+
     /** Fetches `auth/me`; a failed fetch keeps the current values. */
     suspend fun refresh() {
         val started = generation.load()
@@ -101,6 +108,10 @@ class UserPreferences(private val apiClient: ServiceClient) {
     /** Sets [chapterProgressEnabled]. The web frontend shares the preference. */
     suspend fun setChapterProgress(enabled: Boolean): Boolean =
         update(CHAPTER_PROGRESS) { JsonPrimitive(enabled) }
+
+    /** Sets what a tap on an item of the type of [preference] does. The web frontend shares it. */
+    suspend fun setClickAction(preference: ClickActionPreference, action: ClickAction): Boolean =
+        update(preference.key) { JsonPrimitive(action.value) }
 
     /** Drops cached values so the next server does not inherit them. */
     fun clear() {

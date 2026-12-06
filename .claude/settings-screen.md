@@ -25,6 +25,8 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 | `ui/compose/settings/sections/SendspinSettingsSection.kt` | `SendspinSettingsSection` and its subsections |
 | `ui/compose/settings/SendspinSettingsViewModel.kt` | Local player settings, with a draft |
 | `ui/compose/settings/sections/CarSettingsSection.kt` | `CarSettingsSection` |
+| `ui/compose/settings/sections/TapSettingsSection.kt` | `TapSettingsSection`: open or play on a tap, per media type |
+| `ui/compose/settings/TapSettingsViewModel.kt` | The click actions of the user, from `UserPreferences` |
 | `ui/compose/settings/sections/DiscoveredServersList.kt` | Servers found with mDNS |
 | `ui/compose/settings/ClientCertificateRow.kt` | `ClientCertificateSetting` (expect) and `ClientCertificateRow` |
 | `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs, login forms, signed-in user, logout |
@@ -120,13 +122,14 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 
 `SettingsNavRoot` hosts a nested `NavDisplay` with its own back stack (`Nav`). `Nav.Root` shows
 `SettingsMenuScreen`: a list of `SettingsItem` cards — Connection, Local player, Car (only if the local player
-is on), Interface, About, Logs. Tapping a card pushes the matching `Nav` entry, whose page shows the section:
+is on), Interface, Tap (only with `queues.control`), About, Logs. Tapping a card pushes the matching `Nav` entry, whose page shows the section:
 
 - `Nav.Connection`: `ConnectionSettingsSection` (`ServerInfoSection` and `LoginSection` for the connected
   session, with the Disconnect button).
 - `Nav.Sendspin`: `SendspinSettingsSection`.
 - `Nav.Car`: `CarSettingsSection`, if the local player is on.
 - `Nav.Interface`: `InterfaceSettingsSection` (accent color) and `MiscSettingsSection`.
+- `Nav.Tap`: `TapSettingsSection`, if the user has `queues.control`.
 - `Nav.About`: `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
 - `Nav.Logs`: `LogsSection` with `showTitle = false` (the top bar already shows the title).
 
@@ -254,6 +257,15 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 - "Allow landscape on all devices".
 - "Volume buttons control the selected player", only where `supportsVolumeKeyRouting` is true (Android). See
   `.claude/volume-control.md`.
+
+## Tap
+
+`TapSettingsSection` sets what a tap on a list item does, for each `ClickActionPreference` (artist, album,
+playlist, genre, track, radio station, podcast episode): "Open it" or "Play it", as a segmented button under the
+label. It shows the current choice, or the default of the type. `TapSettingsViewModel` reads
+`UserPreferences.clickActions` and writes with `UserPreferences.setClickAction`, so the choice is a server
+preference of the user that the web app shares. Each row has the preference key as its test tag. See the
+Tap & play item of `.claude/architecture.md`.
 
 ## Logs
 

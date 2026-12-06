@@ -27,24 +27,16 @@ A row that holds only tracks, podcast episodes or radio stations shows its items
 
 ## Interacting with Items
 
-Tap an item to open its [item details page](item-details.md). A tap on a track, a podcast episode or a radio station starts the default action instead. The default action is **Play now**, which replaces the queue and starts playback.
+You choose what a tap on an item does in the [Tap & play settings](app-settings.md#tap--play). Your choices are saved for your user, so the web app and your other devices use them too.
+
+- A tap on a track, a podcast episode or a radio station plays it. Choose **Open it** to open its [item details page](item-details.md) instead.
+- A tap on an album, an artist, a playlist or a genre opens its item details page. Choose **Play it** to play it instead. The long-press menu then has **Open** to open the page.
+- A tap on another item opens its item details page. A tap on an input source or a sound plays it.
+
+If your user may not play music, a tap always opens the item.
+
+When a tap plays an item, the server uses its default queue option for the item type. An admin sets these options in the web app, under **Settings** → **Players** → **Play & queue**.
 
 Long-press an item to open a menu with more actions. The actions in the menu change with the item type.
 
 ![Menu](screenshots/home/context-menu.jpeg)
-
-### Customizing the default action
-
-You can set a different default action for each item type and for each place in the app.
-
-1. Long-press a track, a podcast episode or a radio station.
-2. Tap **Customize…** at the bottom of the menu.
-3. In the **Default click action** dialog, select an action for each place.
-4. Tap **Save**.
-
-The dialog shows only the places where the item type can show. The places are **Discover**, **Library**, **Browse**, **Album**, **Playlist**, **Artist**, **Search** and **Podcast**.
-
-For an album, an artist, a playlist, a podcast or an audiobook, the dialog sets the action of the play button on the [item details page](item-details.md). This place has the name **Play button**.
-
-![Long-Press Menu](screenshots/home/long-press-customize.jpeg)
-![Default Click Action Customize](screenshots/home/default-click-action-customize.jpeg)

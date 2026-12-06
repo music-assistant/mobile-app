@@ -79,10 +79,10 @@ import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.compose.search.SearchViewModel
 import io.music_assistant.client.ui.compose.settings.CarActionsViewModel
 import io.music_assistant.client.ui.compose.settings.CarDspViewModel
-import io.music_assistant.client.ui.compose.settings.DefaultClickActionsViewModel
 import io.music_assistant.client.ui.compose.settings.LogsViewModel
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.ui.compose.settings.SettingsViewModel
+import io.music_assistant.client.ui.compose.settings.TapSettingsViewModel
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.LocalNetworkPermissionGate
@@ -300,9 +300,9 @@ fun sharedModule(
                 isLocalPlayerPlaying = { mainDataSource.localPlayer.value?.player?.isPlaying == true },
             )
         }
-        factory { DefaultClickActionsViewModel(get()) }
         factory { CarActionsViewModel(get(), get()) }
         factory { CarDspViewModel(get(), get()) }
+        factory { TapSettingsViewModel(get()) }
         factory { AiRadioViewModel(get(), get(), get()) }
         factory { PartyViewModel(get()) }
         factory {

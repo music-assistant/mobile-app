@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -47,7 +46,6 @@ fun ItemListScreen(
     onNavigateClick: (AppMediaItem) -> Unit,
     onBack: () -> Unit,
     contentPadding: PaddingValues,
-    clickContext: ClickContext,
 ) {
     val state by itemListViewModel.state.collectAsStateWithLifecycle()
     val query by itemListViewModel.query.collectAsStateWithLifecycle()
@@ -117,7 +115,6 @@ fun ItemListScreen(
                 progressActions = actionsViewModel,
                 contentPadding = contentPadding,
                 viewMode = viewMode,
-                clickContext = clickContext,
                 // Every ItemList is an artist's list, so the artist name would repeat on each album.
                 albumSubtitle = AlbumSubtitle.YEAR,
             )

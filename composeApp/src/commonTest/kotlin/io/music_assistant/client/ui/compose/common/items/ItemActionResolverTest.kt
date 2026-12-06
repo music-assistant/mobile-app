@@ -26,18 +26,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ItemActionResolverTest {
-    private fun longClick(defaultAction: ItemAction?) = resolveLongClickActions(
-        item = testTrack(),
-        canEditLibrary = true,
-        dislikeSupported = false,
-        librarySupported = false,
-        canAddToPlaylist = false,
-        canRemoveFromPlaylist = false,
-        progressSupported = false,
-        playMediaSupport = ALL,
-        defaultAction = defaultAction,
-    )
-
     // Regression: surfacing PLAY_FROM_HERE in the car per-kind tap dropdown renders the action
     // with a null context. title()/icon() must fall back rather than throw (they used to).
     @Test
@@ -56,39 +44,30 @@ class ItemActionResolverTest {
     @Test
     fun `play from here icon resolves for context-less surfaces without throwing`() {
         // Just must not throw; album/playlist keep their specific icons (covered by the title test's
-        // parity). A non-album/playlist context returns the generic list-play icon.
+        // parity). A null context returns the generic list-play icon.
         ItemAction.PlayFromHere.icon(null)
-        ItemAction.PlayFromHere.icon(ClickContext.ARTIST)
     }
 
     @Test
-    fun `no default keeps natural order with play now first`() {
-        assertEquals(ItemAction.Play(QueueOption.REPLACE), longClick(defaultAction = null).first())
+    fun `long-click menu starts with play now`() {
+        val actions = playbackBlock(testTrack(), context = null, support = ALL)
+        assertEquals(ItemAction.Play(QueueOption.REPLACE), actions.first())
     }
 
     @Test
-    fun `default action is hoisted to the front exactly once`() {
-        val default = ItemAction.Play(QueueOption.NEXT)
-        val actions = longClick(default)
-        assertEquals(default, actions.first())
-        assertEquals(1, actions.count { it == default })
-    }
-
-    @Test
-    fun `play-button overflow includes play now and excludes the leading default`() {
-        val actions = resolvePlayButtonActions(testTrack(), default = ItemAction.Play(QueueOption.REPLACE), ALL)
-        assertFalse(ItemAction.Play(QueueOption.REPLACE) in actions, "leading default must be excluded")
-        assertTrue(ItemAction.Play(QueueOption.PLAY) in actions)
+    fun `play-button overflow lists every queue option and start endless mix`() {
+        val actions = resolvePlayButtonActions(testTrack(), ALL)
+        assertEquals(fiveQueueOptions, actions.take(5))
         assertTrue(ItemAction.StartEndlessMix in actions, "tracks can start endless mix")
     }
 
     @Test
     fun `play-button overflow drops start endless mix when unavailable`() {
-        val actions =
-            resolvePlayButtonActions(testPodcastEpisode(), default = ItemAction.Play(QueueOption.REPLACE), ALL)
+        val actions = resolvePlayButtonActions(testPodcastEpisode(), ALL)
         assertFalse(ItemAction.StartEndlessMix in actions)
         assertEquals(
             listOf(
+                ItemAction.Play(QueueOption.REPLACE),
                 ItemAction.Play(QueueOption.PLAY),
                 ItemAction.Play(QueueOption.NEXT),
                 ItemAction.Play(QueueOption.ADD),
@@ -100,7 +79,7 @@ class ItemActionResolverTest {
 
     @Test
     fun `play-button overflow is empty for a non-playable item`() {
-        assertEquals(emptyList(), resolvePlayButtonActions(testTrack(isPlayable = false), default = null, ALL))
+        assertEquals(emptyList(), resolvePlayButtonActions(testTrack(isPlayable = false), ALL))
     }
 
     private fun playbackBlock(item: AppMediaItem, context: ClickContext?, support: PlayMediaSupport) =
@@ -134,19 +113,19 @@ class ItemActionResolverTest {
             images = emptyMap(),
             isPlayable = true,
         )
-        assertEquals(fiveQueueOptions + ItemAction.PlayShuffled, playbackBlock(folder, ClickContext.BROWSE, ALL))
-        assertEquals(fiveQueueOptions, playbackBlock(folder, ClickContext.BROWSE, PlayMediaSupport.NONE))
+        assertEquals(fiveQueueOptions + ItemAction.PlayShuffled, playbackBlock(folder, null, ALL))
+        assertEquals(fiveQueueOptions, playbackBlock(folder, null, PlayMediaSupport.NONE))
     }
 
     @Test
     fun `play shuffled is offered for containers only`() {
-        assertTrue(ItemAction.PlayShuffled in playbackBlock(testAlbum(), ClickContext.LIBRARY, ALL))
-        assertTrue(ItemAction.PlayShuffled in playbackBlock(testArtist(), ClickContext.LIBRARY, ALL))
-        assertTrue(ItemAction.PlayShuffled in playbackBlock(testPlaylist(), ClickContext.LIBRARY, ALL))
-        assertTrue(ItemAction.PlayShuffled in playbackBlock(testGenre(), ClickContext.LIBRARY, ALL))
-        assertFalse(ItemAction.PlayShuffled in playbackBlock(testTrack(), ClickContext.LIBRARY, ALL))
-        assertFalse(ItemAction.PlayShuffled in playbackBlock(testPodcast(), ClickContext.LIBRARY, ALL))
-        assertFalse(ItemAction.PlayShuffled in playbackBlock(testAudiobook(), ClickContext.LIBRARY, ALL))
+        assertTrue(ItemAction.PlayShuffled in playbackBlock(testAlbum(), null, ALL))
+        assertTrue(ItemAction.PlayShuffled in playbackBlock(testArtist(), null, ALL))
+        assertTrue(ItemAction.PlayShuffled in playbackBlock(testPlaylist(), null, ALL))
+        assertTrue(ItemAction.PlayShuffled in playbackBlock(testGenre(), null, ALL))
+        assertFalse(ItemAction.PlayShuffled in playbackBlock(testTrack(), null, ALL))
+        assertFalse(ItemAction.PlayShuffled in playbackBlock(testPodcast(), null, ALL))
+        assertFalse(ItemAction.PlayShuffled in playbackBlock(testAudiobook(), null, ALL))
     }
 
     @Test
@@ -154,19 +133,19 @@ class ItemActionResolverTest {
         val fresh = testPodcastEpisode()
         val started = testPodcastEpisode(resumePositionMs = 90_000L)
         val finished = testPodcastEpisode(fullyPlayed = true)
-        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(fresh, ClickContext.HOME, ALL))
-        assertTrue(ItemAction.PlayFromBeginning in playbackBlock(started, ClickContext.HOME, ALL))
-        assertTrue(ItemAction.PlayFromBeginning in playbackBlock(finished, ClickContext.HOME, ALL))
-        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(finished, ClickContext.HOME, PlayMediaSupport.NONE))
+        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(fresh, null, ALL))
+        assertTrue(ItemAction.PlayFromBeginning in playbackBlock(started, null, ALL))
+        assertTrue(ItemAction.PlayFromBeginning in playbackBlock(finished, null, ALL))
+        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(finished, null, PlayMediaSupport.NONE))
         // An audiobook keeps its resume position: the server flag is for episodes only.
-        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(testAudiobook(), ClickContext.HOME, ALL))
+        assertFalse(ItemAction.PlayFromBeginning in playbackBlock(testAudiobook(), null, ALL))
     }
 
     @Test
     fun `an episode in its podcast offers play from here to latest`() {
         val episode = testPodcastEpisode()
         assertTrue(ItemAction.PlayFromHere in playbackBlock(episode, ClickContext.PODCAST, ALL))
-        assertFalse(ItemAction.PlayFromHere in playbackBlock(episode, ClickContext.HOME, ALL))
+        assertFalse(ItemAction.PlayFromHere in playbackBlock(episode, null, ALL))
         assertEquals(
             ItemAction.PlayFromHere.title(ClickContext.PODCAST),
             Res.string.action_play_podcast_from_here,
@@ -193,7 +172,6 @@ class ItemActionResolverTest {
             PlayMode(QueueOption.REPLACE, endlessMix = true),
         )
         assertEquals(null, ItemAction.AddToLibrary.toPlayMode())
-        assertEquals(null, ItemAction.Customize.toPlayMode())
     }
 
     private val libraryWrites = setOf(
