@@ -33,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Settings → Tap: for each media type with a click action, whether a tap on an item opens it or
+ * Settings → Tap & play: for each media type with a click action, whether a tap on an item opens it or
  * plays it. Each row carries the preference key as its test tag.
  */
 @Composable

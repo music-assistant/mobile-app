@@ -129,7 +129,7 @@ actual class PlatformFeature {
   tap opens or plays an item is a choice of each user (`ClickActionPreference`): the user preferences
   `click_action_<type>` (`browse` or `play`), which the web app shares, read on every server version through
   `UserPreferences.clickActions`. A missing or unknown value uses the default of the type: tracks, radio stations
-  and podcast episodes play, the rest opens. A tap plays only for a user with `queues.control`. Settings → Tap sets
+  and podcast episodes play, the rest opens. A tap plays only for a user with `queues.control`. Settings → Tap & play sets
   the choices, and only users with that scope see it. How a track tapped on an album or a playlist page plays
   (`PlayActions`) is an admin setting: `MainDataSource` reads it once for each connection with
   `config/core/get_value` (domain `player_queues`), after the scopes, because the command needs

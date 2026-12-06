@@ -618,7 +618,7 @@
   <string name="settings_share_crash_logs">Share crash logs</string>
   <string name="settings_share_logs">Share logs</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
-  <string name="settings_tap">Tap</string>
+  <string name="settings_tap">Tap &amp; play</string>
   <string name="settings_tap_album">Tapping an album</string>
   <string name="settings_tap_artist">Tapping an artist</string>
   <string name="settings_tap_explanation">These choices are saved for your user, so the web app and your other devices use them too.</string>

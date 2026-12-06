@@ -8,7 +8,7 @@ import io.music_assistant.client.data.UserPreferences
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Backs Settings → Tap: what a tap on an item does, per media type, saved in the user's preferences. */
+/** Backs Settings → Tap & play: what a tap on an item does, per media type, saved in the user's preferences. */
 class TapSettingsViewModel(private val userPreferences: UserPreferences) : ViewModel() {
     val clickActions: StateFlow<Map<ClickActionPreference, ClickAction>> = userPreferences.clickActions
 
