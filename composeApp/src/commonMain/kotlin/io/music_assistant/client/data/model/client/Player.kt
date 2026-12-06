@@ -16,6 +16,7 @@ data class Player(
     /** The player waits for an interactive setup step. No power command can help it. */
     val needsSetup: Boolean,
     val canSetVolume: Boolean,
+    val canStepVolume: Boolean = false,
     val canPower: Boolean,
     val isPowered: Boolean,
     val volumeLevel: Float?,
@@ -116,6 +117,7 @@ data class Player(
     val currentMuteState = if (groupMembers?.isNotEmpty() == true) groupVolumeMuted else volumeMuted
 
     val isVolumeSliderAccessible = (isGroup || canSetVolume) && currentVolume != null && !isPoweredOff
+    val isVolumeStepAccessible = (canStepVolume || isGroup || canSetVolume) && !isPoweredOff
 
     val canPlay = when {
         isGroup -> groupMembers?.isNotEmpty() == true

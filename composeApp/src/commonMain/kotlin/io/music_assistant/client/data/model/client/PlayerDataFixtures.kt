@@ -80,6 +80,7 @@ object PlayerDataFixtures {
             isAvailable = true,
             needsSetup = false,
             canSetVolume = true,
+            canStepVolume = true,
             volumeLevel = 50f,
             volumeMuted = false,
             volumeControl = "native",
