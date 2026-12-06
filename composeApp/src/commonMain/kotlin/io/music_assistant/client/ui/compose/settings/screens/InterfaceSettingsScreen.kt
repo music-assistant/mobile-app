@@ -147,7 +147,7 @@ private fun AccentSwatch(
 }
 
 @Composable
-fun MiscSettingsSection(
+private fun MiscSettingsSection(
     allowLandscape: Boolean,
     volumeKeysControlPlayer: Boolean,
     onAllowLandscapeToggled: (Boolean) -> Unit,
