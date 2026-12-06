@@ -17,12 +17,11 @@ import androidx.navigation3.ui.NavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
+import io.music_assistant.client.ui.compose.settings.screens.ConnectionSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.InterfaceSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.LogsSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsMenuScreen
-import io.music_assistant.client.ui.compose.settings.screens.SettingsScreen
-import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
 import org.jetbrains.compose.resources.stringResource
@@ -82,9 +81,7 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 }
 
                 entry<SettingsNav.Connection> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        ConnectionSettingsSection(viewModel)
-                    }
+                    ConnectionSettingsScreen(contentPadding = contentPadding, viewModel = viewModel)
                 }
 
                 entry<SettingsNav.Sendspin> {
