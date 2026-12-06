@@ -17,14 +17,12 @@ import androidx.navigation3.ui.NavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
+import io.music_assistant.client.ui.compose.settings.screens.InterfaceSettingsScreen
+import io.music_assistant.client.ui.compose.settings.screens.LogsSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsMenuScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsScreen
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.LogsSection
-import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSection
-import io.music_assistant.client.ui.theme.ThemeViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.nav_settings
@@ -34,7 +32,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsNavRoot(onBack: () -> Unit) {
     val viewModel = koinViewModel<SettingsViewModel>()
-    val themeViewModel = koinViewModel<ThemeViewModel>()
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
 
@@ -107,16 +104,15 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 }
 
                 entry<SettingsNav.Interface> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        InterfaceSettingsSection(themeViewModel)
-                        MiscSettingsSection(viewModel)
-                    }
+                    InterfaceSettingsScreen(
+                        contentPadding = contentPadding,
+                        themeViewModel = koinViewModel(),
+                        settingsViewModel = viewModel,
+                    )
                 }
 
                 entry<SettingsNav.Logs> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        LogsSection(showTitle = false)
-                    }
+                    LogsSettingsScreen(contentPadding = contentPadding)
                 }
             },
         )
