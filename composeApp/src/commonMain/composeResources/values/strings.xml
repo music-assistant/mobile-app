@@ -525,7 +525,7 @@
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>
   <string name="settings_about">About</string>
-  <string name="settings_about_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server below to browse your library and control playback throughout your home.</string>
+  <string name="settings_about_music_assistant_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server to browse your library and control playback throughout your home.</string>
   <string name="settings_about_learn_more">Learn more at music-assistant.io →</string>
   <string name="settings_accent_color">Accent color</string>
   <string name="settings_allow_landscape">Allow landscape on all devices</string>
