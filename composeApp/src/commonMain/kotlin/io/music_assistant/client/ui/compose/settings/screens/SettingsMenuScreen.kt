@@ -17,7 +17,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import io.music_assistant.client.ui.compose.settings.AppSettingsNav
 import io.music_assistant.client.ui.compose.settings.SettingsItem
 import musicassistantclient.composeapp.generated.resources.Res
@@ -43,7 +42,7 @@ fun SettingsMenuScreen(
 ) {
     Surface(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp),
+            columns = GridCells.Adaptive(minSize = 320.dp),
             contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
