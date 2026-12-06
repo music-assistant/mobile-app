@@ -1,0 +1,84 @@
+package io.music_assistant.client.ui.compose.settings
+
+import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.savedstate.serialization.SavedStateConfiguration
+import io.music_assistant.client.ui.compose.common.DisplayString
+import io.music_assistant.client.ui.compose.common.toDisplayString
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.nav_settings
+import musicassistantclient.composeapp.generated.resources.settings_about
+import musicassistantclient.composeapp.generated.resources.settings_car
+import musicassistantclient.composeapp.generated.resources.settings_connection
+import musicassistantclient.composeapp.generated.resources.settings_interface
+import musicassistantclient.composeapp.generated.resources.settings_local_player
+import musicassistantclient.composeapp.generated.resources.settings_logs
+
+sealed interface SettingsNav : NavKey {
+    val title: DisplayString
+
+    @Serializable
+    data object Root : SettingsNav {
+        override val title: DisplayString = Res.string.nav_settings.toDisplayString()
+    }
+
+    @Serializable
+    data object About : SettingsNav {
+        override val title: DisplayString = Res.string.settings_about.toDisplayString()
+    }
+
+    @Serializable
+    data object Connection : SettingsNav {
+        override val title: DisplayString = Res.string.settings_connection.toDisplayString()
+    }
+
+    @Serializable
+    data object Sendspin : SettingsNav {
+        override val title: DisplayString = Res.string.settings_local_player.toDisplayString()
+    }
+
+    @Serializable
+    data object Car : SettingsNav {
+        override val title: DisplayString = Res.string.settings_car.toDisplayString()
+    }
+
+    @Serializable
+    data object Interface : SettingsNav {
+        override val title: DisplayString = Res.string.settings_interface.toDisplayString()
+    }
+
+    @Serializable
+    data object Logs : SettingsNav {
+        override val title: DisplayString = Res.string.settings_logs.toDisplayString()
+    }
+
+    companion object {
+        @Composable
+        fun rememberBackStack(): NavBackStack<NavKey> {
+            return rememberNavBackStack(
+                SavedStateConfiguration(
+                    from = SavedStateConfiguration.DEFAULT,
+                    builderAction = {
+                        serializersModule = SerializersModule {
+                            polymorphic(NavKey::class) {
+                                subclass(Root::class, Root.serializer())
+                                subclass(About::class, About.serializer())
+                                subclass(Connection::class, Connection.serializer())
+                                subclass(Sendspin::class, Sendspin.serializer())
+                                subclass(Car::class, Car.serializer())
+                                subclass(Interface::class, Interface.serializer())
+                                subclass(Logs::class, Logs.serializer())
+                            }
+                        }
+                    },
+                ),
+                Root,
+            )
+        }
+    }
+}

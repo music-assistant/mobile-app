@@ -24,6 +24,6 @@ fun PaddingValues.copy(
         start = start,
         top = top,
         end = end,
-        bottom = bottom
+        bottom = bottom,
     )
 }
