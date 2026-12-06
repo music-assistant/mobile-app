@@ -37,6 +37,8 @@ kotlin {
 
                 implementation(libs.compose.foundation)
                 implementation(libs.material)
+                implementation(libs.material.icons.core)
+                implementation(libs.androidx.navigation3.ui)
             }
         }
     }

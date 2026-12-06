@@ -18,8 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import io.music_assistant.client.ui.compose.settings.AppSettingsNav
 import io.music_assistant.client.ui.compose.settings.SettingsItem
-import io.music_assistant.client.ui.compose.settings.SettingsNav
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.settings_about
 import musicassistantclient.composeapp.generated.resources.settings_about_subtitle
@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SettingsMenuScreen(
     showCarSettings: Boolean,
-    navigateTo: (SettingsNav) -> Unit,
+    navigateTo: (AppSettingsNav) -> Unit,
     contentPadding: PaddingValues,
 ) {
     Surface(Modifier.fillMaxSize()) {
@@ -53,7 +53,7 @@ fun SettingsMenuScreen(
                     stringResource(Res.string.settings_connection),
                     subtitle = stringResource(Res.string.settings_connection_subtitle),
                     icon = Icons.Default.Lan,
-                    onClick = { navigateTo(SettingsNav.Connection) },
+                    onClick = { navigateTo(AppSettingsNav.Connection) },
                 )
             }
 
@@ -62,7 +62,7 @@ fun SettingsMenuScreen(
                     stringResource(Res.string.settings_local_player),
                     subtitle = stringResource(Res.string.settings_local_player_subtitle),
                     icon = Icons.Default.Tune,
-                    onClick = { navigateTo(SettingsNav.Sendspin) },
+                    onClick = { navigateTo(AppSettingsNav.Sendspin) },
                 )
             }
 
@@ -72,7 +72,7 @@ fun SettingsMenuScreen(
                         stringResource(Res.string.settings_car),
                         subtitle = stringResource(Res.string.settings_car_subtitle),
                         icon = Icons.Default.DirectionsCar,
-                        onClick = { navigateTo(SettingsNav.Car) },
+                        onClick = { navigateTo(AppSettingsNav.Car) },
                     )
                 }
             }
@@ -82,7 +82,7 @@ fun SettingsMenuScreen(
                     stringResource(Res.string.settings_interface),
                     subtitle = stringResource(Res.string.settings_interface_subtitle),
                     icon = Icons.Default.Palette,
-                    onClick = { navigateTo(SettingsNav.Interface) },
+                    onClick = { navigateTo(AppSettingsNav.Interface) },
                 )
             }
 
@@ -91,7 +91,7 @@ fun SettingsMenuScreen(
                     stringResource(Res.string.settings_about),
                     subtitle = stringResource(Res.string.settings_about_subtitle),
                     icon = Icons.Default.Info,
-                    onClick = { navigateTo(SettingsNav.About) },
+                    onClick = { navigateTo(AppSettingsNav.About) },
                 )
             }
 
@@ -100,7 +100,7 @@ fun SettingsMenuScreen(
                     stringResource(Res.string.settings_logs),
                     subtitle = stringResource(Res.string.settings_logs_subtitle),
                     icon = Icons.Default.History,
-                    onClick = { navigateTo(SettingsNav.Logs) },
+                    onClick = { navigateTo(AppSettingsNav.Logs) },
                 )
             }
         }
