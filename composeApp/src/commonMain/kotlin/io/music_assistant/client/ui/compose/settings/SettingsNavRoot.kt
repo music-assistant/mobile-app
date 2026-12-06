@@ -1,6 +1,5 @@
 package io.music_assistant.client.ui.compose.settings
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -12,20 +11,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
+import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
+import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsMenuScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsScreen
-import io.music_assistant.client.ui.compose.settings.sections.CarSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.InterfaceSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.compose.settings.sections.MiscSettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.SendspinSettingsSection
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
@@ -95,15 +93,17 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 }
 
                 entry<SettingsNav.Sendspin> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        SendspinSettingsSection(sendspinSettingsViewModel)
-                    }
+                    SendspinSettingsScreen(
+                        contentPadding = contentPadding,
+                        sendspinSettingsViewModel = sendspinSettingsViewModel,
+                    )
                 }
 
                 entry<SettingsNav.Car> {
-                    SettingsScreen(contentPadding = contentPadding) {
-                        CarSettingsSection()
-                    }
+                    CarSettingsScreen(
+                        viewModel = koinViewModel(),
+                        contentPadding = contentPadding,
+                    )
                 }
 
                 entry<SettingsNav.Interface> {
