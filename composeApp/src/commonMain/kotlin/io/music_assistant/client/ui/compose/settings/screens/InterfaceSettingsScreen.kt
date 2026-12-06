@@ -29,9 +29,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSection
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.settings.SettingsViewModel
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSectionTitle
 import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.ui.theme.accentColorScheme

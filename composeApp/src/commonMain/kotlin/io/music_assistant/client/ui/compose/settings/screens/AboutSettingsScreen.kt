@@ -12,7 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSection
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.utils.AppVersion
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.settings_about_description

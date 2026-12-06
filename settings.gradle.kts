@@ -35,5 +35,6 @@ include(":androidApp")
 include(":shared-icons")
 include(":nav")
 include(":ui-utils")
+include(":settings-ui")
 
 include(":sendspin-kmp")

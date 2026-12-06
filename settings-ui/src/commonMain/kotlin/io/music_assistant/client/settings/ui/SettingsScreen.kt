@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.settings.screens
+package io.music_assistant.client.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
+import io.music_assistant.client.ui.utils.clearFocusOnScroll
 
 @Composable
 fun SettingsScreen(
