@@ -183,7 +183,7 @@ private fun RailLayout(
                             editState = editState,
                         )
                     },
-                    contentPadding = WideNavigationRailDefaults.ContentPadding.copy(bottom = 0.dp)
+                    contentPadding = WideNavigationRailDefaults.ContentPadding.copy(bottom = 0.dp),
                 ) {
                     SidebarSections(
                         sections = sections,
