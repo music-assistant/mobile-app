@@ -1,13 +1,11 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.History
@@ -19,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 import io.music_assistant.client.ui.compose.settings.SettingsItem
 import io.music_assistant.client.ui.compose.settings.SettingsNav
 import musicassistantclient.composeapp.generated.resources.Res
@@ -43,55 +42,67 @@ fun SettingsMenuScreen(
     contentPadding: PaddingValues,
 ) {
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding + PaddingValues(horizontal = 16.dp)),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp),
+            contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsItem(
-                stringResource(Res.string.settings_connection),
-                subtitle = stringResource(Res.string.settings_connection_subtitle),
-                icon = Icons.Default.Lan,
-                onClick = { navigateTo(SettingsNav.Connection) },
-            )
-
-            SettingsItem(
-                stringResource(Res.string.settings_local_player),
-                subtitle = stringResource(Res.string.settings_local_player_subtitle),
-                icon = Icons.Default.Tune,
-                onClick = { navigateTo(SettingsNav.Sendspin) },
-            )
-
-            if (showCarSettings) {
+            item {
                 SettingsItem(
-                    stringResource(Res.string.settings_car),
-                    subtitle = stringResource(Res.string.settings_car_subtitle),
-                    icon = Icons.Default.DirectionsCar,
-                    onClick = { navigateTo(SettingsNav.Car) },
+                    stringResource(Res.string.settings_connection),
+                    subtitle = stringResource(Res.string.settings_connection_subtitle),
+                    icon = Icons.Default.Lan,
+                    onClick = { navigateTo(SettingsNav.Connection) },
                 )
             }
 
-            SettingsItem(
-                stringResource(Res.string.settings_interface),
-                subtitle = stringResource(Res.string.settings_interface_subtitle),
-                icon = Icons.Default.Palette,
-                onClick = { navigateTo(SettingsNav.Interface) },
-            )
+            item {
+                SettingsItem(
+                    stringResource(Res.string.settings_local_player),
+                    subtitle = stringResource(Res.string.settings_local_player_subtitle),
+                    icon = Icons.Default.Tune,
+                    onClick = { navigateTo(SettingsNav.Sendspin) },
+                )
+            }
 
-            SettingsItem(
-                stringResource(Res.string.settings_about),
-                subtitle = stringResource(Res.string.settings_about_subtitle),
-                icon = Icons.Default.Info,
-                onClick = { navigateTo(SettingsNav.About) },
-            )
+            if (showCarSettings) {
+                item {
+                    SettingsItem(
+                        stringResource(Res.string.settings_car),
+                        subtitle = stringResource(Res.string.settings_car_subtitle),
+                        icon = Icons.Default.DirectionsCar,
+                        onClick = { navigateTo(SettingsNav.Car) },
+                    )
+                }
+            }
 
-            SettingsItem(
-                stringResource(Res.string.settings_logs),
-                subtitle = stringResource(Res.string.settings_logs_subtitle),
-                icon = Icons.Default.History,
-                onClick = { navigateTo(SettingsNav.Logs) },
-            )
+            item {
+                SettingsItem(
+                    stringResource(Res.string.settings_interface),
+                    subtitle = stringResource(Res.string.settings_interface_subtitle),
+                    icon = Icons.Default.Palette,
+                    onClick = { navigateTo(SettingsNav.Interface) },
+                )
+            }
+
+            item {
+                SettingsItem(
+                    stringResource(Res.string.settings_about),
+                    subtitle = stringResource(Res.string.settings_about_subtitle),
+                    icon = Icons.Default.Info,
+                    onClick = { navigateTo(SettingsNav.About) },
+                )
+            }
+
+            item {
+                SettingsItem(
+                    stringResource(Res.string.settings_logs),
+                    subtitle = stringResource(Res.string.settings_logs_subtitle),
+                    icon = Icons.Default.History,
+                    onClick = { navigateTo(SettingsNav.Logs) },
+                )
+            }
         }
     }
 }
