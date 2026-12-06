@@ -118,7 +118,7 @@ The list on the page changes with the type of the item:
 | Series | The audiobooks of the series. |
 | Genre | The artists and the albums. |
 
-A tap on a track or an episode in the list follows your [Tap settings](app-settings.md#tap). Refer to [Interacting with Items](home.md#interacting-with-items). In an album or a playlist, a tap on a track plays the album or the playlist from that track. If the **Tap & play** settings of your server say so, the tap plays only the track.
+A tap on a track or an episode in the list follows your [Tap & play settings](app-settings.md#tap--play). Refer to [Interacting with Items](home.md#interacting-with-items). In an album or a playlist, a tap on a track plays the album or the playlist from that track. If the **Play & queue** settings of your server say so, the tap plays only the track.
 
 Long-press a track or an episode in the list to see its actions. In an album, a playlist or a podcast, the menu also contains **Play album from here**, **Play playlist from here** or **Play from here to latest**.
 

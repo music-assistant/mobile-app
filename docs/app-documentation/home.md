@@ -27,7 +27,7 @@ A row that holds only tracks, podcast episodes or radio stations shows its items
 
 ## Interacting with Items
 
-You choose what a tap on an item does in the [Tap settings](app-settings.md#tap). Your choices are saved for your user, so the web app and your other devices use them too.
+You choose what a tap on an item does in the [Tap & play settings](app-settings.md#tap--play). Your choices are saved for your user, so the web app and your other devices use them too.
 
 - A tap on a track, a podcast episode or a radio station plays it. Choose **Open it** to open its [item details page](item-details.md) instead.
 - A tap on an album, an artist, a playlist or a genre opens its item details page. Choose **Play it** to play it instead. The long-press menu then has **Open** to open the page.
@@ -35,7 +35,7 @@ You choose what a tap on an item does in the [Tap settings](app-settings.md#tap)
 
 If your user may not play music, a tap always opens the item.
 
-When a tap plays an item, the server uses its default queue option for the item type. An admin sets these options in the web app, under **Settings** → **Players** → **Tap & play**.
+When a tap plays an item, the server uses its default queue option for the item type. An admin sets these options in the web app, under **Settings** → **Players** → **Play & queue**.
 
 Long-press an item to open a menu with more actions. The actions in the menu change with the item type.
 
