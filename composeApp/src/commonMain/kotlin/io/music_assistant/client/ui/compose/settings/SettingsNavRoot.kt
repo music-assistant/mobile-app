@@ -25,7 +25,6 @@ import io.music_assistant.client.ui.compose.settings.screens.SettingsScreen
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
-import musicassistantclient.composeapp.generated.resources.nav_settings
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -42,8 +41,7 @@ fun SettingsNavRoot(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        (backStack.last() as? SettingsNav)?.title?.string()
-                            ?: stringResource(Res.string.nav_settings),
+                        backStack.last().title.string(),
                         modifier = Modifier.testTag(ScreenSemantics.TITLE_TAG),
                     )
                 },

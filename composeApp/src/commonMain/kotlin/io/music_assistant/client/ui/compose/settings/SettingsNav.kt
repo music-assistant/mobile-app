@@ -1,12 +1,14 @@
 package io.music_assistant.client.ui.compose.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.ui.compose.common.DisplayString
 import io.music_assistant.client.ui.compose.common.toDisplayString
+import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -59,13 +61,13 @@ sealed interface SettingsNav : NavKey {
 
     companion object {
         @Composable
-        fun rememberBackStack(): NavBackStack<NavKey> {
-            return rememberNavBackStack(
-                SavedStateConfiguration(
+        fun rememberBackStack(): NavBackStack<SettingsNav> {
+            return rememberSerializable(
+                configuration = SavedStateConfiguration(
                     from = SavedStateConfiguration.DEFAULT,
                     builderAction = {
                         serializersModule = SerializersModule {
-                            polymorphic(NavKey::class) {
+                            polymorphic(SettingsNav::class) {
                                 subclass(Root::class, Root.serializer())
                                 subclass(About::class, About.serializer())
                                 subclass(Connection::class, Connection.serializer())
@@ -77,7 +79,8 @@ sealed interface SettingsNav : NavKey {
                         }
                     },
                 ),
-                Root,
+                serializer = NavBackStackSerializer(PolymorphicSerializer(SettingsNav::class)),
+                init = { NavBackStack(Root) },
             )
         }
     }
