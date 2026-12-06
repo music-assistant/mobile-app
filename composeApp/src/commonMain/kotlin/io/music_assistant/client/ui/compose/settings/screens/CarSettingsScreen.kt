@@ -1,9 +1,10 @@
-package io.music_assistant.client.ui.compose.settings.sections
+package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,8 @@ import io.music_assistant.client.settings.carTapAction
 import io.music_assistant.client.settings.currentCarPlatform
 import io.music_assistant.client.settings.defaultCarBulkActions
 import io.music_assistant.client.settings.isCarSupported
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.ReorderableEnabledList
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
@@ -61,7 +65,6 @@ import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_
 import musicassistantclient.composeapp.generated.resources.settings_car_item_actions
 import musicassistantclient.composeapp.generated.resources.settings_car_tabs
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 
 private val KIND_LABEL_WIDTH = 110.dp
 
@@ -71,53 +74,55 @@ private val KIND_LABEL_WIDTH = 110.dp
  * per-browsable-kind bulk lists), and a "Tabs" row customizes the Android Auto root tabs.
  */
 @Composable
-fun CarSettingsSection() {
-    val viewModel = koinViewModel<CarActionsViewModel>()
-    var showSheet by remember { mutableStateOf(false) }
-    var showEnqueue by remember { mutableStateOf(false) }
-    var bulkKind by remember { mutableStateOf<ItemKind?>(null) }
-    var showTabs by remember { mutableStateOf(false) }
-    var showDsp by remember { mutableStateOf(false) }
-
-    SettingsSection {
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { showTabs = true },
-        ) { Text(stringResource(Res.string.settings_car_tabs)) }
-        Spacer(Modifier.size(8.dp))
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { showSheet = true },
-        ) { Text(stringResource(Res.string.settings_car_item_actions)) }
-        // The car DSP actions save player settings, which needs `config.players.write`.
-        if (LocalGrantedScopes.current.canConfigurePlayers) {
+fun CarSettingsScreen(
+    viewModel: CarActionsViewModel,
+    contentPadding: PaddingValues,
+) {
+    SettingsScreen(contentPadding = contentPadding) {
+        var showSheet by remember { mutableStateOf(false) }
+        var showEnqueue by remember { mutableStateOf(false) }
+        var bulkKind by remember<MutableState<ItemKind?>> { mutableStateOf(null) }
+        var showTabs by remember { mutableStateOf(false) }
+        var showDsp by remember { mutableStateOf(false) }
+        SettingsSection {
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { showTabs = true },
+            ) { Text(stringResource(Res.string.settings_car_tabs)) }
             Spacer(Modifier.size(8.dp))
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { showDsp = true },
-            ) { Text(stringResource(Res.string.settings_car_dsp)) }
+                onClick = { showSheet = true },
+            ) { Text(stringResource(Res.string.settings_car_item_actions)) }
+            // The car DSP actions save player settings, which needs `config.players.write`.
+            if (LocalGrantedScopes.current.canConfigurePlayers) {
+                Spacer(Modifier.size(8.dp))
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showDsp = true },
+                ) { Text(stringResource(Res.string.settings_car_dsp)) }
+            }
         }
+        // Tap a sheet row → close the sheet, then open its dialog (no stacked overlays).
+        if (showSheet) {
+            CarItemActionsSheet(
+                onDismiss = { showSheet = false },
+                onEnqueue = { showEnqueue = true },
+                onBulk = { kind -> bulkKind = kind },
+            )
+        }
+        if (showEnqueue) CarEnqueueActionDialog(viewModel) { showEnqueue = false }
+        bulkKind?.let { kind -> CarBulkActionsDialog(viewModel, kind) { bulkKind = null } }
+        if (showTabs) {
+            val tabs by viewModel.tabsConfig.collectAsStateWithLifecycle()
+            CustomizeLibraryCategoriesDialog(
+                initialConfig = tabs,
+                onDismissRequest = { showTabs = false },
+                onConfirm = viewModel::saveTabs,
+            )
+        }
+        if (showDsp) CarDspSettingsDialog { showDsp = false }
     }
-
-    // Tap a sheet row → close the sheet, then open its dialog (no stacked overlays).
-    if (showSheet) {
-        CarItemActionsSheet(
-            onDismiss = { showSheet = false },
-            onEnqueue = { showEnqueue = true },
-            onBulk = { kind -> bulkKind = kind },
-        )
-    }
-    if (showEnqueue) CarEnqueueActionDialog(viewModel) { showEnqueue = false }
-    bulkKind?.let { kind -> CarBulkActionsDialog(viewModel, kind) { bulkKind = null } }
-    if (showTabs) {
-        val tabs by viewModel.tabsConfig.collectAsStateWithLifecycle()
-        CustomizeLibraryCategoriesDialog(
-            initialConfig = tabs,
-            onDismissRequest = { showTabs = false },
-            onConfirm = viewModel::saveTabs,
-        )
-    }
-    if (showDsp) CarDspSettingsDialog { showDsp = false }
 }
 
 /** Bottom sheet listing the configurable action groups; each row opens its dialog. */
