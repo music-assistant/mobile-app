@@ -1,19 +1,12 @@
 package io.music_assistant.client.ui.compose.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.NavDisplay
+import io.music_assistant.client.settings.ui.SettingsNavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
@@ -33,83 +26,57 @@ fun SettingsNavRoot(onBack: () -> Unit) {
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
 
-    val backStack = SettingsNav.rememberBackStack()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        backStack.last().title.string(),
-                        modifier = Modifier.testTag(ScreenSemantics.TITLE_TAG),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (backStack.size > 1) {
-                                backStack.removeLastOrNull()
-                            } else {
-                                onBack()
-                            }
-                        },
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            stringResource(Res.string.common_back),
-                        )
-                    }
-                },
-            )
+    val backStack = AppSettingsNav.rememberBackStack()
+    SettingsNavDisplay(
+        backStack = backStack,
+        onBack = onBack,
+        backContentDescription = stringResource(Res.string.common_back),
+        title = { title ->
+            Text(title, modifier = Modifier.testTag(ScreenSemantics.TITLE_TAG))
         },
     ) { contentPadding ->
-        NavDisplay(
-            backStack = backStack,
-            entryProvider = entryProvider {
-                entry<SettingsNav.Root> {
-                    SettingsMenuScreen(
-                        // Car options route to the local player — only meaningful when
-                        // it's reachable (authenticated) and enabled.
-                        showCarSettings = sendspinEnabled,
-                        navigateTo = { backStack.add(it) },
-                        contentPadding = contentPadding,
-                    )
-                }
+        entry<AppSettingsNav.Root> {
+            SettingsMenuScreen(
+                // Car options route to the local player — only meaningful when
+                // it's reachable (authenticated) and enabled.
+                showCarSettings = sendspinEnabled,
+                navigateTo = { backStack.add(it) },
+                contentPadding = contentPadding,
+            )
+        }
 
-                entry<SettingsNav.About> {
-                    AboutSettingsScreen(contentPadding = contentPadding)
-                }
+        entry<AppSettingsNav.About> {
+            AboutSettingsScreen(contentPadding = contentPadding)
+        }
 
-                entry<SettingsNav.Connection> {
-                    ConnectionSettingsScreen(contentPadding = contentPadding, viewModel = viewModel)
-                }
+        entry<AppSettingsNav.Connection> {
+            ConnectionSettingsScreen(contentPadding = contentPadding, viewModel = viewModel)
+        }
 
-                entry<SettingsNav.Sendspin> {
-                    SendspinSettingsScreen(
-                        contentPadding = contentPadding,
-                        sendspinSettingsViewModel = sendspinSettingsViewModel,
-                    )
-                }
+        entry<AppSettingsNav.Sendspin> {
+            SendspinSettingsScreen(
+                contentPadding = contentPadding,
+                sendspinSettingsViewModel = sendspinSettingsViewModel,
+            )
+        }
 
-                entry<SettingsNav.Car> {
-                    CarSettingsScreen(
-                        viewModel = koinViewModel(),
-                        contentPadding = contentPadding,
-                    )
-                }
+        entry<AppSettingsNav.Car> {
+            CarSettingsScreen(
+                viewModel = koinViewModel(),
+                contentPadding = contentPadding,
+            )
+        }
 
-                entry<SettingsNav.Interface> {
-                    InterfaceSettingsScreen(
-                        contentPadding = contentPadding,
-                        themeViewModel = koinViewModel(),
-                        settingsViewModel = viewModel,
-                    )
-                }
+        entry<AppSettingsNav.Interface> {
+            InterfaceSettingsScreen(
+                contentPadding = contentPadding,
+                themeViewModel = koinViewModel(),
+                settingsViewModel = viewModel,
+            )
+        }
 
-                entry<SettingsNav.Logs> {
-                    LogsSettingsScreen(contentPadding = contentPadding)
-                }
-            },
-        )
+        entry<AppSettingsNav.Logs> {
+            LogsSettingsScreen(contentPadding = contentPadding)
+        }
     }
 }

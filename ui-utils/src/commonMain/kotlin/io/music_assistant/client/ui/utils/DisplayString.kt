@@ -1,11 +1,11 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Abstraction that allows params/properties to use [StringResource] or [String] without the actual
+ * Abstraction that allows params/properties to use [org.jetbrains.compose.resources.StringResource] or [String] without the actual
  * underlying type needing to be known.
  */
 sealed class DisplayString {
