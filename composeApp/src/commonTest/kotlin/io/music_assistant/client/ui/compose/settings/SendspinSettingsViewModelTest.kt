@@ -5,6 +5,7 @@ import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.sendspin.api.AudioCodec
+import io.music_assistant.sendspin.api.SampleRateRange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -59,6 +60,15 @@ class SendspinSettingsViewModelTest {
         assertEquals(16, hiRes.copy(codecPreference = AudioCodec.OPUS).effectiveBitDepth(hiResSupported = true))
         assertEquals(16, hiRes.copy(codecPreference = AudioCodec.FLAC).effectiveBitDepth(hiResSupported = false))
         assertEquals(16, SendspinPlayerSettings().effectiveBitDepth(hiResSupported = true), "16-bit by default")
+    }
+
+    @Test
+    fun highSampleRatesApplyOnlyToLosslessCodecs() {
+        val high = SendspinPlayerSettings(sampleRates = SampleRateRange.HIGH)
+        assertEquals(SampleRateRange.HIGH, high.copy(codecPreference = AudioCodec.FLAC).effectiveSampleRates())
+        assertEquals(SampleRateRange.HIGH, high.copy(codecPreference = AudioCodec.PCM).effectiveSampleRates())
+        assertEquals(SampleRateRange.STANDARD, high.copy(codecPreference = AudioCodec.OPUS).effectiveSampleRates())
+        assertEquals(SampleRateRange.STANDARD, SendspinPlayerSettings().effectiveSampleRates(), "standard by default")
     }
 
     @Test
@@ -213,6 +223,7 @@ class SendspinSettingsViewModelTest {
             bufferSeconds = 30,
             codecPreference = AudioCodec.PCM,
             bitDepth = 24,
+            sampleRates = SampleRateRange.HIGH,
         ).let {
             it.copy(
                 connectionOverride = it.connectionOverride.copy(

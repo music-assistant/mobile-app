@@ -12,30 +12,37 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.settings.ui.SettingsSection
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
+import io.music_assistant.client.ui.compose.settings.LogsViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_delete_crash_logs
 import musicassistantclient.composeapp.generated.resources.settings_logs
 import musicassistantclient.composeapp.generated.resources.settings_share_crash_logs
 import musicassistantclient.composeapp.generated.resources.settings_share_logs
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun LogsSection(
-    onShareLogs: () -> Unit,
-    hasCrashLog: Boolean,
-    isPreparingShare: Boolean,
-    onShareCrashLog: () -> Unit,
-    onDeleteCrashLog: () -> Unit,
-) {
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_logs))
+fun LogsSection(viewModel: LogsViewModel = koinViewModel(), showTitle: Boolean) {
+    val hasCrashLog by viewModel.hasCrashLog.collectAsStateWithLifecycle()
+    val isPreparingShare by viewModel.isPreparingShare.collectAsStateWithLifecycle()
+    val shareLogsTitle = stringResource(Res.string.settings_share_logs)
+    val shareCrashLogsTitle = stringResource(Res.string.settings_share_crash_logs)
+
+    SettingsSection {
+        if (showTitle) {
+            SettingsSectionTitle(stringResource(Res.string.settings_logs))
+        }
 
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             enabled = !isPreparingShare,
-            onClick = onShareLogs,
+            onClick = { viewModel.shareLogs(shareLogsTitle) },
         ) {
             if (isPreparingShare) {
                 CircularProgressIndicator(
@@ -56,13 +63,13 @@ fun LogsSection(
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     enabled = !isPreparingShare,
-                    onClick = onShareCrashLog,
+                    onClick = { viewModel.shareCrashLog(shareCrashLogsTitle) },
                 ) {
                     Text(stringResource(Res.string.settings_share_crash_logs))
                 }
                 OutlinedButton(
                     enabled = !isPreparingShare,
-                    onClick = onDeleteCrashLog,
+                    onClick = viewModel::deleteCrashLog,
                 ) {
                     Icon(
                         Icons.Default.Delete,

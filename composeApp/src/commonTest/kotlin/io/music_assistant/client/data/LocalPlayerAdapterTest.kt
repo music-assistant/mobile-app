@@ -21,6 +21,7 @@ import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SendspinPlayer
 import io.music_assistant.sendspin.api.StopCause
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -289,8 +291,26 @@ class LocalPlayerAdapterTest {
         assertNull(adapter.localPlayerData.value?.queueId, "no queue forwarded yet")
     }
 
+    @Test
+    fun aToggleTheServerRefusesGetsItsValueBack() = runBlocking<Unit> {
+        playingAt(currentIndex = 0, itemCount = 1, crossfadeEnabled = false)
+        val data = await { adapter.localPlayerData.value?.takeIf { it.queueInfo?.crossfadeEnabled == false } }
+        client.refused += APICommands.PLAYER_QUEUES_CROSSFADE
+        // The send runs on the adapter scope: without the gate, the refusal can revert the
+        // toggle before the optimistic value is read.
+        val answer = CompletableDeferred<Unit>().also { client.answerGate = it }
+
+        adapter.handleLocalCommand(data, PlayerAction.ToggleCrossfade(current = false))
+        assertEquals(true, adapter.localPlayerData.value?.queueInfo?.crossfadeEnabled, "optimistic")
+
+        assertEquals(APICommands.PLAYER_QUEUES_CROSSFADE, client.nextSent().command)
+        answer.complete(Unit)
+        val restored = await { adapter.localPlayerData.value?.queueInfo?.crossfadeEnabled?.takeUnless { it } }
+        assertFalse(restored)
+    }
+
     /** The local player plays item [currentIndex] of [itemCount], paused in the tracker at a known position. */
-    private suspend fun playingAt(currentIndex: Int, itemCount: Int) {
+    private suspend fun playingAt(currentIndex: Int, itemCount: Int, crossfadeEnabled: Boolean? = null) {
         playing()
         adapter.onServerQueueUpdate(
             QueueInfo(
@@ -305,6 +325,7 @@ class LocalPlayerAdapterTest {
                 currentItem = null,
                 radioSource = emptyList(),
                 itemCount = itemCount,
+                crossfadeEnabled = crossfadeEnabled,
             ),
         )
         tracker.setAnchor(QUEUE_ID, elapsedSec = EPISODE_POSITION_SEC, isPlaying = false)
@@ -367,13 +388,26 @@ class LocalPlayerAdapterTest {
         override val sessionState = MutableStateFlow<SessionState>(SessionState.Disconnected.Initial)
         override val isReadyForCommands = MutableStateFlow(true)
         val sent = Channel<Request>(Channel.UNLIMITED)
+
+        /** Commands that the server answers with an error. */
+        val refused = mutableSetOf<String>()
+
+        /** While set, each answer waits for it, so a test can read the state before the answer lands. */
+        var answerGate: CompletableDeferred<Unit>? = null
         val recoveries = MutableStateFlow(0)
         val foreground = MutableSharedFlow<Unit>()
         override val foregroundEvents: Flow<Unit> = foreground
 
         override suspend fun sendRequest(request: Request): Result<Answer> {
             sent.send(request)
-            return Result.success(Answer(buildJsonObject {}))
+            answerGate?.await()
+            return Result.success(
+                Answer(
+                    buildJsonObject {
+                        if (request.command in refused) put("error_code", JsonPrimitive(INVALID_COMMAND))
+                    },
+                ),
+            )
         }
 
         suspend fun nextSent(): Request =
@@ -393,6 +427,7 @@ class LocalPlayerAdapterTest {
         const val PLAYER_ID = "player"
         const val EPISODE_POSITION_SEC = 1800.0
         const val TIMEOUT_MS = 5_000L
+        const val INVALID_COMMAND = 5
         const val POLL_MS = 10L
         const val SETTLE_MS = 300L
     }

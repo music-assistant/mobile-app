@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.settings.sections
+package io.music_assistant.client.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SectionCard(
+fun SettingsSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -37,7 +37,7 @@ internal fun SectionCard(
 }
 
 @Composable
-internal fun SectionTitle(
+fun SettingsSectionTitle(
     text: String,
     enabled: Boolean = true,
     onEnabledChanged: ((Boolean) -> Unit)? = null,

@@ -1,14 +1,19 @@
 package io.music_assistant.client.support.pages
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,12 +30,15 @@ import musicassistantclient.composeapp.generated.resources.action_go_to_album
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
 import musicassistantclient.composeapp.generated.resources.action_start_endless_mix
+import musicassistantclient.composeapp.generated.resources.cd_chapter_progress
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
 import musicassistantclient.composeapp.generated.resources.queue_clear
 import musicassistantclient.composeapp.generated.resources.queue_label_with_position
 import musicassistantclient.composeapp.generated.resources.queue_transfer
+
+private val TIME_LEFT = Regex("-(\\d{2}):(\\d{2})")
 
 class ExpandedPlayerPage(
     val name: String,
@@ -156,11 +164,14 @@ class ExpandedPlayerPage(
         return this
     }
 
+    /** waitUntil — the rows come from a refetch after the queue event, which lags the event. */
     fun assertQueue(vararg titles: String): ExpandedPlayerPage {
         titles.forEach {
-            composeTestRule
-                .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
-                .assertIsDisplayed()
+            composeTestRule.waitUntil("queue shows '$it'") {
+                composeTestRule
+                    .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
+                    .isDisplayed()
+            }
         }
 
         return this
@@ -169,6 +180,47 @@ class ExpandedPlayerPage(
     fun clickQualityTier(tier: String): AudioChainPage {
         composeTestRule.onNodeWithText(tier).performClick()
         return AudioChainPage(composeTestRule).assertOnPage()
+    }
+
+    fun toggleChapterProgress(): ExpandedPlayerPage {
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_chapter_progress.get()).performClick()
+        return this
+    }
+
+    fun assertChapterProgress(on: Boolean): ExpandedPlayerPage {
+        composeTestRule.waitUntil("chapter progress pill is ${if (on) "on" else "off"}") {
+            composeTestRule.onAllNodes(
+                hasContentDescription(Res.string.cd_chapter_progress.get())
+                    .and(if (on) isOn() else isOff()),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        return this
+    }
+
+    fun assertTimeShown(time: String): ExpandedPlayerPage {
+        composeTestRule.waitUntil("time '$time' is displayed") {
+            composeTestRule.onAllNodesWithText(time).fetchSemanticsNodes().isNotEmpty()
+        }
+        return this
+    }
+
+    fun clickTime(time: String): ExpandedPlayerPage {
+        composeTestRule.onNodeWithText(time).performClick()
+        return this
+    }
+
+    /** The end label shows the time left: at most [totalSec] and a few seconds less while it plays. */
+    fun assertTimeLeft(totalSec: Int): ExpandedPlayerPage {
+        composeTestRule.waitUntil("time left of at most $totalSec s is displayed") {
+            composeTestRule.onAllNodes(hasText("-", substring = true)).fetchSemanticsNodes()
+                .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                .mapNotNull { TIME_LEFT.matchEntire(it.text) }
+                .any { match ->
+                    val (minutes, seconds) = match.destructured
+                    minutes.toInt() * 60 + seconds.toInt() in (totalSec - 5)..totalSec
+                }
+        }
+        return this
     }
 
     private fun getSleepTimerBadgeContentDescription(active: Boolean): String {

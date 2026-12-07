@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +54,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -76,9 +78,11 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.canBeFavorited
 import io.music_assistant.client.data.model.client.presentationChapter
+import io.music_assistant.client.data.model.client.progressChapters
 import io.music_assistant.client.data.model.client.qualityTier
 import io.music_assistant.client.data.model.client.toAbsoluteSeekSeconds
 import io.music_assistant.client.imageloader.rememberArtworkRequest
+import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
 import io.music_assistant.client.ui.compose.common.PlayerColors
@@ -98,17 +102,22 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
 import musicassistantclient.composeapp.generated.resources.cd_ambient_sound_on
+import musicassistantclient.composeapp.generated.resources.cd_chapter_progress
 import musicassistantclient.composeapp.generated.resources.cd_favorite
 import musicassistantclient.composeapp.generated.resources.cd_lyrics
 import musicassistantclient.composeapp.generated.resources.cd_playing
 import musicassistantclient.composeapp.generated.resources.cd_transcript
+import musicassistantclient.composeapp.generated.resources.chapter_progress
 import musicassistantclient.composeapp.generated.resources.player_needs_setup
 import musicassistantclient.composeapp.generated.resources.player_power_on
 import musicassistantclient.composeapp.generated.resources.player_powered_off
 import musicassistantclient.composeapp.generated.resources.player_standby
 import musicassistantclient.composeapp.generated.resources.players_nothing
 import musicassistantclient.composeapp.generated.resources.queue_cannot_play
+import musicassistantclient.composeapp.generated.resources.timeline_show_duration
+import musicassistantclient.composeapp.generated.resources.timeline_show_time_left
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import kotlin.time.DurationUnit
 
 private const val SEEK_STICK_EPSILON_SECONDS = 0.5f
@@ -341,6 +350,10 @@ fun FullPlayerItem(
     onAmbientSoundClick: (() -> Unit)? = null,
     // Server preference gate for the chapter-relative timeline.
     chapterProgressEnabled: Boolean = true,
+    // Writes the server preference; the chapter pill offers it for an audiobook with chapters.
+    onChapterProgressChange: (Boolean) -> Unit = {},
+    timelineEndLabel: TimelineEndLabel = TimelineEndLabel.DURATION,
+    onTimelineEndLabelChange: (TimelineEndLabel) -> Unit = {},
     // The waveform bins of the current track; null draws the plain track.
     waveform: List<Float>? = null,
     navigateToItem: (AppMediaItem) -> Unit = {},
@@ -719,6 +732,11 @@ fun FullPlayerItem(
             val isSpokenContent = currentQueueItem?.track is Audiobook ||
                     currentQueueItem?.track is PodcastEpisode
             val showSpeed = isSpokenContent && playbackSpeed != null && !poweredOff
+            val showChapterToggle = !poweredOff && currentQueueItem?.track.progressChapters() != null
+            // A live stream has no end, so it has no time left either.
+            val timeLeft = timelineDuration
+                ?.takeIf { currentMedia != null && !poweredOff }
+                ?.let { (it - sliderPosition).coerceAtLeast(0f) }
             val onAmbientSound = onAmbientSoundClick
                 ?.takeIf { item.queueInfo?.overlay?.enabled == true && !poweredOff }
 
@@ -790,16 +808,48 @@ fun FullPlayerItem(
                                 )
                             }
                         }
-                        onAmbientSound?.let { AmbientSoundPill(tint = colors.controlTint, onClick = it) }
+                        if (showChapterToggle) {
+                            ChapterProgressPill(
+                                enabled = chapterProgressEnabled,
+                                tint = colors.controlTint,
+                                onChange = onChapterProgressChange,
+                            )
+                        }
+                        onAmbientSound?.let {
+                            IconPill(
+                                icon = Icons.Default.Waves,
+                                contentDescription = stringResource(Res.string.cd_ambient_sound_on),
+                                background = colors.controlTint,
+                                action = Modifier.clickable(onClick = it),
+                            )
+                        }
                     }
                 },
                 end = {
+                    val showsTimeLeft = timelineEndLabel == TimelineEndLabel.REMAINING && timeLeft != null
+                    val nextLabel = when (timelineEndLabel) {
+                        TimelineEndLabel.DURATION -> TimelineEndLabel.REMAINING
+                        TimelineEndLabel.REMAINING -> TimelineEndLabel.DURATION
+                    }
                     Text(
-                        text = currentMedia.takeUnless { poweredOff }
-                            ?.let { timelineDuration?.formatDuration(DurationUnit.SECONDS) ?: "\u221E" }
-                            ?: "",
+                        text = when {
+                            showsTimeLeft -> "-${timeLeft.formatDuration(DurationUnit.SECONDS)}"
+                            else -> currentMedia.takeUnless { poweredOff }
+                                ?.let { timelineDuration?.formatDuration(DurationUnit.SECONDS) ?: "\u221E" }
+                                ?: ""
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(
+                            enabled = timeLeft != null,
+                            onClickLabel = stringResource(
+                                when (nextLabel) {
+                                    TimelineEndLabel.REMAINING -> Res.string.timeline_show_time_left
+                                    TimelineEndLabel.DURATION -> Res.string.timeline_show_duration
+                                },
+                            ),
+                            onClick = { onTimelineEndLabelChange(nextLabel) },
+                        ),
                     )
                 },
             )
@@ -939,24 +989,51 @@ private fun FullPlayerItemPoweredOffPreview() {
     }
 }
 
-/** Shows that an ambient sound plays with the queue. Opens the ambient sound dialog. */
+/** Switches the timeline between the current chapter and the whole audiobook. */
 @Composable
-private fun AmbientSoundPill(tint: Color, onClick: () -> Unit) {
+private fun ChapterProgressPill(enabled: Boolean, tint: Color, onChange: (Boolean) -> Unit) {
+    // Like the quality badge, the pill is filled when on and plain when off.
+    val background = if (enabled) tint else MaterialTheme.colorScheme.surfaceVariant
+    IconPill(
+        icon = vectorResource(Res.drawable.chapter_progress),
+        // The switch role reads the on and off state.
+        contentDescription = stringResource(Res.string.cd_chapter_progress),
+        background = background,
+        iconTint = if (enabled) background.contrastingContent() else MaterialTheme.colorScheme.onSurfaceVariant,
+        action = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+/** An icon badge beside the text badges of the timeline row, with the same height. */
+@Composable
+private fun IconPill(
+    icon: ImageVector,
+    contentDescription: String,
+    background: Color,
+    // The click or toggle; it goes inside the clip, so its ripple keeps the pill shape.
+    action: Modifier,
+    iconTint: Color = background.contrastingContent(),
+) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(tint)
-            .clickable(onClick = onClick)
+            .background(background)
+            .then(action)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.Waves,
-            contentDescription = stringResource(Res.string.cd_ambient_sound_on),
+            imageVector = icon,
+            contentDescription = contentDescription,
             // As tall as one line of the text badges, at every font scale.
             modifier = Modifier.size(
                 with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() },
             ),
-            tint = if (tint.luminance() > 0.5f) Color.Black else Color.White,
+            tint = iconTint,
         )
     }
 }
+
+private fun Color.contrastingContent(): Color =
+    if (luminance() > LIGHT_BACKGROUND_LUMINANCE) Color.Black else Color.White
+
+private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f

@@ -35,6 +35,7 @@ include(":androidApp")
 include(":shared-icons")
 include(":nav")
 include(":ui-utils")
+include(":settings-ui")
 
 // The phone-to-watch wire format. Pure Kotlin, consumed by :composeApp so the phone can hand
 // its server and token to the watch apps. The watch apps live on their own branches and add

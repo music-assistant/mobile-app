@@ -4,6 +4,22 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ## 0.3.0
 
+### API
+
+- `LocalPlayerConfig` has the new last field `sampleRates` (`SampleRateRange`, default
+  `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
+  PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
+- `estimatedBytesPerSecond` has the new optional parameter `rates`.
+
+### Player
+
+- Android: `AudioTrackSink` keeps one audio focus request for all its tracks. A new track asks
+  again as the same focus client, so the focus stack does not change. Before, each track had
+  its own request, and a new track released the focus first. Android Auto then gave the focus
+  back to the car, and the new track lost it.
+- Android: when the last track closes, `AudioTrackSink` releases the focus after 1 second. If
+  a new track opens in that time, the sink keeps the focus.
+
 ## 0.2.0
 
 ### Changes that need action

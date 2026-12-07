@@ -42,6 +42,7 @@ import io.music_assistant.client.data.repository.fetchRecommendationRows
 import io.music_assistant.client.input.PendingVolume
 import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
@@ -154,11 +155,15 @@ class HomeScreenViewModel(
 
     /**
      * Server-synced `audiobook_chapter_progress` gate for the chapter-relative timeline.
-     * The web frontend owns the toggle; this client refreshes it on connect.
+     * The web frontend shares it; this client reads it on connect and on each foreground.
      */
     val chapterProgressEnabled: StateFlow<Boolean> =
         dataSource.userPreferences.chapterProgressEnabled
             .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setChapterProgress(enabled: Boolean) {
+        viewModelScope.launch { dataSource.userPreferences.setChapterProgress(enabled) }
+    }
 
     /**
      * Seconds of audio buffered ahead of the local playhead, sampled to ~2 Hz so the buffered
@@ -168,6 +173,11 @@ class HomeScreenViewModel(
 
     /** User toggle: whether the expanded player draws the track waveform on the seek bar. */
     val showWaveform = settings.showWaveform
+
+    /** User toggle: whether the timeline end label shows the duration or the time left. */
+    val timelineEndLabel = settings.timelineEndLabel
+
+    fun setTimelineEndLabel(label: TimelineEndLabel) = settings.setTimelineEndLabel(label)
 
     /** Whether the server has `audio_analysis/wave_form`; the toggle stays hidden without it. */
     val waveformSupported: StateFlow<Boolean> =

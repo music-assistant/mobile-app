@@ -179,6 +179,15 @@ actual class PlatformFeature {
   because a refresh does not change the favorite. Then it emits `refreshed`. The page replaces its item
   from `refreshed` by uri, because a substitute has no mapping in common with the unavailable item.
   The command changes the listings of the item, so the sub-items load again.
+- **Playlist create**: like the web frontend, `CreatePlaylistDialog` lets the user select the provider of a new
+  playlist. `PlaylistTarget` (`data/model/client/`) makes the choices from the `playlist_create*` features of the
+  available providers, with `builtin` first. Get them with `PlaylistActions.getPlaylistTargets`. The request sends
+  `provider_instance_or_domain` and `media_types` (`NewPlaylist`). A mixed provider gets all its types. Otherwise
+  the items decide the type, and for an empty playlist the user selects it. "Add to playlist" offers only a
+  provider that `accepts` the items: it needs `playlist_tracks_edit`, the item types, and a mapping of each item
+  on the provider. `builtin` and a streaming service need no mapping. Without targets, the request sends the
+  name only, and the server uses `builtin`. A default provider for a client that names no provider is a server
+  feature (issue #1449).
 - **Playlist import and export**: `PlaylistTransfer` (`data/repository/`) sends `music/playlists/export_playlist`
   and `music/playlists/import_playlist`, like the web frontend. The server parses and writes the M3U text.
   "Export playlist" is in the menu of a library playlist page, because the server exports a library playlist
@@ -202,7 +211,11 @@ actual class PlatformFeature {
   "More" opens a sheet. A link works in the clamped text and in the sheet, because a short text
   has no sheet. The platform `UriHandler` opens a link in the system browser. The facts line shows the album type, the track
   count and the total time (`PlayableSummary`, a client sum of the loaded tracks, none for a dynamic
-  playlist), the publisher of an audiobook, and the music services of a library item. The genre chips
+  playlist), the publisher of an audiobook, and the music services of a library item. The playing time
+  and the time left of an audiobook have their own line, after the music services. The time left
+  (`listeningProgress`) comes from its stored
+  `resume_position_ms`, or the line says "Finished". The server sends no event when the resume position
+  changes, so the value does not change while the page is open. The genre chips
   come from `music/genres/genres_for_media_item`, which maps genres to library items only, so an
   item of a music service gets none. A chip opens the genre page. A playlist shows its `owner` name.
   From server 2.11 (`supportsPlaylistAccess`) a Music Assistant playlist shows its access record
@@ -215,8 +228,19 @@ actual class PlatformFeature {
   `order_by`. The `SortConfig` default stays the list default while the server offers its field, so podcasts
   stay newest first. If the server does not offer it, the first server option is the default. A 2.11 server
   rejects a field that the list does not offer, so resolve the stored choice with
-  `LibrarySortMenu.resolve` before the request. Send a sort only as a `ListSort`. The sub-item lists (album
-  tracks, playlist tracks, episodes, artist lists) keep `SortConfig` and sort on the client.
+  `LibrarySortMenu.resolve` before the request. Send a sort only as a `ListSort`. The sub-item lists (episodes,
+  artist lists) keep `SortConfig` and sort on the client.
+- **Album and playlist track sort**: from server 2.11, the server sorts the track listing of an album or a
+  playlist. `LibrarySortRepository.trackListingMenu` gives the fields of `music/sort_options`, the server default
+  first. `ItemDetailsViewModel` sends the sort with `album_tracks` or `playlist_tracks` and keeps the order of the
+  answer. A sort change loads the list again. A play request of the page item sends the same sort to
+  `play_media` (`PlayRequest.sort`, schema 95), so the queue plays the order that the page shows. Without the
+  sort, the server plays the default order, and that order is different from the page. This also applies to
+  "play from here" on a track of the page. A play request of one track, a multi-select request and the requests
+  of the other surfaces send no sort, like the web frontend. The choice has its own settings key
+  (`getListingSort`), so a stored choice of an older app version does not come back. An older server, or a
+  failed load of the fields, gets the fixed `SortConfig` order and no chip. The disc headers of an album show
+  in the "Original" and "Track number" orders only.
 - **Library filters**: `LibraryFilters` (`data/model/client/`) is the filter set of one library list. The
   settings store one instance for each media type, and the list ViewModel reads it from the settings flow.
   Each field is one `library_items` argument that the server applies. Do not add a field for an argument
@@ -306,6 +330,11 @@ actual class PlatformFeature {
   the subtitle. The phone gets the templates in `localizedSubtitle`. Android Auto and CarPlay load
   them once (`AutoLibrary`, `MediaSessionStrings`, `CarPlayStrings`), because their item builders are
   synchronous. Do not format the label in a different place.
+- **Genre page**: `ItemDetailsScreen` loads `music/genres/overview` for a `Genre`. The server sends one row for each
+  media type: artists, albums, tracks, playlists, radio, podcasts and audiobooks. Each row gets its own tab
+  (`GENRE_TABS`), in the order of the server. The page shows only the tabs that have items. If no row has items,
+  the page shows the Artists and Albums tabs with the empty or error text. Each row holds 25 items at most, and
+  the page has no "View all".
 - **Episode page**: `ItemDetailsScreen` opens a `PodcastEpisode` (`music/podcasts/podcast_episode`, every server 2.x).
   The header shows the podcast name, which opens the podcast, the played state, and the playing time. The
   "Other episodes" tab (`ItemDetailsTab.OTHER_EPISODES`) lists the podcast episodes without the open one, with
@@ -324,6 +353,9 @@ actual class PlatformFeature {
   The server selects the lyrics provider. The expanded player shows the Lyrics button when lyrics are available.
   A delayed response cannot replace lyrics for a different track.
   Requests continue when the user changes screens. A failed request can be tried again.
+  The lyrics sheet of the player closes when the current item changes (`PlayerDialogRequest.Lyrics.itemId`).
+  A `pinned` request keeps it open from item to item, and an item without lyrics shows "No lyrics".
+  Unpinning anchors the request on the current item again. The sheet has no player controls.
 - **Seek bar waveform**: `audio_analysis/wave_form` gives 1800 RMS bins (0.0 to 1.0) for the whole track,
   or null if the server has no analysis. The command needs schema 36 (`supportsWaveform`). The request
   uses the stream ids (`StreamDetails.item_id` and `provider`), because the server stores the analysis
@@ -336,6 +368,14 @@ actual class PlatformFeature {
   toggle. The setting is not the `show_waveform` preference of the web, because a user can want the
   waveform on one surface only. `WaveformTrack` draws the bars in the slider track. A disabled timeline
   keeps the plain track.
+- **Timeline labels**: in the expanded player, an audiobook with chapters shows a chapter pill beside the
+  speed badge. The pill sets the server preference `audiobook_chapter_progress` with
+  `UserPreferences.setChapterProgress`. The web frontend uses the same preference. The preference also
+  controls the chapter jumps of Next and Previous, like in the web frontend. The server sends no event
+  for a preference change. So `MainDataSource` reads `auth/me` again on each app foreground, and a change
+  from the web shows then. A tap on the end label shows the time left instead of the duration
+  (`TimelineEndLabel`, a local setting for all players). A stream without an end has no time left, so
+  its label does not change.
 - **Queue origin**: `QueueTrack.origin` is the container that the item was played from, from server
   2.11. It is null on an older server, for a single track and for a live stream. The stream details
   dialog shows it. It opens the container only if `opensItemDetails` is true. Add a type to
@@ -376,6 +416,17 @@ actual class PlatformFeature {
   `message`. Voice has no upload endpoint: raw s16le PCM streams live over `/live_announcement`
   (WebSocket) or the `live_announcement` data channel (WebRTC). Closing the link ends the clip, so
   never cancel a session early. The platform microphone is the `MicrophoneCapture` Koin binding.
+  Both platforms record with no voice processing. Android uses `VOICE_RECOGNITION`, because
+  `VOICE_COMMUNICATION` cuts the speech band. Phones record speech at different levels, so the
+  Speak tab has a microphone boost from 0 to +24 dB (default +12). `applyMicGain` applies it to each
+  frame, with a soft limiter above about −2 dBFS. The boost and the last tab of the dialog are local
+  settings (`SettingsRepository`). The chime switch is also a local setting for all players. Until
+  the user changes the switch, the dialog shows the `tts_pre_announce` value of the player.
+  The dialog loads the player config once (`PlayerAnnouncementConfig`). The server clamps a custom
+  volume into `announce_volume_min` and `announce_volume_max` (15 and 75 by default), so the slider
+  shows that range only. Before server 2.11 (`SERVER_2_11_SCHEMA`), the server ignores a custom
+  volume when `announce_volume_strategy` is `none`, so the dialog disables "Custom volume" and
+  tells the user why. From 2.11, the server applies a custom volume under `none` too.
 - **Device audio source**: on Android 10 and newer, the app sends the audio of other apps to the server, and the
   server plays it on a player. The device is then a live input: the local player offers the Sendspin `source@v1` role
   on its own connection, only while a share runs. `DeviceAudioShare` (`data/share/`) is the platform capture, and
@@ -497,7 +548,7 @@ actual class PlatformFeature {
   with MaterialKolor, and `WALLPAPER` reads the Material You scheme (`wallpaperColorScheme`, Android 12 and newer, null on
   iOS). `withPrimaryGroupOf` copies only the primary roles and the surface tint into the default scheme. The secondary,
   tertiary and neutral roles never change, so the favorite heart (`favoriteTint`, tertiary) and the surfaces keep their
-  colors. `ThemeSetting.isDark()` resolves the light or dark choice. The settings picker (`AccentColorSection`) shows one
+  colors. `isSystemInDarkTheme()` resolves the light or dark choice; the app always follows the system theme. The settings picker (`AccentColorSection`) shows one
   swatch for each accent that `accentColorScheme` can give on the platform. CarPlay tints its browse icons with
   `accentPrimary` through `KmpHelper.carPlayAccent`, read on each connect.
 - **Sidebar sections**: the sidebar has three sections: Explore (Discover, Search, Browse), Library and System.
@@ -597,12 +648,6 @@ fun FeatureScreen(viewModel: FeatureViewModel = koinViewModel()) {
 - Display errors via Toast or inline error states
 - Log with context: `Logger.withTag("Component").e { "message" }`
 
-## Localization
-
-- Edit only the English file, `composeResources/values/strings.xml`. Lokalise syncs the `values-*` locale files.
-- Do not edit a `values-*` file. If you remove a key from the English file, Lokalise removes it from the locale files.
-- To change the meaning of a string, add a new key and remove the old key. Translators see a new key, but they do not see a changed text.
-
 ## UI Architecture
 
 - `HomeScreen` and `HomeScreenViewModel` (`ui/compose/home/`) are the main screen and its ViewModel. Use them as
@@ -637,6 +682,7 @@ The built-in player is the `:sendspin-kmp` Gradle module (`io.music_assistant.se
 - Spec 1.0.0-rc1 rules that the module obeys on both wires: the `client/hello` name and each `device_info` string are cut to 64 bytes of UTF-8 (`truncateUtf8`). `advertisedFormats` (`api/AudioFormatSpec.kt`) makes the supported formats, all stereo: the preferred codec at `LocalPlayerConfig.bitDepth` (24-bit, then 16-bit, for FLAC and PCM) at 48 kHz, then FLAC or PCM again at 44.1 kHz, then 16-bit PCM at 48 kHz, because every server must produce 16-bit PCM. Opus is always 16-bit at 48 kHz. 48 kHz stays first, because a server that does not match the source rate sends the first format. From server 2.10.6, the server selects the rate of the first track of a playback session from the formats of the top codec (`follow_session_sample_rate`). So 44.1 kHz audio comes without a resample, with about 8% less data than 48 kHz. The server player config "preferred Sendspin format" sets one fixed format. The client has no rate setting. A rate change gives a `stream/start` with a new format, and the player builds a new sink.
 - Buffer: `LocalPlayerConfig.bufferSeconds` sets the buffer in seconds. `buffer_capacity` and the local byte cap are that many seconds of the heaviest advertised format (`estimatedBytesPerSecond`), so a fallback format gets the same time. The estimate counts FLAC as raw PCM, its worst case, and Opus as 16 kB/s. The settings screen shows the same estimate for the preferred codec. The server reads `buffer_capacity` only from `client/hello`, so a buffer change restarts the connection, and the local cap changes when a connection starts. A local cap below the advertised capacity evicts the future chunks that the server sends, and each evicted chunk is a gap in the audio. The `Stream stats` line counts these evictions.
 - 24-bit audio: the user sets it in the settings, and it applies to FLAC and PCM only (`SendspinPlayerSettings.effectiveBitDepth`). `supportsHiResAudio` gates it: Android 12 (API 31) or newer, and all iOS versions. The default is 16-bit. The client advertises 16-bit and 24-bit only, and `AudioFormatSpec` accepts no other depth. 24-bit audio already exceeds real DACs, and the Android mixer drops more bits. `DriftCorrector` resamples 16-bit and 24-bit packed PCM. On Android, `FlacDecoder` asks MediaCodec for float output on a 24-bit stream and converts it to 24-bit packed (`floatToPcm24`). The stock decoder makes only 16-bit or float, and the framework pads 16-bit output for a 24-bit request.
+- Audiophile mode: the user sets it in the settings (`SendspinPlayerSettings.sampleRates`), and it applies to FLAC and PCM only (`effectiveSampleRates`). It does not depend on the bit depth. `LocalPlayerConfig.sampleRates` is `SampleRateRange.HIGH`, and `advertisedFormats` then adds 88.2, 96, 176.4 and 192 kHz after the 48 kHz and 44.1 kHz formats. The server matches the session rate exactly against these formats, and it falls back to the first format, so 48 kHz stays first. The buffer estimate and `buffer_capacity` use the highest advertised rate, so the buffer grows up to 4 times. A change restarts the connection and, while playing, the stream. On Android, the mode does not set the output rate, and the mixer can resample to the hardware rate. On iOS, `NativeAudioController` sets the preferred hardware rate to the stream rate for a stream above 48 kHz (see `.claude/ios_audio_pipeline.md`), and iOS clamps it to the rates of the route. So the mode helps only on an output that runs at the stream rate, for example a USB DAC. The settings switch shows a warning dialog before it turns the mode on. The output is not bit-perfect, because `DriftCorrector` changes the speed of the PCM.
 - In-place stream start: a `stream/start` while a stream is active continues the same timeline (`StreamAction.Continue`). The player keeps the buffered chunks. `JitterBuffer` tags each chunk with the format that applied when the chunk arrived, and the scheduler decodes each chunk in its own format. If the decoded output keeps the sink format, the scheduler changes the decoder only, and there is no gap. If the sink format changes (sample rate, channels or bit depth), the scheduler waits until the old audio was heard, then it builds a new sink. The gap is the build time of the sink. The track continues, so the player does not send a second `PlaybackStarted`. Music Assistant uses this method in enqueue mode (Sendspin backlog#82).
 - Partial clear: a `stream/clear` with `from_timestamp` removes only the buffered chunks at or after that time (`StreamAction.ClearFrom`). Playback continues, and the player does not flush the sink or report a stop. The de-dup memory stays, so a resent chunk that is already in the sink is dropped. A `stream/clear` or a `stream/end` with a `roles` list that does not contain `player` does not touch the player.
 - Format change: the server builds the audio chain and the quality badge when a stream starts, and a reconnect starts no stream. So after a codec or bit-depth change, a playing local player pauses and plays when the new connection is active (`LocalPlayerAdapter.restartStreamOnFormatChange`). A seek is not used, because a seek fails on radio.

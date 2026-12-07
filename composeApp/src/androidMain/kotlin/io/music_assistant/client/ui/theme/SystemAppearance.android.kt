@@ -11,7 +11,7 @@ import androidx.core.view.WindowCompat
 actual fun isSystemInDarkTheme(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 
 @Composable
-actual fun SystemAppearance(isDarkTheme: Boolean, followsSystem: Boolean) {
+actual fun SystemAppearance(isDarkTheme: Boolean) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         // This LaunchedEffect will re-run every time isDarkTheme changes

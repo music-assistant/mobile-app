@@ -56,8 +56,11 @@ import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.ProviderDetails
 import io.music_assistant.client.data.model.client.SortField
+import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.itemDescription
@@ -84,7 +87,6 @@ import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.CenteredProgress
 import io.music_assistant.client.ui.compose.common.CenteredText
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.DisplayString
 import io.music_assistant.client.ui.compose.common.ExtractedColors
 import io.music_assistant.client.ui.compose.common.ExtractedColorsSource
 import io.music_assistant.client.ui.compose.common.NoOverscroll
@@ -97,6 +99,7 @@ import io.music_assistant.client.ui.compose.common.items.ItemSelection
 import io.music_assistant.client.ui.compose.common.items.ItemSortChip
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
 import io.music_assistant.client.ui.compose.common.items.LocalItemSelection
+import io.music_assistant.client.ui.compose.common.items.MediaItemWithMenu
 import io.music_assistant.client.ui.compose.common.items.PlayHandler
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.PodcastEpisodeWithMenu
@@ -116,7 +119,6 @@ import io.music_assistant.client.ui.compose.common.providers.providerIconFetcher
 import io.music_assistant.client.ui.compose.common.rememberAnimatedPlayerColors
 import io.music_assistant.client.ui.compose.common.rememberDynamicColorsEnabled
 import io.music_assistant.client.ui.compose.common.rememberExtractedColorsSource
-import io.music_assistant.client.ui.compose.common.toDisplayString
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.grid.gridItemMinSize
 import io.music_assistant.client.ui.compose.home.players.LyricsSheet
@@ -127,9 +129,12 @@ import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.fullBleed
 import io.music_assistant.client.ui.theme.AppTheme
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import kotlinx.coroutines.flow.StateFlow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.album_disc_header
+import musicassistantclient.composeapp.generated.resources.album_disc_header_with_subtitle
 import musicassistantclient.composeapp.generated.resources.artist_section_albums
 import musicassistantclient.composeapp.generated.resources.artist_section_all_audiobooks
 import musicassistantclient.composeapp.generated.resources.artist_section_appears_on
@@ -183,6 +188,7 @@ fun ItemDetailsScreen(
         onNavigateToList = onNavigateToList,
         geEditablePlaylists = actionsViewModel::getEditablePlaylists,
         createPlaylist = actionsViewModel::createPlaylist,
+        playlistTargets = actionsViewModel::getPlaylistTargets,
         addToPlaylist = actionsViewModel::addToPlaylist,
         onLibraryClick = actionsViewModel::onLibraryClick,
         onFavoriteChange = actionsViewModel::onFavoriteChange,
@@ -220,7 +226,8 @@ fun ItemDetails(
     onNavigateToList: (String, ItemList, ClickContext) -> Unit = { _, _, _ -> },
     geEditablePlaylists: suspend () -> List<Playlist> = suspend { emptyList() },
     fetchColors: ExtractedColorsSource? = null,
-    createPlaylist: suspend (String) -> Playlist? = { null },
+    createPlaylist: suspend (NewPlaylist) -> Playlist? = { null },
+    playlistTargets: () -> List<PlaylistTarget> = { emptyList() },
     addToPlaylist: (List<String>, Playlist) -> Unit = { _, _ -> },
     onLibraryClick: (AppMediaItem) -> Unit = {},
     onFavoriteChange: (AppMediaItem, Boolean?) -> Unit = { _, _ -> },
@@ -255,8 +262,10 @@ fun ItemDetails(
             addToPlaylist(itemUris, playlist)
         }
 
-        override suspend fun createPlaylist(name: String): Playlist? =
-            createPlaylist(name)
+        override fun getPlaylistTargets(): List<PlaylistTarget> = playlistTargets()
+
+        override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? =
+            createPlaylist(playlist)
     }
 
     val libraryActions = object : LibraryActions {
@@ -551,6 +560,7 @@ private fun ItemContent(
                             onTabSelected = { onTabSelected(tabs[it]) },
                             albumsSortOption = state.albumsSortOption,
                             playableItemsSortOption = state.playableItemsSortOption,
+                            playableItemsSortOffers = state.playableItemsSortOffers,
                             onPlayableItemsSortChanged = onPlayableItemsSortChanged,
                             episodesPlayedFilter = state.episodesPlayedFilter,
                             onEpisodesPlayedFilterToggled = onEpisodesPlayedFilterToggled,
@@ -621,6 +631,7 @@ private fun TabsBar(
     onTabSelected: (Int) -> Unit,
     albumsSortOption: SortOption?,
     playableItemsSortOption: SortOption?,
+    playableItemsSortOffers: List<SortOffer>?,
     onPlayableItemsSortChanged: (SubItemContext, SortOption) -> Unit,
     episodesPlayedFilter: PlayedFilter,
     onEpisodesPlayedFilterToggled: () -> Unit,
@@ -695,13 +706,13 @@ private fun TabsBar(
             }
 
             if (sortCtx != null && currentSort != null) {
-                ItemSortChip(
-                    sortOption = currentSort,
-                    sortContext = sortCtx,
-                    onSortChanged = { opt ->
-                        onPlayableItemsSortChanged(sortCtx, opt)
-                    },
-                )
+                val onSortChanged = { opt: SortOption -> onPlayableItemsSortChanged(sortCtx, opt) }
+                // Only an album or a playlist page gets server offers, and its tracks are its only tab.
+                if (playableItemsSortOffers != null) {
+                    ItemSortChip(currentSort, playableItemsSortOffers, onSortChanged)
+                } else {
+                    ItemSortChip(currentSort, sortCtx, onSortChanged)
+                }
             }
 
             currentTab.viewMediaType?.let { viewMediaType ->
@@ -810,6 +821,26 @@ private fun TabContent(
             viewModeProvider = viewModeProvider,
             onNavigateClick = onNavigateClick,
             onPlayChildClick = onPlayChildClick,
+            libraryActions = libraryActions,
+            providerIconFetcher = providerIconFetcher,
+            contentPadding = contentPadding,
+            heroSlot = heroSlot,
+            tabsSlot = tabsSlot,
+            gridState = gridState,
+        )
+
+        ItemDetailsTab.GENRE_TRACKS,
+        ItemDetailsTab.GENRE_PLAYLISTS,
+        ItemDetailsTab.GENRE_RADIOS,
+        ItemDetailsTab.GENRE_PODCASTS,
+        ItemDetailsTab.GENRE_AUDIOBOOKS,
+            -> GenreItemsTabContent(
+            itemsState = state.genreItems(tab),
+            viewMode = tab.viewMediaType?.let { viewModeProvider(it) } ?: ViewMode.LIST,
+            onNavigateClick = onNavigateClick,
+            onPlayChildClick = onPlayChildClick,
+            playlistActions = playlistActions,
+            progressActions = progressActions,
             libraryActions = libraryActions,
             providerIconFetcher = providerIconFetcher,
             contentPadding = contentPadding,
@@ -1005,6 +1036,50 @@ private fun ArtistsTabContent(
     }
 }
 
+/** A genre row after artists and albums. The rows hold one media type each, in the order of the server. */
+@Composable
+private fun GenreItemsTabContent(
+    itemsState: DataState<List<AppMediaItem>>,
+    viewMode: ViewMode,
+    onNavigateClick: (AppMediaItem) -> Unit,
+    onPlayChildClick: PlayHandler<AppMediaItem>,
+    playlistActions: PlaylistActions,
+    progressActions: ProgressActions?,
+    libraryActions: LibraryActions,
+    providerIconFetcher: ProviderIconFetcher,
+    contentPadding: PaddingValues,
+    heroSlot: @Composable () -> Unit,
+    tabsSlot: @Composable () -> Unit,
+    gridState: LazyGridState,
+) {
+    val rows = itemsState.tabRows()
+    SelectableItems(rows)
+    val keys = remember(rows) { rows.lazyListOccurrenceKeys() }
+    DetailGrid(contentPadding, heroSlot, tabsSlot, gridState) {
+        tabListBody(itemsState) { items ->
+            itemsIndexed(
+                items = items,
+                key = { index, _ -> keys[index] },
+                span = when (viewMode) {
+                    ViewMode.LIST -> { _, _ -> GridItemSpan(maxLineSpan) }
+                    ViewMode.GRID -> null
+                },
+            ) { _, item ->
+                MediaItemWithMenu(
+                    item = item,
+                    viewMode = viewMode,
+                    onNavigateClick = onNavigateClick,
+                    onPlayClick = onPlayChildClick,
+                    playlistActions = playlistActions,
+                    libraryActions = libraryActions,
+                    progressActions = progressActions,
+                    providerIconFetcher = providerIconFetcher,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun PlayablesTabContent(
     playableItemsState: DataState<List<PlayableItem>>,
@@ -1095,12 +1170,12 @@ private fun PlayablesTabContent(
     val trackRows = playableItemsState.tabRows()
     SelectableItems(trackRows.filterIsInstance<AppMediaItem>())
     val trackKeys = remember(trackRows) { trackRows.playableLazyListOccurrenceKeys() }
-    // Section a multi-disc album by disc, but only in its natural ("Original") order —
-    // any other sort intentionally mixes discs, so headers would lie. Requiring every
-    // track to carry a disc number avoids a bogus "Disc null" header on partial tags.
-    val isOriginalOrder = playableItemsSortOption?.field == SortField.ORIGINAL
-    val sectionByDisc = remember(trackRows, parentItem is Album, isOriginalOrder) {
-        parentItem is Album && isOriginalOrder &&
+    // Section a multi-disc album by disc, but only in its disc order ("Original", or "Track
+    // number" on server 2.11) — any other sort intentionally mixes discs, so headers would lie.
+    // Requiring every track to carry a disc number avoids a bogus "Disc null" header on partial tags.
+    val isDiscOrder = playableItemsSortOption?.field in setOf(SortField.ORIGINAL, SortField.TRACK_NUMBER)
+    val sectionByDisc = remember(trackRows, parentItem is Album, isDiscOrder) {
+        parentItem is Album && isDiscOrder &&
                 trackRows.all { it is Track && it.discNumber != null } &&
                 trackRows.mapNotNull { (it as? Track)?.discNumber }.distinct().size > 1
     }
@@ -1109,10 +1184,13 @@ private fun PlayablesTabContent(
             if (sectionByDisc) {
                 tracks.forEachIndexed { index, track ->
                     // Gate guarantees a non-null disc; Original sort keeps discs contiguous.
-                    val disc = (track as? Track)?.discNumber ?: return@forEachIndexed
+                    val albumTrack = track as? Track ?: return@forEachIndexed
+                    val disc = albumTrack.discNumber ?: return@forEachIndexed
                     val prevDisc = (tracks.getOrNull(index - 1) as? Track)?.discNumber
                     if (index == 0 || disc != prevDisc) {
-                        fullSpanItem("disc-header-$disc") { DiscHeader(disc, controlTint) }
+                        fullSpanItem("disc-header-$disc") {
+                            DiscHeader(disc, albumTrack.discSubtitle, controlTint)
+                        }
                     }
                     item(key = trackKeys[index], span = listSpan) { trackItem(track) }
                 }
@@ -1131,9 +1209,13 @@ private fun PlayablesTabContent(
 }
 
 @Composable
-private fun DiscHeader(disc: Int, controlTint: Color) {
+private fun DiscHeader(disc: Int, subtitle: String?, controlTint: Color) {
+    val discLabel = stringResource(Res.string.album_disc_header, disc)
+    val label = subtitle?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        stringResource(Res.string.album_disc_header_with_subtitle, discLabel, it)
+    } ?: discLabel
     Text(
-        text = stringResource(Res.string.album_disc_header, disc),
+        text = label,
         style = MaterialTheme.typography.titleSmall,
         color = controlTint,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),

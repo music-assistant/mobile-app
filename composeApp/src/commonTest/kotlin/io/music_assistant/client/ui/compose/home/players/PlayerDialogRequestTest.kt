@@ -55,6 +55,14 @@ class PlayerDialogRequestTest {
     }
 
     @Test
+    fun `pinned lyrics request survives a track change`() {
+        val player = playerWith(queueItemId = "q1", trackId = "track-1")
+        val request = PlayerDialogRequest.Lyrics(player.playerId, itemId = "track-1", pinned = true)
+
+        assertTrue(request.hasAnchor(playerWith(queueItemId = "q2", trackId = "track-2")))
+    }
+
+    @Test
     fun `lyrics request anchors on a podcast episode too`() {
         val episode = AppMediaItemFixtures.episode(itemId = "ep-1")
         val player = PlayerDataFixtures.playerData(listOf(episode.toQueueTrack(id = "q1")).toQueue())

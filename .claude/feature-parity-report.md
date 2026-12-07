@@ -171,7 +171,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Audiobook page with chapters | yes | yes | yes | n/a | buttons | Parity | Tap a chapter to play from it |
 | Collection (series) page | yes | yes | yes | flat | flat | Parity | |
 | Radio page | yes | yes | yes | n/a | n/a | Parity | `radio_versions`; finite stations expose `radio_tracks` |
-| Genre page | yes | yes | yes | no | no | Parity | Artists and Albums tabs from `genres/overview` |
+| Genre page | yes | yes | yes | no | no | Parity | One tab for each `genres/overview` row with items, 25 items each |
 | Descriptions, biography, publisher, narrators | yes | yes | no | no | no | Adjust-partial | The DTO parses the fields. No screen renders them |
 | User-customizable detail rows | no | yes | no | n/a | n/a | Missing | Low value on a phone |
 | Find in list | no | no | yes | n/a | n/a | Parity | App extra |
@@ -313,7 +313,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 
 | Feature | Web 2.10 | Web 2.11 | Phone | AA | CP | Class | Note |
 |---|---|---|---|---|---|---|---|
-| Theme | yes | yes | yes | n/a | n/a | Parity | |
+| Theme | yes | yes | follows the device | n/a | n/a | Missing | App follows the system theme |
 | Language | explicit | explicit | follows the device | n/a | n/a | Parity | App sends the locale on `auth` |
 | Menu customization | yes | yes | yes | yes | yes | Parity | App: library tiles and car tabs |
 | Audiobook chapter progress preference | yes | yes | yes | n/a | n/a | Parity | |

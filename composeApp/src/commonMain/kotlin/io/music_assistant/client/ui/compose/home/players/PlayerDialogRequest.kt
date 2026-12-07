@@ -19,8 +19,15 @@ sealed interface PlayerDialogRequest {
 
     data class SleepTimer(override val playerId: String) : PlayerDialogRequest
 
-    /** The lyrics of a track, or the transcript of a podcast episode, with [itemId] the current queue item. */
-    data class Lyrics(override val playerId: String, val itemId: String) : PlayerDialogRequest
+    /**
+     * The lyrics of a track, or the transcript of a podcast episode, with [itemId] the current queue item.
+     * A [pinned] request follows the player from track to track instead of closing with [itemId].
+     */
+    data class Lyrics(
+        override val playerId: String,
+        val itemId: String,
+        val pinned: Boolean = false,
+    ) : PlayerDialogRequest
 
     data class ChooseArtist(override val playerId: String, val trackId: String) : PlayerDialogRequest
 
@@ -60,7 +67,7 @@ sealed interface PlayerDialogRequest {
  */
 fun PlayerDialogRequest.hasAnchor(player: PlayerData): Boolean = when (this) {
     is PlayerDialogRequest.Lyrics ->
-        player.queueInfo?.currentItem?.track?.itemId == itemId
+        pinned || player.queueInfo?.currentItem?.track?.itemId == itemId
 
     is PlayerDialogRequest.ChooseArtist ->
         (player.queueInfo?.currentItem?.track as? Track)?.itemId == trackId

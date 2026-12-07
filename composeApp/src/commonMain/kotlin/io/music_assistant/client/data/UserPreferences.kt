@@ -98,6 +98,10 @@ class UserPreferences(private val apiClient: ServiceClient) {
     suspend fun setSearchSources(sources: List<String>): Boolean =
         update(SEARCH_SOURCES) { JsonArray(sources.map(::JsonPrimitive)) }
 
+    /** Sets [chapterProgressEnabled]. The web frontend shares the preference. */
+    suspend fun setChapterProgress(enabled: Boolean): Boolean =
+        update(CHAPTER_PROGRESS) { JsonPrimitive(enabled) }
+
     /** Drops cached values so the next server does not inherit them. */
     fun clear() {
         generation.addAndFetch(1)
@@ -120,6 +124,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
     companion object {
         const val RECENT_SEARCHES = "search.recent"
         const val SEARCH_SOURCES = "search.sources"
+        const val CHAPTER_PROGRESS = "audiobook_chapter_progress"
         const val MAX_RECENT_SEARCHES = 5
         const val MIN_RECENT_SEARCH_LENGTH = 2
 

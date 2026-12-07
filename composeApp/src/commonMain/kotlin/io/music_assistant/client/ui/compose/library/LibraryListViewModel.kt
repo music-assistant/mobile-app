@@ -9,6 +9,7 @@ import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.ArtistType
 import io.music_assistant.client.data.model.client.LibraryFilters
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.genreMediaTypeFilter
@@ -452,9 +453,9 @@ class LibraryListViewModel(
 
     // The list refresh is driven by the resulting MediaItemAddedEvent (see the
     // itemChanges collector), so success needs no explicit refetch here.
-    fun createPlaylist(name: String) {
+    fun createPlaylist(playlist: NewPlaylist) {
         viewModelScope.launch {
-            apiClient.sendRequest(Request.Playlist.create(name))
+            apiClient.sendRequest(Request.Playlist.create(playlist))
                 .onFailure {
                     Logger.e("Failed to create playlist", it)
                     _toasts.emit(getString(Res.string.toast_error_create_playlist))

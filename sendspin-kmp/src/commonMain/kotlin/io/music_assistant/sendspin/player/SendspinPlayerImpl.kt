@@ -10,6 +10,7 @@ import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.SendspinDeps
 import io.music_assistant.sendspin.api.SendspinPlayer
 import io.music_assistant.sendspin.api.SourceConfig
@@ -136,10 +137,11 @@ internal class SendspinPlayerImpl(
         val deviceName: String,
         val codecs: List<AudioCodec>,
         val bitDepth: Int,
+        val sampleRates: SampleRateRange,
         val bufferSeconds: Int,
         val source: SourceConfig?,
     ) {
-        fun formats(supports: (AudioCodec) -> Boolean) = advertisedFormats(codecs, bitDepth, supports)
+        fun formats(supports: (AudioCodec) -> Boolean) = advertisedFormats(codecs, bitDepth, sampleRates, supports)
     }
 
     /**
@@ -221,6 +223,7 @@ internal class SendspinPlayerImpl(
                         it.deviceName,
                         it.codecPreference,
                         it.bitDepth,
+                        it.sampleRates,
                         it.bufferSeconds,
                         // The 9.x wire has a different, older source role.
                         it.source.takeIf { _ -> it.endpoint.wire == WireVersion.SPEC_1_0 },
