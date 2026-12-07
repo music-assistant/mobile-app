@@ -167,7 +167,7 @@ class VolumeButtonService(
     private fun refusalFor(player: PlayerData): VolumeKeyRefusal.Reason? = when {
         !target.isReadyForCommands.value -> VolumeKeyRefusal.Reason.NOT_CONNECTED
         player.player.isPoweredOff -> VolumeKeyRefusal.Reason.POWERED_OFF
-        !player.player.isVolumeSliderAccessible -> VolumeKeyRefusal.Reason.NO_VOLUME_CONTROL
+        !player.player.isVolumeStepAccessible -> VolumeKeyRefusal.Reason.NO_VOLUME_CONTROL
         else -> null
     }
 }

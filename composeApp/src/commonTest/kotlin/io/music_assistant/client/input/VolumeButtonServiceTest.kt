@@ -113,6 +113,31 @@ class VolumeButtonServiceTest {
     }
 
     @Test
+    fun stepOnlyPlayerTakesTheHardwareVolumeKeys() = runTest {
+        val service = enabledServiceWith(
+            playerData(
+                canSetVolume = false,
+                canStepVolume = true,
+                volumeLevel = null,
+            )
+        )
+
+        service.refusals.test {
+            assertTrue(service.onVolumeKey(up = true, isRepeat = false))
+            runCurrent()
+            assertEquals<List<PlayerAction>>(listOf(PlayerAction.VolumeUp), target.sent)
+
+            assertTrue(service.onVolumeKey(up = false, isRepeat = false))
+            runCurrent()
+            assertEquals<List<PlayerAction>>(
+                listOf(PlayerAction.VolumeUp, PlayerAction.VolumeDown),
+                target.sent,
+            )
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun poweredOffPlayerTakesTheKeyAndGivesTheReason() = runTest {
         assertRefusal(playerData(isAvailable = false), VolumeKeyRefusal.Reason.POWERED_OFF)
     }
@@ -315,8 +340,10 @@ class VolumeButtonServiceTest {
     private fun playerData(
         isLocal: Boolean = false,
         canSetVolume: Boolean = true,
+        canStepVolume: Boolean = false,
         isAvailable: Boolean = true,
         boundChild: Boolean = false,
+        volumeLevel: Float? = 40f,
     ) = PlayerData(
         player = Player(
             id = "remote",
@@ -327,9 +354,10 @@ class VolumeButtonServiceTest {
             isAvailable = isAvailable,
             needsSetup = false,
             canSetVolume = canSetVolume,
+            canStepVolume = canStepVolume,
             canPower = false,
             isPowered = true,
-            volumeLevel = 40f,
+            volumeLevel = volumeLevel,
             volumeControl = null,
             volumeMuted = false,
             canMute = true,
