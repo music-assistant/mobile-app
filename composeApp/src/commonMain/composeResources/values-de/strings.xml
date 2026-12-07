@@ -71,6 +71,7 @@
   <string name="ai_radio_stop">Stopp</string>
   <string name="ai_radio_title">AI Radio</string>
   <string name="album_disc_header">Disc %1$d</string>
+  <string name="album_disc_header_with_subtitle">%1$s - %2$s</string>
   <string name="album_type_album">Album</string>
   <string name="album_type_compilation">Compilation</string>
   <string name="album_type_ep">EP</string>

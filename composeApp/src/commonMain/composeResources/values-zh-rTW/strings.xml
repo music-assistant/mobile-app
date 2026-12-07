@@ -71,6 +71,7 @@
   <string name="ai_radio_stop">停</string>
   <string name="ai_radio_title">AI收音機</string>
   <string name="album_disc_header">光碟 %1$d</string>
+  <string name="album_disc_header_with_subtitle">%1$s - %2$s</string>
   <string name="album_type_album">專輯</string>
   <string name="album_type_compilation">合輯</string>
   <string name="album_type_ep">EP</string>
@@ -96,10 +97,12 @@
   <string name="ambient_sound_volume_hint">相對於音樂音量。在 100% 時，聲音與音樂一樣響亮。</string>
   <string name="announcement_chime">先播放提示音</string>
   <string name="announcement_custom_volume">自訂音量</string>
+  <string name="announcement_custom_volume_unavailable">此播放器的公告音量設定不允許此操作</string>
   <string name="announcement_failed">公告失敗</string>
   <string name="announcement_hold_to_talk">按住說話</string>
   <string name="announcement_message">訊息</string>
   <string name="announcement_mic_denied">麥克風存取已關閉。請在系統設定中將其開啟。</string>
+  <string name="announcement_mic_gain">麥克風增益：+%1$d dB</string>
   <string name="announcement_mic_stopped">麥克風已停止</string>
   <string name="announcement_open_settings">開啟設定</string>
   <string name="announcement_recording">放開以傳送 · %1$s</string>
@@ -158,6 +161,7 @@
   <string name="cd_autoplay_off">自動播放關閉</string>
   <string name="cd_autoplay_on">自動播放開啟</string>
   <string name="cd_autoplay_repeat_locked">重複播放開啟時，自動播放關閉</string>
+  <string name="cd_chapter_progress">顯示章節進度</string>
   <string name="cd_close">關閉</string>
   <string name="cd_collapse_sendspin_advanced">隱藏進階設定</string>
   <string name="cd_connection_history">連線歷史記錄</string>
@@ -183,6 +187,8 @@
   <string name="cd_lyrics_close">關閉歌詞</string>
   <string name="cd_lyrics_offset_decrease">延後顯示歌詞</string>
   <string name="cd_lyrics_offset_increase">提前顯示歌詞</string>
+  <string name="cd_lyrics_pin">在曲目之間保持開啟</string>
+  <string name="cd_lyrics_unpin">當曲目變更時關閉</string>
   <string name="cd_more">更多</string>
   <string name="cd_mute">靜音</string>
   <string name="cd_party_qr">加入派對的 QR 碼</string>
@@ -311,6 +317,7 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d m</string>
   <string name="item_duration_minutes">%1$d m</string>
   <string name="item_error">載入項目時發生錯誤</string>
+  <string name="item_finished">已完成</string>
   <string name="item_narrated_by">旁白：%1$s</string>
   <string name="item_no_data">沒有可用資料</string>
   <string name="item_publisher">發行商：%1$s</string>
@@ -332,6 +339,7 @@
   <string name="item_tab_other_episodes">其他集數</string>
   <string name="item_tab_similar_tracks">相似曲目</string>
   <string name="item_tab_versions">版本</string>
+  <string name="item_time_left">%1$s 剩餘</string>
   <plurals name="item_track_count">
     <item quantity="other">%1$d 首曲目</item>
   </plurals>
@@ -349,6 +357,7 @@
   <string name="library_quick_search">快速搜尋</string>
   <string name="library_search_global">全域搜尋</string>
   <string name="loading">載入中…</string>
+  <string name="lyrics_none">沒有歌詞</string>
   <string name="lyrics_screen_wake_on">螢幕喚醒已開啟</string>
   <string name="media_action_forward">快轉 30 秒</string>
   <string name="media_action_next">下一首</string>
@@ -431,6 +440,8 @@
   <string name="playlist_add_button">新增播放列表</string>
   <string name="playlist_add_new">新增</string>
   <string name="playlist_add_to_title">新增至播放列表</string>
+  <string name="playlist_create_contents_label">內容</string>
+  <string name="playlist_create_provider_label">儲存至</string>
   <string name="playlist_create_title">新增播放列表</string>
   <string name="playlist_import">匯入</string>
   <string name="playlist_import_match_best_effort">全力以赴</string>
@@ -508,13 +519,21 @@
   <string name="server_id_mismatch_error">伺服器 ID 已變更，需要重新驗證。</string>
   <string name="server_too_old_dialog_message">此 Music Assistant 伺服器版本過舊，部分功能無法使用。請將伺服器更新至 2.10 或更新版本。</string>
   <string name="server_too_old_dialog_title">需要更新伺服器</string>
+  <string name="settings_about">關於</string>
   <string name="settings_about_description">Music Assistant 是一款免費、開源、可自行託管的音樂伺服器。請在下方連接到您的伺服器，即可瀏覽您的資料庫、並控制家中各處的播放。</string>
   <string name="settings_about_learn_more">請造訪 music-assistant.io 以了解更多資訊 →</string>
+  <string name="settings_about_music_assistant_description">Music Assistant 是一款免費、開源、可自行託管的音樂伺服器。請連接到您的伺服器，即可瀏覽您的資料庫、並控制家中各處的播放。</string>
+  <string name="settings_about_subtitle">版本資訊與其他內容</string>
   <string name="settings_accent_color">強調色</string>
   <string name="settings_allow_landscape">在所有裝置上允許橫向模式</string>
   <string name="settings_allow_landscape_hint">實驗性功能：部分畫面在橫向模式下顯示可能會異常。請自行承擔使用風險。</string>
   <string name="settings_app_documentation">應用程式文件 →</string>
   <string name="settings_app_version_info">%1$s 版，版次 %2$s</string>
+  <string name="settings_audiophile_mode">發燒友模式</string>
+  <string name="settings_audiophile_mode_dialog_confirm">開啟</string>
+  <string name="settings_audiophile_mode_dialog_message">請僅在搭配 USB DAC 或其他支援播放高於 48 kHz 的輸出設備時使用此模式。其他輸出會將音訊轉回 48 kHz，因此聽不出差異。\n\n播放器接收的資料量最多會增加 4 倍，且其緩衝區所需的記憶體最多也會增加 4 倍。</string>
+  <string name="settings_audiophile_mode_dialog_title">要開啟發燒友模式嗎？</string>
+  <string name="settings_audiophile_mode_hint">以原始取樣率播放，最高支援 192 kHz</string>
   <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">緩衝區大小</string>
   <string name="settings_buffer_size_estimate">約 %1$s MB</string>
@@ -531,6 +550,7 @@
   <string name="settings_car_dsp_unavailable">先前選取的預置已在伺服器上被移除，並已重設為 "無"。</string>
   <string name="settings_car_enqueue_action">加入佇列操作</string>
   <string name="settings_car_item_actions">項目操作</string>
+  <string name="settings_car_subtitle">管理 CarPlay/Android Auto 設定</string>
   <string name="settings_car_tabs">分頁</string>
   <string name="settings_client_certificate">客戶端憑證 (mTLS)</string>
   <string name="settings_client_certificate_choose">選擇</string>
@@ -550,9 +570,11 @@
   <string name="settings_connecting">連線中…</string>
   <string name="settings_connecting_remote">正在連線至遠端伺服器…</string>
   <string name="settings_connecting_to">正在連線至 %1$s:%2$s…</string>
+  <string name="settings_connection">連線</string>
   <string name="settings_connection_direct">直接</string>
   <string name="settings_connection_experimental">實驗功能</string>
   <string name="settings_connection_method">連線方式</string>
+  <string name="settings_connection_subtitle">設定與 Music Assistant 伺服器的連線</string>
   <string name="settings_connection_webrtc">WebRTC</string>
   <string name="settings_custom_sendspin">自訂 Sendspin 連線</string>
   <string name="settings_custom_sendspin_ma_sign_in">透過 Music Assistant 登入</string>
@@ -571,6 +593,8 @@
   <string name="settings_history_direct">直接</string>
   <string name="settings_history_webrtc">WebRTC（遠端存取）</string>
   <string name="settings_host">主機</string>
+  <string name="settings_interface">介面</string>
+  <string name="settings_interface_subtitle">管理應用程式介面與行為</string>
   <string name="settings_local_network_onboarding_body_ios">當第一次連線到伺服器時，iOS 會要求存取區域網路的權限。請點選允許 — 否則，應用程式將無法找到或連線至伺服器。</string>
   <string name="settings_local_network_onboarding_title_ios">區域網路存取</string>
   <string name="settings_local_network_prompt_ios">iOS 要求使用本機網路的權限。請點選允許，否則應用程式將無法找到或連線至您的伺服器。</string>
@@ -578,7 +602,9 @@
   <string name="settings_local_player_clear_name">清除名稱</string>
   <string name="settings_local_player_disabled">本地播放器（Sendspin 協議）</string>
   <string name="settings_local_player_enabled">本地播放器已啟用</string>
+  <string name="settings_local_player_subtitle">使用內建的 Sendspin 用戶端進行本機音訊播放</string>
   <string name="settings_logs">日誌</string>
+  <string name="settings_logs_subtitle">用於診斷問題的日誌與當機報告</string>
   <string name="settings_misc">其他</string>
   <string name="settings_no_saved_connections">尚無已儲存的連線</string>
   <string name="settings_path">路徑</string>
@@ -594,6 +620,8 @@
   <string name="settings_scan_qr">掃描 QR 碼</string>
   <string name="settings_sendspin_advanced_summary">緩衝、自訂連線等更多功能</string>
   <string name="settings_sendspin_advanced_title">進階設定</string>
+  <string name="settings_sendspin_enable">啟用 Sendspin 播放器</string>
+  <string name="settings_sendspin_explanation">允許直接透過您的裝置播放。</string>
   <string name="settings_sendspin_intro">啟用後可直接透過裝置播放音樂。</string>
   <string name="settings_sendspin_require_encryption">需要加密連線</string>
   <string name="settings_sendspin_reset_defaults">恢復預設設定</string>
@@ -626,6 +654,7 @@
   <string name="sleep_timer_hours">%1$d小時</string>
   <string name="sleep_timer_minutes">%1$d分鐘</string>
   <string name="sleep_timer_stops_in">%1$s停</string>
+  <string name="sort_album">專輯</string>
   <string name="sort_artist">藝人</string>
   <string name="sort_date_added">新增日期</string>
   <string name="sort_date_favorited">加入收藏日期</string>
@@ -638,7 +667,10 @@
   <string name="sort_play_count">播放次數</string>
   <string name="sort_position">位置</string>
   <string name="sort_release_date">發行日期</string>
+  <string name="sort_track_number">曲目編號</string>
   <string name="sort_year">年份</string>
+  <string name="timeline_show_duration">顯示持續時間</string>
+  <string name="timeline_show_time_left">顯示剩餘時間</string>
   <string name="toast_added_to_playlist">已新增至 %1$s</string>
   <string name="toast_error_add_playlist">新增至播放清單時發生錯誤</string>
   <string name="toast_error_create_playlist">新增播放列表時發生錯誤</string>
@@ -654,6 +686,7 @@
   <string name="toast_playlist_file_too_large">播放列表檔案太大</string>
   <string name="toast_playlist_file_unreadable">無法讀取檔案</string>
   <string name="toast_playlist_imported">已匯入 %1$s</string>
+  <string name="transcript_none">沒有逐字稿</string>
   <string name="unsupported_install_description">此伺服器並非透過支援的安裝方式進行安裝。部分功能可能無法正常運作，並且回報的問題可能無法得到支援，可能被關閉。</string>
   <string name="unsupported_install_link">安裝方式</string>
   <string name="unsupported_install_title">不支援的安裝方式</string>

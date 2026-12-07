@@ -71,6 +71,7 @@
   <string name="ai_radio_stop">Detener</string>
   <string name="ai_radio_title">Radio con IA</string>
   <string name="album_disc_header">Disco %1$d</string>
+  <string name="album_disc_header_with_subtitle">%1$s - %2$s</string>
   <string name="album_type_album">Álbum</string>
   <string name="album_type_compilation">Recopilación</string>
   <string name="album_type_ep">EP</string>
@@ -96,10 +97,12 @@
   <string name="ambient_sound_volume_hint">En relación con el volumen de la música. Al 100 %, el sonido tiene el mismo volumen que la música</string>
   <string name="announcement_chime">Reproducir primero el timbre</string>
   <string name="announcement_custom_volume">Volumen personalizado</string>
+  <string name="announcement_custom_volume_unavailable">El ajuste de volumen de los anuncios de este reproductor no lo permite.</string>
   <string name="announcement_failed">La notificación ha fallado</string>
   <string name="announcement_hold_to_talk">Mantén pulsado para hablar</string>
   <string name="announcement_message">Mensaje</string>
   <string name="announcement_mic_denied">Se ha desactivado el acceso al micrófono. Actívalo en los ajustes del sistema.</string>
+  <string name="announcement_mic_gain">Refuerzo del micrófono: +%1$d dB</string>
   <string name="announcement_mic_stopped">El micrófono se ha detenido</string>
   <string name="announcement_open_settings">Abrir ajustes</string>
   <string name="announcement_recording">Suelta para enviar ·%1$s</string>
@@ -158,6 +161,7 @@
   <string name="cd_autoplay_off">Reproducción automática desactivada</string>
   <string name="cd_autoplay_on">Reproducción automática activada</string>
   <string name="cd_autoplay_repeat_locked">Reproducción automática desactivada mientras la repetición esté activada</string>
+  <string name="cd_chapter_progress">Mostrar el progreso del capítulo</string>
   <string name="cd_close">Cerrar</string>
   <string name="cd_collapse_sendspin_advanced">Ocultar configuración avanzada</string>
   <string name="cd_connection_history">Historial de conexiones</string>
@@ -183,6 +187,8 @@
   <string name="cd_lyrics_close">Cerrar letras</string>
   <string name="cd_lyrics_offset_decrease">Mostrar la letra más tarde</string>
   <string name="cd_lyrics_offset_increase">Mostrar la letra antes</string>
+  <string name="cd_lyrics_pin">Mantener abierto entre canciones</string>
+  <string name="cd_lyrics_unpin">Cerrar al cambiar de canción</string>
   <string name="cd_more">Más</string>
   <string name="cd_mute">Silenciar</string>
   <string name="cd_party_qr">Código QR para unirse a Party</string>
@@ -312,6 +318,7 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
   <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Error al cargar el elemento</string>
+  <string name="item_finished">Finalizado</string>
   <string name="item_narrated_by">Narrado por %1$s</string>
   <string name="item_no_data">No hay datos disponibles</string>
   <string name="item_publisher">Editorial: %1$s</string>
@@ -333,6 +340,7 @@
   <string name="item_tab_other_episodes">Otros episodios</string>
   <string name="item_tab_similar_tracks">Canciones similares</string>
   <string name="item_tab_versions">Versiones</string>
+  <string name="item_time_left">%1$s restante</string>
   <plurals name="item_track_count">
     <item quantity="one">Canción</item>
     <item quantity="other">Canciones</item>
@@ -351,6 +359,7 @@
   <string name="library_quick_search">Búsqueda rápida</string>
   <string name="library_search_global">Buscar en todas partes</string>
   <string name="loading">Cargando</string>
+  <string name="lyrics_none">Sin letra</string>
   <string name="lyrics_screen_wake_on">La activación de la pantalla está habilitada</string>
   <string name="media_action_forward">Avanzar 30 s</string>
   <string name="media_action_next">Siguiente</string>
@@ -433,6 +442,8 @@
   <string name="playlist_add_button">Añadir lista de reproducción</string>
   <string name="playlist_add_new">Añadir nuevo</string>
   <string name="playlist_add_to_title">Añadir a la lista de reproducción</string>
+  <string name="playlist_create_contents_label">Contenido</string>
+  <string name="playlist_create_provider_label">Guardar en</string>
   <string name="playlist_create_title">Crear una nueva lista de reproducción</string>
   <string name="playlist_import">Importar</string>
   <string name="playlist_import_match_best_effort">Mejor coincidencia posible</string>
@@ -512,13 +523,21 @@
   <string name="server_id_mismatch_error">El ID del servidor ha cambiado. Se requiere volver a autenticarse.</string>
   <string name="server_too_old_dialog_message">Este servidor de Music Assistant es demasiado antiguo para esta aplicación, por lo que algunas funciones no funcionan. Actualiza el servidor a la versión 2.10 o posterior.</string>
   <string name="server_too_old_dialog_title">Se necesita actualizar el servidor</string>
+  <string name="settings_about">Acerca de</string>
   <string name="settings_about_description">Music Assistant es un servidor de música gratuito, de código abierto y autogestionado. Conéctate a tu servidor a continuación para explorar tu biblioteca y controlar la reproducción en toda tu casa.</string>
   <string name="settings_about_learn_more">Más información en music-assistant.io →</string>
+  <string name="settings_about_music_assistant_description">Music Assistant es un servidor de música gratuito, de código abierto y autoalojado. Conéctate a tu servidor para explorar tu biblioteca y controlar la reproducción en toda tu casa.</string>
+  <string name="settings_about_subtitle">Información sobre la versión y más</string>
   <string name="settings_accent_color">Color de énfasis</string>
   <string name="settings_allow_landscape">Permitir la orientación horizontal en todos los dispositivos</string>
   <string name="settings_allow_landscape_hint">Experimental: algunas pantallas pueden mostrarse incorrectamente en orientación horizontal. Úsalo bajo tu propia responsabilidad.</string>
   <string name="settings_app_documentation">Documentación de la aplicación →</string>
   <string name="settings_app_version_info">Versión %1$s, compilación %2$s</string>
+  <string name="settings_audiophile_mode">Modo audiófilo</string>
+  <string name="settings_audiophile_mode_dialog_confirm">Activar</string>
+  <string name="settings_audiophile_mode_dialog_message">Utiliza este modo únicamente con un DAC USB u otra salida que admita frecuencias superiores a 48 kHz. Otras salidas convierten el audio de nuevo a 48 kHz, por lo que no notarás ninguna diferencia.\n\nEl reproductor recibe hasta 4 veces más datos y necesita hasta 4 veces más memoria para el búfer.</string>
+  <string name="settings_audiophile_mode_dialog_title">¿Activar el modo audiófilo?</string>
+  <string name="settings_audiophile_mode_hint">Reproduce con la frecuencia de muestreo original, hasta 192 kHz</string>
   <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">Tamaño del buffer</string>
   <string name="settings_buffer_size_estimate">Aproximadamente %1$s MB</string>
@@ -535,6 +554,7 @@
   <string name="settings_car_dsp_unavailable">Un ajuste preestablecido seleccionado anteriormente se eliminó del servidor y se ha restablecido a «Nada».</string>
   <string name="settings_car_enqueue_action">Acción para añadir a la cola</string>
   <string name="settings_car_item_actions">Acciones del elemento</string>
+  <string name="settings_car_subtitle">Gestionar los ajustes de CarPlay/Android Auto</string>
   <string name="settings_car_tabs">Pestañas</string>
   <string name="settings_client_certificate">Certificado de cliente (mTLS)</string>
   <string name="settings_client_certificate_choose">Elegir</string>
@@ -554,9 +574,11 @@
   <string name="settings_connecting">Conectando...</string>
   <string name="settings_connecting_remote">Conectando al servidor remoto</string>
   <string name="settings_connecting_to">Conectando con %1$s : %2$s...</string>
+  <string name="settings_connection">Conexión</string>
   <string name="settings_connection_direct">Directo</string>
   <string name="settings_connection_experimental">Experimental</string>
   <string name="settings_connection_method">Método de conexión</string>
+  <string name="settings_connection_subtitle">Configurar la conexión con el servidor de Music Assistant</string>
   <string name="settings_connection_webrtc">WebRTC</string>
   <string name="settings_custom_sendspin">Conexión personalizada de Sendspin</string>
   <string name="settings_custom_sendspin_ma_sign_in">Inicia sesión a través de Music Assistant</string>
@@ -575,6 +597,8 @@
   <string name="settings_history_direct">Directa</string>
   <string name="settings_history_webrtc">WebRTC (acceso remoto)</string>
   <string name="settings_host">Host</string>
+  <string name="settings_interface">Interfaz</string>
+  <string name="settings_interface_subtitle">Gestionar la interfaz y el comportamiento de la aplicación</string>
   <string name="settings_local_network_onboarding_body_ios">Cuando te conectes a tu servidor por primera vez, iOS te pedirá permiso para acceder a tu red local. Pulsa «Permitir»; sin este permiso, la aplicación no podrá encontrar ni conectarse a tu servidor.</string>
   <string name="settings_local_network_onboarding_title_ios">Acceso a la red local</string>
   <string name="settings_local_network_prompt_ios">iOS solicita permiso para acceder a tu red local. Pulsa Permitir, ya que, sin este permiso, la aplicación no podrá encontrar tu servidor ni conectarse a él.</string>
@@ -582,7 +606,9 @@
   <string name="settings_local_player_clear_name">Borrar nombre</string>
   <string name="settings_local_player_disabled">Reproductor local (protocolo Sendspin)</string>
   <string name="settings_local_player_enabled">Reproductor local activado</string>
+  <string name="settings_local_player_subtitle">Utilizar el cliente Sendspin integrado para la reproducción de audio local</string>
   <string name="settings_logs">Registros</string>
+  <string name="settings_logs_subtitle">Registros y volcados de errores para diagnosticar problemas</string>
   <string name="settings_misc">Varios</string>
   <string name="settings_no_saved_connections">Aún no hay conexiones guardadas</string>
   <string name="settings_path">Ruta</string>
@@ -598,6 +624,8 @@
   <string name="settings_scan_qr">Escanear código QR</string>
   <string name="settings_sendspin_advanced_summary">búfer, conexión personalizada y más</string>
   <string name="settings_sendspin_advanced_title">Configuración avanzada</string>
+  <string name="settings_sendspin_enable">Activar el reproductor Sendspin</string>
+  <string name="settings_sendspin_explanation">Permite reproducir audio directamente desde tu dispositivo.</string>
   <string name="settings_sendspin_intro">Actívalo para reproducir música directamente a través de tu dispositivo.</string>
   <string name="settings_sendspin_require_encryption">Requerir conexión cifrada</string>
   <string name="settings_sendspin_reset_defaults">Restablecer valores predeterminados</string>
@@ -630,6 +658,7 @@
   <string name="sleep_timer_hours">%1$d horas</string>
   <string name="sleep_timer_minutes">%1$d minutos</string>
   <string name="sleep_timer_stops_in">Se detiene en %1$s</string>
+  <string name="sort_album">Álbum</string>
   <string name="sort_artist">Artista</string>
   <string name="sort_date_added">Fecha de incorporación</string>
   <string name="sort_date_favorited">Fecha en que se añadió a favoritos</string>
@@ -642,7 +671,10 @@
   <string name="sort_play_count">Número de reproducciones</string>
   <string name="sort_position">Posición</string>
   <string name="sort_release_date">Fecha de lanzamiento</string>
+  <string name="sort_track_number">Número de canción</string>
   <string name="sort_year">Año</string>
+  <string name="timeline_show_duration">Mostrar la duración</string>
+  <string name="timeline_show_time_left">Mostrar el tiempo restante</string>
   <string name="toast_added_to_playlist">Añadido a %1$s</string>
   <string name="toast_error_add_playlist">Error al añadir a la lista de reproducción</string>
   <string name="toast_error_create_playlist">Error al crear la lista de reproducción</string>
@@ -658,6 +690,7 @@
   <string name="toast_playlist_file_too_large">El archivo de la lista de reproducción es demasiado grande</string>
   <string name="toast_playlist_file_unreadable">No se ha podido leer el archivo</string>
   <string name="toast_playlist_imported">Importado %1$s</string>
+  <string name="transcript_none">Sin transcripción</string>
   <string name="unsupported_install_description">Este servidor no se ha instalado mediante uno de los métodos de instalación compatibles. Es posible que algunas funciones no funcionen como se espera y que los problemas notificados se cierren sin ofrecer asistencia.</string>
   <string name="unsupported_install_link">Métodos de instalación</string>
   <string name="unsupported_install_title">Instalación no compatible</string>

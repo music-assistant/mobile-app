@@ -71,6 +71,7 @@
   <string name="ai_radio_stop">Стоп</string>
   <string name="ai_radio_title">ИИ радио</string>
   <string name="album_disc_header">Диск %1$d</string>
+  <string name="album_disc_header_with_subtitle">%1$s - %2$s</string>
   <string name="album_type_album">Альбом</string>
   <string name="album_type_compilation">Сборник</string>
   <string name="album_type_ep">EP</string>
@@ -96,10 +97,12 @@
   <string name="ambient_sound_volume_hint">Зависит от громкости музыки. При 100 % звук звучит так же громко, как и музыка.</string>
   <string name="announcement_chime">Сначала включить предваряющий звук</string>
   <string name="announcement_custom_volume">Своя громкость</string>
+  <string name="announcement_custom_volume_unavailable">Настройка громкости объявлений в этом плеере этого не позволяет.</string>
   <string name="announcement_failed">Не удалось объявить</string>
   <string name="announcement_hold_to_talk">Удерживайте и говорите</string>
   <string name="announcement_message">Сообщение</string>
   <string name="announcement_mic_denied">Доступ к микрофону отключен. Включите его в настройках системы.</string>
+  <string name="announcement_mic_gain">Усиление микрофона: +%1$d дБ</string>
   <string name="announcement_mic_stopped">Микрофон остановлен</string>
   <string name="announcement_open_settings">Открыть настройки</string>
   <string name="announcement_recording">Отпустите для отправки · %1$s</string>
@@ -158,6 +161,7 @@
   <string name="cd_autoplay_off">Автовоспроизведение отключено</string>
   <string name="cd_autoplay_on">Автовоспроизведение включено</string>
   <string name="cd_autoplay_repeat_locked">Автовоспроизведение отключено пока включен повтор</string>
+  <string name="cd_chapter_progress">Отображать прогресс главы</string>
   <string name="cd_close">Закрыть</string>
   <string name="cd_collapse_sendspin_advanced">Скрыть расширенные настройки</string>
   <string name="cd_connection_history">История подключений</string>
@@ -183,6 +187,8 @@
   <string name="cd_lyrics_close">Закрыть текст песни</string>
   <string name="cd_lyrics_offset_decrease">Показать текст песни позже</string>
   <string name="cd_lyrics_offset_increase">Показать текст песни раньше</string>
+  <string name="cd_lyrics_pin">Оставлять открытым при смене трека</string>
+  <string name="cd_lyrics_unpin">Закрывать при смене трека</string>
   <string name="cd_more">Подробнее</string>
   <string name="cd_mute">Отключить звук</string>
   <string name="cd_party_qr">QR-код для подключения к вечеринке</string>
@@ -314,6 +320,7 @@
   <string name="item_duration_hours_minutes">%1$d ч %2$d мин</string>
   <string name="item_duration_minutes">%1$d мин</string>
   <string name="item_error">Не удалось загрузить элемент</string>
+  <string name="item_finished">Завершено</string>
   <string name="item_narrated_by">Рассказывает %1$s</string>
   <string name="item_no_data">Нет доступных данных</string>
   <string name="item_publisher">Издатель: %1$s</string>
@@ -335,6 +342,7 @@
   <string name="item_tab_other_episodes">Другие выпуски</string>
   <string name="item_tab_similar_tracks">Похожие треки</string>
   <string name="item_tab_versions">Версии</string>
+  <string name="item_time_left">%1$s осталось</string>
   <plurals name="item_track_count">
     <item quantity="one">%1$d трек</item>
     <item quantity="few">%1$d трека</item>
@@ -355,6 +363,7 @@
   <string name="library_quick_search">Быстрый поиск</string>
   <string name="library_search_global">Искать везде</string>
   <string name="loading">Загрузка…</string>
+  <string name="lyrics_none">Текст песни отсутствует</string>
   <string name="lyrics_screen_wake_on">Экран остается включенным</string>
   <string name="media_action_forward">Вперед на 30с</string>
   <string name="media_action_next">Далее</string>
@@ -437,6 +446,8 @@
   <string name="playlist_add_button">Добавить плейлист</string>
   <string name="playlist_add_new">Создать</string>
   <string name="playlist_add_to_title">Добавить в плейлист</string>
+  <string name="playlist_create_contents_label">Содержание</string>
+  <string name="playlist_create_provider_label">Сохранить в</string>
   <string name="playlist_create_title">Создать новый плейлист</string>
   <string name="playlist_import">Импорт</string>
   <string name="playlist_import_match_best_effort">Максимально возможное</string>
@@ -520,13 +531,21 @@
   <string name="server_id_mismatch_error">Идентификатор сервера был изменен. Требуется повторная аутентификация.</string>
   <string name="server_too_old_dialog_message">Версия сервера Music Assistant слишком стара для работы приложения, поэтому некоторые функции не работают. Обновите сервер до версии 2.10 или новее.</string>
   <string name="server_too_old_dialog_title">Требуется обновление сервера</string>
+  <string name="settings_about">О приложении</string>
   <string name="settings_about_description">Music Assistant — это бесплатный музыкальный сервер с открытым исходным кодом, который можно развернуть самостоятельно. Подключитесь к своему серверу ниже, чтобы просматривать свою медиатеку и управлять воспроизведением музыки по всему дому.</string>
   <string name="settings_about_learn_more">Узнайте больше на music-assistant.io →</string>
+  <string name="settings_about_music_assistant_description">Music Assistant — это бесплатный музыкальный сервер с открытым исходным кодом, который можно разместить на собственном сервере. Подключитесь к своему серверу, чтобы просматривать свою библиотеку и управлять воспроизведением по всему дому.</string>
+  <string name="settings_about_subtitle">Информация о версии и прочее</string>
   <string name="settings_accent_color">Акцентный цвет</string>
   <string name="settings_allow_landscape">Разрешить альбомную ориентацию на всех устройствах</string>
   <string name="settings_allow_landscape_hint">Экспериментальная функция: на некоторых экранах альбомная ориентация может работать некорректно. Используйте на свой страх и риск.</string>
   <string name="settings_app_documentation">Документация приложения →</string>
   <string name="settings_app_version_info">Версия %1$s, сборка %2$s</string>
+  <string name="settings_audiophile_mode">Аудиофильский режим</string>
+  <string name="settings_audiophile_mode_dialog_confirm">Включить</string>
+  <string name="settings_audiophile_mode_dialog_message">Используйте этот режим только с USB-ЦАП или другим выходом, поддерживающим частоту дискретизации выше 48 кГц. Другие выходы преобразуют аудиосигнал обратно в 48 кГц, поэтому разницы в звучании не будет.\n\nПлеер получает до 4 раз больше данных и требует до 4 раз больше памяти для буфера.</string>
+  <string name="settings_audiophile_mode_dialog_title">Включить аудиофильский режим?</string>
+  <string name="settings_audiophile_mode_hint">Воспроизведение с исходной частотой дискретизации, до 192 кГц</string>
   <string name="settings_buffer_seconds_value">%1$d с</string>
   <string name="settings_buffer_size">Размер буфера</string>
   <string name="settings_buffer_size_estimate">около %1$s МБ</string>
@@ -543,6 +562,7 @@
   <string name="settings_car_dsp_unavailable">Ранее выбранная предустановка была удалена с сервера, значение настройки сброшено на "Ничего"</string>
   <string name="settings_car_enqueue_action">Постановка в очередь</string>
   <string name="settings_car_item_actions">Действия для элементов</string>
+  <string name="settings_car_subtitle">Управление настройками CarPlay/Android Auto</string>
   <string name="settings_car_tabs">Вкладки</string>
   <string name="settings_client_certificate">Сертификат клиента (mTLS)</string>
   <string name="settings_client_certificate_choose">Выбор</string>
@@ -562,9 +582,11 @@
   <string name="settings_connecting">Подключение…</string>
   <string name="settings_connecting_remote">Подключение к удалённому серверу…</string>
   <string name="settings_connecting_to">Подключение к %1$s:%2$s…</string>
+  <string name="settings_connection">Подключение</string>
   <string name="settings_connection_direct">Напрямую</string>
   <string name="settings_connection_experimental">Экспериментально</string>
   <string name="settings_connection_method">Способ подключения</string>
+  <string name="settings_connection_subtitle">Настройка подключения к серверу Music Assistant</string>
   <string name="settings_connection_webrtc">WebRTC</string>
   <string name="settings_custom_sendspin">Своё подключение к Sendspin</string>
   <string name="settings_custom_sendspin_ma_sign_in">Войти через Music Assistant.</string>
@@ -583,6 +605,8 @@
   <string name="settings_history_direct">Напрямую</string>
   <string name="settings_history_webrtc">WebRTC (удаленный доступ)</string>
   <string name="settings_host">Хост</string>
+  <string name="settings_interface">Внешний вид</string>
+  <string name="settings_interface_subtitle">Управление внешним видом и поведением приложения</string>
   <string name="settings_local_network_onboarding_body_ios">iOS запросит разрешение на доступ к вашей локальной сети при первом подключении к серверу. Нажмите «Разрешить» — без этого приложение не сможет найти ваш сервер или установить с ним соединение.</string>
   <string name="settings_local_network_onboarding_title_ios">Доступ к локальной сети</string>
   <string name="settings_local_network_prompt_ios">iOS запрашивает разрешение на использование вашей локальной сети. Нажмите «Разрешить», так как без этого приложение не сможет найти ваш сервер или подключиться к нему.</string>
@@ -590,7 +614,9 @@
   <string name="settings_local_player_clear_name">Очистить имя</string>
   <string name="settings_local_player_disabled">Локальный плеер (протокол Sendspin)</string>
   <string name="settings_local_player_enabled">Локальный плеер включен</string>
+  <string name="settings_local_player_subtitle">Использовать встроенный клиент Sendspin для локального воспроизведения</string>
   <string name="settings_logs">Журналы</string>
+  <string name="settings_logs_subtitle">Журналы и отчеты о сбоях для диагностики проблем</string>
   <string name="settings_misc">Разное</string>
   <string name="settings_no_saved_connections">Сохраненных подключений пока нет</string>
   <string name="settings_path">Путь</string>
@@ -606,6 +632,8 @@
   <string name="settings_scan_qr">Сканировать QR-код</string>
   <string name="settings_sendspin_advanced_summary">буфер, пользовательское подключение и прочее</string>
   <string name="settings_sendspin_advanced_title">Расширенные настройки</string>
+  <string name="settings_sendspin_enable">Включить плеер Sendspin</string>
+  <string name="settings_sendspin_explanation">Позволяет играть музыку прямо на вашем устройстве.</string>
   <string name="settings_sendspin_intro">Включите, чтобы играть музыку прямо на этом устройстве.</string>
   <string name="settings_sendspin_require_encryption">Требовать шифрование подключения</string>
   <string name="settings_sendspin_reset_defaults">Сбросить</string>
@@ -638,6 +666,7 @@
   <string name="sleep_timer_hours">%1$d часов</string>
   <string name="sleep_timer_minutes">%1$d минут</string>
   <string name="sleep_timer_stops_in">Остановится через %1$s</string>
+  <string name="sort_album">Альбом</string>
   <string name="sort_artist">Исполнитель</string>
   <string name="sort_date_added">Дата добавления</string>
   <string name="sort_date_favorited">Дата добавления в избранное</string>
@@ -650,7 +679,10 @@
   <string name="sort_play_count">Количество воспроизведений</string>
   <string name="sort_position">Позиция</string>
   <string name="sort_release_date">Дата выпуска</string>
+  <string name="sort_track_number">Номер трека</string>
   <string name="sort_year">Год</string>
+  <string name="timeline_show_duration">Отображать длительность</string>
+  <string name="timeline_show_time_left">Отображать оставшееся время</string>
   <string name="toast_added_to_playlist">Добавлено в %1$s</string>
   <string name="toast_error_add_playlist">Не удалось добавить в плейлист</string>
   <string name="toast_error_create_playlist">Не удалось создать плейлист</string>
@@ -666,6 +698,7 @@
   <string name="toast_playlist_file_too_large">Файл плейлиста слишком большой</string>
   <string name="toast_playlist_file_unreadable">Не удалось прочитать файл</string>
   <string name="toast_playlist_imported">Импортировано %1$s</string>
+  <string name="transcript_none">Транскрипт отсутствует</string>
   <string name="unsupported_install_description">Этот сервер установлен способом, который не входит в число поддерживаемых. Некоторые функции могут работать некорректно, а сообщения об ошибках могут быть отклонены без оказания поддержки.</string>
   <string name="unsupported_install_link">Способы установки</string>
   <string name="unsupported_install_title">Неподдерживаемая установка</string>
