@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.compose.common.providers.MdiIcon
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -124,18 +120,35 @@ fun VolumeSliderBox(
             exit = fadeOut(),
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().testTag(VolumeSliderSemantics.STEP_HINT_TAG),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(VolumeSliderSemantics.STEP_HINT_TAG),
                 horizontalArrangement = Arrangement.spacedBy(STEP_HINT_GAP),
             ) {
-                StepHint(Icons.Default.Remove, hintColor, hintIconColor, Modifier.weight(1f))
-                StepHint(Icons.Default.Add, hintColor, hintIconColor, Modifier.weight(1f))
+                StepHint(
+                    "mdi-volume-minus",
+                    hintColor,
+                    hintIconColor,
+                    Modifier.weight(1f),
+                )
+                StepHint(
+                    "mdi-volume-plus",
+                    hintColor,
+                    hintIconColor,
+                    Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StepHint(icon: ImageVector, color: Color, iconColor: Color, modifier: Modifier) {
+private fun StepHint(
+    iconName: String,
+    color: Color,
+    iconColor: Color,
+    modifier: Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -143,11 +156,10 @@ private fun StepHint(icon: ImageVector, color: Color, iconColor: Color, modifier
             .background(color.copy(alpha = STEP_HINT_FILL_ALPHA)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconColor,
+        MdiIcon(
+            name = iconName,
             modifier = Modifier.size(20.dp),
+            tint = iconColor,
         )
     }
 }
