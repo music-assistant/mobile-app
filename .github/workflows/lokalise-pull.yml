@@ -25,6 +25,8 @@ jobs:
           project_id: ${{ secrets.LOKALISE_PROJECT_ID }}
           base_lang: en
           file_format: xml
+          # The project exceeds the sync export limit of the Lokalise API.
+          async_mode: true
           translations_path: |
             composeApp/src/commonMain/composeResources
           file_ext: |

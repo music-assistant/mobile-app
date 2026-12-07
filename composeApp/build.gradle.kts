@@ -102,6 +102,7 @@ kotlin {
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
             implementation(project(":watch-contract"))
+            implementation(project(":settings-ui"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

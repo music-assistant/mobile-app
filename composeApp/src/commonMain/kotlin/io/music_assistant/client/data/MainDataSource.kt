@@ -73,6 +73,7 @@ import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.utils.resultAs
+import io.music_assistant.client.utils.resultAsEach
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -88,6 +89,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -470,6 +472,14 @@ class MainDataSource(
             LongFormSeekDefaults.BACK_SECONDS,
             LongFormSeekDefaults.FORWARD_SECONDS,
         )
+
+        // The server sends no event for a preference change, so a change from the web reaches
+        // the app on the next foreground. A session that reconnects re-reads them on connect.
+        launch {
+            apiClient.foregroundEvents
+                .filter { apiClient.isReadyForCommands.value }
+                .collect { updateUserPreferences() }
+        }
 
         // Re-fetch server players/queues after Sendspin registers (state → Ready).
         launch {
@@ -1685,7 +1695,7 @@ class MainDataSource(
         log.i { "Updating players and queues" }
         launch {
             apiClient.sendRequest(Request.Player.all())
-                .resultAs<List<ServerPlayer>>()?.let { playerFactory.createList(it) }
+                .resultAsEach<ServerPlayer>()?.let { playerFactory.createList(it) }
                 ?.let { list ->
                     val visiblePlayers = list.filter { it.isListed }
                     _serverPlayers.update {
@@ -1707,7 +1717,7 @@ class MainDataSource(
         }
         launch {
             apiClient.sendRequest(Request.Queue.all())
-                .resultAs<List<ServerQueue>>()?.let { queueFactory.createList(it) }?.let { list ->
+                .resultAsEach<ServerQueue>()?.let { queueFactory.createList(it) }?.let { list ->
                     var mergedSnapshot = list
                     _queueInfos.update { retained ->
                         mergeFullQueueSnapshot(retained, list).also { mergedSnapshot = it }
@@ -1824,7 +1834,11 @@ class MainDataSource(
 
                         is DataState.Data -> DataState.Data(
                             currentState.data.map { playerData ->
-                                if (playerData.player.id == fullData.player.id) {
+                                // Items belong to the queue: a sync child shows the queue of its
+                                // leader, so every row of the queue gets them.
+                                if (playerData.player.id == fullData.player.id ||
+                                    playerData.queueId == queueInfo.id
+                                ) {
                                     // `info` is owned by the combine() over
                                     // `_queueInfos`/`localData`; only swap in the
                                     // freshly loaded items here. Writing `info`

@@ -236,7 +236,13 @@ class StreamFavoriteActionsTest {
         }
     }
 
-    private fun viewModel() = ActionsViewModel(client, getKoin().get(), getKoin().get(), getKoin().get())
+    private fun viewModel() = ActionsViewModel(
+        apiClient = client,
+        dataSource = getKoin().get(),
+        mediaItemRepository = getKoin().get(),
+        playDispatcher = getKoin().get(),
+        providerRepository = getKoin().get(),
+    )
 
     private class StreamClient : ServiceClient by FakeServiceClient() {
         override val sessionState = MutableStateFlow<SessionState>(SessionState.Disconnected.Initial)

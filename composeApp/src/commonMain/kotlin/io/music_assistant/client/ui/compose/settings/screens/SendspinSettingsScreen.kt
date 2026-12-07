@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.settings.sections
+package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -55,14 +55,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinConnectionSettings
 import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
+import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.sendspin.api.AudioCodec
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.estimatedBytesPerSecond
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_collapse_sendspin_advanced
@@ -71,6 +76,11 @@ import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback_confirm
 import musicassistantclient.composeapp.generated.resources.dialog_interrupting_playback_message
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_confirm
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_message
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_dialog_title
+import musicassistantclient.composeapp.generated.resources.settings_audiophile_mode_hint
 import musicassistantclient.composeapp.generated.resources.settings_buffer_seconds_value
 import musicassistantclient.composeapp.generated.resources.settings_buffer_size
 import musicassistantclient.composeapp.generated.resources.settings_buffer_size_estimate
@@ -83,35 +93,39 @@ import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_lossless_only
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_unsupported
 import musicassistantclient.composeapp.generated.resources.settings_host
-import musicassistantclient.composeapp.generated.resources.settings_local_player
 import musicassistantclient.composeapp.generated.resources.settings_local_player_clear_name
 import musicassistantclient.composeapp.generated.resources.settings_path
 import musicassistantclient.composeapp.generated.resources.settings_player_name
 import musicassistantclient.composeapp.generated.resources.settings_port
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_advanced_summary
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_advanced_title
-import musicassistantclient.composeapp.generated.resources.settings_sendspin_intro
+import musicassistantclient.composeapp.generated.resources.settings_sendspin_enable
+import musicassistantclient.composeapp.generated.resources.settings_sendspin_explanation
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_reset_defaults
 import musicassistantclient.composeapp.generated.resources.settings_sendspin_save_changes
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Composable
-fun SendspinSettingsSection(
-    enabled: Boolean,
-    settings: SendspinPlayerSettings,
-    isSavable: Boolean,
-    isResettable: Boolean,
-    isConfirmationPending: Boolean,
-    onEnabledChanged: (Boolean) -> Unit,
-    onSettingsChange: ((SendspinPlayerSettings) -> SendspinPlayerSettings) -> Unit,
-    onSave: () -> Unit,
-    onReset: () -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
+fun SendspinSettingsScreen(
+    contentPadding: PaddingValues,
+    sendspinSettingsViewModel: SendspinSettingsViewModel,
 ) {
+    SettingsScreen(contentPadding = contentPadding) {
+        SendspinSettingsSection(sendspinSettingsViewModel)
+    }
+}
+
+@Composable
+private fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
+    val enabled by viewModel.enabled.collectAsStateWithLifecycle()
+    val settings by viewModel.draft.collectAsStateWithLifecycle()
+    val isSavable by viewModel.isSavable.collectAsStateWithLifecycle()
+    val isResettable by viewModel.isResettable.collectAsStateWithLifecycle()
+    val isConfirmationPending by viewModel.isConfirmationPending.collectAsStateWithLifecycle()
+
     if (isConfirmationPending) {
-        InterruptPlaybackDialog(onConfirm = onConfirm, onDismiss = onDismiss)
+        InterruptPlaybackDialog(onConfirm = viewModel::confirm, onDismiss = viewModel::dismiss)
     }
 
     var showAdvancedConfig by rememberSaveable { mutableStateOf(settings.hasNonDefaultAdvancedSettings()) }
@@ -125,30 +139,34 @@ fun SendspinSettingsSection(
             shape = RoundedCornerShape(12.dp),
         ) {
             Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-                SectionTitle(
-                    text = stringResource(Res.string.settings_local_player),
+                SettingsSectionTitle(
+                    text = stringResource(Res.string.settings_sendspin_enable),
                     enabled = enabled,
-                    onEnabledChanged = onEnabledChanged,
+                    onEnabledChanged = viewModel::setEnabled,
                 )
             }
 
             Text(
-                text = stringResource(Res.string.settings_sendspin_intro),
+                text = stringResource(Res.string.settings_sendspin_explanation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             )
             DeviceNameSection(
                 name = settings.name,
-                onNameChange = { name -> onSettingsChange { it.copy(name = name) } },
+                onNameChange = { name -> viewModel.update { it.copy(name = name) } },
             )
             CodecPreferenceSection(
                 codec = settings.codecPreference,
-                onCodecChange = { codec -> onSettingsChange { it.copy(codecPreference = codec) } },
+                onCodecChange = { codec -> viewModel.update { it.copy(codecPreference = codec) } },
             )
             HiResAudioSection(
                 settings = settings,
-                onBitDepthChange = { depth -> onSettingsChange { it.copy(bitDepth = depth) } },
+                onBitDepthChange = { depth -> viewModel.update { it.copy(bitDepth = depth) } },
+            )
+            AudiophileModeSection(
+                settings = settings,
+                onSampleRatesChange = { rates -> viewModel.update { it.copy(sampleRates = rates) } },
             )
             AdvancedConfigToggleSection(
                 expanded = showAdvancedConfig,
@@ -164,20 +182,20 @@ fun SendspinSettingsSection(
                     CustomConnectionSection(
                         connection = settings.connectionOverride,
                         onConnectionChange = { connection ->
-                            onSettingsChange { it.copy(connectionOverride = connection) }
+                            viewModel.update { it.copy(connectionOverride = connection) }
                         },
                     )
                     BufferSizeSection(
                         settings = settings,
-                        onBufferSecondsChange = { seconds -> onSettingsChange { it.copy(bufferSeconds = seconds) } },
+                        onBufferSecondsChange = { seconds -> viewModel.update { it.copy(bufferSeconds = seconds) } },
                     )
                 }
             }
             ActionButtonsSection(
                 isResettable = isResettable,
-                onReset = onReset,
+                onReset = viewModel::reset,
                 isSavable = isSavable,
-                onSave = onSave,
+                onSave = viewModel::save,
             )
         }
     }
@@ -535,13 +553,72 @@ private fun HiResAudioSection(
     )
 }
 
+/** Turning the mode on asks first: it helps only on a few outputs and costs memory and data. */
+@Composable
+private fun AudiophileModeSection(
+    settings: SendspinPlayerSettings,
+    onSampleRatesChange: (SampleRateRange) -> Unit,
+) {
+    var showWarning by rememberSaveable { mutableStateOf(false) }
+    if (showWarning) {
+        AlertDialog(
+            onDismissRequest = { showWarning = false },
+            title = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_title)) },
+            text = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showWarning = false
+                    onSampleRatesChange(SampleRateRange.HIGH)
+                }) {
+                    Text(stringResource(Res.string.settings_audiophile_mode_dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWarning = false }) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            },
+        )
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(Res.string.settings_audiophile_mode)) },
+        supportingContent = {
+            Text(
+                stringResource(
+                    when {
+                        settings.isLossless -> Res.string.settings_audiophile_mode_hint
+                        else -> Res.string.settings_hi_res_audio_lossless_only
+                    },
+                ),
+            )
+        },
+        trailingContent = {
+            Switch(
+                checked = settings.effectiveSampleRates() == SampleRateRange.HIGH,
+                onCheckedChange = { high ->
+                    when {
+                        high -> showWarning = true
+                        else -> onSampleRatesChange(SampleRateRange.STANDARD)
+                    }
+                },
+                enabled = settings.isLossless,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
 @Composable
 private fun BufferSizeSection(
     settings: SendspinPlayerSettings,
     onBufferSecondsChange: (Int) -> Unit,
 ) {
     val seconds = settings.bufferSeconds
-    val estimateBytes = seconds.toLong() * estimatedBytesPerSecond(settings.codecPreference, settings.effectiveBitDepth())
+    val estimateBytes = seconds.toLong() * estimatedBytesPerSecond(
+        settings.codecPreference,
+        settings.effectiveBitDepth(),
+        settings.effectiveSampleRates(),
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -564,7 +641,7 @@ private fun BufferSizeSection(
             onValueChange = { onBufferSecondsChange(it.roundToInt()) },
             valueRange = SettingsRepository.BUFFER_SECONDS_MIN.toFloat()..SettingsRepository.BUFFER_SECONDS_MAX.toFloat(),
             steps = (SettingsRepository.BUFFER_SECONDS_MAX - SettingsRepository.BUFFER_SECONDS_MIN) /
-                SettingsRepository.BUFFER_SECONDS_STEP - 1,
+                    SettingsRepository.BUFFER_SECONDS_STEP - 1,
         )
         Text(
             text = stringResource(Res.string.settings_buffer_size_estimate, estimateBytes.toMegabytes()),

@@ -12,9 +12,9 @@ import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.ui.theme.AccentColor
-import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.utils.myJson
 import io.music_assistant.sendspin.api.AudioCodec
+import io.music_assistant.sendspin.api.SampleRateRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,18 +85,6 @@ class SettingsRepository(
             ?.takeIf { !secrets.hasKey(key) }
             ?.let { secrets.putBoolean(key, it) }
         settings.remove(key)
-    }
-
-    private val _theme = MutableStateFlow(
-        ThemeSetting.valueOf(
-            settings.getString("theme", ThemeSetting.FollowSystem.name),
-        ),
-    )
-    val theme = _theme.asStateFlow()
-
-    fun switchTheme(theme: ThemeSetting) {
-        settings.putString("theme", theme.name)
-        _theme.update { theme }
     }
 
     private val _accentColor = MutableStateFlow(
@@ -504,6 +492,9 @@ class SettingsRepository(
             codecPreference = storedCodecOrPinnedDefault(),
             bitDepth = settings.getInt("sendspin_bit_depth", BIT_DEPTH_DEFAULT)
                 .takeIf { it == BIT_DEPTH_HI_RES } ?: BIT_DEPTH_DEFAULT,
+            sampleRates = settings.getStringOrNull("sendspin_sample_rates")
+                ?.let { name -> SampleRateRange.entries.firstOrNull { it.name == name } }
+                ?: SampleRateRange.STANDARD,
             connectionOverride = SendspinConnectionSettings(
                 // Migration logic: if user has custom host or non-default port, they're using custom connection
                 enabled = settings.getBooleanOrNull("sendspin_use_custom_connection") ?: run {
@@ -548,6 +539,7 @@ class SettingsRepository(
         settings.remove("sendspin_buffer_capacity_mb") // Replaced by the seconds above.
         settings.putString("sendspin_codec_preference", value.codecPreference.name)
         settings.putInt("sendspin_bit_depth", value.bitDepth)
+        settings.putString("sendspin_sample_rates", value.sampleRates.name)
         with(value.connectionOverride) {
             settings.putBoolean("sendspin_use_custom_connection", enabled)
             settings.putBoolean("sendspin_use_tls", tls)
@@ -580,6 +572,56 @@ class SettingsRepository(
     fun setShowWaveform(show: Boolean) {
         settings.putBoolean("show_waveform", show)
         _showWaveform.update { show }
+    }
+
+    // The end label of the player timeline, for all players. A tap on the label switches it.
+    private val _timelineEndLabel = MutableStateFlow(
+        settings.getStringOrNull("timeline_end_label")
+            ?.let { name -> TimelineEndLabel.entries.firstOrNull { it.name == name } }
+            ?: TimelineEndLabel.DURATION,
+    )
+    val timelineEndLabel = _timelineEndLabel.asStateFlow()
+
+    fun setTimelineEndLabel(label: TimelineEndLabel) {
+        settings.putString("timeline_end_label", label.name)
+        _timelineEndLabel.update { label }
+    }
+
+    // The last tab of the announcement dialog, so a user who always speaks opens on Speak.
+    private val _announcementMode = MutableStateFlow(
+        settings.getStringOrNull("announcement_mode")
+            ?.let { name -> AnnouncementMode.entries.firstOrNull { it.name == name } }
+            ?: AnnouncementMode.TYPE,
+    )
+    val announcementMode = _announcementMode.asStateFlow()
+
+    fun setAnnouncementMode(mode: AnnouncementMode) {
+        settings.putString("announcement_mode", mode.name)
+        _announcementMode.update { mode }
+    }
+
+    // The chime before an announcement, for all players. Null until the user flips the switch
+    // for the first time: the player's own setting applies until then.
+    private val _announcementChime = MutableStateFlow(settings.getBooleanOrNull("announcement_chime"))
+    val announcementChime = _announcementChime.asStateFlow()
+
+    fun setAnnouncementChime(chime: Boolean) {
+        settings.putBoolean("announcement_chime", chime)
+        _announcementChime.update { chime }
+    }
+
+    // Microphone boost of a spoken announcement, in dB. Phones record speech at very different
+    // levels, so this is a one-time adjustment for each device.
+    private val _announcementMicGainDb = MutableStateFlow(
+        settings.getInt("announcement_mic_gain_db", ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB)
+            .coerceIn(ANNOUNCEMENT_MIC_GAIN_RANGE_DB),
+    )
+    val announcementMicGainDb = _announcementMicGainDb.asStateFlow()
+
+    fun setAnnouncementMicGainDb(db: Int) {
+        val clamped = db.coerceIn(ANNOUNCEMENT_MIC_GAIN_RANGE_DB)
+        settings.putInt("announcement_mic_gain_db", clamped)
+        _announcementMicGainDb.update { clamped }
     }
 
     // User-tuned client-side playback delay (ms). LocalPlayerAdapter negates it
@@ -847,6 +889,18 @@ class SettingsRepository(
         settings.putString("sort_sub_${context.name}", serializeSortOption(option))
     }
 
+    /**
+     * The server sort of an album or playlist track listing (server 2.11). A key of its own, so a
+     * client-side choice that an older app version stored for the context does not come back.
+     * Resolve it against the server offers before use.
+     */
+    fun getListingSort(context: SubItemContext): SortOption? =
+        settings.getStringOrNull("sort_listing_${context.name}")?.let { parseSortOption(it) }
+
+    fun setListingSort(context: SubItemContext, option: SortOption) {
+        settings.putString("sort_listing_${context.name}", serializeSortOption(option))
+    }
+
     private fun serializeSortOption(option: SortOption) = "${option.field.name}:${option.descending}"
 
     private fun parseSortOption(raw: String): SortOption? {
@@ -860,6 +914,10 @@ class SettingsRepository(
     companion object {
         /** The range of the local player's static delay, in ms. Positive plays earlier. */
         val SENDSPIN_STATIC_DELAY_RANGE = -2000..2000
+
+        /** The microphone boost of a spoken announcement, in dB. The default sits in the middle. */
+        val ANNOUNCEMENT_MIC_GAIN_RANGE_DB = 0..24
+        const val ANNOUNCEMENT_MIC_GAIN_DEFAULT_DB = 12
 
         private const val CAR_DSP_CONNECT_KEY = "car_dsp_action_connect"
         private const val CAR_DSP_DISCONNECT_KEY = "car_dsp_action_disconnect"

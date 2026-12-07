@@ -54,9 +54,10 @@ class PlayerFactory(
             sleepTimerExpiresAt = sleepTimerExpiresAt,
             sleepTimerMode = sleepTimerMode,
             activeSource = activeSource,
-            sources = sourceList.map {
+            // An entry without an id cannot be selected or matched to the active source.
+            sources = sourceList.mapNotNull {
                 PlayerSource(
-                    id = it.id,
+                    id = it.id ?: return@mapNotNull null,
                     name = it.name,
                     passive = it.passive,
                     canPlayPause = it.canPlayPause,

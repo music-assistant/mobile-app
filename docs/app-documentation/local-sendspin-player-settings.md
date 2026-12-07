@@ -11,6 +11,7 @@ You can change these settings when the player is on or off:
 - **Player name** — The name that shows in Music Assistant (default: My Phone).
 - **Codec preference** — The audio codec for the stream. See [Codec Preference](#codec-preference) below.
 - **24-bit audio** — Streams 24-bit instead of 16-bit audio. This uses about 50% more bandwidth. It is available only with FLAC or PCM. See [24-bit Audio](#24-bit-audio).
+- **Audiophile mode** — Lets the server send the original sample rate, up to 192 kHz. It is available only with FLAC or PCM. See [Audiophile Mode](#audiophile-mode).
 - **Advanced Configuration** — Tap this row to show or hide the settings that follow:
   - **Custom Sendspin connection** — Keep this setting off if your setup does not need a custom connection. See [Custom Sendspin Connection](#custom-sendspin-connection).
   - **Buffer size** — The maximum buffer size for the current stream, set with a slider (default: 10 s). The buffer helps the player continue through short network interruptions. It is not for offline playback, and it does not load the next queue items in advance. Larger values can prevent issues on an unreliable connection, but a larger buffer uses more app memory. The slider shows the approximate memory the buffer needs for the selected length, codec and bit depth (for example, about 1.9 MB at 10 s with FLAC, or about 0.5 MB at 30 s with Opus).
@@ -33,6 +34,8 @@ If the player is playing audio, the app shows an **Interrupting Playback** dialo
 
 > **Note:** if you un-hide the player in the Web UI, you can start playback on it or group it from there, and the app shows that playback like any other. While the app is in the background the system may stop it at any time, and the playback ends with it.
 
+> **Caution:** Do not add the Local Player to a stereo pair. A stereo pair is one player, and the Local Player is then not a player of its own. When the system stops the app, the pair loses one channel. The other speaker then plays the two channels until the app starts again.
+
 ## Codec Preference
 
 The codec controls how audio is compressed and streamed from your Music Assistant server to the app. Choose based on your network conditions and how much audio quality matters to you. The selected option shows a short description underneath (for example, "lossless, medium bandwidth").
@@ -50,6 +53,18 @@ Turn on **24-bit audio** to stream at 24-bit instead of 16-bit depth. This uses 
 This option is available only with the **FLAC** and **PCM** codecs. If you select **Opus**, the switch is disabled and shows "Available with FLAC or PCM".
 
 On Android, 24-bit audio needs Android 12 or later. On an older Android version, the switch is disabled and shows "Needs Android 12 or newer". All iOS versions support 24-bit audio.
+
+## Audiophile Mode
+
+Turn on **Audiophile mode** to let the server send the original sample rate of a track, up to 192 kHz. Without this mode, the player gets 44.1 kHz or 48 kHz audio.
+
+Use this mode only with a USB DAC or another output that plays more than 48 kHz. Most outputs, for example the speaker, Bluetooth and the headphone jack, convert the audio back to 48 kHz. On these outputs, you hear no difference. On iOS, the app asks the system to set the output to the sample rate of the track. A USB DAC can then play that rate.
+
+The mode needs up to 4 times more data than 48 kHz audio. The buffer also needs up to 4 times more memory, and the buffer estimate shows this size. So the app shows a dialog before it turns on the mode. Tap **Turn on** to continue, or **Cancel**.
+
+This option is available only with the **FLAC** and **PCM** codecs. It does not depend on **24-bit audio**.
+
+The player keeps in sync with the server, so it changes the audio by a very small amount. The output is not bit-perfect.
 
 ## Custom Sendspin Connection
 

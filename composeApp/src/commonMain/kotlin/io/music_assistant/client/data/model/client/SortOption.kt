@@ -24,6 +24,10 @@ enum class SortField(val serverKey: String, val displayName: String, val legacyK
     POSITION("position", "Position"),
     ARTIST_NAME("artist_name", "Artist", legacyKey = "album_artist_name"),
 
+    // Server 2.11 only: the album and playlist track listings (`LibrarySortRepository.trackListingMenu`).
+    TRACK_NUMBER("track_number", "Track number"),
+    ALBUM_NAME("album_name", "Album"),
+
     // Client-only: podcast episodes sort on the client.
     RELEASE_DATE("release_date", "Release date"),
     ;

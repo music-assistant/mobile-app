@@ -221,6 +221,7 @@ and ones that do not.
 | `deviceName` | Yes | Restarts the connection. |
 | `codecPreference` | Yes | Restarts the connection. |
 | `bitDepth` | Yes | Restarts the connection. |
+| `sampleRates` | Yes | Restarts the connection. |
 | `bufferSeconds` | Yes | Restarts the connection, because the server reads `buffer_capacity` only from the hello. |
 | `userDelayMs` | No | Applies to the next scheduled chunk. |
 
@@ -407,9 +408,12 @@ already buffered keeps playing, and a stream that resumes in the same format is 
   pairing code, the server rejects each attempt with `pairing_required`. After 5 rejections in a
   row, the player goes to `Failed(Unauthorized)`. To try again, set the config to `null` and then
   set it again.
-- **Stereo at two rates.** The player advertises stereo at 48 kHz first. FLAC and PCM also get
-  44.1 kHz, so the server can send 44.1 kHz audio without a resample. The server selects the rate.
-  FLAC and PCM can be 16-bit or 24-bit. Opus is always 16-bit and 48 kHz.
+- **Stereo only.** The player advertises stereo at 48 kHz first. FLAC and PCM also get
+  44.1 kHz, so the server can send 44.1 kHz audio without a resample. With
+  `SampleRateRange.HIGH`, FLAC and PCM also get 88.2, 96, 176.4 and 192 kHz. The server selects
+  the rate. FLAC and PCM can be 16-bit or 24-bit. Opus is always 16-bit and 48 kHz.
+- **Not bit-perfect.** The drift corrector changes the speed of the PCM by a small amount to keep
+  the player in sync, at every rate. The platform mixer can also resample the output.
 - **A source stream does not continue after a reconnect.** A `start` command applies to one
   connection. After a reconnect, the server must send it again.
 - **No server discovery.** The module does not find servers on the network. The application

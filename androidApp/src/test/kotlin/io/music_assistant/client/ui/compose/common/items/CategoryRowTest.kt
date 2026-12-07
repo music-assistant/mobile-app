@@ -8,10 +8,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.client.items.RadioStation
-import io.music_assistant.client.ui.compose.common.toDisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,7 +127,9 @@ private class StubPlaylistActions : PlaylistActions {
         TODO("Not yet implemented")
     }
 
-    override suspend fun createPlaylist(name: String): Playlist? {
+    override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+    override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
         TODO("Not yet implemented")
     }
 }

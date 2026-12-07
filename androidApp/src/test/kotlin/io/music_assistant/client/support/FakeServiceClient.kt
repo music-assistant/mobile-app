@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -688,6 +687,7 @@ class FakeServiceClient : ServiceClient {
                         uri = track.uri,
                         mediaType = track.mediaType,
                         title = track.name,
+                        duration = track.duration,
                         sourceId = queueId,
                     )
                 },
@@ -856,7 +856,13 @@ class FakeServiceClient : ServiceClient {
     override fun onAppBackground() {
     }
 
-    override val foregroundEvents: Flow<Unit> = emptyFlow()
+    private val _foregroundEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val foregroundEvents: Flow<Unit> = _foregroundEvents
+
+    /** The app comes back from the background, as `SessionMachine` reports it. */
+    fun returnToForeground() {
+        _foregroundEvents.tryEmit(Unit)
+    }
 
     override fun disconnectByUser() {
         _sessionState.update {
@@ -931,7 +937,8 @@ class FakeServiceClient : ServiceClient {
 
     fun addPlayers(vararg players: ServerPlayer) {
         players.forEach { player ->
-            player.activeSource?.let {
+            // A sync child names the queue of its leader, so the queue can exist already.
+            player.activeSource?.takeIf { id -> queues.none { it.queueId == id } }?.let {
                 this.queues.add(ServerQueue(queueId = it, available = true))
             }
         }
@@ -1055,6 +1062,15 @@ class FakeServiceClient : ServiceClient {
     /** Plays [track] on [player] from the server side, for example when a track ends. */
     fun playOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
         play(requireNotNull(player.activeSource), listOf(track))
+    }
+
+    /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
+    fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
+        val queueId = requireNotNull(player.activeSource)
+        updateQueue(
+            queueId,
+            queueItems[queueId].orEmpty() + ServerQueueItem(uniqueIdGenerator.nextInt().toString(), track),
+        )
     }
 
     fun setRequestErrors(requestError: Boolean) {

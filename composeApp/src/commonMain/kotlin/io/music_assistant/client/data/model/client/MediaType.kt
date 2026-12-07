@@ -4,6 +4,7 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.media_type_artists
 import musicassistantclient.composeapp.generated.resources.media_type_audiobooks
+import musicassistantclient.composeapp.generated.resources.media_type_episodes
 import musicassistantclient.composeapp.generated.resources.media_type_genres
 import musicassistantclient.composeapp.generated.resources.media_type_playlists
 import musicassistantclient.composeapp.generated.resources.media_type_podcasts
@@ -50,6 +51,7 @@ fun MediaType.stringResource() = when (this) {
     MediaType.AUDIOBOOK -> Res.string.media_type_audiobooks
     MediaType.PODCAST -> Res.string.media_type_podcasts
     MediaType.RADIO -> Res.string.media_type_radio
+    MediaType.PODCAST_EPISODE -> Res.string.media_type_episodes
     MediaType.GENRE -> Res.string.media_type_genres
     else -> throw IllegalArgumentException("No string resource for MediaType: $name")
 }

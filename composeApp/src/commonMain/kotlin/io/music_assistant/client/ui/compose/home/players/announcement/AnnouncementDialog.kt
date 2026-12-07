@@ -46,16 +46,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.announcement.AnnouncementOptions
 import io.music_assistant.client.data.announcement.AnnouncementRepository
 import io.music_assistant.client.data.announcement.LiveRecording
+import io.music_assistant.client.data.announcement.PlayerAnnouncementConfig
 import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.settings.AnnouncementMode
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.formatDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.announcement_chime
 import musicassistantclient.composeapp.generated.resources.announcement_custom_volume
+import musicassistantclient.composeapp.generated.resources.announcement_custom_volume_unavailable
 import musicassistantclient.composeapp.generated.resources.announcement_hold_to_talk
 import musicassistantclient.composeapp.generated.resources.announcement_message
 import musicassistantclient.composeapp.generated.resources.announcement_mic_denied
+import musicassistantclient.composeapp.generated.resources.announcement_mic_gain
 import musicassistantclient.composeapp.generated.resources.announcement_mic_stopped
 import musicassistantclient.composeapp.generated.resources.announcement_open_settings
 import musicassistantclient.composeapp.generated.resources.announcement_recording
@@ -70,18 +75,18 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 
-private enum class AnnouncementMode { TYPE, SPEAK }
-
 /**
  * Typed or spoken announcement for [player]. A mode shows only when the server supports it, and
  * speaking is never offered for the phone's own player. The repository runs the announcement,
- * so the dialog closes as soon as it is sent and playback still completes.
+ * so the dialog closes as soon as it is sent and playback still completes. The last tab, the
+ * chime and the microphone boost are local settings, so the dialog opens as the user left it.
  */
 @Composable
 fun AnnouncementDialog(
     player: PlayerData,
     onDismissRequest: () -> Unit,
     repository: AnnouncementRepository = koinInject(),
+    settings: SettingsRepository = koinInject(),
 ) {
     val availability by repository.availability.collectAsStateWithLifecycle()
     val modes = buildList {
@@ -92,20 +97,29 @@ fun AnnouncementDialog(
         LaunchedEffect(Unit) { onDismissRequest() }
         return
     }
-    var selected by remember { mutableStateOf(modes.first()) }
-    val mode = selected.takeIf { it in modes } ?: modes.first()
+    val savedMode by settings.announcementMode.collectAsStateWithLifecycle()
+    // A saved tab this player cannot offer falls back without overwriting the saved choice.
+    val mode = savedMode.takeIf { it in modes } ?: modes.first()
+    val micGainDb by settings.announcementMicGainDb.collectAsStateWithLifecycle()
 
-    // Null until the player's setting loads or the user flips the switch; the switch then wins.
-    // What the switch shows is what is sent, as on the web.
-    var chime by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(player.playerId) {
-        repository.chimeSetting(player.playerId)?.let { setting -> if (chime == null) chime = setting }
-    }
+    // Until it loads, or if it fails, the full volume range applies.
+    var playerConfig by remember { mutableStateOf<PlayerAnnouncementConfig?>(null) }
+    LaunchedEffect(player.playerId) { playerConfig = repository.playerConfig(player.playerId) }
+    val volumeConfig = playerConfig ?: PlayerAnnouncementConfig()
+
+    // The chime is a personal choice: once the user flips the switch, the saved value applies to
+    // every player. Before that, the player's own setting applies. What the switch shows is what
+    // is sent, as on the web.
+    val savedChime by settings.announcementChime.collectAsStateWithLifecycle()
+    val chime = savedChime ?: playerConfig?.chime
     // Kept across tab switches, so a half-typed message survives a look at the Speak tab.
     var message by remember { mutableStateOf("") }
     // Null while "Custom volume" is off: nothing is sent, so the player's own announcement volume applies.
     var volume by remember { mutableStateOf<Float?>(null) }
-    val options = AnnouncementOptions(preAnnounce = chime ?: true, volumeLevel = volume?.roundToInt())
+    // Kept inside the range that the server clamps to, so the level shown is the level that plays.
+    val volumeRange = volumeConfig.volumeRange.let { it.first.toFloat()..it.last.toFloat() }
+    val customVolume = volume?.takeIf { volumeConfig.volumeAdjustable }?.coerceIn(volumeRange)
+    val options = AnnouncementOptions(preAnnounce = chime ?: true, volumeLevel = customVolume?.roundToInt())
 
     Dialog(onDismissRequest = onDismissRequest) {
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
@@ -129,7 +143,7 @@ fun AnnouncementDialog(
                         modes.forEach { tab ->
                             Tab(
                                 selected = tab == mode,
-                                onClick = { selected = tab },
+                                onClick = { settings.setAnnouncementMode(tab) },
                                 text = { Text(stringResource(tab.label)) },
                             )
                         }
@@ -153,21 +167,28 @@ fun AnnouncementDialog(
                             text = stringResource(Res.string.announcement_chime),
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = chime ?: true, onCheckedChange = { chime = it })
+                        Switch(checked = chime ?: true, onCheckedChange = settings::setAnnouncementChime)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(Res.string.announcement_custom_volume),
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = stringResource(Res.string.announcement_custom_volume))
+                            if (!volumeConfig.volumeAdjustable) {
+                                Text(
+                                    text = stringResource(Res.string.announcement_custom_volume_unavailable),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         Switch(
-                            checked = volume != null,
+                            checked = customVolume != null,
                             onCheckedChange = { on ->
                                 volume = (player.player.currentVolume ?: DEFAULT_VOLUME).takeIf { on }
                             },
+                            enabled = volumeConfig.volumeAdjustable,
                         )
                     }
-                    volume?.let { level ->
+                    customVolume?.let { level ->
                         Text(
                             text = stringResource(Res.string.announcement_volume, level.roundToInt()),
                             style = MaterialTheme.typography.bodyMedium,
@@ -175,7 +196,24 @@ fun AnnouncementDialog(
                         Slider(
                             value = level,
                             onValueChange = { volume = it },
-                            valueRange = 0f..100f,
+                            valueRange = volumeRange,
+                        )
+                    }
+                    if (mode == AnnouncementMode.SPEAK) {
+                        Text(
+                            text = stringResource(Res.string.announcement_mic_gain, micGainDb),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Slider(
+                            value = micGainDb.toFloat(),
+                            onValueChange = { value ->
+                                value.roundToInt().takeIf { it != micGainDb }?.let(settings::setAnnouncementMicGainDb)
+                            },
+                            valueRange = SettingsRepository.ANNOUNCEMENT_MIC_GAIN_RANGE_DB.let {
+                                it.first.toFloat()..it.last.toFloat()
+                            },
+                            // One stop for each dB between the ends.
+                            steps = SettingsRepository.ANNOUNCEMENT_MIC_GAIN_RANGE_DB.let { it.last - it.first - 1 },
                         )
                     }
                     // The main action sits last, below everything it depends on.
@@ -192,7 +230,7 @@ fun AnnouncementDialog(
                         }
 
                         AnnouncementMode.SPEAK -> HoldToTalk(
-                            onPress = { repository.speak(player.playerId, options) },
+                            onPress = { repository.speak(player.playerId, options, micGainDb) },
                             onSent = onDismissRequest,
                         )
                     }

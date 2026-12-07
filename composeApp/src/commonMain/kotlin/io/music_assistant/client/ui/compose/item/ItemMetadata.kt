@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.client.AudiobookProgress
 import io.music_assistant.client.data.model.client.ItemDescription
 import io.music_assistant.client.data.model.client.ItemDescriptionKind
 import io.music_assistant.client.data.model.client.ItemText
@@ -49,6 +50,7 @@ import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PlaylistAccessPart
 import io.music_assistant.client.data.model.client.items.PlaylistOwnerLine
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
+import io.music_assistant.client.data.model.client.listeningProgress
 import io.music_assistant.client.data.model.client.stringResource
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
 import io.music_assistant.client.utils.TotalDuration
@@ -58,11 +60,13 @@ import musicassistantclient.composeapp.generated.resources.item_description_more
 import musicassistantclient.composeapp.generated.resources.item_duration_hours
 import musicassistantclient.composeapp.generated.resources.item_duration_hours_minutes
 import musicassistantclient.composeapp.generated.resources.item_duration_minutes
+import musicassistantclient.composeapp.generated.resources.item_finished
 import musicassistantclient.composeapp.generated.resources.item_publisher
 import musicassistantclient.composeapp.generated.resources.item_section_about_episode
 import musicassistantclient.composeapp.generated.resources.item_section_biography
 import musicassistantclient.composeapp.generated.resources.item_section_description
 import musicassistantclient.composeapp.generated.resources.item_section_review
+import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
 import musicassistantclient.composeapp.generated.resources.playlist_access_personal
@@ -83,8 +87,10 @@ private const val CLAMPED_LINES = 3
 
 /**
  * The facts under the subtitle: the album type, the track count and the total playing time, the
- * playing time of a podcast episode, the publisher of an audiobook, the music services of a
- * library item, and the owner of a playlist.
+ * playing time of a podcast episode, the publisher of an audiobook, the music services of a library
+ * item, and the owner of a playlist. The playing time and the time left of an audiobook have their
+ * own line. The time left comes from the stored resume position, which does not change while the
+ * page is open.
  * Nothing renders when the item has none.
  */
 @Composable
@@ -106,14 +112,28 @@ fun ItemFacts(
             ?.let { stringResource(Res.string.item_publisher, it) },
         item.sourceNames(providerDetails),
     )
+    // The time of an audiobook gets its own line after the music services, so it never wraps between them.
+    val bookTime = (item as? Audiobook)?.let { book ->
+        listOfNotNull(
+            book.duration?.takeIf { it > 0 }?.toTotalDuration()?.localized(),
+            book.listeningProgress()?.let { progress ->
+                when (progress) {
+                    AudiobookProgress.Finished -> stringResource(Res.string.item_finished)
+                    is AudiobookProgress.Left ->
+                        stringResource(Res.string.item_time_left, progress.seconds.toTotalDuration().localized())
+                }
+            },
+        ).takeIf { it.isNotEmpty() }
+    }
     val owner = ownerLine?.localized()
-    if (facts.isEmpty() && owner == null) return
+    if (facts.isEmpty() && bookTime == null && owner == null) return
 
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         facts.takeIf { it.isNotEmpty() }?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
+        bookTime?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
         owner?.let { FactText(it, textAlign) }
     }
 }

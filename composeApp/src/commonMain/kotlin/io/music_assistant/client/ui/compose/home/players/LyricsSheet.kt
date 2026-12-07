@@ -23,7 +23,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,13 +68,17 @@ import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_ena
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_close
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_offset_decrease
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_offset_increase
+import musicassistantclient.composeapp.generated.resources.cd_lyrics_pin
+import musicassistantclient.composeapp.generated.resources.cd_lyrics_unpin
 import musicassistantclient.composeapp.generated.resources.cd_transcript_close
 import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_decrease
 import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_increase
 import musicassistantclient.composeapp.generated.resources.edit_audio
+import musicassistantclient.composeapp.generated.resources.lyrics_none
 import musicassistantclient.composeapp.generated.resources.lyrics_screen_wake_on
 import musicassistantclient.composeapp.generated.resources.night_sight_auto
 import musicassistantclient.composeapp.generated.resources.night_sight_auto_off
+import musicassistantclient.composeapp.generated.resources.transcript_none
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,14 +91,19 @@ enum class LyricsSheetKind { LYRICS, TRANSCRIPT }
  * enlarges, highlights, and auto-scrolls the active line against
  * [livePositionFlow] (seconds); when the flow is absent (or the lyrics are
  * [Lyrics.Plain]) it renders as static scrollable text. [kind] names the content in the labels.
+ * Null [lyrics] show a "none" text, or nothing while [loading]. A non-null [onPinnedChange] adds the
+ * pin toggle that keeps the sheet open from track to track.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsSheet(
-    lyrics: Lyrics,
+    lyrics: Lyrics?,
     livePositionFlow: Flow<Double>?,
     onDismiss: () -> Unit,
     kind: LyricsSheetKind = LyricsSheetKind.LYRICS,
+    loading: Boolean = false,
+    pinned: Boolean = false,
+    onPinnedChange: ((Boolean) -> Unit)? = null,
 ) {
     ModalBottomSheet(
         modifier = Modifier.boundedModalSheet(),
@@ -116,6 +127,9 @@ fun LyricsSheet(
                 .fillMaxWidth()
                 .fillMaxHeight(LYRICS_BOTTOM_SHEET_HEIGHT)
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+            loading = loading,
+            pinned = pinned,
+            onPinnedChange = onPinnedChange,
         )
     }
 }
@@ -124,13 +138,16 @@ fun LyricsSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsPanel(
-    lyrics: Lyrics,
+    lyrics: Lyrics?,
     livePositionFlow: Flow<Double>?,
     onDismiss: () -> Unit,
     kind: LyricsSheetKind,
     modifier: Modifier = Modifier,
     // A sheet closes downwards; beside the player the arrow would look like collapsing the player.
     closeIcon: ImageVector = Icons.Default.ExpandMore,
+    loading: Boolean = false,
+    pinned: Boolean = false,
+    onPinnedChange: ((Boolean) -> Unit)? = null,
 ) {
     var offsetMs by remember(lyrics) { mutableStateOf(0) }
     var keepScreenOn by remember { mutableStateOf(false) }
@@ -173,17 +190,27 @@ fun LyricsPanel(
                         )
                     }
                 }
+                onPinnedChange?.let {
+                    IconToggleButton(
+                        checked = pinned,
+                        onCheckedChange = it,
+                        colors = lyricsToggleColors(),
+                    ) {
+                        Icon(
+                            if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = stringResource(
+                                if (pinned) Res.string.cd_lyrics_unpin else Res.string.cd_lyrics_pin,
+                            ),
+                        )
+                    }
+                }
                 IconToggleButton(
                     checked = keepScreenOn,
                     onCheckedChange = {
                         keepScreenOn = it
                         if (it) toastState.showToast(screenWakeOnMessage)
                     },
-                    colors = IconButtonDefaults.iconToggleButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+                    colors = lyricsToggleColors(),
                 ) {
                     Icon(
                         painter = painterResource(
@@ -204,6 +231,24 @@ fun LyricsPanel(
                 }
             }
             when (lyrics) {
+                null -> Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (!loading) {
+                        Text(
+                            text = stringResource(
+                                when (kind) {
+                                    LyricsSheetKind.LYRICS -> Res.string.lyrics_none
+                                    LyricsSheetKind.TRANSCRIPT -> Res.string.transcript_none
+                                },
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface.inactive(),
+                        )
+                    }
+                }
+
                 is Lyrics.Plain -> PlainLyrics(
                     text = lyrics.text,
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -226,6 +271,13 @@ fun LyricsPanel(
         ToastHost(toastState = toastState)
     }
 }
+
+@Composable
+private fun lyricsToggleColors() = IconButtonDefaults.iconToggleButtonColors(
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
 
 /** `− value +` stepper for the lyrics offset; each end disables its button at the limit. */
 @Composable
@@ -325,7 +377,8 @@ private fun SyncedLyrics(
 
     val listState = rememberLazyListState()
     if (synced) {
-        LaunchedEffect(currentIndex) {
+        // Keyed on the lines too: new lyrics on a pinned sheet replace the list under the old scroll.
+        LaunchedEffect(lines, currentIndex) {
             if (currentIndex in lines.indices) {
                 // Center the active line: offset it up by half the viewport minus half its height.
                 val info = listState.layoutInfo
@@ -333,6 +386,9 @@ private fun SyncedLyrics(
                 val itemSize =
                     info.visibleItemsInfo.firstOrNull { it.index == currentIndex }?.size ?: 0
                 listState.animateScrollToItem(currentIndex, -(viewport / 2 - itemSize / 2))
+            } else {
+                // Before the first line (new lyrics, or a seek into the intro) the top is next.
+                listState.animateScrollToItem(0)
             }
         }
     }

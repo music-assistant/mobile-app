@@ -26,13 +26,9 @@ actual fun isSystemInDarkTheme(): Boolean {
 }
 
 @Composable
-actual fun SystemAppearance(isDarkTheme: Boolean, followsSystem: Boolean) {
-    LaunchedEffect(isDarkTheme, followsSystem) {
-        val style = when {
-            followsSystem -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
-            isDarkTheme -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
-            else -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
-        }
+actual fun SystemAppearance(isDarkTheme: Boolean) {
+    LaunchedEffect(isDarkTheme) {
+        val style = UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
         UIApplication.sharedApplication.connectedScenes.forEach { scene ->
             (scene as? UIWindowScene)?.windows?.forEach { window ->
                 (window as? UIWindow)?.overrideUserInterfaceStyle = style
