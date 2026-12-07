@@ -21,7 +21,7 @@ import io.music_assistant.client.support.onNodeInContent
 import io.music_assistant.client.ui.compose.item.ItemDetailsScreenSemantics
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
-import musicassistantclient.composeapp.generated.resources.action_play_now
+import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.action_refresh_item
 import musicassistantclient.composeapp.generated.resources.cd_find_in_list
 import musicassistantclient.composeapp.generated.resources.cd_more
@@ -55,7 +55,7 @@ class ItemPage(
 
     override fun assert() {
         composeTestRule.onNode(hasTextExactly(name)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(Res.string.action_play_now.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertIsDisplayed()
             .assertHasClickAction()
         assertNavBar(
             items = listOf(
@@ -130,7 +130,7 @@ class ItemPage(
     }
 
     fun clickPlay(): ItemPage {
-        composeTestRule.onNodeWithText(Res.string.action_play_now.get()).performClick()
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).performClick()
         return this
     }
 

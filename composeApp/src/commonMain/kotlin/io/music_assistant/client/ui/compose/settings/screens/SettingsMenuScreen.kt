@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -32,11 +33,14 @@ import musicassistantclient.composeapp.generated.resources.settings_local_player
 import musicassistantclient.composeapp.generated.resources.settings_local_player_subtitle
 import musicassistantclient.composeapp.generated.resources.settings_logs
 import musicassistantclient.composeapp.generated.resources.settings_logs_subtitle
+import musicassistantclient.composeapp.generated.resources.settings_tap
+import musicassistantclient.composeapp.generated.resources.settings_tap_subtitle
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SettingsMenuScreen(
     showCarSettings: Boolean,
+    showTapSettings: Boolean,
     navigateTo: (AppSettingsNav) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -83,6 +87,17 @@ fun SettingsMenuScreen(
                     icon = Icons.Default.Palette,
                     onClick = { navigateTo(AppSettingsNav.Interface) },
                 )
+            }
+
+            if (showTapSettings) {
+                item {
+                    SettingsItem(
+                        stringResource(Res.string.settings_tap),
+                        subtitle = stringResource(Res.string.settings_tap_subtitle),
+                        icon = Icons.Default.TouchApp,
+                        onClick = { navigateTo(AppSettingsNav.Tap) },
+                    )
+                }
             }
 
             item {

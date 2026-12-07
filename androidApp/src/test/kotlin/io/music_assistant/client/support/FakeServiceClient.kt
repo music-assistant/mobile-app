@@ -85,6 +85,9 @@ class FakeServiceClient : ServiceClient {
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
+    /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
+    val coreSettings = mutableMapOf<String, String>()
+
     val username = "user"
     val password = "password"
     var accessToken = "token"
@@ -174,6 +177,10 @@ class FakeServiceClient : ServiceClient {
                         ),
                     ),
                 )
+            }
+
+            APICommands.CONFIG_CORE_GET_VALUE -> {
+                Result.success(answer(request, coreSettings[request.getArg("key")] ?: request.getArg("default")))
             }
 
             APICommands.MUSIC_REFRESH_ITEM -> {

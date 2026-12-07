@@ -2,7 +2,13 @@ package io.music_assistant.client.ui.compose.common.items
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +31,13 @@ import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.ConfirmationDialog
 import io.music_assistant.client.ui.compose.common.LocalDislikeSupported
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
+import io.music_assistant.client.ui.compose.common.LocalPlayMediaSupport
+import io.music_assistant.client.ui.compose.common.LocalTapSettings
 import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.RemoveFromLibraryConfirmationDialog
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.action_open
 import musicassistantclient.composeapp.generated.resources.action_remove
 import musicassistantclient.composeapp.generated.resources.dialog_remove_from_playlist_message
 import musicassistantclient.composeapp.generated.resources.dialog_remove_from_playlist_title
@@ -353,6 +362,10 @@ fun FolderWithMenu(
     }
 }
 
+/**
+ * Browsable item with a long-press dropdown menu. A tap opens the item, or plays it when the
+ * [LocalTapSettings] say so; the menu then starts with "Open".
+ */
 @Composable
 private fun <T : AppMediaItem> BrowsableItemWithMenu(
     modifier: Modifier = Modifier,
@@ -371,8 +384,8 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
         onLongClick: (T) -> Unit,
     ) -> Unit,
 ) {
-    val clickActionConfig = LocalClickActionConfig.current
-    val clickContext = clickActionConfig.context
+    val clickContext = LocalClickContext.current
+    val tapPlayMode = (LocalTapSettings.current.tapActionFor(item, clickContext) as? TapAction.Play)?.mode
     var expandedItemId by remember { mutableStateOf<String?>(null) }
     var showPlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showRemoveConfirmation by remember { mutableStateOf(false) }
@@ -387,8 +400,7 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
         canAddToPlaylist = playlistActions != null && item.supportsAddToPlaylist,
         canRemoveFromPlaylist = onRemoveFromPlaylist != null,
         progressSupported = progressActions != null && item is Audiobook,
-        playMediaSupport = clickActionConfig.playMediaSupport,
-        customizationAllowed = false,
+        playMediaSupport = LocalPlayMediaSupport.current,
     )
 
     // Built outside the DropdownMenu so the multi-artist chooser dialog survives its dismissal.
@@ -405,13 +417,31 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
         val selecting = LocalItemSelection.current?.isActive == true
         itemComposable(
             contentModifier,
-            onNavigateClick.takeUnless { selecting } ?: { _: T -> },
+            { _: T ->
+                when {
+                    selecting -> Unit
+                    tapPlayMode != null -> onPlayOption(item, tapPlayMode)
+                    else -> onNavigateClick(item)
+                }
+            },
         ) { if (!selecting) expandedItemId = item.itemId }
 
         DropdownMenu(
             expanded = expandedItemId == item.itemId,
             onDismissRequest = { expandedItemId = null },
         ) {
+            if (tapPlayMode != null) {
+                val title = stringResource(Res.string.action_open)
+                DropdownMenuItem(
+                    text = { Text(title) },
+                    onClick = {
+                        expandedItemId = null
+                        onNavigateClick(item)
+                    },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = title) },
+                )
+                HorizontalDivider()
+            }
             ItemActionMenuItems(clickContext, actions) { action ->
                 expandedItemId = null
                 when (action) {
@@ -427,8 +457,6 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
                     ItemAction.MarkPlayed -> progressActions?.onMarkPlayed(item)
                     ItemAction.MarkUnplayed -> progressActions?.onMarkUnplayed(item)
                     ItemAction.RemoveFromPlaylist -> showRemovePlaylistConfirmation = true
-                    // Browsable items never surface Customize (playable-only menu entry).
-                    ItemAction.Customize -> Unit
                     else -> Unit
                 }
             }

@@ -6,12 +6,13 @@ Tap an item in [Home](home.md), [Library](library.md) or [Global Search](global-
 
 ## Playing an Item
 
-Tap **Play now** to replace the queue and start the item immediately.
+Tap **Play** to play the item. The server uses its default queue option for the item type.
 
-Tap the **dropdown arrow** next to **Play now** to see more play options:
+Tap the **dropdown arrow** next to **Play** to see more play options:
 
 | Option | Result |
 |---|---|
+| **Play now** | Replaces the queue and starts the item immediately. |
 | **Add next and play** | Adds the item after the current item and plays it. |
 | **Add next** | Adds the item after the current item. Playback continues. |
 | **Add to queue** | Adds the item at the end of the queue. |
@@ -19,7 +20,6 @@ Tap the **dropdown arrow** next to **Play now** to see more play options:
 | **Play shuffled** | Replaces the queue and plays the item in random order. |
 | **Play from beginning** | Plays a podcast episode from the start, and not from the resume point. |
 | **Start endless mix** | Starts an endless mix of music that is similar to the item. |
-| **Customize…** | Opens the **Default click action** settings. Refer to [Customizing the Default Click Action](#customizing-the-default-click-action). |
 
 The menu shows only the options that apply to the item:
 
@@ -118,6 +118,8 @@ The list on the page changes with the type of the item:
 | Series | The audiobooks of the series. |
 | Genre | The artists and the albums. |
 
+A tap on a track or an episode in the list follows your [Tap & play settings](app-settings.md#tap--play). Refer to [Interacting with Items](home.md#interacting-with-items). In an album or a playlist, a tap on a track plays the album or the playlist from that track. If the **Play & queue** settings of your server say so, the tap plays only the track.
+
 Long-press a track or an episode in the list to see its actions. In an album, a playlist or a podcast, the menu also contains **Play album from here**, **Play playlist from here** or **Play from here to latest**.
 
 ### Sorting
@@ -157,11 +159,3 @@ The actions menu contains these actions:
 - **Remove from playlist**. This action shows only on a playlist that you can edit. The app asks for a confirmation before it removes the items.
 
 After an action, the selection stops.
-
-## Customizing the Default Click Action
-
-You can change the default action of a tap for each item type. Tap the **dropdown arrow** next to **Play now**, and then select **Customize…**. The **Default click action** settings open.
-
-Select a different default action, for example **Add next and play**, **Add to queue** or **Play shuffled**. The action applies when you tap an item of that type. The options change with the content type.
-
-![Default Click Action](screenshots/item-details/default-click-action.jpeg)

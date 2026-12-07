@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.NewPlaylist
@@ -98,13 +97,13 @@ import io.music_assistant.client.ui.compose.common.items.ItemCategory
 import io.music_assistant.client.ui.compose.common.items.ItemSelection
 import io.music_assistant.client.ui.compose.common.items.ItemSortChip
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
+import io.music_assistant.client.ui.compose.common.items.LocalClickContext
 import io.music_assistant.client.ui.compose.common.items.LocalItemSelection
 import io.music_assistant.client.ui.compose.common.items.MediaItemWithMenu
 import io.music_assistant.client.ui.compose.common.items.PlayHandler
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.PodcastEpisodeWithMenu
 import io.music_assistant.client.ui.compose.common.items.ProgressActions
-import io.music_assistant.client.ui.compose.common.items.ProvideClickActions
 import io.music_assistant.client.ui.compose.common.items.RadioWithMenu
 import io.music_assistant.client.ui.compose.common.items.SelectableItems
 import io.music_assistant.client.ui.compose.common.items.SelectionBar
@@ -170,7 +169,7 @@ fun ItemDetailsScreen(
     providerViewModel: ProviderViewModel,
     onBack: () -> Unit,
     onNavigateToItem: (String, MediaType, String) -> Unit,
-    onNavigateToList: (String, ItemList, ClickContext) -> Unit,
+    onNavigateToList: (String, ItemList) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val state by itemDetailsViewModel.state.collectAsStateWithLifecycle()
@@ -223,7 +222,7 @@ fun ItemDetails(
     viewModeProvider: @Composable (MediaType) -> ViewMode = { ViewMode.LIST },
     onToggleViewMode: (MediaType) -> Unit = {},
     onNavigateToItem: (String, MediaType, String) -> Unit = { _, _, _ -> },
-    onNavigateToList: (String, ItemList, ClickContext) -> Unit = { _, _, _ -> },
+    onNavigateToList: (String, ItemList) -> Unit = { _, _ -> },
     geEditablePlaylists: suspend () -> List<Playlist> = suspend { emptyList() },
     fetchColors: ExtractedColorsSource? = null,
     createPlaylist: suspend (NewPlaylist) -> Playlist? = { null },
@@ -385,7 +384,7 @@ private fun ItemContent(
     item: AppMediaItem,
     state: ItemDetailsViewModel.State,
     onNavigateClick: (AppMediaItem) -> Unit,
-    onNavigateToList: (String, ItemList, ClickContext) -> Unit,
+    onNavigateToList: (String, ItemList) -> Unit,
     onPlayItemClick: (PlayMode) -> Unit,
     onPlayChildClick: PlayHandler<AppMediaItem>,
     onPlayItems: (List<AppMediaItem>, PlayMode) -> Unit,
@@ -452,21 +451,19 @@ private fun ItemContent(
             enter = expandVertically(),
             exit = shrinkVertically(),
         ) {
-            ProvideClickActions(ClickContext.DETAIL) {
-                ItemHeader(
-                    item = item,
-                    colors = colors,
-                    providerIconFetcher = providerIconFetcher,
-                    onPlayClick = onPlayItemClick,
-                    navigateToItem = onNavigateClick,
-                    genres = state.genres,
-                    playableSummary = state.playableSummary,
-                    ownerLine = state.playlistOwnerLine,
-                    providerDetails = providerDetails,
-                    description = description,
-                    onOpenDescription = { showDescription = true },
-                )
-            }
+            ItemHeader(
+                item = item,
+                colors = colors,
+                providerIconFetcher = providerIconFetcher,
+                onPlayClick = onPlayItemClick,
+                navigateToItem = onNavigateClick,
+                genres = state.genres,
+                playableSummary = state.playableSummary,
+                ownerLine = state.playlistOwnerLine,
+                providerDetails = providerDetails,
+                description = description,
+                onOpenDescription = { showDescription = true },
+            )
         }
     }
 
@@ -519,23 +516,19 @@ private fun ItemContent(
 
             val gridState = rememberLazyGridState()
             if (item is Artist) {
-                ProvideClickActions(ClickContext.ARTIST) {
-                    ArtistContent(
-                        artist = item,
-                        onNavigateClick = onNavigateClick,
-                        onNavigateToList = { title, itemList ->
-                            onNavigateToList(title, itemList, ClickContext.ARTIST)
-                        },
-                        onPlayChildClick = onPlayChildClick,
-                        playlistActions = playlistActions,
-                        libraryActions = libraryActions,
-                        providerIconFetcher = providerIconFetcher,
-                        contentPadding = contentPadding,
-                        heroSlot = heroSlot,
-                        providerDetails = providerDetails,
-                        controlTint = colors.controlTint,
-                    )
-                }
+                ArtistContent(
+                    artist = item,
+                    onNavigateClick = onNavigateClick,
+                    onNavigateToList = onNavigateToList,
+                    onPlayChildClick = onPlayChildClick,
+                    playlistActions = playlistActions,
+                    libraryActions = libraryActions,
+                    providerIconFetcher = providerIconFetcher,
+                    contentPadding = contentPadding,
+                    heroSlot = heroSlot,
+                    providerDetails = providerDetails,
+                    controlTint = colors.controlTint,
+                )
             } else if (tabs.isEmpty()) {
                 heroSlot()
             } else {
@@ -570,7 +563,7 @@ private fun ItemContent(
                     }
                     val tabContext = currentTab.sortContext?.toClickContext()
                     Box(modifier = Modifier.weight(1f)) {
-                        ProvideClickActions(tabContext) {
+                        CompositionLocalProvider(LocalClickContext provides tabContext) {
                             TabContent(
                                 tab = currentTab,
                                 item = item,

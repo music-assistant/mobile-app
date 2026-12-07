@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.ArtistType
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.LibraryFilters
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SortOffer
@@ -144,7 +143,6 @@ fun LibraryListScreen(
                     null
                 }
             },
-            clickContext = ClickContext.LIBRARY,
         )
 
         ToastHost(

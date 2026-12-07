@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.settings.ui.SettingsNavDisplay
 import io.music_assistant.client.ui.compose.ScreenSemantics
+import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.ConnectionSettingsScreen
@@ -15,6 +16,7 @@ import io.music_assistant.client.ui.compose.settings.screens.InterfaceSettingsSc
 import io.music_assistant.client.ui.compose.settings.screens.LogsSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SettingsMenuScreen
+import io.music_assistant.client.ui.compose.settings.screens.TapSettingsScreen
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_back
 import org.jetbrains.compose.resources.stringResource
@@ -40,6 +42,8 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 // Car options route to the local player — only meaningful when
                 // it's reachable (authenticated) and enabled.
                 showCarSettings = sendspinEnabled,
+                // A tap can only play for a user who may control queues.
+                showTapSettings = LocalGrantedScopes.current.canControlQueues,
                 navigateTo = { backStack.add(it) },
                 contentPadding = contentPadding,
             )
@@ -73,6 +77,10 @@ fun SettingsNavRoot(onBack: () -> Unit) {
                 themeViewModel = koinViewModel(),
                 settingsViewModel = viewModel,
             )
+        }
+
+        entry<AppSettingsNav.Tap> {
+            TapSettingsScreen(contentPadding = contentPadding)
         }
 
         entry<AppSettingsNav.Logs> {

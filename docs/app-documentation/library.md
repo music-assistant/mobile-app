@@ -67,12 +67,8 @@ From server 2.9, the top level of **Browse** also shows the input sources of the
 
 ## Interacting with Items
 
-Tap an item to open its [item details page](item-details.md). A tap on a track or a radio station starts the default action instead. The default action is **Play now**, which replaces the queue and starts playback.
+A tap on an item plays it or opens its [item details page](item-details.md), as you choose in the [Tap & play settings](app-settings.md#tap--play). For more information, see [Interacting with Items](home.md#interacting-with-items).
 
 Long-press an item to open a menu with more actions. The actions in the menu change with the item type.
 
-To change the default action, see [Customizing the default action](home.md#customizing-the-default-action).
-
 ![Menu](screenshots/library/context-menu.jpeg)
-![Long Press Menu](screenshots/library/long-press-customize.jpeg)
-![Default Click Action Customize](screenshots/library/default-click-action-customize.jpeg)

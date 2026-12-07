@@ -277,6 +277,18 @@ class MainDataSource(
             .map { playMediaSupport((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(this, SharingStarted.Eagerly, PlayMediaSupport.NONE)
 
+    /** The play actions of the server, read once per connection. */
+    private val _playActions = MutableStateFlow(PlayActions())
+
+    /** What a tap on a list item does: the user's click actions and the server's play actions. */
+    val tapSettings: StateFlow<TapSettings> =
+        combine(userPreferences.clickActions, _grantedScopes, _playActions, TapSettings::of)
+            .stateIn(
+                this,
+                SharingStarted.Eagerly,
+                TapSettings.of(userPreferences.clickActions.value, _grantedScopes.value, _playActions.value),
+            )
+
     /**
      * Authoritative favorite state per track, keyed by [favKey]. The server's
      * queue payload reports a stale `favorite` for the now-playing track (it
@@ -1041,6 +1053,7 @@ class MainDataSource(
         // Server-scoped: the user's role belongs to the old connection, so another server
         // must not inherit this one's gates. The provider list resets with the session.
         _grantedScopes.value = GrantedScopes.NONE
+        _playActions.value = PlayActions()
         // Note: _providersIcons deliberately NOT cleared (static data)
     }
 
@@ -1759,17 +1772,19 @@ class MainDataSource(
     }
 
     /**
-     * Resolves [grantedScopes]. Fails closed: an unknown role or a failed fetch grants nothing,
-     * which also hides the AI Radio gates.
+     * Resolves [grantedScopes], then the play actions of [tapSettings], which need a scope. Fails
+     * closed: an unknown role or a failed fetch grants nothing, which also hides the AI Radio gates.
      */
     private fun updateAccess() {
         launch {
-            _grantedScopes.value = GrantedScopes.of(
+            val scopes = GrantedScopes.of(
                 roleScopes = apiClient.sendRequest(Request(APICommands.AUTH_SCOPES))
                     .resultAs<Map<String, List<String>>>()
                     .orEmpty(),
                 role = (apiClient.sessionState.value as? HasConnectionData)?.user?.role,
             )
+            _grantedScopes.value = scopes
+            _playActions.value = apiClient.fetchPlayActions(scopes)
         }
     }
 

@@ -24,6 +24,18 @@ class PlayMediaRequestTest {
     }
 
     @Test
+    fun aPlayWithoutOptionLeavesTheQueueOptionToTheServer() {
+        val request = Request.Library.play(
+            media = listOf("library://track/7"),
+            queueOrPlayerId = "queue-1",
+            option = null,
+            endlessMixMode = false,
+        )
+
+        assertEquals(setOf("media", "radio_mode", "queue_id"), request.args?.keys)
+    }
+
+    @Test
     fun shuffleAndStartFromBeginningAreSentOnlyWhenSet() {
         val request = Request.Library.play(
             media = listOf("library://podcast_episode/7"),

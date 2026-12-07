@@ -1,21 +1,20 @@
 package io.music_assistant.client.data.model.client
 
 /**
- * Screen a playable item is clicked in. Keys the per-context default click action
- * (see DefaultClickAction). Only screens listed here are customizable; everywhere
- * else falls back to PLAY_NOW.
+ * The container page a list item is shown on. It decides how a tapped track plays and which
+ * "Play from here" entry the long-press menu offers. Any other list has no context.
  */
-enum class ClickContext { HOME, LIBRARY, BROWSE, ALBUM, PLAYLIST, ARTIST, SEARCH, DETAIL, PODCAST }
+enum class ClickContext { ALBUM, PLAYLIST, PODCAST }
 
-/** Detail-screen tabs already carry a SubItemContext; map it to a customizable context. */
+/** Detail-screen tabs already carry a SubItemContext; map it to the container page it lists. */
 fun SubItemContext.toClickContext(): ClickContext? = when (this) {
     SubItemContext.ALBUM_TRACKS -> ClickContext.ALBUM
     SubItemContext.PLAYLIST_ITEMS -> ClickContext.PLAYLIST
-    SubItemContext.ARTIST_TRACKS -> ClickContext.ARTIST
     SubItemContext.PODCAST_EPISODES -> ClickContext.PODCAST
-    SubItemContext.ARTIST_ALBUMS, SubItemContext.COLLECTION_ITEMS, SubItemContext.RADIO_TRACKS -> null
-
-    // Artist View all lists get ClickContext.ARTIST from their route, never from here.
+    SubItemContext.ARTIST_TRACKS,
+    SubItemContext.ARTIST_ALBUMS,
+    SubItemContext.COLLECTION_ITEMS,
+    SubItemContext.RADIO_TRACKS,
     SubItemContext.ARTIST_TOP_TRACKS,
     SubItemContext.ARTIST_ALL_ALBUMS,
     SubItemContext.ARTIST_LIBRARY_ALBUMS,

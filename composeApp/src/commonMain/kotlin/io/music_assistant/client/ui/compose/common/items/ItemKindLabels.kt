@@ -12,7 +12,7 @@ import musicassistantclient.composeapp.generated.resources.kind_radio
 import musicassistantclient.composeapp.generated.resources.kind_track
 import org.jetbrains.compose.resources.StringResource
 
-/** Display label for an item kind. Shared by the customize and car-actions dialogs. */
+/** Display label for an item kind in the car-actions dialog. */
 fun ItemKind.labelRes(): StringResource = when (this) {
     ItemKind.TRACK -> Res.string.kind_track
     ItemKind.RADIO -> Res.string.kind_radio

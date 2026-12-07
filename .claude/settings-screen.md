@@ -13,15 +13,16 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 |------|---------|
 | `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, `ConnectionMethodTabs` and the other connection form components, Logs section |
 | `ui/compose/settings/SettingsNavRoot.kt` | `SettingsNavRoot`: hosts `SettingsNavDisplay` (from `:settings-ui`) with the `AppSettingsNav` back stack and the entry providers |
-| `ui/compose/settings/AppSettingsNav.kt` | `AppSettingsNav`: the nested nav keys (`Root`, `Connection`, `Sendspin`, `Car`, `Interface`, `About`, `Logs`) and `rememberBackStack` |
+| `ui/compose/settings/AppSettingsNav.kt` | `AppSettingsNav`: the nested nav keys (`Root`, `Connection`, `Sendspin`, `Car`, `Interface`, `Tap`, `About`, `Logs`) and `rememberBackStack` |
 | `ui/compose/settings/SettingsItem.kt` | `SettingsItem`: a menu card with icon, title and subtitle |
 | `ui/compose/settings/screens/SettingsMenuScreen.kt` | `SettingsMenuScreen`: the menu, a grid of `SettingsItem` cards on large screens |
-| `ui/compose/settings/screens/` | One screen per sub-page (`AboutSettingsScreen`, `CarSettingsScreen`, `ConnectionSettingsScreen`, `InterfaceSettingsScreen`, `LogsSettingsScreen`, `SendspinSettingsScreen`), each wrapping its section in `SettingsScreen` |
+| `ui/compose/settings/screens/` | One screen per sub-page (`AboutSettingsScreen`, `CarSettingsScreen`, `ConnectionSettingsScreen`, `InterfaceSettingsScreen`, `LogsSettingsScreen`, `SendspinSettingsScreen`, `TapSettingsScreen`), each wrapping its section in `SettingsScreen` |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
 | `ui/compose/settings/SendspinSettingsViewModel.kt` | Local player settings, with a draft |
 | `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
 | `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
+| `ui/compose/settings/TapSettingsViewModel.kt` | The click actions of the user, from `UserPreferences` |
 | `ui/compose/settings/sections/DiscoveredServersList.kt` | Servers found with mDNS |
 | `:settings-ui` module (`settings.ui`) | `SettingsNav`, `SettingsNavDisplay`, `SettingsScreen`, `SettingsSection`/`SettingsSectionTitle` (the title can hold an enable switch) |
 | `:ui-utils` module (`ui.utils`) | `DisplayString`, `clearFocusOnScroll`, `PaddingValues.copy` |
@@ -120,7 +121,7 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 `SettingsNavRoot` hosts `SettingsNavDisplay` (from the `:settings-ui` module) with its own back stack
 (`AppSettingsNav`). `AppSettingsNav.Root` shows `SettingsMenuScreen`: a grid of `SettingsItem` cards (a single
 column below 600 dp, adaptive columns on larger screens) — Connection, Local player, Car (only if the local
-player is on), Interface, About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
+player is on), Interface, Tap & play (only with `queues.control`), About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
 wraps the section in `SettingsScreen`:
 
 - `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection` (`ServerInfoSection`
@@ -128,6 +129,8 @@ wraps the section in `SettingsScreen`:
 - `AppSettingsNav.Sendspin`: `SendspinSettingsScreen` with `SendspinSettingsSection`.
 - `AppSettingsNav.Car`: `CarSettingsScreen`, if the local player is on.
 - `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the accent color picker and `MiscSettingsSection`.
+- `AppSettingsNav.Tap`: `TapSettingsScreen` (open or play on a tap, per media type), if the user has
+  `queues.control`.
 - `AppSettingsNav.About`: `AboutSettingsScreen`: the app description, the app version and a link to the app
   documentation.
 - `AppSettingsNav.Logs`: `LogsSettingsScreen` with `LogsSection` with `showTitle = false` (the top bar already
@@ -257,6 +260,15 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 - "Allow landscape on all devices".
 - "Volume buttons control the selected player", only where `supportsVolumeKeyRouting` is true (Android). See
   `.claude/volume-control.md`.
+
+## Tap
+
+`TapSettingsScreen` sets what a tap on a list item does, for each `ClickActionPreference` (artist, album,
+playlist, genre, track, radio station, podcast episode): "Open it" or "Play it", as a segmented button under the
+label. It shows the current choice, or the default of the type. `TapSettingsViewModel` reads
+`UserPreferences.clickActions` and writes with `UserPreferences.setClickAction`, so the choice is a server
+preference of the user that the web app shares. Each row has the preference key as its test tag. See the
+Tap & play item of `.claude/architecture.md`.
 
 ## Logs
 

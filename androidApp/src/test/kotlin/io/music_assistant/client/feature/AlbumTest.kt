@@ -3,6 +3,7 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
@@ -34,12 +35,32 @@ class AlbumTest {
     private val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
 
     @Test
-    fun `clicking on a track plays just that track`() {
+    fun `clicking on a track plays the album from that track`() {
         val album = ServerMediaItemFixtures.album()
         val track1 = ServerMediaItemFixtures.track(album = album)
         val track2 = ServerMediaItemFixtures.track(album = album)
         val track3 = ServerMediaItemFixtures.track(album = album)
         serviceClient.addItems(track1, track2, track3)
+
+        val player = ServerPlayerFixtures.player()
+        serviceClient.addPlayers(player)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickOnMedia(album)
+            .playMedia(track2)
+
+        assertThat(serviceClient.getQueueForPlayer(player), equalTo(listOf(track2, track3)))
+    }
+
+    @Test
+    fun `clicking on a track plays just that track when the server says so`() {
+        val album = ServerMediaItemFixtures.album()
+        val track1 = ServerMediaItemFixtures.track(album = album)
+        val track2 = ServerMediaItemFixtures.track(album = album)
+        val track3 = ServerMediaItemFixtures.track(album = album)
+        serviceClient.addItems(track1, track2, track3)
+        serviceClient.extraScopes += Scope.CONFIG_CORE_READ
+        serviceClient.coreSettings["default_play_action_album_track"] = "play_track"
 
         val player = ServerPlayerFixtures.player()
         serviceClient.addPlayers(player)

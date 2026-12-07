@@ -115,6 +115,7 @@ fun MediaItemWithMenu(
         is RadioStation -> RadioWithMenu(
             item = item,
             viewMode = viewMode,
+            navigateToItem = onNavigateClick,
             onPlayOption = onPlayClick,
             playlistActions = playlistActions,
             libraryActions = libraryActions,

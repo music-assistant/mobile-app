@@ -8,7 +8,8 @@ import io.music_assistant.client.data.model.client.SortOption
 data class PlayRequest(
     val queueOrPlayerId: String,
     val media: List<String>,
-    val option: QueueOption,
+    /** Null lets the server apply its default queue option for the media type. */
+    val option: QueueOption?,
     val endlessMixMode: Boolean = false,
     /** Server-side "start playback from this item id within [media]" (play-from-here). */
     val startItem: String? = null,

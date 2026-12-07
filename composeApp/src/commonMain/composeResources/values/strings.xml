@@ -18,7 +18,6 @@
   <string name="action_browse">Browse</string>
   <string name="action_choose_artist">Choose artist</string>
   <string name="action_copy_play_link">Copy play link</string>
-  <string name="action_customize">Customize…</string>
   <string name="action_dislike">Dislike</string>
   <string name="action_export_playlist">Export playlist</string>
   <string name="action_favorite">Favorite</string>
@@ -35,6 +34,7 @@
   <string name="action_mark_played">Mark as played</string>
   <string name="action_mark_unplayed">Mark as unplayed</string>
   <string name="action_ok">OK</string>
+  <string name="action_open">Open</string>
   <string name="action_pause">Pause</string>
   <string name="action_play">Play</string>
   <string name="action_play_album_from_here">Play album from here</string>
@@ -220,16 +220,6 @@
   <string name="cd_unmute">Unmute</string>
   <string name="cd_view_all">View all %1$s</string>
   <string name="cd_vinyl_record">Vinyl Record</string>
-  <string name="clickctx_album">Album</string>
-  <string name="clickctx_artist">Artist</string>
-  <string name="clickctx_browse">Browse</string>
-  <string name="clickctx_detail">Play button</string>
-  <string name="clickctx_discover">Discover</string>
-  <string name="clickctx_home">Home</string>
-  <string name="clickctx_library">Library</string>
-  <string name="clickctx_playlist">Playlist</string>
-  <string name="clickctx_podcast">Podcast</string>
-  <string name="clickctx_search">Search</string>
   <string name="codec_flac">FLAC (lossless, medium bandwidth)</string>
   <string name="codec_flac_description">lossless, medium bandwidth</string>
   <string name="codec_opus">Opus (compressed, lowest bandwidth)</string>
@@ -249,7 +239,6 @@
   <string name="deep_link_no_player_selected">No player is selected, so the link played nothing</string>
   <string name="deep_link_player_not_found">Player %1$s not found, so the link played nothing</string>
   <string name="default_click_dialog_save">Save</string>
-  <string name="default_click_dialog_title">Default click action</string>
   <string name="device_audio_blocked_local_playing">Stop playback on this device first</string>
   <string name="device_audio_end_connection_lost">The audio connection to the server dropped. The device audio share stopped.</string>
   <string name="device_audio_end_refused">The server did not accept this device as an audio input. Update the Music Assistant server.</string>
@@ -388,7 +377,6 @@
   <string name="media_type_tracks">Tracks</string>
   <string name="media_unknown_artist">Unknown Artist</string>
   <string name="media_unknown_track">Unknown Track</string>
-  <string name="menu_default_label">Default</string>
   <string name="nav_browse">Browse</string>
   <string name="nav_discover">Discover</string>
   <string name="nav_explore">Explore</string>
@@ -638,6 +626,18 @@
   <string name="settings_share_crash_logs">Share crash logs</string>
   <string name="settings_share_logs">Share logs</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">Tap &amp; play</string>
+  <string name="settings_tap_album">Tapping an album</string>
+  <string name="settings_tap_artist">Tapping an artist</string>
+  <string name="settings_tap_explanation">These choices are saved for your user, so the web app and your other devices use them too.</string>
+  <string name="settings_tap_genre">Tapping a genre</string>
+  <string name="settings_tap_open">Open it</string>
+  <string name="settings_tap_play">Play it</string>
+  <string name="settings_tap_playlist">Tapping a playlist</string>
+  <string name="settings_tap_podcast_episode">Tapping a podcast episode</string>
+  <string name="settings_tap_radio">Tapping a radio station</string>
+  <string name="settings_tap_subtitle">Choose whether tapping an item opens or plays it</string>
+  <string name="settings_tap_track">Tapping a track</string>
   <string name="settings_use_tls">Use TLS (wss://)</string>
   <string name="settings_use_tls_wss">Use secure connection (WSS/TLS)</string>
   <string name="settings_version_info">Version %1$s, Schema %2$s</string>

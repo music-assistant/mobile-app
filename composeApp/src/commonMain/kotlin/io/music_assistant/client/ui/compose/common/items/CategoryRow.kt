@@ -302,6 +302,7 @@ fun CategoryRow(
                 item = item,
                 viewMode = viewMode,
                 titleMaxLines = 1,
+                navigateToItem = onNavigateClick,
                 onPlayOption = onPlayClick,
                 playlistActions = playlistActions,
                 libraryActions = libraryActions,
