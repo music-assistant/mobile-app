@@ -65,13 +65,13 @@ import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Defaults
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
+import io.music_assistant.client.settings.ui.SettingsSection
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
-import io.music_assistant.client.ui.compose.common.toDisplayString
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersList
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSection
-import io.music_assistant.client.ui.compose.settings.sections.SettingsSectionTitle
+import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.isIpPort

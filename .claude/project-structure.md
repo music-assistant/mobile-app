@@ -9,7 +9,8 @@
 | `iosApp` | Xcode project: SwiftUI host, CarPlay, Siri, Now Playing, native audio output |
 | `shared-icons` | Icon sets |
 | `nav` | Helpers on top of Navigation3 |
-| `ui-utils` | Compose UI helpers, for example `DeviceChrome` |
+| `ui-utils` | Compose UI primitives used across modules |
+| `settings-ui` | Reusable settings UI framework  |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
 
 ## Source Sets

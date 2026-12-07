@@ -1,6 +1,7 @@
-package io.music_assistant.client.ui.compose.settings.sections
+package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.ClickAction
 import io.music_assistant.client.data.ClickActionPreference
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.ui.compose.settings.TapSettingsViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.settings_tap_album
@@ -37,7 +40,14 @@ import org.koin.compose.viewmodel.koinViewModel
  * plays it. Each row carries the preference key as its test tag.
  */
 @Composable
-fun TapSettingsSection() {
+fun TapSettingsScreen(contentPadding: PaddingValues) {
+    SettingsScreen(contentPadding = contentPadding) {
+        TapSettingsSection()
+    }
+}
+
+@Composable
+private fun TapSettingsSection() {
     val viewModel = koinViewModel<TapSettingsViewModel>()
     val clickActions by viewModel.clickActions.collectAsStateWithLifecycle()
 

@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.settings.sections
+package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -60,6 +60,8 @@ import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinConnectionSettings
 import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.ui.SettingsScreen
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
@@ -105,7 +107,17 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 @Composable
-fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
+fun SendspinSettingsScreen(
+    contentPadding: PaddingValues,
+    sendspinSettingsViewModel: SendspinSettingsViewModel,
+) {
+    SettingsScreen(contentPadding = contentPadding) {
+        SendspinSettingsSection(sendspinSettingsViewModel)
+    }
+}
+
+@Composable
+private fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val settings by viewModel.draft.collectAsStateWithLifecycle()
     val isSavable by viewModel.isSavable.collectAsStateWithLifecycle()
@@ -629,7 +641,7 @@ private fun BufferSizeSection(
             onValueChange = { onBufferSecondsChange(it.roundToInt()) },
             valueRange = SettingsRepository.BUFFER_SECONDS_MIN.toFloat()..SettingsRepository.BUFFER_SECONDS_MAX.toFloat(),
             steps = (SettingsRepository.BUFFER_SECONDS_MAX - SettingsRepository.BUFFER_SECONDS_MIN) /
-                SettingsRepository.BUFFER_SECONDS_STEP - 1,
+                    SettingsRepository.BUFFER_SECONDS_STEP - 1,
         )
         Text(
             text = stringResource(Res.string.settings_buffer_size_estimate, estimateBytes.toMegabytes()),

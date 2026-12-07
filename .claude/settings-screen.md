@@ -7,27 +7,25 @@ user logged out; `Nav.Settings` is reached from the home screen once connected.
 
 ## Files
 
-All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/`.
+App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/`; the last two rows are Gradle modules.
 
 | File | Content |
 |------|---------|
 | `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, `ConnectionMethodTabs` and the other connection form components, Logs section |
-| `ui/compose/settings/SettingsScreen.kt` | `SettingsNavRoot`: the settings menu (`SettingsMenuScreen`) and the nested nav (`Nav`) for the sub-pages |
+| `ui/compose/settings/SettingsNavRoot.kt` | `SettingsNavRoot`: hosts `SettingsNavDisplay` (from `:settings-ui`) with the `AppSettingsNav` back stack and the entry providers |
+| `ui/compose/settings/AppSettingsNav.kt` | `AppSettingsNav`: the nested nav keys (`Root`, `Connection`, `Sendspin`, `Car`, `Interface`, `Tap`, `About`, `Logs`) and `rememberBackStack` |
 | `ui/compose/settings/SettingsItem.kt` | `SettingsItem`: a menu card with icon, title and subtitle |
+| `ui/compose/settings/screens/SettingsMenuScreen.kt` | `SettingsMenuScreen`: the menu, a grid of `SettingsItem` cards on large screens |
+| `ui/compose/settings/screens/` | One screen per sub-page (`AboutSettingsScreen`, `CarSettingsScreen`, `ConnectionSettingsScreen`, `InterfaceSettingsScreen`, `LogsSettingsScreen`, `SendspinSettingsScreen`, `TapSettingsScreen`), each wrapping its section in `SettingsScreen` |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
-| `ui/compose/settings/sections/SettingsSection.kt` | `SettingsSection` and `SettingsSectionTitle` (the title can hold an enable switch) |
-| `ui/compose/settings/sections/AboutSettingsSection.kt` | About description and app version |
-| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
-| `ui/compose/settings/sections/InterfaceSettingsSection.kt` | Accent color picker |
-| `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
-| `ui/compose/settings/sections/MiscSettingsSection.kt` | Landscape and volume key settings |
-| `ui/compose/settings/sections/SendspinSettingsSection.kt` | `SendspinSettingsSection` and its subsections |
 | `ui/compose/settings/SendspinSettingsViewModel.kt` | Local player settings, with a draft |
-| `ui/compose/settings/sections/CarSettingsSection.kt` | `CarSettingsSection` |
-| `ui/compose/settings/sections/TapSettingsSection.kt` | `TapSettingsSection`: open or play on a tap, per media type |
+| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
+| `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
 | `ui/compose/settings/TapSettingsViewModel.kt` | The click actions of the user, from `UserPreferences` |
 | `ui/compose/settings/sections/DiscoveredServersList.kt` | Servers found with mDNS |
+| `:settings-ui` module (`settings.ui`) | `SettingsNav`, `SettingsNavDisplay`, `SettingsScreen`, `SettingsSection`/`SettingsSectionTitle` (the title can hold an enable switch) |
+| `:ui-utils` module (`ui.utils`) | `DisplayString`, `clearFocusOnScroll`, `PaddingValues.copy` |
 | `ui/compose/settings/ClientCertificateRow.kt` | `ClientCertificateSetting` (expect) and `ClientCertificateRow` |
 | `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs, login forms, signed-in user, logout |
 | `ui/compose/auth/AuthenticationViewModel.kt` | Provider list and login actions |
@@ -120,22 +118,27 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 
 ## Settings screen
 
-`SettingsNavRoot` hosts a nested `NavDisplay` with its own back stack (`Nav`). `Nav.Root` shows
-`SettingsMenuScreen`: a list of `SettingsItem` cards — Connection, Local player, Car (only if the local player
-is on), Interface, Tap (only with `queues.control`), About, Logs. Tapping a card pushes the matching `Nav` entry, whose page shows the section:
+`SettingsNavRoot` hosts `SettingsNavDisplay` (from the `:settings-ui` module) with its own back stack
+(`AppSettingsNav`). `AppSettingsNav.Root` shows `SettingsMenuScreen`: a grid of `SettingsItem` cards (a single
+column below 600 dp, adaptive columns on larger screens) — Connection, Local player, Car (only if the local
+player is on), Interface, Tap & play (only with `queues.control`), About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
+wraps the section in `SettingsScreen`:
 
-- `Nav.Connection`: `ConnectionSettingsSection` (`ServerInfoSection` and `LoginSection` for the connected
-  session, with the Disconnect button).
-- `Nav.Sendspin`: `SendspinSettingsSection`.
-- `Nav.Car`: `CarSettingsSection`, if the local player is on.
-- `Nav.Interface`: `InterfaceSettingsSection` (accent color) and `MiscSettingsSection`.
-- `Nav.Tap`: `TapSettingsSection`, if the user has `queues.control`.
-- `Nav.About`: `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
-- `Nav.Logs`: `LogsSection` with `showTitle = false` (the top bar already shows the title).
+- `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection` (`ServerInfoSection`
+  and `LoginSection` for the connected session, with the Disconnect button).
+- `AppSettingsNav.Sendspin`: `SendspinSettingsScreen` with `SendspinSettingsSection`.
+- `AppSettingsNav.Car`: `CarSettingsScreen`, if the local player is on.
+- `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the accent color picker and `MiscSettingsSection`.
+- `AppSettingsNav.Tap`: `TapSettingsScreen` (open or play on a tap, per media type), if the user has
+  `queues.control`.
+- `AppSettingsNav.About`: `AboutSettingsScreen`: the app description, the app version and a link to the app
+  documentation.
+- `AppSettingsNav.Logs`: `LogsSettingsScreen` with `LogsSection` with `showTitle = false` (the top bar already
+  shows the title).
 
-The top bar title follows the current `Nav` entry. The back button and the back gesture pop the inner back
-stack; from `Nav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and returns to the
-home screen.
+The top bar title follows the current `AppSettingsNav` entry. The back button and the back gesture pop the inner
+back stack; from `AppSettingsNav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and
+returns to the home screen.
 
 ## Server info
 
@@ -238,12 +241,12 @@ a token, so the player connects only after sign-in. See the Sendspin section of 
 
 ## Car
 
-`CarSettingsSection` shows only while the local player is on. It has the car tabs, the car
+`CarSettingsScreen` shows only while the local player is on. It has the car tabs, the car
 item actions and, with `canConfigurePlayers`, the car DSP actions.
 
 ## Interface
 
-`InterfaceSettingsSection` holds the accent color picker:
+`InterfaceSettingsScreen` holds the accent color picker:
 
 - One swatch for each `AccentColor` that the platform can give, in the primary color of that accent in the
   current theme. The line under the swatches names the current choice.
@@ -260,7 +263,7 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 
 ## Tap
 
-`TapSettingsSection` sets what a tap on a list item does, for each `ClickActionPreference` (artist, album,
+`TapSettingsScreen` sets what a tap on a list item does, for each `ClickActionPreference` (artist, album,
 playlist, genre, track, radio station, podcast episode): "Open it" or "Play it", as a segmented button under the
 label. It shows the current choice, or the default of the type. `TapSettingsViewModel` reads
 `UserPreferences.clickActions` and writes with `UserPreferences.setClickAction`, so the choice is a server

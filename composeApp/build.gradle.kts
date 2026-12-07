@@ -87,6 +87,8 @@ kotlin {
 
             implementation(libs.androidx.media)
             implementation(libs.androidx.browser)
+            // Sends the server and token to the Wear OS app (`watchlink/WearDataLayerLink`).
+            implementation(libs.play.services.wearable)
 
             // Noise primitives backend (JCA crypto via the JDK provider).
             implementation(libs.cryptography.provider.jdk)
@@ -99,6 +101,8 @@ kotlin {
             implementation(project(":sendspin-kmp"))
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
+            implementation(project(":watch-contract"))
+            implementation(project(":settings-ui"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
