@@ -13,7 +13,7 @@ import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.client.items.RadioStation
-import io.music_assistant.client.ui.compose.common.toDisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
