@@ -44,7 +44,13 @@ data class WatchServerConfig(
     internal fun rebaseImageUrl(rawUrl: String): String? {
         if (rawUrl.isEmpty()) return null
         if (!rawUrl.contains(IMAGEPROXY_SEGMENT, ignoreCase = true)) {
-            return rawUrl.takeUnless { it.startsWith("http://", ignoreCase = true) }
+            // Cleartext http the watch may not reach directly (and that TLS blocks): fetch it
+            // through the server imageproxy, exactly as the phone does (rebaseServerImageUrl).
+            return if (rawUrl.startsWith("http://", ignoreCase = true)) {
+                legacyProxyUrl(rawUrl, "builtin")
+            } else {
+                rawUrl
+            }
         }
         val tail = rawUrl.substringAfter(IMAGEPROXY_SEGMENT, missingDelimiterValue = "")
         return "$webUrl/$IMAGEPROXY_SEGMENT$tail"

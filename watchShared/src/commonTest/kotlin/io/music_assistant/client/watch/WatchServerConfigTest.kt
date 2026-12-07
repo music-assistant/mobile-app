@@ -74,8 +74,15 @@ class WatchServerConfigTest {
     }
 
     @Test
-    fun aCleartextUrlThatIsNotProxiedIsDropped() {
-        assertNull(plain.rebaseImageUrl("http://10.0.0.2:8095/somewhere/cover.jpg"))
+    fun aCleartextUrlThatIsNotProxiedIsFetchedThroughTheImageproxy() {
+        val url = plain.rebaseImageUrl("http://10.0.0.2:8095/somewhere/cover.jpg").orEmpty()
+        assertTrue(url.startsWith("http://mass.local:8095/imageproxy?path="), "was $url")
+        assertTrue(url.contains("provider=builtin"), "was $url")
+        assertTrue(url.contains("cover.jpg"), "was $url")
+    }
+
+    @Test
+    fun aPubliclyReachableHttpsUrlThatIsNotProxiedPassesThrough() {
         assertEquals(
             "https://cdn.example/cover.jpg",
             plain.rebaseImageUrl("https://cdn.example/cover.jpg"),
