@@ -19,7 +19,7 @@ import com.google.android.gms.wearable.Wearable
  * reachable node declares the [WatchLinkContract.WEAR_CAPABILITY] capability, that is, has the
  * watch app installed. Otherwise the phone would leave the token in the Data Layer for a watch
  * that cannot read it. The link keeps the last state in [pending] and publishes it again from
- * the [OnCapabilityChangedListener] when the watch app appears, the way [WatchConnectivityLink]
+ * the [OnCapabilityChangedListener] when the watch app appears, the way the watchOS link
  * resends on `sessionWatchStateDidChange`. Without that, a watch app installed after sign-in
  * gets nothing until the next session change, because [WatchConfigPublisher] drops a repeat
  * state with `distinctUntilChanged`. The token-free [WatchLinkState.RemoteOnly] and
