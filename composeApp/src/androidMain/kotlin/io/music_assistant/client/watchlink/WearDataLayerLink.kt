@@ -58,10 +58,10 @@ class WearDataLayerLink(context: Context) : WatchLink {
     private fun sendWhenWatchAppInstalled(state: WatchLinkState) {
         capabilityClient.getCapability(WatchLinkContract.WEAR_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
             .addOnSuccessListener { info ->
-                if (info.nodes.isNotEmpty()) {
-                    putState(state)
-                } else {
-                    log.i { "No watch app installed; holding the watch config" }
+                when {
+                    pending != state -> Unit // superseded while the query ran
+                    info.nodes.isNotEmpty() -> putState(state)
+                    else -> log.i { "No watch app installed; holding the watch config" }
                 }
             }
             .addOnFailureListener { log.w(it) { "Could not query the watch capability" } }
