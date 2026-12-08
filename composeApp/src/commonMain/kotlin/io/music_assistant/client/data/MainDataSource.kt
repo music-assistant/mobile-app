@@ -68,6 +68,7 @@ import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.home.QueueDisplayRow
 import io.music_assistant.client.utils.AuthProcessState
+import io.music_assistant.client.utils.ConflatedRunner
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -1800,9 +1801,9 @@ class MainDataSource(
             is DataState.Stale -> pd.data
             else -> return
         }
-        players.forEach { pd ->
-            if (pd.queueInfo != null) refreshPlayerQueueItems(pd)
-        }
+        players.filter { it.queueInfo != null }
+            .distinctBy { it.queueId }
+            .forEach { refreshPlayerQueueItems(it) }
     }
 
     /**
@@ -1822,65 +1823,78 @@ class MainDataSource(
         }
     }
 
+    /** Holds no [PlayerData]: a waiting request must not keep an old item list of the row alive. */
+    private class QueueItemsRequest(val playerId: String, val queueInfo: QueueInfo)
+
+    /**
+     * One walk for each queue at a time: every member row of a sync group names the one queue
+     * of the group, and each queue event asks again. A walk is many pages, so parallel walks of
+     * one huge queue multiply its memory until the process dies.
+     */
+    private val queueItemsLoader = ConflatedRunner<String, QueueItemsRequest>(this, ::loadQueueItems)
+
     private fun refreshPlayerQueueItems(
         fullData: PlayerData,
         forcedQueueData: QueueInfo? = null,
     ) {
-        launch {
-            (forcedQueueData ?: fullData.queueInfo)?.let { queueInfo ->
-                // Paged so a huge queue never exceeds the server's per-message cap. A queue edited
-                // between two pages can duplicate or skip an item until the next queue event.
-                val queueTracks = Request.Queue.items(queueInfo.id)
-                    .fetchAllPages { apiClient.sendRequest(it).resultAs<List<ServerQueueItem>>() }
-                    ?.let { queueFactory.createTrackList(it) }
+        val queueInfo = forcedQueueData ?: fullData.queueInfo ?: return
+        queueItemsLoader.request(queueInfo.id, QueueItemsRequest(fullData.player.id, queueInfo))
+    }
 
-                // Forward to local player repository so external consumers (Android Auto, CarPlay) see items
-                if (fullData.isLocal && queueTracks != null) {
-                    localPlayerController.onQueueItemsLoaded(queueInfo, queueTracks)
-                }
+    private suspend fun loadQueueItems(request: QueueItemsRequest) {
+        val queueInfo = request.queueInfo
+        // Paged so a huge queue never exceeds the server's per-message cap. A queue edited
+        // between two pages can duplicate or skip an item until the next queue event.
+        val queueTracks = Request.Queue.items(queueInfo.id)
+            .fetchAllPages { apiClient.sendRequest(it).resultAs<List<ServerQueueItem>>() }
+            ?.let { queueFactory.createTrackList(it) }
 
-                _playersData.update { currentState ->
-                    when (currentState) {
-                        is DataState.Error,
-                        is DataState.Loading,
-                        is DataState.NoData,
-                        is DataState.Stale,
-                            -> currentState
+        // Forward to the local player repository so Android Auto and CarPlay see the items.
+        // The local player can be a sync child, so the queue decides, not the row.
+        if (queueTracks != null && isLocalQueue(queueInfo.id)) {
+            localPlayerController.onQueueItemsLoaded(queueInfo, queueTracks)
+        }
 
-                        is DataState.Data -> DataState.Data(
-                            currentState.data.map { playerData ->
-                                // Items belong to the queue: a sync child shows the queue of its
-                                // leader, so every row of the queue gets them.
-                                if (playerData.player.id == fullData.player.id ||
-                                    playerData.queueId == queueInfo.id
-                                ) {
-                                    // `info` is owned by the combine() over
-                                    // `_queueInfos`/`localData`; only swap in the
-                                    // freshly loaded items here. Writing `info`
-                                    // from this async snapshot would race the
-                                    // combine and revert optimistic state (e.g.
-                                    // the shuffle toggle). Fall back to the loaded
-                                    // `queueInfo` only when no info exists yet.
-                                    playerData.copy(
-                                        queue = DataState.Data(
-                                            Queue(
-                                                info = playerData.queueInfo ?: queueInfo,
-                                                items = queueTracks?.let { list ->
-                                                    DataState.Data(
-                                                        list,
-                                                    )
-                                                }
-                                                    ?: DataState.Error(),
-                                            ),
-                                        ),
-                                    )
-                                } else {
-                                    playerData
-                                }
-                            },
-                        )
-                    }
-                }
+        _playersData.update { currentState ->
+            when (currentState) {
+                is DataState.Error,
+                is DataState.Loading,
+                is DataState.NoData,
+                is DataState.Stale,
+                    -> currentState
+
+                is DataState.Data -> DataState.Data(
+                    currentState.data.map { playerData ->
+                        // Items belong to the queue: a sync child shows the queue of its
+                        // leader, so every row of the queue gets them.
+                        if (playerData.player.id == request.playerId ||
+                            playerData.queueId == queueInfo.id
+                        ) {
+                            // `info` is owned by the combine() over
+                            // `_queueInfos`/`localData`; only swap in the
+                            // freshly loaded items here. Writing `info`
+                            // from this async snapshot would race the
+                            // combine and revert optimistic state (e.g.
+                            // the shuffle toggle). Fall back to the loaded
+                            // `queueInfo` only when no info exists yet.
+                            playerData.copy(
+                                queue = DataState.Data(
+                                    Queue(
+                                        info = playerData.queueInfo ?: queueInfo,
+                                        items = queueTracks?.let { list ->
+                                            DataState.Data(
+                                                list,
+                                            )
+                                        }
+                                            ?: DataState.Error(),
+                                    ),
+                                ),
+                            )
+                        } else {
+                            playerData
+                        }
+                    },
+                )
             }
         }
     }
