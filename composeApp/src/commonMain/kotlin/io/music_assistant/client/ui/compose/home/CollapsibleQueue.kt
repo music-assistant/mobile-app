@@ -277,8 +277,6 @@ fun Queue(
                     val layout = remember(items.itemCount, currentIndex, currentChapters.size) {
                         QueueRowLayout(items.itemCount, currentIndex, currentChapters.size)
                     }
-                    // The drag moves a row at once, ahead of the server echo that confirms it.
-                    var optimistic by remember(items) { mutableStateOf(items) }
                     // Drag origin/destination in real queue-index space, tracked from
                     // the reorder lambda's live reads. Never captured from a row's
                     // composition (which goes stale after the server echo resets the
@@ -286,6 +284,17 @@ fun Queue(
                     // correct across consecutive drags.
                     var dragStartIndex by remember { mutableStateOf<Int?>(null) }
                     var dragEndIndex by remember { mutableStateOf<Int?>(null) }
+                    // The last drop, until the server echo or the next page change shows the order.
+                    var droppedMove by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+                    LaunchedEffect(items) {
+                        if (dragStartIndex == null) droppedMove = null
+                    }
+                    // The rows in the order the user sees: the latest items with the drag applied,
+                    // so a page that loads or goes during a drag does not snap the dragged row back.
+                    val optimistic = remember(items, dragStartIndex, dragEndIndex, droppedMove) {
+                        val move = dragStartIndex?.let { from -> dragEndIndex?.let { to -> from to to } } ?: droppedMove
+                        move?.let { (from, to) -> items.moved(from, to) } ?: items
+                    }
                     var menuItemId by remember(info.id) { mutableStateOf<String?>(null) }
                     val shareLink = rememberShareLinkLauncher()
                     val listState = rememberLazyListState()
@@ -347,7 +356,6 @@ fun Queue(
                             }
                             // First move of a drag records the true origin index.
                             if (dragStartIndex == null) dragStartIndex = fromQueueIndex
-                            optimistic = optimistic.moved(fromQueueIndex, toQueueIndex)
                             dragEndIndex = toQueueIndex
                         }
 
@@ -557,6 +565,7 @@ fun Queue(
                                                                 val from = dragStartIndex
                                                                 val to = dragEndIndex
                                                                 if (from != null && to != null) {
+                                                                    droppedMove = from to to
                                                                     queueAction(
                                                                         QueueAction.MoveItem(
                                                                             info.id,
@@ -570,7 +579,8 @@ fun Queue(
                                                                 dragEndIndex = null
                                                             },
                                                         )
-                                                        .size(16.dp),
+                                                        .size(16.dp)
+                                                        .testTag(CollapsibleQueueSemantics.DRAG_HANDLE_TAG),
                                                     imageVector = TablerIcons.GripVertical,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.secondary,
@@ -739,4 +749,5 @@ private fun QueuePlaceholderRow() {
 object CollapsibleQueueSemantics {
     const val QUEUE_TAG: String = "CollapsibleQueue"
     const val PLACEHOLDER_TAG: String = "CollapsibleQueuePlaceholder"
+    const val DRAG_HANDLE_TAG: String = "CollapsibleQueueDragHandle"
 }
