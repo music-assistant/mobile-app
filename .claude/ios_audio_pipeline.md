@@ -83,8 +83,12 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
 - Interruption `.began`: if the queue plays, the controller sends `pause` with source `interruption`.
   `AudioQueueSink` makes it `SinkEvent.FocusLost`.
 - Interruption `.ended`: if the controller paused for the interruption, it sends `play`
-  (`SinkEvent.FocusRegained`). It does not if `secondaryAudioShouldBeSilencedHint` is true. The controller
-  does not use `.shouldResume`, because Apple gives it as a hint only.
+  (`SinkEvent.FocusRegained`) only if all of these are true: iOS set `.shouldResume`,
+  `secondaryAudioShouldBeSilencedHint` is false, and `activatePlayback` activates the session. Otherwise
+  the controller stays paused, and the user starts playback again. iOS omits `.shouldResume` if another
+  app became the Now Playing app, or if Automatic Switching moved the headphones to another device. That
+  handoff can show as a short interruption with no route change event. The activation runs before the
+  `play`, so a refusal (`!int` from the background) starts no server stream.
 - Route change `.oldDeviceUnavailable` (headphones, Bluetooth, CarPlay): the controller stops the queue, clears
   the PCM queue and sends `pause` with source `route_loss`. iOS sends no matching end event, so the user
   starts playback again.
