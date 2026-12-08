@@ -40,8 +40,13 @@ import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_repeat_locked
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
+import musicassistantclient.composeapp.generated.resources.night_sight_auto
 import musicassistantclient.composeapp.generated.resources.player_autoplay
 import musicassistantclient.composeapp.generated.resources.player_crossfade
+import musicassistantclient.composeapp.generated.resources.player_keep_screen_on
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Fixed so badges appearing and disappearing never reflow the player below. */
@@ -61,10 +66,13 @@ private val BADGE_PILL_SHAPE = CircleShape
 private const val BADGE_PILL_ALPHA = 0.2f
 
 /**
- * Centered row of player status badges: sleep timer, autoplay, then crossfade.
+ * Centered row of player status badges: sleep timer, autoplay, crossfade, then keep screen on.
  *
  * Always emitted, never conditionally skipped — the row holds [BADGE_ROW_HEIGHT] even
  * with nothing to show, so a badge switching on does not shift the artwork below it.
+ *
+ * [keepScreenOn] is a state of the device, not of the player: the pager owns it, so every
+ * page shows the same badge.
  */
 @Composable
 fun PlayerBadgesRow(
@@ -74,6 +82,8 @@ fun PlayerBadgesRow(
     repeatLocksAutoplay: Boolean,
     onToggleAutoplay: (current: Boolean) -> Unit,
     onToggleCrossfade: (current: Boolean) -> Unit,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -136,6 +146,36 @@ fun PlayerBadgesRow(
                 }.takeIf { queueInfo.currentItem != null },
             )
         }
+
+        KeepScreenOnBadge(
+            tint = tint,
+            on = keepScreenOn,
+            onClick = { onToggleKeepScreenOn(keepScreenOn) },
+        )
+    }
+}
+
+@Composable
+private fun KeepScreenOnBadge(tint: Color, on: Boolean, onClick: () -> Unit) {
+    BadgePill(
+        // The description names the action, like the toggle it replaced, so the strings stay.
+        contentDescription = stringResource(
+            if (on) Res.string.cd_keep_screen_on_disable else Res.string.cd_keep_screen_on_enable,
+        ),
+        tint = tint,
+        on = on,
+        onClick = onClick,
+    ) {
+        // Colors come from the pill via LocalContentColor.
+        Icon(
+            painter = painterResource(Res.drawable.night_sight_auto),
+            contentDescription = null,
+            modifier = Modifier.size(BADGE_ICON_SIZE),
+        )
+        Text(
+            text = stringResource(Res.string.player_keep_screen_on),
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
