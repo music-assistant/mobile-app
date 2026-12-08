@@ -48,6 +48,10 @@
   <string name="action_play_podcast_from_here">Play from here to latest</string>
   <string name="action_play_shuffled">Play shuffled</string>
   <string name="action_refresh_item">Refresh item</string>
+  <string name="add_by_url_name_label">Name (optional)</string>
+  <string name="add_by_url_radio_title">Add radio by URL</string>
+  <string name="add_by_url_track_title">Add track by URL</string>
+  <string name="add_by_url_url_label">URL</string>
   <string name="action_remove">Remove</string>
   <string name="action_remove_dislike">Remove dislike</string>
   <string name="action_remove_from_library">Remove from library</string>
@@ -153,6 +157,7 @@
   <string name="bound_player_playing_with">%1$s is playing with %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with_group">%1$s is playing with group %2$s\n(tap to view)</string>
   <string name="browse_subtitle">Artists, Albums, Tracks &amp; more</string>
+  <string name="cd_add_by_url">Add by URL</string>
   <string name="cd_add_playlist">Add playlist</string>
   <string name="cd_add_to_group">Add to group</string>
   <string name="cd_album_item">Album "%1$s" from %2$s</string>
@@ -226,6 +231,7 @@
   <string name="codec_opus_description">compressed, lowest bandwidth</string>
   <string name="codec_pcm">PCM (lossless, high bandwidth)</string>
   <string name="codec_pcm_description">lossless, high bandwidth</string>
+  <string name="common_add">Add</string>
   <string name="common_apply">Apply</string>
   <string name="common_back">Back</string>
   <string name="common_cancel">Cancel</string>
@@ -676,6 +682,7 @@
   <string name="timeline_show_duration">Show duration</string>
   <string name="timeline_show_time_left">Show time left</string>
   <string name="toast_added_to_playlist">Added to %1$s</string>
+  <string name="toast_error_add_by_url">Error adding by URL</string>
   <string name="toast_error_add_playlist">Error adding to playlist</string>
   <string name="toast_error_create_playlist">Error creating playlist</string>
   <string name="toast_error_favorite_stream_track">Could not favorite the on-air song. The server may be unable to resolve its title.</string>

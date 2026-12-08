@@ -166,6 +166,10 @@ object APICommands {
     const val PARTY_URL = "party/url"
     const val PARTY_CONFIG = "party/config"
 
+    // Builtin provider commands
+    const val BUILTIN_ADD_RADIO = "builtin/add_radio"
+    const val BUILTIN_ADD_TRACK = "builtin/add_track"
+
     // DSP commands
     const val CONFIG_PLAYERS_DSP_GET = "config/players/dsp/get"
     const val CONFIG_PLAYERS_DSP_SAVE = "config/players/dsp/save"
