@@ -273,6 +273,9 @@ class AuthenticationManager(
     override suspend fun loginWithToken(token: String): Result<Unit> =
         manualLogin { serviceClient.authorize(token.trim(), isAutoLogin = false) }
 
+    override suspend fun loginWithJoinCode(code: String): Result<Unit> =
+        manualLogin { serviceClient.loginWithJoinCode(code.trim()) }
+
     /**
      * A sign-in that the user starts: it lifts the logout block and shows its failure. It runs in
      * the manager scope, so a login screen that closes does not drop a login that the server took.

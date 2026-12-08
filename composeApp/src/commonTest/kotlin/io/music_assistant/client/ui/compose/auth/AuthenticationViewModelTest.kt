@@ -399,6 +399,17 @@ class AuthenticationViewModelTest {
     }
 
     @Test
+    fun `loginWithJoinCode delegates to AuthCoordinator with the current join code`() = runTest {
+        val vm = viewModel()
+        vm.joinCode.value = "ABCD-1234"
+
+        vm.loginWithJoinCode()
+
+        assertEquals(listOf("ABCD-1234"), auth.joinCodeLogins)
+        assertTrue(auth.loginCalls.isEmpty(), "A join code login must not also try credential login")
+    }
+
+    @Test
     fun `logout delegates to AuthCoordinator`() = runTest {
         val vm = viewModel()
         vm.logout()
@@ -490,6 +501,13 @@ private class FakeAuthCoordinator : AuthCoordinator {
 
     override suspend fun loginWithToken(token: String): Result<Unit> {
         tokenLogins += token
+        return Result.success(Unit)
+    }
+
+    val joinCodeLogins = mutableListOf<String>()
+
+    override suspend fun loginWithJoinCode(code: String): Result<Unit> {
+        joinCodeLogins += code
         return Result.success(Unit)
     }
 

@@ -46,6 +46,8 @@ import musicassistantclient.composeapp.generated.resources.auth_authenticating
 import musicassistantclient.composeapp.generated.resources.auth_authorize_ha
 import musicassistantclient.composeapp.generated.resources.auth_hide_password
 import musicassistantclient.composeapp.generated.resources.auth_hide_token
+import musicassistantclient.composeapp.generated.resources.auth_join_code
+import musicassistantclient.composeapp.generated.resources.auth_join_code_hint
 import musicassistantclient.composeapp.generated.resources.auth_loading_providers
 import musicassistantclient.composeapp.generated.resources.auth_logged_in_as
 import musicassistantclient.composeapp.generated.resources.auth_login
@@ -92,43 +94,51 @@ fun AuthenticationPanel(
         } ?: run {
             // Show provider selection and auth UI
             if (providers.isNotEmpty()) {
-                var selectedTab by remember(key1 = providers) { mutableIntStateOf(0) }
+                val tabs = remember(providers) {
+                    buildList {
+                        providers.forEach { provider ->
+                            if (provider.type == "builtin" || provider.type == "homeassistant") {
+                                add(LoginTab.Provider(provider))
+                            }
+                        }
+                        add(LoginTab.JoinCode)
+                    }
+                }
+                var selectedTab by remember(key1 = tabs) { mutableIntStateOf(0) }
                 // Provider tabs
                 PrimaryTabRow(
                     selectedTabIndex = selectedTab,
                 ) {
-                    providers.forEachIndexed { index, provider ->
-                        when (provider.type) {
-                            "builtin" -> Tab(
-                                selected = index == selectedTab,
-                                onClick = { selectedTab = index },
-                                text = {
-                                    Text("Music Assistant")
-                                },
-                            )
+                    tabs.forEachIndexed { index, tab ->
+                        Tab(
+                            selected = index == selectedTab,
+                            onClick = { selectedTab = index },
+                            text = {
+                                Text(
+                                    when (tab) {
+                                        is LoginTab.Provider -> when (tab.provider.type) {
+                                            "builtin" -> "Music Assistant"
+                                            "homeassistant" -> "Home Assistant"
+                                            else -> tab.provider.type
+                                        }
 
-                            "homeassistant" -> Tab(
-                                selected = index == selectedTab,
-                                onClick = { selectedTab = index },
-                                text = {
-                                    Text("Home Assistant")
-                                },
-                            )
-
-                            else -> Unit
-                        }
+                                        LoginTab.JoinCode -> stringResource(Res.string.auth_join_code)
+                                    },
+                                )
+                            },
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Show provider-specific UI
-                providers.getOrNull(selectedTab)?.let { provider ->
-                    when (provider.type) {
-                        "builtin" -> BuiltinAuthForm(viewModel, provider)
+                when (val tab = tabs.getOrNull(selectedTab)) {
+                    is LoginTab.Provider -> when (tab.provider.type) {
+                        "builtin" -> BuiltinAuthForm(viewModel, tab.provider)
                         "homeassistant" -> Button(
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { viewModel.login(provider) },
+                            onClick = { viewModel.login(tab.provider) },
                             enabled = authState !is AuthState.Loading,
                         ) {
                             Text(stringResource(Res.string.auth_authorize_ha))
@@ -136,6 +146,13 @@ fun AuthenticationPanel(
 
                         else -> Unit
                     }
+
+                    LoginTab.JoinCode -> JoinCodeAuthForm(
+                        viewModel = viewModel,
+                        isLoading = authState is AuthState.Loading,
+                    )
+
+                    null -> Unit
                 }
             } else {
                 // No providers loaded yet - show loading or retry
@@ -171,6 +188,61 @@ fun AuthenticationPanel(
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+private sealed interface LoginTab {
+    data class Provider(val provider: AuthProvider) : LoginTab
+
+    data object JoinCode : LoginTab
+}
+
+/** Exchanges a host-shared join code for an access token. */
+@Composable
+private fun JoinCodeAuthForm(
+    viewModel: AuthenticationViewModel,
+    isLoading: Boolean,
+) {
+    val joinCode by viewModel.joinCode.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val canLogin = joinCode.isNotBlank() && !isLoading
+    val onDone = {
+        focusManager.clearFocus()
+        if (canLogin) {
+            viewModel.loginWithJoinCode()
+        }
+    }
+
+    Column {
+        TextField(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            value = joinCode,
+            onValueChange = { viewModel.joinCode.value = it },
+            label = { Text(stringResource(Res.string.auth_join_code)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+            ),
+        )
+        Text(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            text = stringResource(Res.string.auth_join_code_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+        )
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                focusManager.clearFocus()
+                viewModel.loginWithJoinCode()
+            },
+            enabled = canLogin,
+        ) {
+            Text(stringResource(Res.string.auth_login))
         }
     }
 }

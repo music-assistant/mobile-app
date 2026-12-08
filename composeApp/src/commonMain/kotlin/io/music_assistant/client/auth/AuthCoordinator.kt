@@ -18,6 +18,9 @@ interface AuthCoordinator {
     /** A long-lived token that the user made on the profile page of the web frontend. */
     suspend fun loginWithToken(token: String): Result<Unit>
 
+    /** Exchange a join code for an access token and authorize the session. */
+    suspend fun loginWithJoinCode(code: String): Result<Unit>
+
     suspend fun getOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String>
 
     fun startOAuthFlow(oauthUrl: String): Result<Unit>

@@ -604,7 +604,12 @@ class KtorServiceClient(
     override suspend fun login(
         username: String,
         password: String,
-    ) {
+    ) = loginWithRequest(Request.Auth.login(username, password, settings.deviceName.value))
+
+    override suspend fun loginWithJoinCode(code: String) =
+        loginWithRequest(Request.Auth.exchangeJoinCode(code.trim()))
+
+    private suspend fun loginWithRequest(request: Request) {
         try {
             when (
                 // Manual login is single-shot (isAutoLogin = false surfaces on the first
@@ -614,11 +619,7 @@ class KtorServiceClient(
                     isAutoLogin = false,
                     shouldAttempt = { _sessionState.value is SessionState.Connected },
                     onAttempt = { setAuthState(AuthProcessState.InProgress) },
-                    send = {
-                        sendRequestRaw(
-                            Request.Auth.login(username, password, settings.deviceName.value),
-                        )
-                    },
+                    send = { sendRequestRaw(request) },
                 )
             ) {
                 AuthResolution.Aborted -> return

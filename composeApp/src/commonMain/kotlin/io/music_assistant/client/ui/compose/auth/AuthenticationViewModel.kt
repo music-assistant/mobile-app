@@ -38,6 +38,7 @@ class AuthenticationViewModel(
     val username = MutableStateFlow("")
     val password = MutableStateFlow("")
     val token = MutableStateFlow("")
+    val joinCode = MutableStateFlow("")
 
     // Capacity = 1 so the UI's Retry tap always lands even if the upstream
     // is mid-emission. We don't replay — late subscribers don't get stale retries.
@@ -67,6 +68,10 @@ class AuthenticationViewModel(
 
     fun loginWithToken() {
         viewModelScope.launch { auth.loginWithToken(token.value) }
+    }
+
+    fun loginWithJoinCode() {
+        viewModelScope.launch { auth.loginWithJoinCode(joinCode.value) }
     }
 
     fun logout() {

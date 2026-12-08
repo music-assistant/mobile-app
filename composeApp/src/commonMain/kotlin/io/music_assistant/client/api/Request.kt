@@ -1292,6 +1292,13 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        fun exchangeJoinCode(code: String) = Request(
+            command = APICommands.AUTH_JOIN_CODE_EXCHANGE,
+            args = buildJsonObject {
+                put("code", JsonPrimitive(code))
+            },
+        )
+
         fun login(username: String, password: String, deviceName: String) = Request(
             command = APICommands.AUTH_LOGIN,
             args = buildJsonObject {

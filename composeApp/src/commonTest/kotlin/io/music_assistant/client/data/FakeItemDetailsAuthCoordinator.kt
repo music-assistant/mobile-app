@@ -22,6 +22,9 @@ class FakeItemDetailsAuthCoordinator : AuthCoordinator {
     override suspend fun loginWithToken(token: String): Result<Unit> =
         Result.success(Unit)
 
+    override suspend fun loginWithJoinCode(code: String): Result<Unit> =
+        Result.success(Unit)
+
     override suspend fun getOAuthUrl(
         provider: AuthProvider,
         returnUrl: String,

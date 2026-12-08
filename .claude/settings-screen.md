@@ -152,7 +152,7 @@ install. The Disconnect button calls `ServiceClient.disconnectByUser`.
 
 - While a user is signed in, the panel shows the user and a Logout button.
 - Otherwise it shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
-  ("Home Assistant"). While the provider list is empty, it shows a Retry button.
+  ("Home Assistant"), plus a "Join code" tab. While the provider list is empty, it shows a Retry button.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state.
 

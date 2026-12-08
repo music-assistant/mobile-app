@@ -159,6 +159,24 @@ class AuthenticationManagerTest {
     }
 
     @Test
+    fun `loginWithJoinCode sends the trimmed code`() = runTest {
+        val client = StubServiceClient()
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.loginWithJoinCode(" JOIN1234\n")
+
+            assertEquals(
+                listOf("JOIN1234"),
+                client.joinCodeCalls,
+                "A pasted join code must reach the server without its surrounding whitespace",
+            )
+            assertEquals(AuthState.Loading, manager.authState.value)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
     fun `getOAuthUrl rethrows cancellation instead of completing with a failure result`() = runTest {
         val client = StubServiceClient()
         val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
@@ -862,6 +880,11 @@ private class StubServiceClient : ServiceClient {
         return respond(request) ?: awaitCancellation()
     }
     override suspend fun login(username: String, password: String): Unit = awaitCancellation()
+    val joinCodeCalls = mutableListOf<String>()
+
+    override suspend fun loginWithJoinCode(code: String) {
+        joinCodeCalls += code
+    }
     val authorizeCalls = mutableListOf<Pair<String, Boolean>>()
 
     override suspend fun authorize(token: String, isAutoLogin: Boolean) {

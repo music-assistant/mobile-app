@@ -139,6 +139,7 @@ object APICommands {
     const val AUTH_PROVIDERS = "auth/providers"
     const val AUTH_AUTHORIZATION_URL = "auth/authorization_url"
     const val AUTH_EXCHANGE = "auth/exchange"
+    const val AUTH_JOIN_CODE_EXCHANGE = "auth/join_code/exchange"
     const val AUTH_LOGIN = "auth/login"
     const val AUTH_LOGOUT = "auth/logout"
     const val AUTH_ME = "auth/me"
