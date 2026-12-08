@@ -4,6 +4,7 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.SERVER_PAGE_SIZE
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.server.AudioFidelity
@@ -70,6 +71,9 @@ class FakeServiceClient : ServiceClient {
     private val playerAudioFidelities = mutableMapOf<String, AudioFidelity>()
     private val queues = mutableListOf<ServerQueue>()
     private val queueItems = mutableMapOf<String, List<ServerQueueItem>>()
+
+    /** The `offset` of every `player_queues/items` request, in order. */
+    val queueItemOffsets = mutableListOf<Int>()
     private val mediaItemStore = FakeMediaItemStore()
 
     // The server keeps one object per user, and an update replaces it whole.
@@ -519,12 +523,16 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.PLAYER_QUEUES_ITEMS -> {
-                val queueId = (request.args!!["queue_id"] as JsonPrimitive).content
+                val queueId = request.getArg("queue_id")
+                // One page, like the server: `offset` and `limit` slice the list.
+                val offset = request.getArgOrNull("offset")?.toInt() ?: 0
+                val limit = request.getArgOrNull("limit")?.toInt() ?: SERVER_PAGE_SIZE
+                queueItemOffsets += offset
 
                 Result.success(
                     answer(
                         request = request,
-                        result = queueItems[queueId],
+                        result = queueItems[queueId]?.drop(offset)?.take(limit),
                     ),
                 )
             }
@@ -732,8 +740,12 @@ class FakeServiceClient : ServiceClient {
                 ),
         ) ?: firstItem
 
-        queues[queueIndex] =
-            queues[queueIndex].copy(currentItem = currentItem)
+        // The server names the length and the current index; the client pages the items by index.
+        queues[queueIndex] = queues[queueIndex].copy(
+            currentItem = currentItem,
+            currentIndex = 0.takeIf { items.isNotEmpty() },
+            items = items.size,
+        )
         queueItems[queueId] = items
 
         val queue = queues[queueIndex]

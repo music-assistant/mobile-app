@@ -41,7 +41,7 @@ object PlayerDataFixtures {
                         currentItem = null,
                         radioSource = emptyList(),
                     ),
-                    items = DataState.NoData(),
+                    items = QueueItems.none(0),
                 ),
             ),
             parentBind = null,
@@ -54,8 +54,7 @@ object PlayerDataFixtures {
         return playerData.copy(
             player = playerData.player.copy(
                 queueId = queue.info.id,
-                currentMedia = (queue.items as DataState.Data<List<QueueTrack>>).data.first()
-                    .toPlayerMedia(),
+                currentMedia = checkNotNull(queue.items[0]).toPlayerMedia(),
             ),
             queue = DataState.Data(queue),
         )
@@ -113,12 +112,14 @@ object PlayerDataFixtures {
         )
     }
 
+    /** A fully loaded queue on its first item. */
     fun List<QueueTrack>.toQueue(hasRadio: Boolean = false): Queue {
         val queueId = uniqueIdGenerator.nextInt().toString()
         val queueInfo = QueueInfo(
             id = queueId,
             available = true,
-            currentIndex = null,
+            currentIndex = 0,
+            itemCount = size,
             shuffleEnabled = false,
             repeatMode = RepeatMode.OFF,
             autoPlayEnabled = false,
@@ -132,7 +133,7 @@ object PlayerDataFixtures {
             },
         )
 
-        return Queue(info = queueInfo, items = DataState.Data(this))
+        return Queue(info = queueInfo, items = QueueItems.of(this))
     }
 
     fun PlayableItem.toPlayerMedia(

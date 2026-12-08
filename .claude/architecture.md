@@ -71,6 +71,26 @@ actual class PlatformFeature {
   selects the method from the schema (`SERVER_2_11_SCHEMA`), so load these three lists through it,
   also on the car surfaces. `library_items` already
   returns slim summary items by default.
+- **Queue items**: no code path loads a whole queue. A queue in radio mode can hold 17 000 items,
+  and the whole list is tens of megabytes of objects. `QueueItemsStore` (`data/repository/`) loads
+  `player_queues/items` in pages of 50 by absolute index, like the web frontend, and keeps them in
+  `QueueItems` (`data/model/client/`): a sparse map from queue index to `QueueTrack`, with the
+  length of the queue (`itemCount`). `Queue.items` is this map, joined into every row of the queue
+  by `mergePlayerDataList` and into `MainDataSource.localPlayer`. A consumer names the rows it
+  shows with a `QueueWindow` (`MainDataSource.setQueueWindow`), and the store loads the pages that
+  a window intersects and drops the pages that no window keeps, plus one page on each side. So a
+  queue that nobody shows costs nothing. `queue_items_updated`, `queue_added` and the queue
+  snapshot call `invalidate`: the wanted pages load again, an answer of the old generation is
+  dropped, the rows past the new length go at once, and the other rows stay until their page
+  comes back. `CollapsibleQueue` sizes its list by `itemCount` with `QueueRowLayout`, shows a
+  placeholder row for an index that is not loaded, reports its visible rows plus an overscan as
+  its window, and ends the window when it leaves the composition. The "X of N" label and the
+  played shading use `currentIndex` and `itemCount` of `QueueInfo`, and a drag moves the loaded
+  rows with `QueueItems.moved` until the server echo. The media session, Android Auto and CarPlay
+  get `PlayerData.systemQueueRows`: the loaded rows of `QueueWindow.system`, 20 items before the
+  current item and 100 after it, which `MainDataSource` keeps loaded for the local player and
+  the now-playing player. The client does not drop a queue row of a deleted library item, because
+  the server keeps and plays it. `FakeServiceClient` slices the list by `offset` and `limit`.
 - **Collections**: an audiobook series is `MediaType.COLLECTION` (`MediaCollection`, books in `items`). The
   server returns series rows only when `library_items` gets `collapse_collections`. The Audiobooks top bar sets
   it with the `SeriesGrouping` toggle, which is a display setting and not a filter. `music/audiobooks/get_collection`

@@ -15,7 +15,7 @@ data class PlayerData(
 ) {
     val playerId = player.id
     val queueInfo = (queue as? DataState.Data)?.data?.info
-    val queueItems = ((queue as? DataState.Data)?.data?.items as? DataState.Data)?.data
+    val queueItems = (queue as? DataState.Data)?.data?.items
     val queueId = queueInfo?.id
     val queueOrPlayerId = queueId ?: player.id
 
@@ -51,33 +51,8 @@ data class PlayerData(
     fun updateFrom(other: PlayerData): PlayerData {
         return PlayerData(
             player = other.player,
-            queue = when (queue) {
-                is DataState.Data -> {
-                    when (other.queue) {
-                        is DataState.Loading -> queue
-                        is DataState.Error -> queue
-                        is DataState.NoData -> queue
-                        is DataState.Stale -> queue  // Preserve data during stale state
-                        is DataState.Data -> {
-                            // Preserve queue items if new data doesn't have them loaded
-                            val oldQueueData = queue.data
-                            val newQueueData = other.queue.data
-                            when (newQueueData.items) {
-                                is DataState.NoData -> {
-                                    // Keep old items, but update queue info
-                                    DataState.Data(
-                                        newQueueData.copy(items = oldQueueData.items),
-                                    )
-                                }
-
-                                else -> other.queue
-                            }
-                        }
-                    }
-                }
-
-                else -> other.queue
-            },
+            // A loaded queue stays until the new data carries one.
+            queue = if (queue is DataState.Data) (other.queue as? DataState.Data) ?: queue else other.queue,
             parentBind = other.parentBind,
             childrenBinds = other.childrenBinds,
             isLocal = other.isLocal,
