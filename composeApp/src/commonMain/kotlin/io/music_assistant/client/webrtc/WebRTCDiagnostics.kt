@@ -21,9 +21,10 @@ class WebRTCDiagnostics {
     fun failure(stage: String, error: Throwable) {
         // Never pass [error] to the logger: stack traces can embed URLs, SDP or remote payloads.
         val detail = safeErrorDetail(error)?.let { " detail=$it" } ?: ""
+        val platform = platformErrorCode(error)?.let { " platform=$it" } ?: ""
         logger.w {
             "attempt=$attempt elapsedMs=${started.elapsedNow().inWholeMilliseconds} " +
-                "$stage error=${error::class.simpleName}$detail cause=${error.cause?.let { it::class.simpleName }}"
+                "$stage error=${error::class.simpleName}$detail$platform cause=${error.cause?.let { it::class.simpleName }}"
         }
     }
 }
@@ -34,6 +35,12 @@ internal fun safeErrorDetail(error: Throwable): String? = when (error) {
         error.message?.replace('\n', ' ')?.take(MAX_SAFE_DETAIL_LENGTH)
     else -> null
 }
+
+/**
+ * The OS error code in [error] or its causes, such as `NSURLErrorDomain:-1005` on iOS.
+ * A domain and a number only: never a message, which can embed a URL.
+ */
+internal expect fun platformErrorCode(error: Throwable): String?
 
 /** Unknown remote text is deliberately omitted, not truncated or regex-redacted. */
 internal fun safeCloseSummary(reason: CloseReason?): String = reason?.let {
