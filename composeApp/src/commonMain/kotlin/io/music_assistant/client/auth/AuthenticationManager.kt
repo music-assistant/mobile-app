@@ -1,6 +1,8 @@
 package io.music_assistant.client.auth
 
 import co.touchlab.kermit.Logger
+import io.ktor.http.URLParserException
+import io.ktor.http.Url
 import io.music_assistant.client.api.ConnectionLostException
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
@@ -274,7 +276,7 @@ class AuthenticationManager(
         manualLogin { serviceClient.authorize(token.trim(), isAutoLogin = false) }
 
     override suspend fun loginWithJoinCode(code: String): Result<Unit> =
-        manualLogin { serviceClient.loginWithJoinCode(code.trim()) }
+        manualLogin { serviceClient.loginWithJoinCode(extractJoinCode(code)) }
 
     /**
      * A sign-in that the user starts: it lifts the logout block and shows its failure. It runs in
@@ -583,6 +585,20 @@ class AuthenticationManager(
          * Longer than the old connect wait because the window now covers a full
          * foreground reconnect, including its backoff, not just a readiness check.
          */
-        const val OAUTH_TOKEN_WAIT_MS = 20_000L
+        private const val OAUTH_TOKEN_WAIT_MS = 20_000L
     }
+}
+
+/**
+ * Extracts a bare join code from user input, supporting both raw codes and pasted join URLs
+ * containing a `join` query parameter.
+ */
+internal fun extractJoinCode(input: String): String {
+    val trimmed = input.trim()
+    val url = try {
+        Url(trimmed)
+    } catch (_: URLParserException) {
+        return trimmed
+    }
+    return url.parameters["join"]?.trim()?.takeIf { it.isNotEmpty() } ?: trimmed
 }

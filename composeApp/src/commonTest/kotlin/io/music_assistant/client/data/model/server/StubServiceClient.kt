@@ -22,6 +22,9 @@ open class StubServiceClient : ServiceClient {
     override suspend fun login(username: String, password: String) {
     }
 
+    override suspend fun loginWithJoinCode(code: String) {
+    }
+
     override suspend fun authorize(token: String, isAutoLogin: Boolean) {
     }
 

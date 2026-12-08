@@ -90,6 +90,7 @@ class FakeServiceClient : ServiceClient {
 
     val username = "user"
     val password = "password"
+    val joinCode = "JOINCODE1234"
     var accessToken = "token"
     var serverId = "serverId"
 
@@ -781,6 +782,14 @@ class FakeServiceClient : ServiceClient {
             authorize(accessToken, false)
         } else {
             failAuth("Invalid username or password")
+        }
+    }
+
+    override suspend fun loginWithJoinCode(code: String) {
+        if (code == this.joinCode) {
+            authorize(accessToken, false)
+        } else {
+            failAuth("Invalid join code")
         }
     }
 

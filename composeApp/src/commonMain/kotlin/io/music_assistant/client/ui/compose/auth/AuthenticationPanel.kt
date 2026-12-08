@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -97,8 +98,9 @@ fun AuthenticationPanel(
                 val tabs = remember(providers) {
                     buildList {
                         providers.forEach { provider ->
-                            if (provider.type == "builtin" || provider.type == "homeassistant") {
-                                add(LoginTab.Provider(provider))
+                            when (provider.type) {
+                                "builtin" -> add(LoginTab.Builtin(provider))
+                                "homeassistant" -> add(LoginTab.HomeAssistant(provider))
                             }
                         }
                         add(LoginTab.JoinCode)
@@ -116,12 +118,8 @@ fun AuthenticationPanel(
                             text = {
                                 Text(
                                     when (tab) {
-                                        is LoginTab.Provider -> when (tab.provider.type) {
-                                            "builtin" -> "Music Assistant"
-                                            "homeassistant" -> "Home Assistant"
-                                            else -> tab.provider.type
-                                        }
-
+                                        is LoginTab.Builtin -> "Music Assistant"
+                                        is LoginTab.HomeAssistant -> "Home Assistant"
                                         LoginTab.JoinCode -> stringResource(Res.string.auth_join_code)
                                     },
                                 )
@@ -134,17 +132,13 @@ fun AuthenticationPanel(
 
                 // Show provider-specific UI
                 when (val tab = tabs.getOrNull(selectedTab)) {
-                    is LoginTab.Provider -> when (tab.provider.type) {
-                        "builtin" -> BuiltinAuthForm(viewModel, tab.provider)
-                        "homeassistant" -> Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { viewModel.login(tab.provider) },
-                            enabled = authState !is AuthState.Loading,
-                        ) {
-                            Text(stringResource(Res.string.auth_authorize_ha))
-                        }
-
-                        else -> Unit
+                    is LoginTab.Builtin -> BuiltinAuthForm(viewModel, tab.provider)
+                    is LoginTab.HomeAssistant -> Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { viewModel.login(tab.provider) },
+                        enabled = authState !is AuthState.Loading,
+                    ) {
+                        Text(stringResource(Res.string.auth_authorize_ha))
                     }
 
                     LoginTab.JoinCode -> JoinCodeAuthForm(
@@ -193,7 +187,9 @@ fun AuthenticationPanel(
 }
 
 private sealed interface LoginTab {
-    data class Provider(val provider: AuthProvider) : LoginTab
+    data class Builtin(val provider: AuthProvider) : LoginTab
+
+    data class HomeAssistant(val provider: AuthProvider) : LoginTab
 
     data object JoinCode : LoginTab
 }
@@ -221,7 +217,11 @@ private fun JoinCodeAuthForm(
             onValueChange = { viewModel.joinCode.value = it },
             label = { Text(stringResource(Res.string.auth_join_code)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             colors = TextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onBackground,

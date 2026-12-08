@@ -69,6 +69,7 @@ private object NoopArtworkServiceClient : io.music_assistant.client.api.ServiceC
     override suspend fun sendRequest(request: io.music_assistant.client.api.Request) =
         error("not used") as Result<io.music_assistant.client.api.Answer>
     override suspend fun login(username: String, password: String) = Unit
+    override suspend fun loginWithJoinCode(code: String) = Unit
     override suspend fun authorize(token: String, isAutoLogin: Boolean) = Unit
     override fun logout() = Unit
     override val isReadyForCommands = kotlinx.coroutines.flow.MutableStateFlow(false)

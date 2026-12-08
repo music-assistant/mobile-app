@@ -13,7 +13,7 @@ interface ServiceClient {
 
     suspend fun sendRequest(request: Request): Result<Answer>
     suspend fun login(username: String, password: String)
-    suspend fun loginWithJoinCode(code: String) = Unit
+    suspend fun loginWithJoinCode(code: String)
     suspend fun authorize(token: String, isAutoLogin: Boolean = false)
     fun logout()
     val isReadyForCommands: StateFlow<Boolean>

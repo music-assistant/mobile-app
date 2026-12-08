@@ -407,6 +407,7 @@ class ArtworkBridgeTest {
 
         override suspend fun sendRequest(request: Request): Result<Answer> = error("unused")
         override suspend fun login(username: String, password: String) = error("unused")
+        override suspend fun loginWithJoinCode(code: String) = error("unused")
         override suspend fun authorize(token: String, isAutoLogin: Boolean) = error("unused")
         override fun logout() = Unit
         override fun resolveImageUrl(

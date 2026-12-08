@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LoginResponse(
-    @SerialName("success") val success: Boolean = true,
+    @SerialName("success") val success: Boolean,
     @SerialName("access_token") val token: String? = null,
     @SerialName("user") val user: User? = null,
     @SerialName("error") val error: String? = null,

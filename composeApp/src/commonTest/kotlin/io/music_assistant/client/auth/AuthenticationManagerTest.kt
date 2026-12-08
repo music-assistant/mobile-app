@@ -177,6 +177,20 @@ class AuthenticationManagerTest {
     }
 
     @Test
+    fun `loginWithJoinCode extracts join parameter from pasted URL`() = runTest {
+        val client = StubServiceClient()
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.loginWithJoinCode("https://app.music-assistant.io/?remote_id=ABC&join=JOIN1234")
+            manager.loginWithJoinCode("http://192.168.1.10:8095/?join=JOIN5678")
+
+            assertEquals(listOf("JOIN1234", "JOIN5678"), client.joinCodeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
     fun `getOAuthUrl rethrows cancellation instead of completing with a failure result`() = runTest {
         val client = StubServiceClient()
         val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))

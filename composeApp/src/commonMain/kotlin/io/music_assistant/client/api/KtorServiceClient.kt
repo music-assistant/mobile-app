@@ -607,49 +607,18 @@ class KtorServiceClient(
     ) = loginWithRequest(Request.Auth.login(username, password, settings.deviceName.value))
 
     override suspend fun loginWithJoinCode(code: String) =
-        loginWithRequest(Request.Auth.exchangeJoinCode(code.trim()))
+        loginWithRequest(Request.Auth.exchangeJoinCode(code))
 
     private suspend fun loginWithRequest(request: Request) {
-        try {
-            when (
-                // Manual login is single-shot (isAutoLogin = false surfaces on the first
-                // failure). Unlike re-auth it must proceed from a LoggedOut session, so its
-                // guard checks only liveness — not LoggedOut, which would abort the retry.
-                val resolution = silentReauth.resolve(
-                    isAutoLogin = false,
-                    shouldAttempt = { _sessionState.value is SessionState.Connected },
-                    onAttempt = { setAuthState(AuthProcessState.InProgress) },
-                    send = { sendRequestRaw(request) },
-                )
-            ) {
-                AuthResolution.Aborted -> return
-                is AuthResolution.Surface -> setAuthFailed(resolution.message)
-                is AuthResolution.Reject -> {
-                    setAuthFailed(resolution.message)
-                }
-
-                is AuthResolution.Authenticated -> handleLoginResponse(resolution.answer)
-            }
-        } catch (e: CancellationException) {
-            endCancelledAttempt()
-            throw e
-        } catch (e: Exception) {
-            if (_sessionState.value !is SessionState.Connected) return
-            setAuthFailed(e.message ?: "Exception happened: $e")
-        }
-    }
-
-    private suspend fun handleLoginResponse(answer: Answer) {
-        val auth = answer.resultAs<LoginResponse>() ?: run {
-            setAuthFailed("Failed to parse auth data")
-            return
-        }
-        when {
-            !auth.success -> setAuthFailed(auth.error ?: "Authentication failed")
-            auth.token.isNullOrBlank() -> setAuthFailed("No token received")
-            auth.user == null -> setAuthFailed("No user data received")
-            else -> authorize(auth.token, isAutoLogin = false)
-        }
+        executeLoginRequest(
+            silentReauth = silentReauth,
+            isConnected = { _sessionState.value is SessionState.Connected },
+            onAttempt = { setAuthState(AuthProcessState.InProgress) },
+            send = { sendRequestRaw(request) },
+            onAuthorized = { token -> authorize(token, isAutoLogin = false) },
+            onFailed = ::setAuthFailed,
+            onCancelled = ::endCancelledAttempt,
+        )
     }
 
     override fun logout() {
@@ -1003,5 +972,55 @@ class KtorServiceClient(
         // Bucketed proxy size we request; matches our fixed decode size so the server
         // can downscale before sending without any visual change. 512 is an allowed bucket.
         private const val IMAGEPROXY_SIZE = ARTWORK_DECODE_SIZE
+    }
+}
+
+/**
+ * Executes a single-shot manual login request (credentials or join code) through [silentReauth]
+ * and validates the returned [LoginResponse] before handing the access token to [onAuthorized].
+ */
+internal suspend fun executeLoginRequest(
+    silentReauth: SilentReauth,
+    isConnected: () -> Boolean,
+    onAttempt: () -> Unit,
+    send: suspend () -> Result<Answer>,
+    onAuthorized: suspend (String) -> Unit,
+    onFailed: (String) -> Unit,
+    onCancelled: () -> Unit,
+) {
+    try {
+        when (
+            // Manual login is single-shot (isAutoLogin = false surfaces on the first
+            // failure). Unlike re-auth it must proceed from a LoggedOut session, so its
+            // guard checks only liveness — not LoggedOut, which would abort the retry.
+            val resolution = silentReauth.resolve(
+                isAutoLogin = false,
+                shouldAttempt = isConnected,
+                onAttempt = onAttempt,
+                send = send,
+            )
+        ) {
+            AuthResolution.Aborted -> return
+            is AuthResolution.Surface -> onFailed(resolution.message)
+            is AuthResolution.Reject -> onFailed(resolution.message)
+            is AuthResolution.Authenticated -> {
+                val auth = resolution.answer.resultAs<LoginResponse>() ?: run {
+                    onFailed("Failed to parse auth data")
+                    return
+                }
+                when {
+                    !auth.success -> onFailed(auth.error ?: "Authentication failed")
+                    auth.token.isNullOrBlank() -> onFailed("No token received")
+                    auth.user == null -> onFailed("No user data received")
+                    else -> onAuthorized(auth.token)
+                }
+            }
+        }
+    } catch (e: CancellationException) {
+        onCancelled()
+        throw e
+    } catch (e: Exception) {
+        if (!isConnected()) return
+        onFailed(e.message ?: "Exception happened: $e")
     }
 }

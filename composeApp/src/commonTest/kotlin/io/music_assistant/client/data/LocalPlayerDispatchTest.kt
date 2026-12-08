@@ -424,6 +424,7 @@ private class RecordingClient(
         get() = error("not used")
 
     override suspend fun login(username: String, password: String) = Unit
+    override suspend fun loginWithJoinCode(code: String) = Unit
     override suspend fun authorize(token: String, isAutoLogin: Boolean) = Unit
     override fun logout() = Unit
     override fun resolveImageUrl(
