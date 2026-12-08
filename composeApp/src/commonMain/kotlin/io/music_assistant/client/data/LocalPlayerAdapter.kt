@@ -11,7 +11,7 @@ import io.music_assistant.client.data.model.client.PlayerMedia
 import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
-import io.music_assistant.client.data.model.client.QueueTrack
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.image
@@ -591,25 +591,10 @@ class LocalPlayerAdapter(
         }
     }
 
+    /** The items are not kept here: `MainDataSource` joins the loaded pages of the queue on every read. */
     fun onServerQueueUpdate(queueInfo: QueueInfo) {
         updateData { current ->
-            current?.copy(
-                queue = DataState.Data(
-                    Queue(
-                        info = queueInfo,
-                        items = (current.queue as? DataState.Data)?.data?.items ?: DataState.NoData(),
-                    ),
-                ),
-            )
-        }
-    }
-
-    fun onQueueItemsLoaded(queueInfo: QueueInfo, items: List<QueueTrack>) {
-        updateData { current ->
-            current?.let {
-                val info = (it.queue as? DataState.Data)?.data?.info ?: queueInfo
-                it.copy(queue = DataState.Data(Queue(info = info, items = DataState.Data(items))))
-            }
+            current?.copy(queue = DataState.Data(Queue(info = queueInfo, items = QueueItems.none(queueInfo.itemCount))))
         }
     }
 

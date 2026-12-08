@@ -1,8 +1,7 @@
 package io.music_assistant.client.data.model.client
 
-import io.music_assistant.client.ui.compose.common.DataState
-
 data class Queue(
     val info: QueueInfo,
-    val items: DataState<List<QueueTrack>>,
+    /** The loaded pages of the queue. `QueueItemsStore` owns them; the rows name only what it loaded. */
+    val items: QueueItems,
 )

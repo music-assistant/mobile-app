@@ -136,6 +136,7 @@ import io.music_assistant.client.ui.compose.common.waveformMenuOption
 import io.music_assistant.client.ui.compose.home.CollapsibleQueue
 import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.compose.home.HorizontalPagerIndicator
+import io.music_assistant.client.ui.compose.home.OnQueueViewport
 import io.music_assistant.client.ui.compose.home.Queue
 import io.music_assistant.client.ui.compose.home.players.share.DeviceAudioIcon
 import io.music_assistant.client.ui.compose.home.players.share.SharedDeviceInfo
@@ -560,6 +561,7 @@ fun PlayersPager(
                                     streamFavoriteSupported && player.hasFavoritableStreamTrack(),
                                 onClose = onClose,
                                 queueAction = { homeScreenViewModel.queueAction(it) },
+                                onQueueViewport = homeScreenViewModel::onQueueViewport,
                                 allPlayers = playerDataList,
                                 moveToPlayer = moveToPlayer,
                                 isWideScreen = isWideScreen,
@@ -692,6 +694,7 @@ private fun ExpandedPlayerPage(
     canFavoriteStream: Boolean = false,
     onClose: () -> Unit,
     queueAction: (QueueAction) -> Unit,
+    onQueueViewport: OnQueueViewport = { _, _ -> },
     allPlayers: List<PlayerData>,
     moveToPlayer: (String) -> Unit,
     isWideScreen: Boolean,
@@ -769,6 +772,7 @@ private fun ExpandedPlayerPage(
                         isCurrentPage = isCurrentPage,
                         contentPadding = contentPadding,
                         queueAction = queueAction,
+                        onViewport = onQueueViewport,
                         onAddToPlaylist = onAddToPlaylist,
                         livePositionFlow = livePositionFlow,
                         onChapterClick = { chapter ->
@@ -1100,6 +1104,7 @@ private fun ExpandedPlayerPage(
                             onQueueExpandedSwitch = { onExpandQueue(!isQueueExpanded) },
                             onGoToLibrary = onClose,
                             queueAction = queueAction,
+                            onViewport = onQueueViewport,
                             tint = colors.controlTint,
                             isCurrentPage = isCurrentPage,
                             contentPadding = contentPadding,
@@ -1125,6 +1130,7 @@ private fun ExpandedPlayerPage(
                         isCurrentPage = isCurrentPage,
                         contentPadding = contentPadding,
                         queueAction = queueAction,
+                        onViewport = onQueueViewport,
                         onAddToPlaylist = onAddToPlaylist,
                         livePositionFlow = livePositionFlow,
                         onChapterClick = { chapter ->
@@ -1164,7 +1170,7 @@ private fun PlayerOverflowMenu(
     val queueData = currentPlayer.queue as? DataState.Data
     val queueInfo = queueData?.data?.info
     val queueId = queueInfo?.id
-    val queueHasItems = !(queueData?.data?.items as? DataState.Data)?.data.isNullOrEmpty()
+    val queueHasItems = queueData?.data?.items?.isEmpty == false
     val queueOptions = if (queueId != null && queueHasItems) {
         buildList {
             add(

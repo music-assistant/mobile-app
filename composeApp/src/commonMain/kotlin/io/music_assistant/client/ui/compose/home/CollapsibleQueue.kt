@@ -5,6 +5,7 @@ package io.music_assistant.client.ui.compose.home
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,13 +39,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -63,8 +67,10 @@ import compose.icons.tablericons.GripVertical
 import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.Queue
+import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.image
 import io.music_assistant.client.imageloader.rememberArtworkRequest
@@ -83,6 +89,7 @@ import io.music_assistant.client.ui.contentColorByLuminance
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
 import musicassistantclient.composeapp.generated.resources.action_start_endless_mix
@@ -98,11 +105,19 @@ import musicassistantclient.composeapp.generated.resources.queue_label
 import musicassistantclient.composeapp.generated.resources.queue_label_with_position
 import musicassistantclient.composeapp.generated.resources.queue_loading
 import musicassistantclient.composeapp.generated.resources.queue_no_items
-import musicassistantclient.composeapp.generated.resources.queue_not_loaded
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.time.DurationUnit
+
+/**
+ * The rows of a queue that a list shows, by queue index, or null when the list shows nothing.
+ * [owner] is the list, so two lists of one queue do not end each other's window.
+ */
+typealias OnQueueViewport = (owner: Any, window: QueueWindow?) -> Unit
+
+/** The rows outside the viewport that the list keeps loaded, on each side. */
+private const val VIEWPORT_OVERSCAN = 10
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -121,6 +136,7 @@ fun CollapsibleQueue(
     onStartEndlessMix: ((AppMediaItem) -> Unit)? = null,
     onChapterClick: (Chapter) -> Unit = {},
     livePositionFlow: Flow<Double>? = null,
+    onViewport: OnQueueViewport = { _, _ -> },
 ) {
     Column(
         modifier = modifier
@@ -128,20 +144,11 @@ fun CollapsibleQueue(
             .padding(horizontal = 16.dp)
             .animateContentSize(),
     ) {
-        // Action buttons (visible when expanded and has items)
-        val queueData = queue as? DataState.Data
-        val items = (queueData?.data?.items as? DataState.Data)?.data
-
         val defaultLabel = stringResource(Res.string.queue_label)
-        val currentId = queueData?.data?.info?.currentItem?.id
-        // Scans the queue only when it or the current item changes, not on every position tick.
-        val currentPos = remember(items, currentId) {
-            currentId?.let { id -> items?.indexOfFirst { it.id == id } }
-                ?.takeIf { it >= 0 }
-                ?.let { it + 1 }
-        }
-        val queueLabel = items?.let { list ->
-            currentPos?.let { stringResource(Res.string.queue_label_with_position, it, list.size) }
+        // The position comes from the queue, not from the rows: only a few pages of rows are loaded.
+        val info = (queue as? DataState.Data)?.data?.info
+        val queueLabel = info?.itemCount?.takeIf { it > 0 }?.let { count ->
+            info.currentIndex?.let { stringResource(Res.string.queue_label_with_position, it + 1, count) }
         } ?: defaultLabel
 
         val queueButtonContentColor = tint.contentColorByLuminance()
@@ -187,6 +194,7 @@ fun CollapsibleQueue(
                 onStartEndlessMix = onStartEndlessMix,
                 onChapterClick = onChapterClick,
                 livePositionFlow = livePositionFlow,
+                onViewport = onViewport,
             )
         }
     }
@@ -207,31 +215,19 @@ fun Queue(
     onStartEndlessMix: ((AppMediaItem) -> Unit)? = null,
     onChapterClick: (Chapter) -> Unit = {},
     livePositionFlow: Flow<Double>? = null,
+    onViewport: OnQueueViewport = { _, _ -> },
 ) {
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         NoOverscroll {
+            // A row loads when it comes into view, so a loaded queue has no loading state.
             val message: String? = when (queue) {
                 is DataState.Error -> stringResource(Res.string.queue_error)
                 is DataState.Loading -> stringResource(Res.string.queue_loading)
                 is DataState.NoData -> stringResource(Res.string.queue_no_items)
-                is DataState.Stale -> when (queue.data.items) {
-                    is DataState.Error -> stringResource(Res.string.queue_error)
-                    is DataState.Loading -> stringResource(Res.string.queue_loading)
-                    is DataState.NoData -> stringResource(Res.string.queue_not_loaded)
-                    is DataState.Data -> null
-                    is DataState.Stale -> null
-                }
-
-                is DataState.Data -> when (queue.data.items) {
-                    is DataState.Error -> stringResource(Res.string.queue_error)
-                    is DataState.Loading -> stringResource(Res.string.queue_loading)
-                    is DataState.NoData -> stringResource(Res.string.queue_not_loaded)
-                    is DataState.Data -> null
-                    is DataState.Stale -> null
-                }
+                is DataState.Stale, is DataState.Data -> null
             }
 
             message?.let {
@@ -242,9 +238,9 @@ fun Queue(
                 )
             } ?: run {
                 val queueData = queue.dataOrNull ?: return@run
-                val items = queueData.items.dataOrNull ?: return@run
+                val items = queueData.items
 
-                if (items.isEmpty()) {
+                if (items.isEmpty) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -267,18 +263,19 @@ fun Queue(
                         }
                     }
                 } else {
-                    val ended = queueData.info.ended
-                    val currentItemId = queueData.info.activeItemId
-
-                    var internalItems by remember(items) { mutableStateOf(items) }
-                    // Index of the current item in the OPTIMISTIC list, so played-state
-                    // shading stays consistent with the displayed (possibly mid-drag) order.
-                    // An ended queue sits past its last item, so every row reads as played.
-                    val currentItemIndex = remember(internalItems, currentItemId, ended) {
-                        when {
-                            ended -> internalItems.size
-                            else -> currentItemId?.let { id -> internalItems.indexOfFirst { it.id == id } } ?: -1
-                        }
+                    val info = queueData.info
+                    val ended = info.ended
+                    val currentItemId = info.activeItemId
+                    // The queue index of the current item. Null when nothing is current, also
+                    // after the queue ended: then every row reads as played.
+                    val currentIndex = info.currentIndex?.takeUnless { ended }?.takeIf { it in 0..<items.itemCount }
+                    val playedBefore = if (ended) items.itemCount else currentIndex ?: -1
+                    val currentChapters = remember(currentIndex, info.currentItem) {
+                        (info.currentItem?.track as? Audiobook)?.chapters.orEmpty().takeIf { currentIndex != null }.orEmpty()
+                    }
+                    // Rows by queue index, so a page that comes in does not move the rows around it.
+                    val layout = remember(items.itemCount, currentIndex, currentChapters.size) {
+                        QueueRowLayout(items.itemCount, currentIndex, currentChapters.size)
                     }
                     // Drag origin/destination in real queue-index space, tracked from
                     // the reorder lambda's live reads. Never captured from a row's
@@ -287,18 +284,41 @@ fun Queue(
                     // correct across consecutive drags.
                     var dragStartIndex by remember { mutableStateOf<Int?>(null) }
                     var dragEndIndex by remember { mutableStateOf<Int?>(null) }
-                    var menuItemId by remember(queueData.info.id) { mutableStateOf<String?>(null) }
+                    // The last drop, until the server echo or the next page change shows the order.
+                    var droppedMove by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+                    LaunchedEffect(items) {
+                        if (dragStartIndex == null) droppedMove = null
+                    }
+                    // The rows in the order the user sees: the latest items with the drag applied,
+                    // so a page that loads or goes during a drag does not snap the dragged row back.
+                    val optimistic = remember(items, dragStartIndex, dragEndIndex, droppedMove) {
+                        val move = dragStartIndex?.let { from -> dragEndIndex?.let { to -> from to to } } ?: droppedMove
+                        move?.let { (from, to) -> items.moved(from, to) } ?: items
+                    }
+                    var menuItemId by remember(info.id) { mutableStateOf<String?>(null) }
                     val shareLink = rememberShareLinkLauncher()
                     val listState = rememberLazyListState()
 
-                    // Flattened rows: real queue items, plus chapter rows under the
-                    // current audiobook. Structurally stable across playback ticks.
-                    val displayRows = remember(internalItems, currentItemId) {
-                        internalItems.buildDisplayRows(currentItemId)
+                    // The pages of the rows on screen load on demand, and the window ends with the list.
+                    val viewportOwner = remember { Any() }
+                    val layoutState = rememberUpdatedState(layout)
+                    LaunchedEffect(listState, info.id) {
+                        snapshotFlow {
+                            listState.layoutInfo.visibleItemsInfo.takeIf { it.isNotEmpty() }
+                                ?.let { layoutState.value.queueIndices(it.first().index..it.last().index) }
+                        }
+                            .distinctUntilChanged()
+                            .collect { range ->
+                                onViewport(
+                                    viewportOwner,
+                                    range?.let {
+                                        QueueWindow(info.id, (it.first - VIEWPORT_OVERSCAN)..(it.last + VIEWPORT_OVERSCAN))
+                                    },
+                                )
+                            }
                     }
-                    val currentChapters = remember(displayRows) {
-                        displayRows.filterIsInstance<QueueDisplayRow.ChapterItem>()
-                            .map { it.chapter }
+                    DisposableEffect(viewportOwner) {
+                        onDispose { onViewport(viewportOwner, null) }
                     }
 
                     // Live position drives only the active-chapter highlight + scroll
@@ -322,24 +342,20 @@ fun Queue(
 
                     val reorderableLazyListState =
                         rememberReorderableLazyListState(listState) { from, to ->
-                            // Map visual indices to real queue indices from live State,
-                            // never a captured value, so the mapping can't go stale
-                            // against an optimistic mid-drag reorder.
-                            val rows = internalItems.buildDisplayRows(currentItemId)
-                            val currentIdx = internalItems.indexOfFirst { it.id == currentItemId }
-                            val fromQueueIndex = rows.queueIndexAt(from.index)
+                            // Map the rows to queue indices from live State, never a captured
+                            // value, so the mapping can't go stale against an optimistic
+                            // mid-drag reorder.
+                            val rows = layoutState.value
+                            val fromQueueIndex = (rows.rowAt(from.index) as? QueueRowLayout.Row.Item)?.queueIndex
                                 ?: return@rememberReorderableLazyListState
-                            val toQueueIndex = rows.queueIndexAt(to.index)
+                            val toQueueIndex = (rows.rowAt(to.index) as? QueueRowLayout.Row.Item)?.queueIndex
                                 ?: return@rememberReorderableLazyListState
-                            // currentIdx == -1 (no current item) must not block reorders.
-                            if (currentIdx >= 0 && toQueueIndex <= currentIdx) {
+                            // No current item must not block reorders.
+                            if (rows.currentIndex?.let { toQueueIndex <= it } == true) {
                                 return@rememberReorderableLazyListState
                             }
                             // First move of a drag records the true origin index.
                             if (dragStartIndex == null) dragStartIndex = fromQueueIndex
-                            internalItems = internalItems.toMutableList().apply {
-                                add(toQueueIndex, removeAt(fromQueueIndex))
-                            }
                             dragEndIndex = toQueueIndex
                         }
 
@@ -347,16 +363,11 @@ fun Queue(
                     // chapter playing now. The scroll itself (LaunchedEffect below) is
                     // intentionally NOT keyed on `active`, so crossing a chapter boundary
                     // mid-browse never yanks the user's scroll position.
-                    val autoScrollIndex = remember(displayRows, active) {
-                        val activeIdx = displayRows.indexOfFirst {
-                            it is QueueDisplayRow.ChapterItem && it.chapter == active
-                        }
-                        val currentIdx = displayRows.indexOfFirst {
-                            it is QueueDisplayRow.QueueItem && it.item.id == currentItemId
-                        }
+                    val autoScrollIndex = remember(layout, currentChapters, active) {
+                        val activeIdx = currentChapters.indexOf(active)
                         when {
-                            active != null && activeIdx >= 0 -> activeIdx
-                            currentIdx >= 0 -> currentIdx
+                            active != null && activeIdx >= 0 -> layout.chapterRow(activeIdx) ?: -1
+                            currentIndex != null -> layout.rowOf(currentIndex)
                             else -> -1
                         }
                     }
@@ -405,28 +416,45 @@ fun Queue(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             contentPadding = contentPadding,
                         ) {
-                            itemsIndexed(
-                                items = displayRows,
-                                key = { _, row -> row.key },
-                            ) { _, row ->
-                                if (row is QueueDisplayRow.ChapterItem) {
+                            // A row that is not loaded is keyed by its slot, so the key changes
+                            // once when its page comes in and never while it scrolls.
+                            fun keyOf(row: QueueRowLayout.Row): String = when (row) {
+                                is QueueRowLayout.Row.Chapter -> "chapter:$currentItemId:${row.chapterIndex}"
+                                is QueueRowLayout.Row.Item ->
+                                    optimistic[row.queueIndex]?.let { "queue:${it.id}" } ?: "slot:${row.queueIndex}"
+                            }
+                            items(
+                                count = layout.rowCount,
+                                key = { keyOf(layout.rowAt(it)) },
+                            ) { rowIndex ->
+                                val row = layout.rowAt(rowIndex)
+                                if (row is QueueRowLayout.Row.Chapter) {
+                                    val chapter = currentChapters[row.chapterIndex]
                                     QueueChapterRow(
-                                        chapter = row.chapter,
-                                        isActive = row.chapter == active,
-                                        onClick = { onChapterClick(row.chapter) },
+                                        chapter = chapter,
+                                        isActive = chapter == active,
+                                        onClick = { onChapterClick(chapter) },
                                     )
-                                    return@itemsIndexed
+                                    return@items
                                 }
-                                val queueRow = row as QueueDisplayRow.QueueItem
-                                val item = queueRow.item
+                                val queueIndex = (row as QueueRowLayout.Row.Item).queueIndex
+                                val item = optimistic[queueIndex]
+                                if (item == null) {
+                                    // Enabled, so a drag can pass over and land on a page that is not
+                                    // loaded. The row has no drag handle, so it cannot start a drag.
+                                    ReorderableItem(state = reorderableLazyListState, key = keyOf(row)) {
+                                        QueuePlaceholderRow()
+                                    }
+                                    return@items
+                                }
                                 val isCurrent = item.id == currentItemId
-                                val isPlayed = queueRow.queueIndex < currentItemIndex
+                                val isPlayed = queueIndex < playedBefore
                                 val isPlayable = item.isPlayable
                                 val shareOption = shareLink?.let { shareLinkMenuOption(item.track as? Track, it) }
 
                                 ReorderableItem(
                                     state = reorderableLazyListState,
-                                    key = queueRow.key,  // MUST equal the LazyColumn item key
+                                    key = keyOf(row),  // MUST equal the LazyColumn item key
                                     enabled = isPlayable,  // Disable reordering for unplayable items
                                 ) {
                                     Box {
@@ -448,7 +476,7 @@ fun Queue(
                                                         clickable(isPlayable) {  // Only clickable if playable
                                                             queueAction(
                                                                 QueueAction.PlayQueueItem(
-                                                                    queueData.info.id, item.id,
+                                                                    info.id, item.id,
                                                                 ),
                                                             )
                                                         }
@@ -459,7 +487,7 @@ fun Queue(
                                                                 if ((isPlayed || !isCurrent) && isPlayable) {
                                                                     queueAction(
                                                                         QueueAction.PlayQueueItem(
-                                                                            queueData.info.id,
+                                                                            info.id,
                                                                             item.id,
                                                                         ),
                                                                     )
@@ -537,9 +565,10 @@ fun Queue(
                                                                 val from = dragStartIndex
                                                                 val to = dragEndIndex
                                                                 if (from != null && to != null) {
+                                                                    droppedMove = from to to
                                                                     queueAction(
                                                                         QueueAction.MoveItem(
-                                                                            queueData.info.id,
+                                                                            info.id,
                                                                             item.id,
                                                                             from = from,
                                                                             to = to,
@@ -550,7 +579,8 @@ fun Queue(
                                                                 dragEndIndex = null
                                                             },
                                                         )
-                                                        .size(16.dp),
+                                                        .size(16.dp)
+                                                        .testTag(CollapsibleQueueSemantics.DRAG_HANDLE_TAG),
                                                     imageVector = TablerIcons.GripVertical,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.secondary,
@@ -613,7 +643,7 @@ fun Queue(
                                                     onClick = {
                                                         queueAction(
                                                             QueueAction.RemoveItems(
-                                                                queueData.info.id,
+                                                                info.id,
                                                                 listOf(item.id),
                                                             ),
                                                         )
@@ -677,6 +707,47 @@ private fun QueueChapterRow(
     }
 }
 
+/**
+ * The row of an item whose page is not loaded yet. It is laid out like a loaded row, with blank
+ * text in the same styles, so it has the same height and the list does not jump when the page comes.
+ */
+@Composable
+private fun QueuePlaceholderRow() {
+    val shade = MaterialTheme.colorScheme.surfaceVariant
+    Row(
+        modifier = Modifier
+            .padding(vertical = 1.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .testTag(CollapsibleQueueSemantics.PLACEHOLDER_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(size = 4.dp))
+                .background(shade),
+        )
+        Column(modifier = Modifier.weight(1f).wrapContentHeight()) {
+            Text(
+                modifier = Modifier.fillMaxWidth(0.6f).clip(RoundedCornerShape(4.dp)).background(shade),
+                text = " ",
+                maxLines = 1,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                modifier = Modifier.fillMaxWidth(0.4f).clip(RoundedCornerShape(4.dp)).background(shade),
+                text = " ",
+                maxLines = 1,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
 object CollapsibleQueueSemantics {
     const val QUEUE_TAG: String = "CollapsibleQueue"
+    const val PLACEHOLDER_TAG: String = "CollapsibleQueuePlaceholder"
+    const val DRAG_HANDLE_TAG: String = "CollapsibleQueueDragHandle"
 }

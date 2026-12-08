@@ -157,10 +157,14 @@ class ExpandedPlayerPage(
         return this
     }
 
+    /** waitUntil — the rows follow a queue event through the debounced player rebuild. */
     fun assertNotInQueue(title: String): ExpandedPlayerPage {
-        composeTestRule
-            .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(title)))
-            .assertDoesNotExist()
+        composeTestRule.waitUntil("queue hides '$title'") {
+            composeTestRule
+                .onAllNodes(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(title)))
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
         return this
     }
 

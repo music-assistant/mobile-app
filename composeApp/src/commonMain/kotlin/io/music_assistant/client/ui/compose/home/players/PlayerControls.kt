@@ -292,7 +292,8 @@ internal fun PlayerData.transportState(chapterProgressEnabled: Boolean): Transpo
         )
     }
     val queue = queueInfo
-    val itemsCount = queueItems?.size ?: 0
+    // The length of the queue on the server: only a few pages of its rows are loaded.
+    val itemsCount = queue?.itemCount ?: 0
     // Next is a chapter jump when navigation applies (PlayerRequestFactory), so it stays
     // enabled while a chapter starts after the (event-driven, close-enough) position.
     val elapsedSec = queue?.elapsedTime ?: 0.0

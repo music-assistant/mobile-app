@@ -93,7 +93,7 @@ class QueueSharingTest {
         val played = queueItem("Previously played", "library://track/1")
         val current = queueItem("Playing", "library://track/2")
         val queue = listOf(played, current).toQueue()
-        showQueue(queue.copy(info = queue.info.copy(currentItem = current)))
+        showQueue(queue.copy(info = queue.info.copy(currentItem = current, currentIndex = 1)))
 
         composeTestRule.onNodeWithText("Previously played").performTouchInput { longClick() }
         composeTestRule.onNodeWithText("Delete").assertDoesNotExist()

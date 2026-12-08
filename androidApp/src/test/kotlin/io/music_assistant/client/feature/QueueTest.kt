@@ -1,8 +1,12 @@
 package io.music_assistant.client.feature
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.repository.QueueItemsStore
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
@@ -11,11 +15,14 @@ import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.clickCurrentPlayer
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
+import io.music_assistant.client.ui.compose.home.CollapsibleQueueSemantics
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
 import org.robolectric.annotation.Config
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = Qualifiers.MEDIUM_PHONE)
@@ -72,6 +79,39 @@ class QueueTest {
         serviceClient.enqueueOnServer(leader, appended)
 
         page.assertQueue(appended.name)
+    }
+
+    @Test
+    fun `loads the rows of a long queue by page as they scroll into view`() {
+        val album = ServerMediaItemFixtures.album()
+        // Four pages: the system window around the current item covers the first three.
+        val tracks = List(4 * QueueItemsStore.PAGE_SIZE) { ServerMediaItemFixtures.track(album = album) }
+        val lastPageOffset = 3 * QueueItemsStore.PAGE_SIZE
+        serviceClient.addItems(*tracks.toTypedArray())
+
+        val player = ServerPlayerFixtures.player()
+        serviceClient.addPlayers(player)
+
+        val page = launchLoggedInApp(composeTestRule, serviceClient)
+            .clickOnMedia(album)
+            .clickPlay()
+            .expandPlayer(player.displayName, playing = true, item = tracks.first().name)
+            .openQueue(1, tracks.size)
+            .assertQueue(tracks.first().name)
+        composeTestRule.runOnIdle {
+            assertFalse(lastPageOffset in serviceClient.queueItemOffsets, "the last page loads only when it is shown")
+        }
+
+        composeTestRule.onNodeWithTag(CollapsibleQueueSemantics.QUEUE_TAG).performScrollToIndex(tracks.lastIndex)
+
+        page.assertQueue(tracks.last().name)
+        composeTestRule.waitUntil("the placeholder rows are gone") {
+            composeTestRule.onAllNodesWithTag(CollapsibleQueueSemantics.PLACEHOLDER_TAG).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.runOnIdle {
+            assertTrue(lastPageOffset in serviceClient.queueItemOffsets)
+            assertTrue(serviceClient.queueItemOffsets.all { it % QueueItemsStore.PAGE_SIZE == 0 })
+        }
     }
 
     @Test

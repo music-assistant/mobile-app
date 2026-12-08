@@ -1,7 +1,10 @@
 package io.music_assistant.client.ui.compose.home
 
 import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
+import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.items.Audiobook
 
 /**
@@ -34,13 +37,13 @@ sealed interface QueueDisplayRow {
 }
 
 /**
- * Flattens queue items into display rows, inserting chapter rows only under the
- * current item when it is an audiobook with chapters. Position-independent: does
- * not encode active state, so the result is stable across playback ticks and
- * safe to `remember` keyed only on the receiver and [currentItemId].
+ * The rows of the loaded items in [range], in queue order, with chapter rows under the
+ * current item when it is an audiobook with chapters. An index that is not loaded gives
+ * no row. Position-independent: does not encode active state, so the result is stable
+ * across playback ticks.
  */
-fun List<QueueTrack>.buildDisplayRows(currentItemId: String?): List<QueueDisplayRow> =
-    flatMapIndexed { queueIndex, item ->
+fun QueueItems.buildDisplayRows(range: IntRange, currentItemId: String?): List<QueueDisplayRow> =
+    loadedIn(range).flatMap { (queueIndex, item) ->
         buildList {
             add(QueueDisplayRow.QueueItem(queueIndex, item))
             if (item.id == currentItemId) {
@@ -60,18 +63,26 @@ fun List<QueueTrack>.buildDisplayRows(currentItemId: String?): List<QueueDisplay
     }
 
 /**
+ * The rows that the system media surfaces show for this player: the loaded items of the
+ * window around the current item (see [QueueWindow.system]).
+ */
+fun PlayerData.systemQueueRows(): List<QueueDisplayRow> {
+    val info = queueInfo ?: return emptyList()
+    return queueItems?.buildDisplayRows(QueueWindow.system(info).range, info.currentItem?.id).orEmpty()
+}
+
+/**
  * The rows from the current queue item on (its chapter rows included), at most [limit].
- * Starts at the first row when no row is the current item.
+ * Starts at the first row when nothing is current. Empty while the page of the current item
+ * is not loaded, because the loaded rows before it are played.
  */
 fun List<QueueDisplayRow>.upNext(currentItemId: String?, limit: Int): List<QueueDisplayRow> {
-    val start = indexOfFirst { it is QueueDisplayRow.QueueItem && it.item.id == currentItemId }
-    return drop(start.coerceAtLeast(0)).take(limit.coerceAtLeast(0))
+    val start = currentItemId?.let { id ->
+        indexOfFirst { it is QueueDisplayRow.QueueItem && it.item.id == id }.takeIf { it >= 0 } ?: return emptyList()
+    } ?: 0
+    return drop(start).take(limit.coerceAtLeast(0))
 }
 
 /** Last chapter whose start is at or before [position]; null if [position] precedes all. */
 internal fun List<Chapter>.activeChapter(position: Double): Chapter? =
     lastOrNull { it.start <= position }
-
-/** Maps a LazyColumn visual index to a real queue index, or null for chapter rows. */
-internal fun List<QueueDisplayRow>.queueIndexAt(visualIndex: Int): Int? =
-    (getOrNull(visualIndex) as? QueueDisplayRow.QueueItem)?.queueIndex
