@@ -396,6 +396,14 @@ actual class PlatformFeature {
   from the web shows then. A tap on the end label shows the time left instead of the duration
   (`TimelineEndLabel`, a local setting for all players). A stream without an end has no time left, so
   its label does not change.
+- **Keep screen on**: the badge row of the expanded player has a "Screen on" pill. `PlayersPager` owns
+  the flag, one for all pages, and it is never stored. A tap on the off pill opens
+  `PlayerDialogRequest.KeepScreenOn`, and `KeepScreenOnDialog` warns that the device stays unlocked and
+  that the lock ends with the expanded player. Only Continue sets the flag. A tap on the on pill clears
+  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`utils/`) with
+  `expanded && keepScreenOn`, so the lock cannot outlive the expanded player. The composable holds the
+  window flag on Android and the idle timer on iOS, and releases it when it leaves the composition.
+  `KeepScreenOnTest` checks the window flag through the dialog and the collapse.
 - **Queue origin**: `QueueTrack.origin` is the container that the item was played from, from server
   2.11. It is null on an older server, for a single track and for a live stream. The stream details
   dialog shows it. It opens the container only if `opensItemDetails` is true. Add a type to

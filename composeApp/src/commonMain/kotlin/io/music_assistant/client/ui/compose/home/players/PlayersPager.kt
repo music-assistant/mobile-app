@@ -146,6 +146,7 @@ import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.sendspin.api.PlayerState
 import kotlinx.coroutines.flow.Flow
@@ -283,11 +284,19 @@ fun PlayersPager(
         // resolves the request against the newest player data and clears it once the player or
         // the track it names is gone.
         var dialogRequest by remember { mutableStateOf<PlayerDialogRequest?>(null) }
+        // Keeps the screen on with the expanded player. One flag for the pager, so a swipe to
+        // another player keeps it. The collapse resets it, and the `expanded` guard below drops
+        // the lock in the same frame, so the lock can never outlive the expanded player.
+        var keepScreenOn by remember { mutableStateOf(false) }
         // Only the expanded player has the lyrics button. Lyrics beside the player close with it, so a
         // later fold or rotation cannot show them in a sheet over the collapsed player.
         LaunchedEffect(expanded) {
-            if (!expanded && dialogRequest is PlayerDialogRequest.Lyrics) dialogRequest = null
+            if (!expanded) {
+                keepScreenOn = false
+                if (dialogRequest is PlayerDialogRequest.Lyrics) dialogRequest = null
+            }
         }
+        KeepScreenOn(enabled = expanded && keepScreenOn)
         PlayerDialogHost(
             request = dialogRequest,
             players = playerDataList,
@@ -295,6 +304,7 @@ fun PlayersPager(
             dspSettingsViewModel = dspSettingsViewModel,
             providerViewModel = providerViewModel,
             playlistActions = actionsViewModel,
+            onKeepScreenOn = { keepScreenOn = true },
             onNavigateToItem = {
                 navigateToItem(it)
                 onClose()
@@ -402,6 +412,16 @@ fun PlayersPager(
                 val onSleepTimerButton: () -> Unit = remember(playerId) {
                     {
                         dialogRequest = PlayerDialogRequest.SleepTimer(playerId)
+                    }
+                }
+                // Turning on goes through the warning dialog; turning off is immediate.
+                val onToggleKeepScreenOn: (Boolean) -> Unit = remember(playerId) {
+                    {
+                        if (it) {
+                            keepScreenOn = false
+                        } else {
+                            dialogRequest = PlayerDialogRequest.KeepScreenOn(playerId)
+                        }
                     }
                 }
                 val onAnnounceButton: () -> Unit = remember(playerId) {
@@ -537,6 +557,8 @@ fun PlayersPager(
                                     !player.player.isGroup && grantedScopes.canConfigurePlayers
                                 },
                                 onSleepTimerButton = onSleepTimerButton.takeIf { sleepTimerSupported },
+                                keepScreenOn = keepScreenOn,
+                                onToggleKeepScreenOn = onToggleKeepScreenOn,
                                 repeatLocksAutoplay = repeatLocksAutoplay,
                                 // Voice is never offered for the phone's own player, so it alone can't show the entry.
                                 onAnnounceButton = onAnnounceButton.takeIf {
@@ -677,6 +699,8 @@ private fun ExpandedPlayerPage(
     onGroup: () -> Unit,
     onDspButton: (() -> Unit)?,
     onSleepTimerButton: (() -> Unit)?,
+    keepScreenOn: Boolean = false,
+    onToggleKeepScreenOn: (current: Boolean) -> Unit = {},
     repeatLocksAutoplay: Boolean,
     onAnnounceButton: (() -> Unit)?,
     onAmbientSoundButton: (() -> Unit)?,
@@ -842,6 +866,8 @@ private fun ExpandedPlayerPage(
                 onToggleCrossfade = { current ->
                     playerAction(player, PlayerAction.ToggleCrossfade(current = current))
                 },
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = onToggleKeepScreenOn,
             )
 
             AnimatedVisibility(

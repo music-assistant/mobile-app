@@ -230,6 +230,7 @@
   <string name="common_back">Back</string>
   <string name="common_cancel">Cancel</string>
   <string name="common_clear">Clear</string>
+  <string name="common_continue">Continue</string>
   <string name="common_create">Create</string>
   <string name="common_delete">Delete</string>
   <string name="common_dismiss">Dismiss</string>
@@ -334,6 +335,8 @@
     <item quantity="one">%1$d track</item>
     <item quantity="other">%1$d tracks</item>
   </plurals>
+  <string name="keep_screen_on_body">The screen stays on while this player is open, so the device does not lock on its own and uses more battery. Anyone can then use it. The screen turns off as usual again once you close the player.</string>
+  <string name="keep_screen_on_title">Keep the screen on?</string>
   <string name="kind_album">Albums</string>
   <string name="kind_artist">Artists</string>
   <string name="kind_audiobook">Audiobooks</string>
@@ -349,7 +352,6 @@
   <string name="library_search_global">Search everywhere</string>
   <string name="loading">Loading…</string>
   <string name="lyrics_none">No lyrics</string>
-  <string name="lyrics_screen_wake_on">Screen wake is on</string>
   <string name="media_action_forward">Forward 30s</string>
   <string name="media_action_next">Next</string>
   <string name="media_action_next_player">Next player</string>
@@ -401,6 +403,7 @@
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
   <string name="player_dynamic_colors">Dynamic colors</string>
+  <string name="player_keep_screen_on">Screen on</string>
   <string name="player_needs_setup">Setup required</string>
   <string name="player_power_off">Power off</string>
   <string name="player_power_on">Power on</string>

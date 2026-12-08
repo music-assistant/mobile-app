@@ -53,6 +53,8 @@ fun PlayerDialogHost(
     onNavigateToItem: (AppMediaItem) -> Unit,
     onRequestChange: (PlayerDialogRequest) -> Unit,
     onDismiss: () -> Unit,
+    // The user confirmed the keep-screen-on warning; the pager owns the flag.
+    onKeepScreenOn: () -> Unit,
 ) {
     request ?: return
     val player = players.byId(request.playerId)?.takeIf { request.hasAnchor(it) }
@@ -135,6 +137,11 @@ fun PlayerDialogHost(
 
         is PlayerDialogRequest.DeviceAudio -> DeviceAudioShareDialog(
             player = player,
+            onDismissRequest = onDismiss,
+        )
+
+        is PlayerDialogRequest.KeepScreenOn -> KeepScreenOnDialog(
+            onConfirm = onKeepScreenOn,
             onDismissRequest = onDismiss,
         )
 

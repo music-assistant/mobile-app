@@ -55,16 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.music_assistant.client.data.model.client.LrcLine
 import io.music_assistant.client.data.model.client.Lyrics
-import io.music_assistant.client.ui.compose.common.ToastHost
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
-import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.inactive
-import io.music_assistant.client.utils.KeepScreenOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
-import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_close
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_offset_decrease
 import musicassistantclient.composeapp.generated.resources.cd_lyrics_offset_increase
@@ -75,9 +70,6 @@ import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_
 import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_increase
 import musicassistantclient.composeapp.generated.resources.edit_audio
 import musicassistantclient.composeapp.generated.resources.lyrics_none
-import musicassistantclient.composeapp.generated.resources.lyrics_screen_wake_on
-import musicassistantclient.composeapp.generated.resources.night_sight_auto
-import musicassistantclient.composeapp.generated.resources.night_sight_auto_off
 import musicassistantclient.composeapp.generated.resources.transcript_none
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -150,18 +142,11 @@ fun LyricsPanel(
     onPinnedChange: ((Boolean) -> Unit)? = null,
 ) {
     var offsetMs by remember(lyrics) { mutableStateOf(0) }
-    var keepScreenOn by remember { mutableStateOf(false) }
     // The offset shifts lines against the live position, so it means nothing without both.
     val canAdjustOffset = lyrics is Lyrics.Synced && livePositionFlow != null
-    // The sheet is its own window, so it hosts its own toasts above the page's ToastHost.
-    val toastState = rememberToastState()
-    val screenWakeOnMessage = stringResource(Res.string.lyrics_screen_wake_on)
 
     Box(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Scoped to the sheet: leaving the composition releases the screen lock,
-            // whichever way the sheet was closed.
-            KeepScreenOn(enabled = keepScreenOn)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -204,31 +189,6 @@ fun LyricsPanel(
                         )
                     }
                 }
-                IconToggleButton(
-                    checked = keepScreenOn,
-                    onCheckedChange = {
-                        keepScreenOn = it
-                        if (it) toastState.showToast(screenWakeOnMessage)
-                    },
-                    colors = lyricsToggleColors(),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (keepScreenOn) {
-                                Res.drawable.night_sight_auto_off
-                            } else {
-                                Res.drawable.night_sight_auto
-                            },
-                        ),
-                        contentDescription = stringResource(
-                            if (keepScreenOn) {
-                                Res.string.cd_keep_screen_on_disable
-                            } else {
-                                Res.string.cd_keep_screen_on_enable
-                            },
-                        ),
-                    )
-                }
             }
             when (lyrics) {
                 null -> Box(
@@ -268,7 +228,6 @@ fun LyricsPanel(
                 )
             }
         }
-        ToastHost(toastState = toastState)
     }
 }
 

@@ -48,6 +48,9 @@ sealed interface PlayerDialogRequest {
     /** The intro of a device audio share on this player, before the system asks for consent. */
     data class DeviceAudio(override val playerId: String) : PlayerDialogRequest
 
+    /** The warning before the screen stays on with the expanded player, opened from this player's badge. */
+    data class KeepScreenOn(override val playerId: String) : PlayerDialogRequest
+
     /**
      * Carries the item itself: the add-to-playlist target is a snapshot taken at click time
      * (a queue row the user long-pressed), not something to re-derive from the player.
