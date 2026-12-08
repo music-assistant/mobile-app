@@ -92,13 +92,19 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             // System auto-pauses AudioQueue. Tell the server to pause too so playback
             // resumes from the same position afterwards instead of skipping ahead while
             // the call held the audio session.
-            logInfo("Audio session interrupted")
+            // Raw reason: 0 default (another app), 1 app was suspended, 2 built-in mic muted,
+            // 3 route disconnected. Raw, because the named cases need iOS 16 and 17.
+            let reason = (userInfo[AVAudioSessionInterruptionReasonKey] as? UInt).map(String.init) ?? "none"
+            logInfo("Audio session interrupted: reason=\(reason) playing=\(isPlaying)")
             if isPlaying {
                 pausedByInterruption = true
                 logInfo("Pausing server playback due to interruption")
                 remoteCommandHandler.withSnapshot { $0?.onCommand(command: "pause", source: "interruption") }
             }
         case .ended:
+            let shouldResume = (userInfo[AVAudioSessionInterruptionOptionKey] as? UInt)
+                .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+            logInfo("Audio session interruption ended: shouldResume=\(shouldResume) paused=\(pausedByInterruption)")
             guard pausedByInterruption else { break }
             pausedByInterruption = false
             // We deliberately do not use .shouldResume here as it is not guaranteed
@@ -290,10 +296,13 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         logInfo("resumeSink")
         shouldPlay = true
         NowPlayingCoordinator.shared.activatePlayback()
-        isPlaying = true
-        if let queue = audioQueue {
-            AudioQueueStart(queue, nil)
+        guard let queue = audioQueue else {
+            isPlaying = true
+            return
         }
+        let status = AudioQueueStart(queue, nil)
+        isPlaying = status == noErr
+        if status != noErr { reportQueueFailure("start", status) }
     }
 
     /// Drop buffered PCM (track transition / playback-delay re-phase).
@@ -367,7 +376,7 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         )
 
         guard status == noErr, let queue = queue else {
-            logError("Failed to create AudioQueue: \(status)")
+            reportQueueFailure("create", status)
             return
         }
 
@@ -390,8 +399,16 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             isPlaying = true
             logInfo("AudioQueue started")
         } else {
-            logError("Failed to start AudioQueue: \(startStatus)")
+            reportQueueFailure("start", startStatus)
         }
+    }
+
+    /// A queue that does not run plays nothing, so the sink dies and the player stops instead
+    /// of reporting playback. iOS refuses a start from the background while another app holds
+    /// the audio session (`!int` on activation, then `what` here).
+    private func reportQueueFailure(_ step: String, _ status: OSStatus) {
+        logError("Failed to \(step) AudioQueue: \(status)")
+        listener?.onError(error: KotlinThrowable(message: "AudioQueue \(step) failed: \(status)"))
     }
 
     /// Without a preferred rate, iOS keeps the route at its own rate (usually 48 kHz) and
