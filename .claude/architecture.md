@@ -71,6 +71,10 @@ actual class PlatformFeature {
   selects the method from the schema (`SERVER_2_11_SCHEMA`), so load these three lists through it,
   also on the car surfaces. `library_items` already
   returns slim summary items by default.
+- **Queue items**: `MainDataSource` walks the whole item list of a queue with `fetchAllPages`, and
+  it runs one walk for each queue at a time (`ConflatedRunner`, `utils/`). A request during a walk
+  runs one more walk after it, with the newest request. The rows of a sync group name one queue, so
+  they share the walk. The web frontend loads 50-item pages around the viewport instead.
 - **Collections**: an audiobook series is `MediaType.COLLECTION` (`MediaCollection`, books in `items`). The
   server returns series rows only when `library_items` gets `collapse_collections`. The Audiobooks top bar sets
   it with the `SeriesGrouping` toggle, which is a display setting and not a filter. `music/audiobooks/get_collection`
