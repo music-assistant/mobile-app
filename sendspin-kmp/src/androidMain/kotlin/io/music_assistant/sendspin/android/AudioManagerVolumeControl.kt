@@ -26,24 +26,41 @@ import kotlinx.coroutines.launch
  *
  * The stream has fewer steps than the 0 to 100 range, so a level maps to the nearest step. The
  * reported level is the requested one while the stream is on the step of that request, so a
- * server that steps by 1 is not stuck between two device steps. A volume set while the stream is
- * muted waits for the unmute, because the spec keeps the mute through a volume change. A device
- * with a fixed volume ([AudioManager.isVolumeFixed]) ignores both commands.
+ * server that steps by 1 is not stuck between two device steps.
+ *
+ * Android mutes the stream on its lowest step, and any higher step unmutes it. The public SDK
+ * cannot tell that mute from a real one, so only a mute from the server reports `muted=true`.
+ * The lowest step, and a mute made on the device, report a volume of 0, and a later volume
+ * applies at once. A volume set during a server mute waits for the unmute, because the spec keeps
+ * the mute through a volume change. The server mute ends when the stream is unmuted outside the
+ * server, for example with a volume key. A device with a fixed volume
+ * ([AudioManager.isVolumeFixed]) ignores both commands.
  */
-public class AudioManagerVolumeControl(context: Context) : VolumeControl {
+public class AudioManagerVolumeControl internal constructor(
+    context: Context,
+    private val stream: MediaStream,
+) : VolumeControl {
+    public constructor(context: Context) : this(
+        context,
+        AudioManagerStream(context.applicationContext.getSystemService(AudioManager::class.java)),
+    )
+
     private val logger = Logger.withTag("Sendspin.Volume")
     private val appContext = context.applicationContext
-    private val audio = appContext.getSystemService(AudioManager::class.java)
     private val steps: VolumeSteps
-        get() = VolumeSteps(audio.getStreamMinVolume(STREAM), audio.getStreamMaxVolume(STREAM))
+        get() = VolumeSteps(stream.minIndex, stream.maxIndex)
 
     /** The last volume the server set, until the stream leaves its step. */
     @Volatile
     private var requested: Int? = null
 
-    /** The volume that a muted stream reports: Android reports 0 for it. */
+    /** The server muted the stream, and the stream has stayed muted since. */
     @Volatile
-    private var lastVolume: Int = steps.volumeOf(audio.getStreamVolume(STREAM))
+    private var serverMuted = false
+
+    /** The volume that a muted stream reports: Android reports step 0 for it. */
+    @Volatile
+    private var lastVolume: Int = if (stream.isMuted) 0 else steps.volumeOf(stream.index)
 
     /** A command whose level change may send no broadcast, for example a request on the same step. */
     private val commands = MutableStateFlow(0)
@@ -66,34 +83,44 @@ public class AudioManagerVolumeControl(context: Context) : VolumeControl {
     }.conflate().map { current() }.distinctUntilChanged()
 
     override fun setVolume(volume: Int) {
-        if (audio.isVolumeFixed) {
+        if (stream.isVolumeFixed) {
             logger.i { "Ignoring a volume command: the device volume is fixed" }
             return
         }
         requested = volume
-        if (!audio.isStreamMute(STREAM)) audio.setStreamVolume(STREAM, steps.indexOf(volume), 0)
+        // A step above the lowest one also clears a mute that the server did not set.
+        if (!isMuted()) stream.setIndex(steps.indexOf(volume))
         commands.update { it + 1 }
     }
 
     override fun setMuted(muted: Boolean) {
-        if (audio.isVolumeFixed) {
+        if (stream.isVolumeFixed) {
             logger.i { "Ignoring a mute command: the device volume is fixed" }
             return
         }
         if (muted) {
-            audio.adjustStreamVolume(STREAM, AudioManager.ADJUST_MUTE, 0)
+            stream.mute()
+            // Set after the mute, so a level read in between does not see an unmuted stream and clear it.
+            serverMuted = true
         } else {
-            audio.adjustStreamVolume(STREAM, AudioManager.ADJUST_UNMUTE, 0)
-            requested?.let { audio.setStreamVolume(STREAM, steps.indexOf(it), 0) }
+            serverMuted = false
+            stream.unmute()
+            requested?.let { stream.setIndex(steps.indexOf(it)) }
         }
         commands.update { it + 1 }
     }
 
+    /** The server mute, while the stream stays muted. */
+    private fun isMuted(): Boolean {
+        // Unmuted outside the server, for example with a volume key.
+        if (!stream.isMuted) serverMuted = false
+        return serverMuted
+    }
+
     private fun current(): VolumeLevel {
-        val muted = audio.isStreamMute(STREAM)
-        if (muted) return VolumeLevel(requested ?: lastVolume, muted = true)
+        if (isMuted()) return VolumeLevel(requested ?: lastVolume, muted = true)
         val steps = steps
-        val index = audio.getStreamVolume(STREAM)
+        val index = stream.index
         val volume = requested?.takeIf { steps.indexOf(it) == index } ?: run {
             requested = null
             steps.volumeOf(index)
@@ -103,11 +130,41 @@ public class AudioManagerVolumeControl(context: Context) : VolumeControl {
     }
 
     private companion object {
-        const val STREAM = AudioManager.STREAM_MUSIC
-
         // Not in the public SDK, but sent by every Android version that the module supports.
         const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         const val STREAM_MUTE_CHANGED_ACTION = "android.media.STREAM_MUTE_CHANGED_ACTION"
+    }
+}
+
+/** The calls that [AudioManagerVolumeControl] makes on the media stream, so a test can model them. */
+internal interface MediaStream {
+    val isVolumeFixed: Boolean
+    val minIndex: Int
+    val maxIndex: Int
+
+    /** The current step. Android reports 0 for a muted stream. */
+    val index: Int
+    val isMuted: Boolean
+
+    /** Without the system volume panel. */
+    fun setIndex(index: Int)
+    fun mute()
+    fun unmute()
+}
+
+internal class AudioManagerStream(private val audio: AudioManager) : MediaStream {
+    override val isVolumeFixed: Boolean get() = audio.isVolumeFixed
+    override val minIndex: Int get() = audio.getStreamMinVolume(STREAM)
+    override val maxIndex: Int get() = audio.getStreamMaxVolume(STREAM)
+    override val index: Int get() = audio.getStreamVolume(STREAM)
+    override val isMuted: Boolean get() = audio.isStreamMute(STREAM)
+
+    override fun setIndex(index: Int) = audio.setStreamVolume(STREAM, index, 0)
+    override fun mute() = audio.adjustStreamVolume(STREAM, AudioManager.ADJUST_MUTE, 0)
+    override fun unmute() = audio.adjustStreamVolume(STREAM, AudioManager.ADJUST_UNMUTE, 0)
+
+    private companion object {
+        const val STREAM = AudioManager.STREAM_MUSIC
     }
 }
 

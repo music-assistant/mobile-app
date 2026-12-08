@@ -26,7 +26,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 - New port `VolumeControl` with the value `VolumeLevel`. A volume command outside 0 to 100 is
   clamped, and a command that the player did not offer is ignored.
 - Android: `AudioManagerVolumeControl(context)` sets the media stream volume of the device, without
-  the system volume panel. A volume set while the stream is muted applies on the unmute.
+  the system volume panel. A volume set while the server has muted the stream applies on the
+  unmute. The lowest step of the stream, which Android mutes, reports a volume of 0, not a mute.
 
 ### Player
 

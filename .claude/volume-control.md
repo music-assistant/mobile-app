@@ -25,8 +25,13 @@ shows it only where `supportsServerVolume` is true (Android).
   in `AndroidModule` only) in `LocalPlayerConfig.volume`. The module then offers the `volume` and `mute`
   commands and reports the level in `client/state` (see "Volume control" in `sendspin-kmp/README.md`).
 - `AudioManagerVolumeControl` sets `STREAM_MUSIC` with no UI flag, so no system panel shows. It listens to the
-  volume and mute broadcasts, so a hardware key change reaches the server. A volume set while the stream is
-  muted applies on the unmute, because the spec keeps the mute through a volume change.
+  volume and mute broadcasts, so a hardware key change reaches the server. A volume set while the server has
+  muted the stream applies on the unmute, because the spec keeps the mute through a volume change.
+- Android mutes `STREAM_MUSIC` on step 0 (`AudioService` couples the two), and any higher step unmutes it.
+  `getLastAudibleStreamVolume`, which would tell that from a real mute, is a `@SystemApi`. So only the server
+  mute (`serverMuted`) reports `muted=true`. Step 0, and a mute made on the device, report volume 0, and a later
+  volume applies at once. The server mute ends when the stream is seen unmuted, for example after a volume key.
+  Robolectric does not model the coupling, so the tests use `FakeMediaStream` behind the internal `MediaStream`.
 - The server then lists the player with volume control, so Home Assistant and the web frontend can set it. The
   in-app slider of the local player sends `players/cmd/volume_set` like for any player, and the server sends the
   command back to the device.

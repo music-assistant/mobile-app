@@ -394,7 +394,11 @@ comes back through `levels()`. The player clamps a volume to 0 to 100, ignores a
 value, and ignores every player command when `volume` is null.
 
 The spec keeps the mute through a volume change. `AudioManagerVolumeControl` (Android) does so:
-a volume set while the media stream is muted applies on the unmute. The media stream has fewer
+a volume set while the server has muted the media stream applies on the unmute. Android mutes the
+stream on its lowest step, and the public SDK cannot tell that from a real mute, so only a server
+mute reports `muted=true`. The lowest step, and a mute made on the device, report a volume of 0,
+and a later volume applies at once. A volume key that unmutes the stream ends the server mute.
+The media stream has fewer
 steps than 100, so it reports the requested volume while the stream stays on the step of the
 request, and the volume of the step after any other change.
 

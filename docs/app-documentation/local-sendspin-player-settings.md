@@ -89,7 +89,8 @@ Turn on **Volume control from the server** if the device stays on as a speaker, 
 
 - The setting changes the media volume of the whole device, so it also changes the volume of other apps that play media.
 - The device has fewer volume steps than the 0 to 100 range of Music Assistant, so a level moves the device to the nearest step.
-- A volume change does not unmute the device. If the device is muted, the new volume applies when it is unmuted.
+- A volume change does not undo a mute from Music Assistant. The new volume applies when Music Assistant unmutes the device.
+- The lowest volume step shows as volume 0 in Music Assistant, not as muted, and a higher volume makes the device play again. A mute made on the device also shows as volume 0.
 - The changes show no system volume panel on the device.
 - The setting is not available on iOS, because iOS does not let an app set the system volume.
 
