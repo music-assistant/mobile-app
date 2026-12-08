@@ -107,17 +107,26 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             logInfo("Audio session interruption ended: shouldResume=\(shouldResume) paused=\(pausedByInterruption)")
             guard pausedByInterruption else { break }
             pausedByInterruption = false
-            // We deliberately do not use .shouldResume here as it is not guaranteed
-            // to be set even in cases it should be. As per Apple, it's a hint not
-            // a contract. Instead we track for ourselves if we were interrupted,
-            // and once control is handed back, if another app is now using the
-            // audio device exclusively.
-            if !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint {
-                logInfo("Resuming server playback after interruption")
-                remoteCommandHandler.withSnapshot { $0?.onCommand(command: "play", source: "interruption") }
-            } else {
-                logInfo("Another app holds audio — staying paused")
+            // iOS omits `.shouldResume` when the audio belongs elsewhere now: another app became
+            // the Now Playing app, or Automatic Switching moved the headphones to another device.
+            // That handoff can arrive as a bare begin/end pair with no route-change notification,
+            // so a resume would play on the speaker or be refused. A call or Siri ending sets it.
+            guard shouldResume else {
+                logInfo("iOS gave no resume option — staying paused")
+                break
             }
+            guard !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint else {
+                logInfo("Another app holds audio — staying paused")
+                break
+            }
+            // Activate before the play goes out: a refusal (`!int` from the background) then
+            // starts no server stream that plays nothing.
+            guard NowPlayingCoordinator.shared.activatePlayback() else {
+                logInfo("Session activation refused — staying paused")
+                break
+            }
+            logInfo("Resuming server playback after interruption")
+            remoteCommandHandler.withSnapshot { $0?.onCommand(command: "play", source: "interruption") }
         @unknown default:
             break
         }
