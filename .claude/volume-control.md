@@ -91,6 +91,12 @@ the app is on screen. They never change the device volume in this case. All othe
     core config (`config/core/get`, scope `config.core.read`, held in `MainDataSource.volumeStep`), otherwise
     with the server's default steps (`nextVolume`: 1, 2 or 3 by range). Only a user whose role may not read
     core config (`guest`) sees a level that the server corrects once the player reports its own.
+  - `volume_step` is read when the session authenticates and again on the `foregroundEvents` collector in
+    `MainDataSource.init` (next to `updateUserPreferences`): the user can change it in the server settings
+    while the app is connected, and a stale step shows a level that the server then corrects. A failed read
+    keeps the last known step. The seamless-reconnect branch (`StaleReason.RECONNECTING`) re-reads it too:
+    a background session that lost its socket never sees the foreground event, because the state is still
+    `Disconnected.Backgrounded` when that event arrives.
   - It expires `PENDING_VOLUME_MS` (2 s) after the server answers the last step, like the server's
     `VOLUME_TARGET_EXPIRY`, so a slow round trip can't expire it while the step is in flight. An expiry removes
     only the level of its own step. A step the server didn't take removes the level at once:

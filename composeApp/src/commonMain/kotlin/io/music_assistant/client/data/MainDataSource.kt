@@ -523,10 +523,15 @@ class MainDataSource(
 
         // The server sends no event for a preference change, so a change from the web reaches
         // the app on the next foreground. A session that reconnects re-reads them on connect.
+        // The volume step can change in the server settings the same way, and a stale step shows
+        // a level that the server then corrects.
         launch {
             apiClient.foregroundEvents
                 .filter { apiClient.isReadyForCommands.value }
-                .collect { updateUserPreferences() }
+                .collect {
+                    updateUserPreferences()
+                    updateVolumeStep(_grantedScopes.value)
+                }
         }
 
         // Re-fetch server players/queues after Sendspin registers (state → Ready).
@@ -638,6 +643,18 @@ class MainDataSource(
                                                 DataState.Data(currentState.data)
                                             }
                                             updatePlayersAndQueues()
+                                            // The session also drops while the app is in the
+                                            // background: the foreground event is filtered out then,
+                                            // because the state is still Disconnected.Backgrounded when
+                                            // it arrives and `resume` starts the reconnect afterwards.
+                                            // The re-read of the preferences and the volume step has to
+                                            // happen here instead. The scopes survive a seamless
+                                            // reconnect, so the last known step is refreshed too.
+                                            updateUserPreferences()
+                                            // Not inline: this branch runs on a flaky link, and a
+                                            // request that sits for its 10 s timeout would keep the
+                                            // collector from handling the next state change.
+                                            launch { updateVolumeStep(_grantedScopes.value) }
 
                                             // Sendspin reinit: WebRTC sendspin auth is inherited
                                             // from the data channel itself, not JSON-RPC auth state,
@@ -1771,13 +1788,17 @@ class MainDataSource(
      * default ladder, and the shown level can be off until the player reports its own.
      */
     private suspend fun updateVolumeStep(scopes: GrantedScopes) {
-        _volumeStep.value = if (scopes.has(Scope.CONFIG_CORE_READ)) {
-            apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
-                .resultAs<ServerCoreConfig>()
-                ?.volumeStep ?: 0
-        } else {
-            0
+        if (!scopes.has(Scope.CONFIG_CORE_READ)) {
+            _volumeStep.value = 0
+            return
         }
+        // A failed read keeps the last known step: the foreground refresh can run while the session
+        // is still reconnecting, and falling back to 0 would show the default ladder again, which is
+        // the same wrong level this read exists to avoid. A fresh session starts from 0 anyway
+        // (clearAllCachedData), so only a refresh can see a failure here with a step in place.
+        val config = apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
+            .resultAs<ServerCoreConfig>() ?: return
+        _volumeStep.value = config.volumeStep
     }
 
     fun close() {
