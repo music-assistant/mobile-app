@@ -60,8 +60,10 @@ the app is on screen. They never change the device volume in this case. All othe
   `HomeScreenViewModel` puts it in the players state (`withPendingVolumes`). The slider and `RemoteVolumeOverlay`
   show it.
   - The send loop advances it right before each step leaves, not on each press, so it never counts a press that
-    the channel replaced. It steps with the server's default steps (`nextVolume`: 1, 2 or 3 by range). A player
-    with its own `volume_step` shows the server's level once the pending level expires.
+    the channel replaced. It steps like the server: with the configured `volume_step` when the user may read
+    core config (`config/core/get`, scope `config.core.read`, held in `MainDataSource.volumeStep`), otherwise
+    with the server's default steps (`nextVolume`: 1, 2 or 3 by range). Only a user whose role may not read
+    core config (`guest`) sees a level that the server corrects once the player reports its own.
   - It expires `PENDING_VOLUME_MS` (2 s) after the server answers the last step, like the server's
     `VOLUME_TARGET_EXPIRY`, so a slow round trip can't expire it while the step is in flight. An expiry removes
     only the level of its own step. A step the server didn't take removes the level at once:

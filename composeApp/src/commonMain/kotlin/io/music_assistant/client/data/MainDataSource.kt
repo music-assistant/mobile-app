@@ -35,6 +35,8 @@ import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.data.model.server.RefreshItemAccess
+import io.music_assistant.client.data.model.server.Scope
+import io.music_assistant.client.data.model.server.ServerCoreConfig
 import io.music_assistant.client.data.model.server.ServerPlayer
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
@@ -154,6 +156,9 @@ internal fun mergeFullQueueSnapshot(
     }
 }
 
+/** The core controller whose config holds the player-wide settings, `volume_step` among them. */
+private const val CORE_DOMAIN_PLAYERS = "players"
+
 @OptIn(FlowPreview::class)
 class MainDataSource(
     private val settings: SettingsRepository,
@@ -211,6 +216,14 @@ class MainDataSource(
      */
     private val _grantedScopes = MutableStateFlow(GrantedScopes.NONE)
     override val grantedScopes: StateFlow<GrantedScopes> = _grantedScopes.asStateFlow()
+
+    /**
+     * The server's `volume_step` from the core player config (`0` = its adaptive default), read
+     * once the scopes allow it. The hardware volume keys show the level a step goes to before the
+     * player reports it, so they must step like the server or the shown level is wrong for a moment.
+     */
+    private val _volumeStep = MutableStateFlow(0)
+    override val volumeStep: StateFlow<Int> = _volumeStep.asStateFlow()
 
     /**
      * Whether the optional `ai_radio` plugin is loaded and the server plays shows as Radio items
@@ -1075,6 +1088,8 @@ class MainDataSource(
         // Server-scoped: the user's role belongs to the old connection, so another server
         // must not inherit this one's gates. The provider list resets with the session.
         _grantedScopes.value = GrantedScopes.NONE
+        // Server-scoped too: another server has its own volume step.
+        _volumeStep.value = 0
         _playActions.value = PlayActions()
         // Note: _providersIcons deliberately NOT cleared (static data)
     }
@@ -1746,6 +1761,22 @@ class MainDataSource(
             )
             _grantedScopes.value = scopes
             _playActions.value = apiClient.fetchPlayActions(scopes)
+            updateVolumeStep(scopes)
+        }
+    }
+
+    /**
+     * Reads the server's `volume_step`, which the hardware volume keys use to show the level a step
+     * goes to. A guest may not read core config; the keys then fall back to the server's adaptive
+     * default ladder, and the shown level can be off until the player reports its own.
+     */
+    private suspend fun updateVolumeStep(scopes: GrantedScopes) {
+        _volumeStep.value = if (scopes.has(Scope.CONFIG_CORE_READ)) {
+            apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
+                .resultAs<ServerCoreConfig>()
+                ?.volumeStep ?: 0
+        } else {
+            0
         }
     }
 

@@ -27,6 +27,7 @@ class VolumeButtonServiceTest {
     private class FakeTarget : RemoteVolumeTarget {
         override var selectedPlayer: PlayerData? = null
         override val isReadyForCommands = MutableStateFlow(true)
+        override val volumeStep = MutableStateFlow(0)
         val sent = mutableListOf<PlayerAction>()
 
         /** While set, each send suspends until it completes, like a server round trip. */
@@ -282,6 +283,32 @@ class VolumeButtonServiceTest {
         assertEquals(78f, nextVolume(80f, up = false))
         assertEquals(100f, nextVolume(100f, up = true))
         assertEquals(0f, nextVolume(0f, up = false))
+    }
+
+    @Test
+    fun nextVolumeUsesAConfiguredStepEverywhere() {
+        // A configured step is flat, like the server's: 1 at every level.
+        assertEquals(21f, nextVolume(20f, up = true, configuredStep = 1))
+        assertEquals(51f, nextVolume(50f, up = true, configuredStep = 1))
+        assertEquals(19f, nextVolume(20f, up = false, configuredStep = 1))
+        // Still clamped to the range.
+        assertEquals(100f, nextVolume(99f, up = true, configuredStep = 5))
+        assertEquals(0f, nextVolume(2f, up = false, configuredStep = 5))
+        // 0 keeps the adaptive ladder, which is what an unreadable config falls back to.
+        assertEquals(22f, nextVolume(20f, up = true, configuredStep = 0))
+    }
+
+    @Test
+    fun aConfiguredStepShowsTheLevelTheServerSets() = runTest {
+        val service = enabledServiceWith(playerData())
+        // 40 with volume_step = 1: the server sets 41, so 41 is what the key shows.
+        target.volumeStep.value = 1
+
+        service.onVolumeKey(up = true, isRepeat = false)
+        runCurrent()
+
+        assertEquals(mapOf("remote" to 41f), service.levels())
+        assertEquals<List<PlayerAction>>(listOf(PlayerAction.VolumeUp), target.sent)
     }
 
     @Test
