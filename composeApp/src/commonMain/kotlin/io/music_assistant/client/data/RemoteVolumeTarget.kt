@@ -10,6 +10,13 @@ interface RemoteVolumeTarget {
     val isReadyForCommands: StateFlow<Boolean>
 
     /**
+     * The server's configured `volume_step` (`0` = its adaptive default). The app shows the level a
+     * step goes to before the player reports it, so it has to use the server's own step to avoid
+     * showing a level that the server then corrects.
+     */
+    val volumeStep: StateFlow<Int>
+
+    /**
      * Sends [action] to a player that is not the local player, and returns after the server
      * answers: true if the server took it, false if the request failed, could not be built, or the
      * server answered with an error.

@@ -22,6 +22,7 @@ object APICommands {
     const val PLAYERS_TTS_ENGINES = "players/tts_engines"
     const val CONFIG_PLAYERS_GET = "config/players/get"
     const val CONFIG_PLAYERS_SAVE = "config/players/save"
+    const val CONFIG_CORE_GET = "config/core/get"
 
     // Player Queue commands
     const val PLAYER_QUEUES_ALL = "player_queues/all"

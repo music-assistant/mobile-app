@@ -3,6 +3,7 @@ package io.music_assistant.client.input
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.data.RemoteVolumeTarget
 import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.server.ServerCoreConfig
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +53,8 @@ class VolumeButtonService(
     /**
      * The level that the steps sent in the last [PENDING_VOLUME_MS] take each remote player to,
      * by player id. The player reports its new level only after the server reached it, so the
-     * app shows this level until then; it uses the server's default steps ([nextVolume]).
+     * app shows this level until then; it steps like the server ([nextVolume], with the server's
+     * configured `volume_step` when the user may read it).
      */
     val pendingVolumes: StateFlow<Map<String, PendingVolume>> = _pendingVolumes.asStateFlow()
 
@@ -143,7 +145,8 @@ class VolumeButtonService(
         val id = player.playerId
         val base = _pendingVolumes.value[id]?.level ?: player.player.currentVolume ?: return null
         val step = ++sentSteps
-        _pendingVolumes.update { it + (id to PendingVolume(nextVolume(base, up), step)) }
+        val level = nextVolume(base, up, target.volumeStep.value)
+        _pendingVolumes.update { it + (id to PendingVolume(level, step)) }
         // No expiry while the step is in flight.
         pendingExpiries.remove(id)?.cancel()
         return step
@@ -194,13 +197,16 @@ data class PendingVolume(val level: Float, val step: Long)
 internal const val PENDING_VOLUME_MS = 2_000L
 
 /**
- * The level one volume step goes to from [current], with the server's default steps: 1 below
- * 10 and above 90, 2 below 30 and above 70, 3 in between. A player configured with its own
- * step shows that step once the server confirms it.
+ * The level one volume step goes to from [current], with the step the server applies: the
+ * configured [configuredStep] when there is one ([ServerCoreConfig.volumeStep]), otherwise its
+ * default steps: 1 below 10 and above 90, 2 below 30 and above 70, 3 in between.
+ *
+ * A server whose core config the user may not read falls back to the default steps, so the shown
+ * level is off by the difference until the player reports its own.
  */
-internal fun nextVolume(current: Float, up: Boolean): Float {
+internal fun nextVolume(current: Float, up: Boolean, configuredStep: Int = 0): Float {
     val level = current.roundToInt()
-    val step = when {
+    val step = configuredStep.takeIf { it > 0 } ?: when {
         level < FINE_BELOW || level > 100 - FINE_BELOW -> 1
         level < MEDIUM_BELOW || level > 100 - MEDIUM_BELOW -> 2
         else -> COARSE_STEP

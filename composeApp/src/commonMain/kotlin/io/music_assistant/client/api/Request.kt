@@ -1317,6 +1317,16 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
     }
 
+    data object Config {
+        /** The configuration of a core controller, e.g. `players`. */
+        fun coreGet(domain: String) = Request(
+            command = APICommands.CONFIG_CORE_GET,
+            args = buildJsonObject {
+                put("domain", JsonPrimitive(domain))
+            },
+        )
+    }
+
     data object Dsp {
         fun getPlayerConfig(playerId: String) = Request(
             command = APICommands.CONFIG_PLAYERS_DSP_GET,
