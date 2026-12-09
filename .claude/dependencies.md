@@ -43,6 +43,7 @@
 - **Gradle** - Build system
 - **Kotlin Multiplatform** - Cross-platform compilation
 - **JVM 17** - Target for Android
+- **R8** (9.5.34, pinned on the buildscript classpath in the root `build.gradle.kts`) - The D8 of AGP 9.5.3 (R8 9.5.29) miscompiles `ExpandedPlayerPage` (`PlayersPager.kt`). ART rejects the method on start with a `VerifyError`, because a register that holds `Modifier.Companion` is read as an int. This is R8 bug b/582226640, fixed in R8 9.5.31. The pin replaces the bundled copy for the debug and the release builds. Remove the pin when AGP bundles R8 9.5.31 or newer.
 
 ---
 
