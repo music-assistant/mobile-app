@@ -523,10 +523,15 @@ class MainDataSource(
 
         // The server sends no event for a preference change, so a change from the web reaches
         // the app on the next foreground. A session that reconnects re-reads them on connect.
+        // The volume step can change in the server settings the same way, and a stale step shows
+        // a level that the server then corrects.
         launch {
             apiClient.foregroundEvents
                 .filter { apiClient.isReadyForCommands.value }
-                .collect { updateUserPreferences() }
+                .collect {
+                    updateUserPreferences()
+                    updateVolumeStep(_grantedScopes.value)
+                }
         }
 
         // Re-fetch server players/queues after Sendspin registers (state → Ready).
@@ -1763,20 +1768,6 @@ class MainDataSource(
             _playActions.value = apiClient.fetchPlayActions(scopes)
             updateVolumeStep(scopes)
         }
-    }
-
-    /**
-     * Re-reads the server's `volume_step`, which the user can change in the server settings while
-     * the app is connected: the hardware volume keys show the level a step goes to, and a stale
-     * step shows a level that the server then corrects.
-     *
-     * Does nothing before the first `auth/scopes` answer, or while disconnected: [updateAccess]
-     * reads the step once the scopes are known.
-     */
-    fun refreshVolumeStep() {
-        val scopes = _grantedScopes.value
-        if (scopes == GrantedScopes.NONE) return
-        launch { updateVolumeStep(scopes) }
     }
 
     /**
