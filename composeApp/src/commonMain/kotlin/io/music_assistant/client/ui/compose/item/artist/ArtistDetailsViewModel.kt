@@ -150,14 +150,15 @@ class ArtistDetailsViewModel(
     }
 
     /**
-     * The artist's own library tracks, newest first by album year, for a library artist whose
-     * top-tracks sources are all empty. Null for a provider artist or without tracks.
+     * The artist's own library tracks for a library artist whose top-tracks sources are all
+     * empty. The newest-first order comes from ItemList.select, so reloads keep it. Null for a
+     * provider artist or without tracks.
      */
     private suspend fun libraryTrackFallback(): ArtistItems? {
         if (!artist.isLibraryItem) return null
         val items = fetchArtistItemsUseCase.run(listOf(ItemList.ArtistTracks(artist.itemId)))
             ?: return null
-        return items.copy(items = items.items.newestFirstByAlbumYear())
+        return items
     }
 
     /** A row without a source picker. */

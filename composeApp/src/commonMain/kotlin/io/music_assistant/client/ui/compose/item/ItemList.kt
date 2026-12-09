@@ -8,6 +8,7 @@ import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.ui.compose.item.artist.newestFirstByAlbumYear
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -163,5 +164,7 @@ fun ItemList.toRequests(): List<Request> {
 fun ItemList.select(items: List<AppMediaItem>): List<AppMediaItem> = when (this) {
     is ItemList.ArtistAlbums -> items.filter(releases::contains)
     is ItemList.ArtistLibrary -> items.filter(releases::contains)
+    // The server lists these A-Z; the artist page shows them newest first on every reload too.
+    is ItemList.ArtistTracks -> items.newestFirstByAlbumYear()
     else -> items
 }

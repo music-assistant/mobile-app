@@ -263,8 +263,8 @@ actual class PlatformFeature {
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
   An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
   top-tracks source answers for a library artist, Top tracks falls back to the artist's own tracks
-  (`music/artists/artist_tracks` through `ItemList.ArtistTracks`, newest first by album year) — a
-  local files library has no top-tracks listing. A provider artist gets no fallback: on server 2.10
+  (`music/artists/artist_tracks` through `ItemList.ArtistTracks`; `ItemList.select` orders them
+  newest first by album year, so a reload keeps it) — a local files library has no top-tracks listing. A provider artist gets no fallback: on server 2.10
   a provider without an artist-tracks endpoint would fetch every release's tracks. Appears on
   (`music/artists/artist_appears_on`) and Discography (`music/artists/discography`) need server 2.11
   (`supportsArtistAppearsOnAndDiscography`) and a library artist. The discography shows all release
