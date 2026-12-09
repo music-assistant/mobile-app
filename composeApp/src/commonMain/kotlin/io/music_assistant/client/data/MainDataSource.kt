@@ -643,6 +643,15 @@ class MainDataSource(
                                                 DataState.Data(currentState.data)
                                             }
                                             updatePlayersAndQueues()
+                                            // The session also drops while the app is in the
+                                            // background: the foreground event is filtered out then,
+                                            // because the state is still Disconnected.Backgrounded when
+                                            // it arrives and `resume` starts the reconnect afterwards.
+                                            // The re-read of the preferences and the volume step has to
+                                            // happen here instead. The scopes survive a seamless
+                                            // reconnect, so the last known step is refreshed too.
+                                            updateUserPreferences()
+                                            updateVolumeStep(_grantedScopes.value)
 
                                             // Sendspin reinit: WebRTC sendspin auth is inherited
                                             // from the data channel itself, not JSON-RPC auth state,
