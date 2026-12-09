@@ -126,7 +126,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Multi-select and bulk actions | yes | yes | no | n/a | n/a | Missing | |
 | Empty state with "show results on provider" | part | yes | no | n/a | n/a | Missing | |
 | Retry after a load failure | no | yes | part | n/a | n/a | Adjust-partial | App shows an error state. Check that it offers retry |
-| Add a radio or a track by URL | yes | yes | no | n/a | n/a | Missing | `builtin/add_radio`, `builtin/add_track` |
+| Add a radio or a track by URL | yes | yes | yes | n/a | n/a | Parity | Issue #1200. A "+" action in the Radio and Tracks lists opens a dialog with the URL and the name. The app sends `builtin/add_radio` or `builtin/add_track`. The name is mandatory, because the server stores it and it overrides the stream name on each sync. The web resolves the stream with `music/radios/get` on `builtin` and adds the item with `music/library/add_item`. Needs `library.write` |
 | Create playlist | yes | yes | yes | n/a | n/a | Parity | |
 | Import and export playlist | yes | yes | yes | n/a | n/a | Parity | Issue #1208. M3U file. The 2.11 `match_policy` is gated on `SERVER_2_11_SCHEMA` |
 | Smart playlist create | yes | yes | no | n/a | n/a | Missing | `smart_playlists/*` |
@@ -634,7 +634,7 @@ the app:
 | Playlist import and export | `import_playlist`, `export_playlist` | Medium | Done (issue #1208). Export through the share sheet, import through the platform file picker |
 | Smart playlists | `smart_playlists/*` | Hard | A rule editor is heavy on a phone. Low value. Defer |
 | Refresh item, find on music services | `music/refresh_item` | Easy | Long-press action. Scope `library.write` on 2.11, `library.manage` on 2.10 |
-| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | A text dialog in the Radio and Tracks lists |
+| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | Done (issue #1200). A dialog in the Radio and Tracks lists. The name is mandatory |
 | Multi-select and bulk actions | existing commands | Medium | Partly done (issue #1209). Tracks and podcast episodes on the album, artist, playlist, podcast and episode pages: the queue options, add to playlist, and remove from an editable playlist. Not done: the library lists, other item types and bulk mark played |
 | Search source picker and recent searches | `music/search` with `providers`, preferences `search.sources` and `search.recent` | Easy | Chips above the result list. Keep limits at 40 or lower |
 | Per-row provider filter on home | preference `discover.hiddenProviders.<row>` | Easy | Edit mode already exists |
