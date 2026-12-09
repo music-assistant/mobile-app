@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.toast_error_add_by_url
 import musicassistantclient.composeapp.generated.resources.toast_error_create_playlist
 import musicassistantclient.composeapp.generated.resources.toast_error_import_playlist
 import musicassistantclient.composeapp.generated.resources.toast_playlist_file_invalid
@@ -459,6 +460,23 @@ class LibraryListViewModel(
                 .onFailure {
                     Logger.e("Failed to create playlist", it)
                     _toasts.emit(getString(Res.string.toast_error_create_playlist))
+                }
+        }
+    }
+
+    // The list refresh is driven by the resulting MediaItemAddedEvent (see the
+    // itemChanges collector), so success needs no explicit refetch here.
+    fun addByUrl(url: String, name: String) {
+        val request = when (mediaType) {
+            MediaType.RADIO -> Request.Builtin.addRadio(url, name)
+            MediaType.TRACK -> Request.Builtin.addTrack(url, name)
+            else -> return
+        }
+        viewModelScope.launch {
+            apiClient.sendRequest(request)
+                .onFailure {
+                    Logger.e("Failed to add $mediaType by URL", it)
+                    _toasts.emit(getString(Res.string.toast_error_add_by_url))
                 }
         }
     }

@@ -1393,4 +1393,18 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
 
         fun config() = Request(command = APICommands.PARTY_CONFIG)
     }
+
+    data object Builtin {
+        fun addRadio(url: String, name: String) = addByUrl(APICommands.BUILTIN_ADD_RADIO, url, name)
+
+        fun addTrack(url: String, name: String) = addByUrl(APICommands.BUILTIN_ADD_TRACK, url, name)
+
+        private fun addByUrl(command: String, url: String, name: String) = Request(
+            command = command,
+            args = buildJsonObject {
+                put("url", JsonPrimitive(url.trim()))
+                put("name", JsonPrimitive(name.trim()))
+            },
+        )
+    }
 }
