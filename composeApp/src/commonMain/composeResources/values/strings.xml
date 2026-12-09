@@ -48,10 +48,6 @@
   <string name="action_play_podcast_from_here">Play from here to latest</string>
   <string name="action_play_shuffled">Play shuffled</string>
   <string name="action_refresh_item">Refresh item</string>
-  <string name="add_by_url_name_label">Name (optional)</string>
-  <string name="add_by_url_radio_title">Add radio by URL</string>
-  <string name="add_by_url_track_title">Add track by URL</string>
-  <string name="add_by_url_url_label">URL</string>
   <string name="action_remove">Remove</string>
   <string name="action_remove_dislike">Remove dislike</string>
   <string name="action_remove_from_library">Remove from library</string>
@@ -66,6 +62,10 @@
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Unfavorite</string>
   <string name="action_view_all">View all</string>
+  <string name="add_by_url_name_label">Name</string>
+  <string name="add_by_url_radio_title">Add radio by URL</string>
+  <string name="add_by_url_track_title">Add track by URL</string>
+  <string name="add_by_url_url_label">URL</string>
   <string name="ai_radio_dj">Enable AI Radio DJ</string>
   <string name="ai_radio_dj_off">Off</string>
   <string name="ai_radio_dj_on_air">A show is on air</string>

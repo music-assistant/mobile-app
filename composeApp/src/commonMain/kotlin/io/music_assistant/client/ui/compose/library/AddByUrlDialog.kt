@@ -50,9 +50,10 @@ fun AddByUrlDialog(
         focusRequester.requestFocus()
     }
 
+    val isValid = url.isNotBlank() && name.isNotBlank()
     val submit = {
-        url.trim().takeIf { it.isNotEmpty() }?.let { trimmedUrl ->
-            onAdd(trimmedUrl, name.trim())
+        if (isValid) {
+            onAdd(url, name)
         }
     }
 
@@ -96,7 +97,7 @@ fun AddByUrlDialog(
         confirmButton = {
             TextButton(
                 onClick = { submit() },
-                enabled = url.trim().isNotEmpty(),
+                enabled = isValid,
             ) {
                 Text(stringResource(Res.string.common_add))
             }

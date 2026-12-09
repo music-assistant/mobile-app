@@ -1399,16 +1399,12 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
 
         fun addTrack(url: String, name: String) = addByUrl(APICommands.BUILTIN_ADD_TRACK, url, name)
 
-        private fun addByUrl(command: String, url: String, name: String): Request {
-            val trimmedUrl = url.trim()
-            val resolvedName = name.trim().ifEmpty { trimmedUrl }
-            return Request(
-                command = command,
-                args = buildJsonObject {
-                    put("url", JsonPrimitive(trimmedUrl))
-                    put("name", JsonPrimitive(resolvedName))
-                },
-            )
-        }
+        private fun addByUrl(command: String, url: String, name: String) = Request(
+            command = command,
+            args = buildJsonObject {
+                put("url", JsonPrimitive(url.trim()))
+                put("name", JsonPrimitive(name.trim()))
+            },
+        )
     }
 }
