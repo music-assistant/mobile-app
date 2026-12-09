@@ -35,6 +35,7 @@
   <string name="action_mark_played">Marcar como reproducido</string>
   <string name="action_mark_unplayed">Marcar como no reproducido</string>
   <string name="action_ok">OK</string>
+  <string name="action_open">Abrir</string>
   <string name="action_pause">Pausa</string>
   <string name="action_play">Reproducir</string>
   <string name="action_play_album_from_here">Reproducir álbum desde aquí</string>
@@ -62,6 +63,10 @@
   <string name="action_transcript">Transcripción</string>
   <string name="action_unfavorite">Quitar de favoritos</string>
   <string name="action_view_all">Ver todo</string>
+  <string name="add_by_url_name_label">Nombre</string>
+  <string name="add_by_url_radio_title">Añadir emisora de radio mediante URL</string>
+  <string name="add_by_url_track_title">Añadir canción mediante URL</string>
+  <string name="add_by_url_url_label">URL</string>
   <string name="ai_radio_dj">Activar el DJ de radio con IA</string>
   <string name="ai_radio_dj_off">Desactivado</string>
   <string name="ai_radio_dj_on_air">Hay un programa en emisión</string>
@@ -153,6 +158,7 @@
   <string name="bound_player_playing_with">%1$s está reproduciendo con %2$s (toca para ver)</string>
   <string name="bound_player_playing_with_group">%1$s está reproduciendo con el grupo %2$s (toca para ver)</string>
   <string name="browse_subtitle">Artistas, álbumes, canciones y más</string>
+  <string name="cd_add_by_url">Añadir mediante URL</string>
   <string name="cd_add_playlist">Añadir lista de reproducción</string>
   <string name="cd_add_to_group">Añadir al grupo</string>
   <string name="cd_album_item">Álbum "%1$s" de %2$s</string>
@@ -236,10 +242,12 @@
   <string name="codec_opus_description">comprimido, mínimo ancho de banda</string>
   <string name="codec_pcm">PCM (sin pérdida, gran ancho de banda)</string>
   <string name="codec_pcm_description">sin pérdida, alto ancho de banda</string>
+  <string name="common_add">Añadir</string>
   <string name="common_apply">Aplicar</string>
   <string name="common_back">Atrás</string>
   <string name="common_cancel">Cancelar</string>
   <string name="common_clear">Borrar</string>
+  <string name="common_continue">Continuar</string>
   <string name="common_create">Crear</string>
   <string name="common_delete">Eliminar</string>
   <string name="common_dismiss">Descartar</string>
@@ -345,6 +353,8 @@
     <item quantity="one">Canción</item>
     <item quantity="other">Canciones</item>
   </plurals>
+  <string name="keep_screen_on_body">La pantalla permanecerá encendida mientras este reproductor esté abierto, por lo que el dispositivo no se bloqueará automáticamente y consumirá más batería. Cualquier persona podrá utilizarlo. Al cerrar el reproductor, la pantalla volverá a apagarse con normalidad.</string>
+  <string name="keep_screen_on_title">¿Mantener la pantalla encendida?</string>
   <string name="kind_album">Álbumes</string>
   <string name="kind_artist">Artistas</string>
   <string name="kind_audiobook">Audiolibros</string>
@@ -413,6 +423,7 @@
   <string name="player_autoplay">Reproducción automática</string>
   <string name="player_crossfade">Transición entre canciones</string>
   <string name="player_dynamic_colors">Colores dinámicos</string>
+  <string name="player_keep_screen_on">Pantalla encendida</string>
   <string name="player_needs_setup">Configuración necesaria</string>
   <string name="player_power_off">Apagar</string>
   <string name="player_power_on">Encender</string>
@@ -635,9 +646,23 @@
   <string name="settings_server_base_path_hint">Si sirves el servidor desde una subruta.</string>
   <string name="settings_server_host">Host del servidor</string>
   <string name="settings_server_host_invalid">Introduce únicamente el nombre del host o la dirección IP, sin protocolo, puerto ni ruta.</string>
+  <string name="settings_server_volume">Control del volumen desde el servidor</string>
+  <string name="settings_server_volume_hint">Music Assistant y Home Assistant pueden cambiar y silenciar el volumen multimedia de este dispositivo. Utilízalo en un dispositivo que permanezca encendido como altavoz, por ejemplo, una tablet de pared.</string>
   <string name="settings_share_crash_logs">Compartir registros de fallos</string>
   <string name="settings_share_logs">Compartir registros</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">Tocar y reproducir</string>
+  <string name="settings_tap_album">Al tocar un álbum</string>
+  <string name="settings_tap_artist">Al tocar un artista</string>
+  <string name="settings_tap_explanation">Estas opciones se guardan para tu usuario, por lo que también se aplican en la aplicación web y en tus otros dispositivos.</string>
+  <string name="settings_tap_genre">Al tocar un género</string>
+  <string name="settings_tap_open">Abrir</string>
+  <string name="settings_tap_play">Reproducir</string>
+  <string name="settings_tap_playlist">Al tocar una lista de reproducción</string>
+  <string name="settings_tap_podcast_episode">Al tocar un episodio de podcast</string>
+  <string name="settings_tap_radio">Al tocar una emisora de radio</string>
+  <string name="settings_tap_subtitle">Elige si al tocar un elemento se abre o se reproduce</string>
+  <string name="settings_tap_track">Al tocar una canción</string>
   <string name="settings_use_tls">Usar TLS (wss://)</string>
   <string name="settings_use_tls_wss">Usar conexión segura (WSS/TLS)</string>
   <string name="settings_version_info">Versión %1$s, esquema %2$s</string>
@@ -676,6 +701,7 @@
   <string name="timeline_show_duration">Mostrar la duración</string>
   <string name="timeline_show_time_left">Mostrar el tiempo restante</string>
   <string name="toast_added_to_playlist">Añadido a %1$s</string>
+  <string name="toast_error_add_by_url">Error al añadir mediante URL</string>
   <string name="toast_error_add_playlist">Error al añadir a la lista de reproducción</string>
   <string name="toast_error_create_playlist">Error al crear la lista de reproducción</string>
   <string name="toast_error_favorite_stream_track">No se ha podido añadir a favoritos la canción que está sonando. Puede que el servidor no consiga resolver su título.</string>

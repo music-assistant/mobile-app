@@ -35,6 +35,7 @@
   <string name="action_mark_played">Als afgespeeld markeren</string>
   <string name="action_mark_unplayed">Als niet afgespeeld markeren</string>
   <string name="action_ok">OK</string>
+  <string name="action_open">Openen</string>
   <string name="action_pause">Pauzeren</string>
   <string name="action_play">Afspelen</string>
   <string name="action_play_album_from_here">Album vanaf hier afspelen</string>
@@ -638,6 +639,18 @@
   <string name="settings_share_crash_logs">Crashlogboeken delen</string>
   <string name="settings_share_logs">Logboeken delen</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">Tikken &amp; afspelen</string>
+  <string name="settings_tap_album">Een album aantikken</string>
+  <string name="settings_tap_artist">Een artiest aantikken</string>
+  <string name="settings_tap_explanation">Deze instellingen worden voor jouw gebruiker opgeslagen, zodat de webapp en je andere apparaten ze ook gebruiken.</string>
+  <string name="settings_tap_genre">Een genre aantikken</string>
+  <string name="settings_tap_open">Open het</string>
+  <string name="settings_tap_play">Speel het af</string>
+  <string name="settings_tap_playlist">Een afspeellijst aantikken</string>
+  <string name="settings_tap_podcast_episode">Een podcastaflevering aantikken</string>
+  <string name="settings_tap_radio">Een radiostation aantikken</string>
+  <string name="settings_tap_subtitle">Kies of een item wordt geopend of afgespeeld wanneer je erop tikt</string>
+  <string name="settings_tap_track">Een nummer aantikken</string>
   <string name="settings_use_tls">Gebruik TLS (wss://)</string>
   <string name="settings_use_tls_wss">Gebruik beveiligde verbinding (WSS/TLS)</string>
   <string name="settings_version_info">Versie %1$s, Schema %2$s</string>
