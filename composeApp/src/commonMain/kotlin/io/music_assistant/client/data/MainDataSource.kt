@@ -1766,6 +1766,20 @@ class MainDataSource(
     }
 
     /**
+     * Re-reads the server's `volume_step`, which the user can change in the server settings while
+     * the app is connected: the hardware volume keys show the level a step goes to, and a stale
+     * step shows a level that the server then corrects.
+     *
+     * Does nothing before the first `auth/scopes` answer, or while disconnected: [updateAccess]
+     * reads the step once the scopes are known.
+     */
+    fun refreshVolumeStep() {
+        val scopes = _grantedScopes.value
+        if (scopes == GrantedScopes.NONE) return
+        launch { updateVolumeStep(scopes) }
+    }
+
+    /**
      * Reads the server's `volume_step`, which the hardware volume keys use to show the level a step
      * goes to. A guest may not read core config; the keys then fall back to the server's adaptive
      * default ladder, and the shown level can be off until the player reports its own.
