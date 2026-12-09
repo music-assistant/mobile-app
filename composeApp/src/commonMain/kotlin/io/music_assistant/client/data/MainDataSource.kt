@@ -1785,13 +1785,17 @@ class MainDataSource(
      * default ladder, and the shown level can be off until the player reports its own.
      */
     private suspend fun updateVolumeStep(scopes: GrantedScopes) {
-        _volumeStep.value = if (scopes.has(Scope.CONFIG_CORE_READ)) {
-            apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
-                .resultAs<ServerCoreConfig>()
-                ?.volumeStep ?: 0
-        } else {
-            0
+        if (!scopes.has(Scope.CONFIG_CORE_READ)) {
+            _volumeStep.value = 0
+            return
         }
+        // A failed read keeps the last known step: the foreground refresh can run while the session
+        // is still reconnecting, and falling back to 0 would show the default ladder again, which is
+        // the same wrong level this read exists to avoid. A fresh session starts from 0 anyway
+        // (clearAllCachedData), so only a refresh can see a failure here with a step in place.
+        val config = apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
+            .resultAs<ServerCoreConfig>() ?: return
+        _volumeStep.value = config.volumeStep
     }
 
     fun close() {
