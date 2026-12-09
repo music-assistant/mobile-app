@@ -1,15 +1,42 @@
 # Volume Control
 
-The app does not sync the device volume with the server. The hardware volume keys change the device volume,
-with one exception: the opt-in volume key routing on Android (see below).
+By default the app does not sync the device volume with the server. The hardware volume keys change the
+device volume, with one exception: the opt-in volume key routing on Android (see below). The opt-in server
+volume control (see below) lets the server set the device volume.
 
 ## Built-in player (local Sendspin player)
 
-- The Sendspin player advertises no player commands (`supportedCommands = emptyList()` in
-  `SendspinPlayerImpl.sessionConfig`). So the server sends no volume or mute command to the device.
-- `LocalPlayerAdapter` builds the local player entry with `canSetVolume = false` and no volume level.
-  So the app shows no volume slider for the local player.
-- The device volume is the only volume control. The user changes it with the hardware keys.
+- By default the Sendspin player advertises no player commands (`LocalPlayerConfig.volume` is null). So the
+  server sends no volume or mute command to the device.
+- `LocalPlayerAdapter` builds the synthetic local player entry with `canSetVolume = false` and no volume level.
+  The server entry replaces it, so the app shows a volume slider for the local player only while the server
+  reports that the player can set its volume (with the server volume control on).
+- Without the server volume control, the device volume is the only volume control. The user changes it with
+  the hardware keys.
+
+## Server volume control (Android, opt-in)
+
+The setting "Volume control from the server" (`SendspinPlayerSettings.serverVolume`, key
+`sendspin_server_volume`) is off by default, because the local player is private by default. It is in the
+advanced local player settings, saved with the draft, so a save restarts the audio link. The settings screen
+shows it only where `supportsServerVolume` is true (Android).
+
+- With the setting on, `LocalPlayerAdapter` puts the Koin `VolumeControl` (`AudioManagerVolumeControl`, bound
+  in `AndroidModule` only) in `LocalPlayerConfig.volume`. The module then offers the `volume` and `mute`
+  commands and reports the level in `client/state` (see "Volume control" in `sendspin-kmp/README.md`).
+- `AudioManagerVolumeControl` sets `STREAM_MUSIC` with no UI flag, so no system panel shows. It listens to the
+  volume and mute broadcasts, so a hardware key change reaches the server. A volume set while the server has
+  muted the stream applies on the unmute, because the spec keeps the mute through a volume change.
+- Android mutes `STREAM_MUSIC` on step 0 (`AudioService` couples the two), and any higher step unmutes it.
+  `getLastAudibleStreamVolume`, which would tell that from a real mute, is a `@SystemApi`. So only the server
+  mute (`serverMuted`) reports `muted=true`. Step 0, and a mute made on the device, report volume 0, and a later
+  volume applies at once. The server mute ends when the stream is seen unmuted, for example after a volume key.
+  Robolectric does not model the coupling, so the tests use `FakeMediaStream` behind the internal `MediaStream`.
+- The server then lists the player with volume control, so Home Assistant and the web frontend can set it. The
+  in-app slider of the local player sends `players/cmd/volume_set` like for any player, and the server sends the
+  command back to the device.
+- The volume key routing stays off for the local player: the keys change the device volume, which is the same
+  volume.
 - `AudioTrackSink` (Android) changes the track gain for audio focus only: `DUCK_GAIN` (0.2) on a duck,
   0 on a focus loss, and 1 on a focus gain.
 - `PlatformAudioPlayer.setVolume` and `setMuted` exist on iOS (`NativeAudioController`), but no Kotlin

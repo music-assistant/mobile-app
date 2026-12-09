@@ -15,6 +15,7 @@ You can change these settings when the player is on or off:
 - **Advanced Configuration** — Tap this row to show or hide the settings that follow:
   - **Custom Sendspin connection** — Keep this setting off if your setup does not need a custom connection. See [Custom Sendspin Connection](#custom-sendspin-connection).
   - **Buffer size** — The maximum buffer size for the current stream, set with a slider (default: 10 s). The buffer helps the player continue through short network interruptions. It is not for offline playback, and it does not load the next queue items in advance. Larger values can prevent issues on an unreliable connection, but a larger buffer uses more app memory. The slider shows the approximate memory the buffer needs for the selected length, codec and bit depth (for example, about 1.9 MB at 10 s with FLAC, or about 0.5 MB at 30 s with Opus).
+  - **Volume control from the server** (Android only) — Off by default. Lets Music Assistant, and Home Assistant through it, change and mute the media volume of the device. See [Volume Control from the Server](#volume-control-from-the-server).
 
 The **Advanced Configuration** opens automatically if one of its settings is not at the default value.
 
@@ -79,6 +80,19 @@ If the app cannot reach your Music Assistant server with the default connection,
 | **Sign in through Music Assistant** | On by default. The app sends your Music Assistant sign-in to the custom server. Turn it off if the custom connection goes to a plain Sendspin server instead of Music Assistant. |
 
 ![Custom Sendspin Connection](screenshots/local-sendspin-player-settings/custom-sendspin-connection.jpeg)
+
+## Volume Control from the Server
+
+By default, only the device controls the volume of the Local Player: the volume buttons, or the system volume panel. Music Assistant shows no volume slider for it.
+
+Turn on **Volume control from the server** if the device stays on as a speaker, for example a wall tablet. Then Music Assistant, and every client of it such as Home Assistant (`media_player.volume_set`, `volume_up`, `volume_down`, `volume_mute`), can change and mute the media volume of the device. A change with the volume buttons shows in Music Assistant too.
+
+- The setting changes the media volume of the whole device, so it also changes the volume of other apps that play media.
+- The device has fewer volume steps than the 0 to 100 range of Music Assistant, so a level moves the device to the nearest step.
+- A volume change does not undo a mute from Music Assistant. The new volume applies when Music Assistant unmutes the device.
+- The lowest volume step shows as volume 0 in Music Assistant, not as muted, and a higher volume makes the device play again. A mute made on the device also shows as volume 0.
+- The changes show no system volume panel on the device.
+- The setting is not available on iOS, because iOS does not let an app set the system volume.
 
 ## Car (Android Auto / CarPlay)
 

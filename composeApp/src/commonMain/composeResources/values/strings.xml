@@ -591,6 +591,8 @@
   <string name="settings_hi_res_audio_hint">Uses 50% more bandwidth than 16-bit audio</string>
   <string name="settings_hi_res_audio_lossless_only">Available with FLAC or PCM</string>
   <string name="settings_hi_res_audio_unsupported">Needs Android 12 or newer</string>
+  <string name="settings_server_volume">Volume control from the server</string>
+  <string name="settings_server_volume_hint">Music Assistant and Home Assistant can change and mute the media volume of this device. Use it for a device that stays on as a speaker, like a wall tablet</string>
   <string name="settings_history_direct">Direct</string>
   <string name="settings_history_webrtc">WebRTC (Remote Access)</string>
   <string name="settings_host">Host</string>

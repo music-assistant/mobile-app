@@ -195,7 +195,9 @@ fun sharedModule(
                     .stateIn(scope, SharingStarted.Eagerly, null),
             )
         }
-        singleOf(::LocalPlayerAdapter)      // Local player: app side of the Sendspin module
+        single {                            // Local player: app side of the Sendspin module
+            LocalPlayerAdapter(get(), get(), get(), get(), get(), get(), get(), get(), get(), getOrNull())
+        }
         singleOf(::MediaItemFactory)        // Stateless DTO → domain mapper
         singleOf(::PlayerFactory)           // Stateless DTO → domain mapper
         singleOf(::QueueFactory)            // Stateless DTO → domain mapper (depends on MediaItemFactory)

@@ -223,6 +223,8 @@ and ones that do not.
 | `bitDepth` | Yes | Restarts the connection. |
 | `sampleRates` | Yes | Restarts the connection. |
 | `bufferSeconds` | Yes | Restarts the connection, because the server reads `buffer_capacity` only from the hello. |
+| `source` | Yes | Restarts the connection. See [Source role](#source-role). |
+| `volume` | Yes | Restarts the connection. See [Volume control](#volume-control). |
 | `userDelayMs` | No | Applies to the next scheduled chunk. |
 
 Clients should keep the same `Endpoint` instance while the endpoint did not change.
@@ -236,6 +238,7 @@ Clients should keep the same `Endpoint` instance while the endpoint did not chan
 | `DecoderFactory` | Creates one `AudioDecoder` for a codec. |
 | `SendspinKeyStore` | Byte-blob storage for identity and trust. Reads never throw. |
 | `SendspinTransport` | Frames over one WebRTC data channel. |
+| `VolumeControl` | Optional, in `LocalPlayerConfig.volume`. The output level that the server may set. |
 
 `SendspinDeps` also takes the application's `HttpClient`, an `online` flow, an `approvePairing`
 call, the audio dispatcher, the `DeviceInfo` for `client/hello`, and an optional clock.
@@ -258,6 +261,7 @@ fields of `SendspinDeps`.
 | `audioDispatcher` | `sendspinAudioDispatcher()` |
 | `clock` | `ElapsedRealtimeClock` |
 | `encoders` | `AndroidEncoderFactory()`: MediaCodec for FLAC. Optional, for the source role only. |
+| `LocalPlayerConfig.volume` | `AudioManagerVolumeControl(context)`: the media stream volume. Optional. |
 
 Give the same clock to `AudioTrackSink` and to `SendspinDeps.clock`. The application supplies
 `httpClient`, `approvePairing`, and `deviceInfo`. The module depends on `ktor-client-core` only,
@@ -369,6 +373,34 @@ time with the clock filter. If the link stalls, the player drops the audio that 
 drops the oldest chunk when it is full; FLAC chunks are longer, so for FLAC the age check alone
 bounds it. The chunk that was in transit when the link stalled still goes out late, because a
 sent frame cannot be called back.
+
+## Volume control
+
+By default the player accepts no player command, so the output level stays with the device and
+the application. Set `LocalPlayerConfig.volume` to a `VolumeControl` to let the server set it with
+the `volume` and `mute` commands. The commands go to the server in `client/hello` on the 9.x wire
+and in `client/state` on spec 1.0, so a change of the field restarts the connection.
+
+| Type | Purpose |
+| --- | --- |
+| `VolumeControl` | The output. `levels()` is a cold flow: the current level at once, then each change. `setVolume` and `setMuted` apply a command and must not block. |
+| `VolumeLevel` | `volume` (0 to 100, perceived loudness) and `muted`, which are independent. |
+
+The player collects `levels()` for the life of each connection. Each level goes to the server in
+`client/state`, at once on the 9.x wire and in the periodic report, and on spec 1.0 in the next
+state report (the first one waits for the clock, as always). So a change made on the device, for
+example with the hardware keys, reaches the server too. A command has no reply: the new level
+comes back through `levels()`. The player clamps a volume to 0 to 100, ignores a command with no
+value, and ignores every player command when `volume` is null.
+
+The spec keeps the mute through a volume change. `AudioManagerVolumeControl` (Android) does so:
+a volume set while the server has muted the media stream applies on the unmute. Android mutes the
+stream on its lowest step, and the public SDK cannot tell that from a real mute, so only a server
+mute reports `muted=true`. The lowest step, and a mute made on the device, report a volume of 0,
+and a later volume applies at once. A volume key that unmutes the stream ends the server mute.
+The media stream has fewer
+steps than 100, so it reports the requested volume while the stream stays on the step of the
+request, and the volume of the step after any other change.
 
 ## Connection lifecycle
 

@@ -72,6 +72,13 @@ class SendspinSettingsViewModelTest {
     }
 
     @Test
+    fun serverVolumeIsOffByDefaultAndAppliesOnlyWhereThePlatformSupportsIt() {
+        assertFalse(SendspinPlayerSettings().effectiveServerVolume(serverVolumeSupported = true))
+        assertTrue(SendspinPlayerSettings(serverVolume = true).effectiveServerVolume(serverVolumeSupported = true))
+        assertFalse(SendspinPlayerSettings(serverVolume = true).effectiveServerVolume(serverVolumeSupported = false))
+    }
+
+    @Test
     fun freshInstallMatchesDefaults() {
         val viewModel = viewModel()
 
@@ -224,6 +231,7 @@ class SendspinSettingsViewModelTest {
             codecPreference = AudioCodec.PCM,
             bitDepth = 24,
             sampleRates = SampleRateRange.HIGH,
+            serverVolume = true,
         ).let {
             it.copy(
                 connectionOverride = it.connectionOverride.copy(

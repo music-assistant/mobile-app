@@ -4,12 +4,30 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ## 0.3.0
 
+### Changes that need action
+
+- Constructor change: `LocalPlayerConfig` has the new parameter `volume`. It has a default value,
+  so the source stays compatible. Compile again the code that was compiled against 0.2.0.
+
 ### API
 
-- `LocalPlayerConfig` has the new last field `sampleRates` (`SampleRateRange`, default
+- `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
   PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
 - `estimatedBytesPerSecond` has the new optional parameter `rates`.
+
+### Volume control
+
+- The `volume` and `mute` player commands. Set `LocalPlayerConfig.volume` to a `VolumeControl` to
+  offer them. A null value offers no player command, as before. The player reports the level in
+  every `client/state` (`volume` and `muted`), and it sends the state again when the level changes,
+  also for a change made on the device. On spec 1.0 the commands are in the `client/state`
+  `supported_commands`; on the 9.x wire they are in the `client/hello` `player@v1_support`.
+- New port `VolumeControl` with the value `VolumeLevel`. A volume command outside 0 to 100 is
+  clamped, and a command that the player did not offer is ignored.
+- Android: `AudioManagerVolumeControl(context)` sets the media stream volume of the device, without
+  the system volume panel. A volume set while the server has muted the stream applies on the
+  unmute. The lowest step of the stream, which Android mutes, reports a volume of 0, not a mute.
 
 ### Player
 

@@ -481,6 +481,7 @@ class SettingsRepository(
                     ?.let { name -> SendspinConnectionAuth.entries.firstOrNull { it.name == name } }
                     ?: SendspinConnectionAuth.MUSIC_ASSISTANT,
             ),
+            serverVolume = settings.getBoolean("sendspin_server_volume", false),
         ),
     )
     val sendspinPlayerSettings = _sendspinPlayerSettings.asStateFlow()
@@ -508,6 +509,7 @@ class SettingsRepository(
         settings.putString("sendspin_codec_preference", value.codecPreference.name)
         settings.putInt("sendspin_bit_depth", value.bitDepth)
         settings.putString("sendspin_sample_rates", value.sampleRates.name)
+        settings.putBoolean("sendspin_server_volume", value.serverVolume)
         with(value.connectionOverride) {
             settings.putBoolean("sendspin_use_custom_connection", enabled)
             settings.putBoolean("sendspin_use_tls", tls)
