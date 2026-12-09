@@ -139,8 +139,26 @@ class ArtistDetailsViewModel(
             } else {
                 emptyList()
             }
-            topTracks.show(fetchArtistItemsUseCase.run(artist.topTracksOptions(providers)))
+            // The web falls back to the artist's own tracks when no top-tracks source answers: a
+            // local files library has no top-tracks listing. A provider artist gets no fallback,
+            // because on server 2.10.x a provider without an artist-tracks endpoint would make the
+            // server fetch the tracks of every release.
+            val items = fetchArtistItemsUseCase.run(artist.topTracksOptions(providers))
+                ?: libraryTrackFallback()
+            topTracks.show(items)
         }
+    }
+
+    /**
+     * The artist's own library tracks for a library artist whose top-tracks sources are all
+     * empty. The newest-first order comes from ItemList.select, so reloads keep it. Null for a
+     * provider artist or without tracks.
+     */
+    private suspend fun libraryTrackFallback(): ArtistItems? {
+        if (!artist.isLibraryItem) return null
+        val items = fetchArtistItemsUseCase.run(listOf(ItemList.ArtistTracks(artist.itemId)))
+            ?: return null
+        return items
     }
 
     /** A row without a source picker. */

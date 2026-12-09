@@ -1,6 +1,8 @@
 package io.music_assistant.client.ui.compose.item.artist
 
+import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
+import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.ui.compose.item.ItemList
@@ -26,3 +28,10 @@ internal fun Artist.topTracksOptions(providers: List<ServerProviderInstance>): L
     return listOf(ItemList.ArtistLibraryTopTracks(itemId)) +
         (music + discovery).map { ItemList.ArtistLibraryTopTracks(itemId, it.instanceId) }
 }
+
+/**
+ * The artist's own tracks, newest first by album year, as the web lists them when no top-tracks
+ * source answers. Tracks without a known year go last.
+ */
+internal fun List<AppMediaItem>.newestFirstByAlbumYear(): List<AppMediaItem> =
+    filterIsInstance<Track>().sortedWith(compareByDescending<Track> { it.album?.year ?: 0 })
