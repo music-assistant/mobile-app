@@ -35,6 +35,7 @@
   <string name="action_mark_played">標記為已播放</string>
   <string name="action_mark_unplayed">標記為未播放</string>
   <string name="action_ok">確定</string>
+  <string name="action_open">開啟</string>
   <string name="action_pause">暫停</string>
   <string name="action_play">播放</string>
   <string name="action_play_album_from_here">從這裡播放專輯</string>
@@ -240,6 +241,7 @@
   <string name="common_back">返回</string>
   <string name="common_cancel">取消</string>
   <string name="common_clear">清除</string>
+  <string name="common_continue">繼續</string>
   <string name="common_create">新增</string>
   <string name="common_delete">刪除</string>
   <string name="common_dismiss">關閉</string>
@@ -343,6 +345,8 @@
   <plurals name="item_track_count">
     <item quantity="other">%1$d 首曲目</item>
   </plurals>
+  <string name="keep_screen_on_body">此播放器開啟時螢幕會保持開啟，因此裝置不會自動鎖定，且會消耗更多電量。任何人都可能使用該裝置。關閉播放器後，螢幕就會恢復正常關閉。</string>
+  <string name="keep_screen_on_title">保持螢幕開啟？</string>
   <string name="kind_album">專輯</string>
   <string name="kind_artist">藝人</string>
   <string name="kind_audiobook">有聲書</string>
@@ -411,6 +415,7 @@
   <string name="player_autoplay">自動播放</string>
   <string name="player_crossfade">淡入淡出</string>
   <string name="player_dynamic_colors">動態顏色</string>
+  <string name="player_keep_screen_on">螢幕開啟</string>
   <string name="player_needs_setup">必須設定</string>
   <string name="player_power_off">已關機</string>
   <string name="player_power_on">開機</string>
@@ -634,6 +639,18 @@
   <string name="settings_share_crash_logs">分享當機日誌</string>
   <string name="settings_share_logs">分享日誌</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">點擊與播放</string>
+  <string name="settings_tap_album">點擊專輯</string>
+  <string name="settings_tap_artist">點擊藝人</string>
+  <string name="settings_tap_explanation">系統會為您的使用者帳號儲存這些選項，以便網頁版應用程式和其他裝置也能同步套用。</string>
+  <string name="settings_tap_genre">點擊類型</string>
+  <string name="settings_tap_open">開啟</string>
+  <string name="settings_tap_play">播放</string>
+  <string name="settings_tap_playlist">點擊播放列表</string>
+  <string name="settings_tap_podcast_episode">點擊 Podcast 單集</string>
+  <string name="settings_tap_radio">點擊廣播電台</string>
+  <string name="settings_tap_subtitle">選擇點擊項目時要開啟還是播放</string>
+  <string name="settings_tap_track">點擊曲目</string>
   <string name="settings_use_tls">使用 TLS（wss://）</string>
   <string name="settings_use_tls_wss">使用安全連線 (WSS/TLS)</string>
   <string name="settings_version_info">%1$s 版、架構 %2$s</string>

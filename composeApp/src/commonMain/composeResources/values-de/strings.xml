@@ -97,10 +97,12 @@
   <string name="ambient_sound_volume_hint">Relativ zur Musiklautstärke. Bei 100 % ist das Geräusch so laut wie die Musik.</string>
   <string name="announcement_chime">Vorher Signalton abspielen</string>
   <string name="announcement_custom_volume">Benutzerdefinierte Lautstärke</string>
+  <string name="announcement_custom_volume_unavailable">Die Einstellung für die Durchsagelautstärke dieses Players lässt dies nicht zu</string>
   <string name="announcement_failed">Die Durchsage ist fehlgeschlagen</string>
   <string name="announcement_hold_to_talk">Zum Sprechen gedrückt halten</string>
   <string name="announcement_message">Nachricht</string>
   <string name="announcement_mic_denied">Der Mikrofonzugriff ist deaktiviert. Aktiviere ihn in den Systemeinstellungen.</string>
+  <string name="announcement_mic_gain">Mikrofonverstärkung: +%1$d dB</string>
   <string name="announcement_mic_stopped">Das Mikrofon wurde angehalten</string>
   <string name="announcement_open_settings">Einstellungen öffnen</string>
   <string name="announcement_recording">Zum Senden loslassen · %1$s</string>
@@ -159,6 +161,7 @@
   <string name="cd_autoplay_off">Automatische Wiedergabe aus</string>
   <string name="cd_autoplay_on">Automatische Wiedergabe an</string>
   <string name="cd_autoplay_repeat_locked">Automatische Wiedergabe aus, solange Wiederholen an ist</string>
+  <string name="cd_chapter_progress">Kapitelfortschritt anzeigen</string>
   <string name="cd_close">Schließen</string>
   <string name="cd_collapse_sendspin_advanced">Erweiterte Einstellungen ausblenden</string>
   <string name="cd_connection_history">Verbindungsprotokoll</string>
@@ -184,6 +187,8 @@
   <string name="cd_lyrics_close">Songtext schließen</string>
   <string name="cd_lyrics_offset_decrease">Songtext später anzeigen</string>
   <string name="cd_lyrics_offset_increase">Songtext früher anzeigen</string>
+  <string name="cd_lyrics_pin">Beim Titelwechsel geöffnet lassen</string>
+  <string name="cd_lyrics_unpin">Beim Titelwechsel schließen</string>
   <string name="cd_more">Mehr</string>
   <string name="cd_mute">Stummschalten</string>
   <string name="cd_party_qr">QR-Code zum Beitreten zur Party</string>
@@ -334,6 +339,7 @@
   <string name="item_tab_other_episodes">Weitere Folgen</string>
   <string name="item_tab_similar_tracks">Ähnliche Titel</string>
   <string name="item_tab_versions">Versionen</string>
+  <string name="item_time_left">%1$s verbleibend</string>
   <plurals name="item_track_count">
     <item quantity="one">%1$d Titel</item>
     <item quantity="other">%1$d Titel</item>
@@ -352,6 +358,7 @@
   <string name="library_quick_search">Schnellsuche</string>
   <string name="library_search_global">Überall suchen</string>
   <string name="loading">Wird geladen…</string>
+  <string name="lyrics_none">Kein Songtext</string>
   <string name="lyrics_screen_wake_on">Display bleibt eingeschaltet</string>
   <string name="media_action_forward">30 s vorspulen</string>
   <string name="media_action_next">Weiter</string>
@@ -513,13 +520,21 @@
   <string name="server_id_mismatch_error">Die Server-ID hat sich geändert. Erneute Anmeldung erforderlich.</string>
   <string name="server_too_old_dialog_message">Dieser Music Assistant Server ist zu alt für diese App, daher funktionieren einige Funktionen nicht. Aktualisiere den Server auf Version 2.10 oder neuer.</string>
   <string name="server_too_old_dialog_title">Server-Update erforderlich</string>
+  <string name="settings_about">Über</string>
   <string name="settings_about_description">Music Assistant ist ein kostenloser, selbst gehosteter Open-Source-Musikserver. Verbinde dich unten mit deinem Server, um deine Bibliothek zu durchsuchen und die Wiedergabe im ganzen Zuhause zu steuern.</string>
   <string name="settings_about_learn_more">Mehr Informationen auf music-assistant.io →</string>
+  <string name="settings_about_music_assistant_description">Music Assistant ist ein kostenloser, quelloffener Musikserver, den du selbst hosten kannst. Verbinde dich mit deinem Server, um deine Musikbibliothek zu durchsuchen und die Wiedergabe in deinem gesamten Zuhause zu steuern.</string>
+  <string name="settings_about_subtitle">Versionsinformationen und weitere Details</string>
   <string name="settings_accent_color">Akzentfarbe</string>
   <string name="settings_allow_landscape">Querformat auf allen Geräten erlauben</string>
   <string name="settings_allow_landscape_hint">Experimentell: Im Querformat können Darstellungsfehler auftreten. Nutzung auf eigene Gefahr.</string>
   <string name="settings_app_documentation">App-Dokumentation →</string>
   <string name="settings_app_version_info">Version %1$s, Build %2$s</string>
+  <string name="settings_audiophile_mode">Audiophiler Modus</string>
+  <string name="settings_audiophile_mode_dialog_confirm">Einschalten</string>
+  <string name="settings_audiophile_mode_dialog_message">Verwende diesen Modus nur mit einem USB-DAC oder einem anderen Ausgabegerät, das Abtastraten über 48 kHz unterstützt. Andere Ausgabegeräte wandeln das Audiosignal wieder auf 48 kHz herunter, so dass du keinen Unterschied hörst.\n\nDer Player empfängt bis zu viermal so viele Daten und benötigt entsprechend bis zu viermal so viel Speicher für den Puffer.</string>
+  <string name="settings_audiophile_mode_dialog_title">Audiophilen Modus aktivieren?</string>
+  <string name="settings_audiophile_mode_hint">Spielt mit der ursprünglichen Abtastrate von bis zu 192 kHz ab</string>
   <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">Puffergröße</string>
   <string name="settings_buffer_size_estimate">ca. %1$s MB</string>
@@ -536,6 +551,7 @@
   <string name="settings_car_dsp_unavailable">Eine vorher ausgewählte Voreinstellung wurde serverseitig entfernt und auf "Ohne DSP" zurückgesetzt.</string>
   <string name="settings_car_enqueue_action">Aktionen zum Einreihen in die Warteschlange</string>
   <string name="settings_car_item_actions">Aktionen</string>
+  <string name="settings_car_subtitle">Einstellungen für CarPlay/Android Auto verwalten</string>
   <string name="settings_car_tabs">Tabs</string>
   <string name="settings_client_certificate">Client-Zertifikat (mTLS)</string>
   <string name="settings_client_certificate_choose">Auswählen</string>
@@ -555,9 +571,11 @@
   <string name="settings_connecting">Verbinden…</string>
   <string name="settings_connecting_remote">Verbinde mit Remote-Server…</string>
   <string name="settings_connecting_to">Verbinde mit %1$s:%2$s…</string>
+  <string name="settings_connection">Verbindung</string>
   <string name="settings_connection_direct">Direkt</string>
   <string name="settings_connection_experimental">Experimentell</string>
   <string name="settings_connection_method">Verbindungsmethode</string>
+  <string name="settings_connection_subtitle">Verbindung zum Music Assistant Server konfigurieren</string>
   <string name="settings_connection_webrtc">WebRTC</string>
   <string name="settings_custom_sendspin">Benutzerdefinierte Sendspin-Verbindung</string>
   <string name="settings_custom_sendspin_ma_sign_in">Mit Music Assistant anmelden</string>
@@ -576,6 +594,8 @@
   <string name="settings_history_direct">Direkt</string>
   <string name="settings_history_webrtc">WebRTC (Remote-Zugriff)</string>
   <string name="settings_host">Host</string>
+  <string name="settings_interface">Oberfläche</string>
+  <string name="settings_interface_subtitle">App-Oberfläche und Verhalten verwalten</string>
   <string name="settings_local_network_onboarding_body_ios">Wenn du dich zum ersten Mal mit deinem Server verbindest, fragt iOS nach der Erlaubnis, auf dein lokales Netzwerk zuzugreifen. Tippe auf Erlauben – sonst kann die App deinen Server nicht finden oder erreichen.</string>
   <string name="settings_local_network_onboarding_title_ios">Zugriff auf lokales Netzwerk</string>
   <string name="settings_local_network_prompt_ios">iOS fragt nach der Erlaubnis, auf dein lokales Netzwerk zuzugreifen. Tippe auf „Erlauben“, damit die App deinen Server finden und erreichen kann.</string>
@@ -583,7 +603,9 @@
   <string name="settings_local_player_clear_name">Name zurücksetzen</string>
   <string name="settings_local_player_disabled">Lokaler Player (Sendspin-Protokoll)</string>
   <string name="settings_local_player_enabled">Lokaler Player aktiviert</string>
+  <string name="settings_local_player_subtitle">Verwendet den integrierten Sendspin-Client für die lokale Audiowiedergabe</string>
   <string name="settings_logs">Logs</string>
+  <string name="settings_logs_subtitle">Protokolle und Absturzberichte zur Fehlerdiagnose</string>
   <string name="settings_misc">Sonstiges</string>
   <string name="settings_no_saved_connections">Noch keine gespeicherten Verbindungen</string>
   <string name="settings_path">Pfad</string>
@@ -599,6 +621,8 @@
   <string name="settings_scan_qr">QR-Code scannen</string>
   <string name="settings_sendspin_advanced_summary">Puffer, benutzerdefinierte Verbindung und mehr</string>
   <string name="settings_sendspin_advanced_title">Erweiterte Einstellungen</string>
+  <string name="settings_sendspin_enable">Sendspin-Player aktivieren</string>
+  <string name="settings_sendspin_explanation">Ermöglicht die direkte Wiedergabe über dein Gerät.</string>
   <string name="settings_sendspin_intro">Aktivieren, um Musik direkt über dieses Gerät abzuspielen.</string>
   <string name="settings_sendspin_require_encryption">Verschlüsselte Verbindung erzwingen</string>
   <string name="settings_sendspin_reset_defaults">Zurücksetzen</string>
@@ -631,6 +655,7 @@
   <string name="sleep_timer_hours">%1$d Stunden</string>
   <string name="sleep_timer_minutes">%1$d Minuten</string>
   <string name="sleep_timer_stops_in">Endet in %1$s</string>
+  <string name="sort_album">Album</string>
   <string name="sort_artist">Künstler</string>
   <string name="sort_date_added">Hinzugefügt am</string>
   <string name="sort_date_favorited">Favorisiert am</string>
@@ -643,7 +668,10 @@
   <string name="sort_play_count">Wiedergaben</string>
   <string name="sort_position">Position</string>
   <string name="sort_release_date">Veröffentlichung</string>
+  <string name="sort_track_number">Titelnummer</string>
   <string name="sort_year">Jahr</string>
+  <string name="timeline_show_duration">Wiedergabedauer anzeigen</string>
+  <string name="timeline_show_time_left">Verbleibende Zeit anzeigen</string>
   <string name="toast_added_to_playlist">Zu %1$s hinzugefügt</string>
   <string name="toast_error_add_playlist">Fehler beim Hinzufügen zur Wiedergabeliste</string>
   <string name="toast_error_create_playlist">Fehler beim Erstellen der Wiedergabeliste</string>
