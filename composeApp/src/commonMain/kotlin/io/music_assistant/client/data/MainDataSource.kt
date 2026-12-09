@@ -651,7 +651,10 @@ class MainDataSource(
                                             // happen here instead. The scopes survive a seamless
                                             // reconnect, so the last known step is refreshed too.
                                             updateUserPreferences()
-                                            updateVolumeStep(_grantedScopes.value)
+                                            // Not inline: this branch runs on a flaky link, and a
+                                            // request that sits for its 10 s timeout would keep the
+                                            // collector from handling the next state change.
+                                            launch { updateVolumeStep(_grantedScopes.value) }
 
                                             // Sendspin reinit: WebRTC sendspin auth is inherited
                                             // from the data channel itself, not JSON-RPC auth state,
