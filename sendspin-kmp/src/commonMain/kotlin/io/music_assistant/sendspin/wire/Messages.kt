@@ -108,6 +108,31 @@ internal data class EncryptedDeviceInfo(
 /** Spec cap, in UTF-8 bytes, on the `client/hello` `name` and on each `device_info` string. */
 internal const val MAX_HELLO_TEXT_BYTES = 64
 
+/** Spec 1.0.0-rc2 caps on the `server/hello` `languages` list. */
+internal const val MAX_HELLO_LANGUAGES = 8
+internal const val MAX_LANGUAGE_TAG_BYTES = 35
+
+/** Spec 1.0.0-rc2: a `group_id` is 32 bytes as base64url without padding. */
+private val GROUP_ID_PATTERN = Regex("[A-Za-z0-9_-]{43}")
+
+internal val String.utf8Bytes: Int get() = encodeToByteArray().size
+
+/** The reason when `server/hello` exceeds a spec 1.0.0-rc2 cap, else null. */
+internal fun ServerMessage.Hello.outOfRange(): String? = when {
+    serverName.utf8Bytes > MAX_HELLO_TEXT_BYTES -> "server/hello name over $MAX_HELLO_TEXT_BYTES bytes"
+    languages != null && languages.size !in 1..MAX_HELLO_LANGUAGES -> "server/hello has ${languages.size} languages"
+    languages?.any { it.utf8Bytes > MAX_LANGUAGE_TAG_BYTES } == true ->
+        "server/hello language tag over $MAX_LANGUAGE_TAG_BYTES bytes"
+    else -> null
+}
+
+/** The reason when a field of `group/update` is outside its spec 1.0.0-rc2 range, else null. */
+internal fun GroupUpdatePayload.outOfRange(): String? = when {
+    groupId?.matches(GROUP_ID_PATTERN) == false -> "group_id is not 43 base64url characters"
+    (groupName?.utf8Bytes ?: 0) > MAX_HELLO_TEXT_BYTES -> "group_name over $MAX_HELLO_TEXT_BYTES bytes"
+    else -> null
+}
+
 /** The longest prefix of whole code points that fits in [maxBytes] bytes of UTF-8. */
 internal fun String.truncateUtf8(maxBytes: Int): String {
     var bytes = 0
@@ -137,7 +162,7 @@ internal data class PairMethodDescriptor(val method: String)
  */
 internal fun pairMethods(wire: WireVersion, methods: List<String>): JsonElement = when (wire) {
     WireVersion.LEGACY_9 -> JsonArray(methods.map { SendspinJson.encodeToJsonElement(PairMethodDescriptor(it)) })
-    WireVersion.SPEC_1_0 -> JsonObject(methods.associateWith { JsonObject(emptyMap()) })
+    WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> JsonObject(methods.associateWith { JsonObject(emptyMap()) })
 }
 
 @Serializable
@@ -193,7 +218,7 @@ internal data class EncryptedServerHelloMessage(
 ) : SendspinMessage
 
 @Serializable
-internal data class EncryptedServerHelloPayload(val name: String)
+internal data class EncryptedServerHelloPayload(val name: String, val languages: List<String>? = null)
 
 @Serializable
 internal data class ServerActivateMessage(
@@ -465,9 +490,12 @@ internal data class ServerCommandPayload(
     val source: SourceCommandObject? = null,
 )
 
-/** `start` authorizes one client-to-server stream; `stop` ends it. */
+/** `start` authorizes one client-to-server stream; `stop` ends it, with [unsupportedFormat] when the format is the cause. */
 @Serializable
-internal data class SourceCommandObject(val command: String) {
+internal data class SourceCommandObject(
+    val command: String,
+    @SerialName("unsupported_format") val unsupportedFormat: Boolean? = null,
+) {
     companion object {
         const val START = "start"
         const val STOP = "stop"

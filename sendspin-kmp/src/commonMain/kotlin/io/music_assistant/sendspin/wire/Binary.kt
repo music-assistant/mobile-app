@@ -47,7 +47,7 @@ internal object BinaryFrames {
     /** Header bytes before the encoded audio. */
     fun headerBytes(wire: WireVersion): Int = when (wire) {
         WireVersion.LEGACY_9 -> TIMESTAMP_BYTES
-        WireVersion.SPEC_1_0 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
     }
 
     /**

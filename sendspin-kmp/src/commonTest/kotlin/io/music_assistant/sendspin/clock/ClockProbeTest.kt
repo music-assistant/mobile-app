@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -63,7 +64,7 @@ class ClockProbeTest {
 
         advanceTimeBy(120_000)
         assertTrue(run.isActive, "answered probes never trip liveness")
-        assertTrue(sync.isConverged)
+        assertTrue(sync.isSynced)
         val bursts = sendTimes.chunked(ClockProbe.PROBES_PER_BURST)
         assertTrue(bursts.dropLast(1).all { it.size == ClockProbe.PROBES_PER_BURST }, "burst sizes")
         assertTrue(
@@ -78,7 +79,7 @@ class ClockProbeTest {
     }
 
     @Test
-    fun aBurstKeepsEightProbesAfterAnUnansweredProbe() = runTest {
+    fun aBurstKeepsEightProbesAfterAnUnansweredProbeAndFeedsNothing() = runTest {
         val clock = MonotonicClock { currentTime * 1_000 }
         val sync = ClockSync(clock)
         val sendTimes = mutableListOf<Long>()
@@ -100,7 +101,7 @@ class ClockProbeTest {
         val gaps = sendTimes.zipWithNext { a, b -> b - a }
         assertEquals(ClockProbe.PROBE_TIMEOUT_MILLIS, gaps[3], "the first unanswered probe waits the full timeout")
         assertTrue(gaps.drop(4).all { it == ClockProbe.STALLED_PROBE_TIMEOUT_MILLIS }, "stalled gaps $gaps")
-        assertTrue(sync.isSynced, "the burst still fed its best reply")
+        assertFalse(sync.isSynced, "spec: a burst with a timed-out reply feeds the filter nothing")
         advanceTimeBy(100)
         assertEquals(ClockProbe.PROBES_PER_BURST + 1, sendTimes.size, "the next burst starts on the warm-up cadence")
         assertEquals(ClockProbe.WARMUP_BURST_INTERVAL_MILLIS, sendTimes.last() - sendTimes.first())

@@ -14,7 +14,6 @@ import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.SendspinDeps
 import io.music_assistant.sendspin.api.SendspinPlayer
 import io.music_assistant.sendspin.api.SourceConfig
-import io.music_assistant.sendspin.api.SourceDialect
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
 import io.music_assistant.sendspin.api.StopCause
@@ -37,6 +36,7 @@ import io.music_assistant.sendspin.identity.SendspinTrustStore
 import io.music_assistant.sendspin.noise.crypto.CryptographyKotlinNoiseCrypto
 import io.music_assistant.sendspin.noise.crypto.NoiseCrypto
 import io.music_assistant.sendspin.session.Activation
+import io.music_assistant.sendspin.session.ActivationPolicy
 import io.music_assistant.sendspin.session.NoiseSession
 import io.music_assistant.sendspin.session.SessionConfig
 import io.music_assistant.sendspin.session.SessionHandler
@@ -59,6 +59,7 @@ import io.music_assistant.sendspin.wire.ServerMessage
 import io.music_assistant.sendspin.wire.SourceFeatures
 import io.music_assistant.sendspin.wire.SourceStateObject
 import io.music_assistant.sendspin.wire.SourceSupport
+import io.music_assistant.sendspin.wire.StreamStartPlayer
 import io.music_assistant.sendspin.wire.VersionedRole
 import io.music_assistant.sendspin.wire.WireAudioFormat
 import io.music_assistant.sendspin.wire.WireCodec
@@ -231,7 +232,7 @@ internal class SendspinPlayerImpl(
                         it.sampleRates,
                         it.bufferSeconds,
                         // The 9.x wire has a different, older source role.
-                        it.source.takeIf { _ -> it.endpoint.wire == WireVersion.SPEC_1_0 },
+                        it.source.takeIf { _ -> it.endpoint.wire.isSpec },
                         it.volume,
                     )
                 }
@@ -247,6 +248,7 @@ internal class SendspinPlayerImpl(
                             deps.clock,
                             deps.audioDispatcher,
                             sourceHealth,
+                            rc1 = key.endpoint.wire == WireVersion.SPEC_1_0,
                         )
                     }
                     supervisor.run(
@@ -306,16 +308,24 @@ internal class SendspinPlayerImpl(
                 )
             },
             roles = listOfNotNull(VersionedRole.PLAYER_V1, VersionedRole.SOURCE_V1.takeIf { key.source != null }),
-            sourceSupport = key.source?.dialect?.let(::sourceSupportFor),
+            sourceSupport = key.source?.let { sourceSupportFor(key.endpoint.wire) },
         )
+
+        /** Spec 1.0.0-rc2: the player plays only while the connection declares the `playback` activity. */
+        private var gatedOnPlayback = false
+        private var playback = false
+        private val playerStreams: Boolean get() = playback || !gatedOnPlayback
 
         override fun onReady(info: SessionInfo) {
             serverName = info.serverName
             newConnection = true
+            gatedOnPlayback = info.wire == WireVersion.SPEC_1_0_RC2
+            playback = false
             source.value?.onReady(trusted = info.trustLevel == TrustLevel.USER)
         }
 
         override fun onActivated(activation: Activation) {
+            playback = ActivationPolicy.ACTIVITY_PLAYBACK in activation.activities
             source.value?.onActivated(activation)
             _events.tryEmit(PlayerEvent.ServerRefreshNeeded)
         }
@@ -323,14 +333,7 @@ internal class SendspinPlayerImpl(
         override suspend fun onMessage(message: ServerMessage) {
             when (message) {
                 is ServerMessage.Time -> clockSync.onReply(message.payload, message.receivedAtMicros)
-                is ServerMessage.StreamStart -> message.player?.let { format ->
-                    if (held.value) _events.tryEmit(PlayerEvent.StreamStartedWhileHeld(playerId))
-                    pipeline.apply(
-                        StreamLifecycle.onStart(pipeline.phase, pipeline.stream.value.format, format, newConnection),
-                    )
-                    newConnection = false
-                }
-
+                is ServerMessage.StreamStart -> message.player?.let(::onStreamStart)
                 is ServerMessage.StreamEnd -> pipeline.apply(StreamLifecycle.onEnd(pipeline.phase))
                 is ServerMessage.StreamClear ->
                     pipeline.apply(StreamLifecycle.onClear(pipeline.phase, message.fromTimestampMicros))
@@ -342,7 +345,19 @@ internal class SendspinPlayerImpl(
             }
         }
 
-        override fun onAudio(chunk: AudioChunk) = pipeline.onAudio(chunk)
+        private fun onStreamStart(format: StreamStartPlayer) {
+            if (!playerStreams) {
+                logger.i { "Ignoring stream/start: the connection has no playback activity" }
+                return
+            }
+            if (held.value) _events.tryEmit(PlayerEvent.StreamStartedWhileHeld(playerId))
+            pipeline.apply(StreamLifecycle.onStart(pipeline.phase, pipeline.stream.value.format, format, newConnection))
+            newConnection = false
+        }
+
+        override fun onAudio(chunk: AudioChunk) {
+            if (playerStreams) pipeline.onAudio(chunk)
+        }
 
         /**
          * The spec has the client ignore a command that it did not offer. The new level reaches the
@@ -372,7 +387,7 @@ internal class SendspinPlayerImpl(
 
         private suspend fun reportState(session: NoiseSession) = when (session.wire) {
             WireVersion.LEGACY_9 -> reportLegacyState(session)
-            WireVersion.SPEC_1_0 -> reportSpecState(session)
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> reportSpecState(session)
         }
 
         /**
@@ -403,15 +418,16 @@ internal class SendspinPlayerImpl(
         }
 
         /**
-         * Spec 1.0.0-rc1: `available` only once the time filter has converged (the
-         * server starts no stream before it), then again on every change of the delay or of
-         * the source signal or of the output level. The first report of a connection always says
-         * `present`. The reported delay is informational for the server's send-ahead; the
-         * scheduler still applies the signed [LocalPlayerConfig.userDelayMs] itself.
+         * Spec 1.0.0: `available` only once the time filter has its first sample (the server
+         * starts no stream before it, and a strict server drops a client whose first state
+         * takes over 5 s), then again on every change of the delay or of the source signal or
+         * of the output level. The first report of a connection always says `present`. The
+         * reported delay is informational for the server's send-ahead; the scheduler still
+         * applies the signed [LocalPlayerConfig.userDelayMs] itself.
          */
         @OptIn(ExperimentalCoroutinesApi::class)
         private suspend fun reportSpecState(session: NoiseSession) {
-            while (!clockSync.isConverged) delay(CLOCK_POLL_MILLIS)
+            while (!clockSync.isSynced) delay(CLOCK_POLL_MILLIS)
             val delays = config.filterNotNull().map { it.userDelayMs }
             val signals = source.flatMapLatest { it?.signal ?: flowOf(null) }
             combine(delays, signals, levels(), ::SpecState).distinctUntilChanged().collect { (delayMs, signal, level) ->
@@ -517,10 +533,10 @@ internal class SendspinPlayerImpl(
     }
 
     internal companion object {
-        /** Spec 1.0.0-rc1 activates the role only with this object; the current spec forbids it. */
-        fun sourceSupportFor(dialect: SourceDialect): SourceSupport? = when (dialect) {
-            SourceDialect.SPEC -> null
-            SourceDialect.RC1 -> SourceSupport(SourceFeatures(lineSense = true))
+        /** Spec 1.0.0-rc1 activates the role only with this object; rc2 forbids it. */
+        fun sourceSupportFor(wire: WireVersion): SourceSupport? = when (wire) {
+            WireVersion.SPEC_1_0 -> SourceSupport(SourceFeatures(lineSense = true))
+            WireVersion.LEGACY_9, WireVersion.SPEC_1_0_RC2 -> null
         }
 
         const val STATE_REPORT_MILLIS = 2_000L

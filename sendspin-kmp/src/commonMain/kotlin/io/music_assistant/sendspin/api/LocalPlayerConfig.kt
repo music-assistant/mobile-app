@@ -24,7 +24,7 @@ public data class LocalPlayerConfig(
     val bufferSeconds: Int,
     /** Manual playback lag, added to every chunk's presentation time. */
     val userDelayMs: Int,
-    /** Offers the `source@v1` role next to the player role. Only [WireVersion.SPEC_1_0] has it. */
+    /** Offers the `source@v1` role next to the player role. Only a spec wire ([WireVersion.isSpec]) has it. */
     val source: SourceConfig? = null,
     /** The rates offered for FLAC and PCM. Opus and the PCM fallback are always 48 kHz. */
     val sampleRates: SampleRateRange = SampleRateRange.STANDARD,

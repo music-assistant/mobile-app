@@ -32,22 +32,11 @@ public class CapturedAudio(
 )
 
 /**
- * What the player offers as a source. A change of [capture] or [dialect]
- * restarts the connection, because the roles travel in `client/hello`.
+ * What the player offers as a source. A change of [capture] restarts the connection, because
+ * the roles travel in `client/hello`. The revision of the role follows the [WireVersion] of the
+ * endpoint: [WireVersion.SPEC_1_0] has the rc1 shape, [WireVersion.SPEC_1_0_RC2] the current one.
  */
-public data class SourceConfig(
-    val capture: AudioCapture,
-    val dialect: SourceDialect = SourceDialect.SPEC,
-)
-
-/** The revision of the source role that the server speaks. The handshake does not tell, so the app selects it. */
-public enum class SourceDialect {
-    /** The current spec: no source object in `client/hello`, and a start needs the `playback` activity. */
-    SPEC,
-
-    /** Spec 1.0.0-rc1 (aiosendspin 10.3 and older): a source object in `client/hello`, and a start needs no activity. */
-    RC1,
-}
+public data class SourceConfig(val capture: AudioCapture)
 
 public enum class SourceStatus {
     /** No source is offered, or the server has not answered yet. */

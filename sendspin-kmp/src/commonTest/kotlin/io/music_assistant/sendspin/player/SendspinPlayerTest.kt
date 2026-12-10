@@ -76,6 +76,8 @@ import io.music_assistant.sendspin.api.SendspinPlayer as SendspinPlayerApi
 internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion) {
     protected inner class Harness(
         val scope: TestScope,
+        /** The wire of this player; the class wire unless a test asks for another. */
+        val wire: WireVersion,
         private val unpairedAccess: Boolean,
         private val sharedPsk: ByteArray?,
         source: SourceConfig?,
@@ -192,6 +194,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
     }
 
     protected fun playerTest(
+        wire: WireVersion = this.wire,
         unpairedAccess: Boolean = true,
         sharedPsk: ByteArray? = null,
         source: SourceConfig? = null,
@@ -201,7 +204,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
             { config, deps, scope -> SendspinPlayer(config, deps, scope) },
         block: suspend TestScope.(Harness) -> Unit,
     ) = runTest {
-        val h = Harness(this, unpairedAccess, sharedPsk, source, volume, encoders, create)
+        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, create)
         h.start()
         block(h)
     }
@@ -478,7 +481,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
     @Test
     fun fivePairingRequiredRejectionsEndInFailedUnauthorized() = playerTest(unpairedAccess = false) { h ->
         repeat(5) { i ->
-            val server = FakeNoiseServer(h.crypto, h.nextTransport(), h.serverStatic, wire = wire)
+            val server = FakeNoiseServer(h.crypto, h.nextTransport(), h.serverStatic, wire = h.wire)
             server.establish()
             server.completeHelloExchange()
             server.activate()

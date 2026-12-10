@@ -9,7 +9,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 /** A server text message after exactly one parse. Handlers never touch JSON again. */
 internal sealed interface ServerMessage {
     data object AuthOk : ServerMessage
-    data class Hello(val serverName: String) : ServerMessage
+    data class Hello(val serverName: String, val languages: List<String>? = null) : ServerMessage
     data class Activate(val payload: ServerActivatePayload) : ServerMessage
 
     /** The session sets [receivedAtMicros], the local receive time of the reply; the codec leaves it null. */
@@ -76,7 +76,9 @@ internal object WireCodec {
 
     private fun decode(type: String, json: JsonObject): ServerMessage = when (type) {
         "auth_ok" -> ServerMessage.AuthOk
-        "server/hello" -> ServerMessage.Hello(from<EncryptedServerHelloMessage>(json).payload.name)
+        "server/hello" -> from<EncryptedServerHelloMessage>(json).payload.let {
+            ServerMessage.Hello(it.name, it.languages)
+        }
         "server/activate" -> ServerMessage.Activate(from<ServerActivateMessage>(json).payload)
         "server/time" -> ServerMessage.Time(from<ServerTimeMessage>(json).payload)
         "server/state" -> ServerMessage.State(from<ServerStateMessage>(json).payload)

@@ -20,7 +20,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * a burst always has [PROBES_PER_BURST] probes, and bursts start at most 10 s
  * apart. A probe unanswered for [PROBE_TIMEOUT_MILLIS] means a stalled link, so
  * the probes after it wait only [STALLED_PROBE_TIMEOUT_MILLIS] until a reply
- * arrives again. A silent burst therefore lasts [SILENT_BURST_MILLIS].
+ * arrives again. A silent burst therefore lasts [SILENT_BURST_MILLIS]. A burst
+ * with an unanswered probe is not valid: it feeds the filter nothing, because
+ * its samples were taken through a stall.
  *
  * A connection check (an increment of [connectionChecks]) starts a burst at once,
  * and the bursts after it repeat with no wait while they stay silent. So a dead
@@ -43,10 +45,13 @@ internal class ClockProbe(
         while (true) {
             val burstStartMicros = clock.nowMicros()
             var timeoutMillis = PROBE_TIMEOUT_MILLIS
+            var valid = true
             repeat(PROBES_PER_BURST) {
-                timeoutMillis = if (probe(timeoutMillis)) PROBE_TIMEOUT_MILLIS else STALLED_PROBE_TIMEOUT_MILLIS
+                val answered = probe(timeoutMillis)
+                valid = valid && answered
+                timeoutMillis = if (answered) PROBE_TIMEOUT_MILLIS else STALLED_PROBE_TIMEOUT_MILLIS
             }
-            silentBursts = if (sync.endBurst() == 0) silentBursts + 1 else 0
+            silentBursts = if (sync.endBurst(valid) == 0) silentBursts + 1 else 0
             if (silentBursts >= SILENT_BURSTS_LIMIT) throw ServerSilentException()
             checking = checking && silentBursts > 0
             if (checking) continue

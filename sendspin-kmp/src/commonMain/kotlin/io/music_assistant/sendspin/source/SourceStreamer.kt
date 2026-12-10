@@ -7,7 +7,6 @@ import io.music_assistant.sendspin.api.CaptureFormat
 import io.music_assistant.sendspin.api.EncoderFactory
 import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.SourceConfig
-import io.music_assistant.sendspin.api.SourceDialect
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
 import io.music_assistant.sendspin.clock.ClockSync
@@ -53,6 +52,8 @@ internal class SourceStreamer(
     /** Where the capture is collected and encoded. */
     private val encodeDispatcher: CoroutineDispatcher,
     private val health: SourceCodecHealth,
+    /** The rc1 shape of the role (aiosendspin 10.x): a `start` needs no activity, and there is no decline. */
+    private val rc1: Boolean,
 ) {
     private val logger = Logger.withTag("Sendspin.Source")
     private val _status = MutableStateFlow(SourceStatus.Off)
@@ -92,7 +93,7 @@ internal class SourceStreamer(
 
     /** Spec 1.0.0-rc1 servers send `start` without declaring the playback activity. */
     private val canStream: Boolean
-        get() = roleActive && (playback || config.dialect == SourceDialect.RC1)
+        get() = roleActive && (playback || rc1)
 
     /** A new connection: a `start` does not survive a reconnect. */
     fun onReady(trusted: Boolean) {
@@ -143,7 +144,8 @@ internal class SourceStreamer(
             }
 
             SourceCommandObject.STOP -> {
-                logger.i { "Source stop" }
+                // The capture format is inside the set that every server accepts, so this is a server fault.
+                logger.i { "Source stop${" (unsupported format)".takeIf { command.unsupportedFormat == true }.orEmpty()}" }
                 authorized.value = null
             }
             else -> logger.d { "Ignoring source command ${command.command}" }
@@ -202,7 +204,7 @@ internal class SourceStreamer(
             authorized.compareAndSet(start, null)
             _status.update { if (it == SourceStatus.Streaming) SourceStatus.Ready else it }
             // An input that gave nothing declines the start, which only the current spec defines.
-            val declines = inputEnded && config.dialect == SourceDialect.SPEC
+            val declines = inputEnded && !rc1
             if (announced != null || declines) endStream(session)
         }
     }
