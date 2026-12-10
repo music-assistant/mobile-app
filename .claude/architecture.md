@@ -576,6 +576,11 @@ actual class PlatformFeature {
   session gets new ViewModels. The Main entry serves one origin (`Nav.Main.origin`): a reconnect
   that lands on another origin replaces the entry, because the same address can answer as another
   server. A seamless reconnect keeps the screen and the ViewModels.
+- **Known servers**: the app keeps one token for each server and user (`SettingsRepository.getToken`),
+  and the users of each server (`knownUsers`). A logout keeps the token, so the user can sign in
+  again from the Known servers list with one tap. `ServerSwitcher` (`connection/`) ends the session,
+  connects the route and lets the saved sign-in run. See the "Known servers" section of
+  `.claude/settings-screen.md`.
 
 ## HTTP Clients
 

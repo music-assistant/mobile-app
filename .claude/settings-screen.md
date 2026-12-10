@@ -55,9 +55,10 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 |---------------|---------|
 | `Disconnected` | The local network onboarding card, `ConnectionMethodTabs`, the connection error |
 | `Connecting`, `Reconnecting` | `ConnectingSection` with a Cancel button |
-| `Connected` | `ConnectionSettingsSection` (server info and login) |
+| `Connected` | `ConnectionSettingsSection` (server info, login and known servers) |
 
-4. `LogsSection`, always.
+4. `KnownServersSection` while the session is `Disconnected`. See "Known servers".
+5. `LogsSection`, always.
 
 ### Connection
 
@@ -84,9 +85,7 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 - Port field. If the port is 8123, a hint tells the user that 8123 is the Home Assistant port.
 - `ClientCertificateSetting`, shown only when TLS is on. See "Client certificate".
 - A preview of the WebSocket URL (`ConnectionInfo.previewWsUrl`).
-- Connect button. It shows "Connect with saved credentials" if a token exists for a server at this address.
-- History button. It opens `ConnectionHistoryDialog`. A row fills the fields of its tab. Delete removes the row
-  and the token of its server.
+- Connect button. It shows "Connect with saved credentials" if a server at this address has a saved sign-in.
 
 #### WebRTC tab
 
@@ -201,17 +200,66 @@ authorization.
 ### Logout
 
 1. The user taps Logout. `AuthenticationViewModel.logout` calls `AuthenticationManager.logout`.
-2. The manager deletes the token of the current server and calls `ServiceClient.logout`.
-3. The client sets `AuthProcessState.LoggedOut`, removes the user and sends `auth/logout`.
-4. The server revokes the token and closes the socket. The client connects again without a login, and
-   `TopLevelNavRoot` routes back to the Connect screen, which shows the login form.
+2. The manager blocks the automatic sign-in and calls `ServiceClient.logout`.
+3. The client sets `AuthProcessState.LoggedOut` and removes the user. It does not send `auth/logout`,
+   because the server deletes the token with it. The token stays, and the user stays in the Known servers
+   list.
+4. `TopLevelNavRoot` routes back to the Connect screen, which shows the login form and the Known servers
+   list. A tap on a known user lifts the block and signs in again. A manual login lifts it too.
 
-The app does not disconnect on logout. A provider load that the logout started stops with the old socket.
+The app does not disconnect on logout. The session stays connected, so the login form can sign in as another
+user at once.
 
 ### Disconnect
 
 `SettingsViewModel.disconnect` cancels a connection attempt and calls `ServiceClient.disconnectByUser`. The
 token stays in the settings, so the next connection signs in with it.
+
+## Known servers
+
+`KnownServersSection` (`ui/compose/settings/sections/`) lists the servers that the app signed in to. It shows
+under the connection form of the Connect screen, and under the Sign-in section of Settings → Connection. It
+shows nothing while the list is empty. `SettingsViewModel.knownServers` makes the list with `knownServers`
+(`settings/KnownServer.kt`) from three settings flows: the connection history, the known users and the token
+revision, so a token that the server refuses changes the row at once.
+
+One card for each server, most recently used first:
+
+- The title is the server name, or the address if the server sends no name. The line under it shows
+  "Connected" for the connected server and the time of the last sign-in, like "2 hours ago"
+  (`RelativeTime`, `utils/`). A tap on the card connects as the most recent user of the server.
+- A server that the app reached over more than one address shows one chip for each address. The selected
+  chip is the address of the next tap.
+- One row for each user that signed in: the display name, the role, the time of the last sign-in, and
+  "Sign-in needed" if the server refused the token. The signed-in user shows "Signed in". A tap on a row
+  connects as that user. The delete icon of a row forgets the user and its token.
+- The delete icon of the card asks for a confirmation, then it forgets the server: its addresses, its users
+  and their tokens.
+
+A tap calls `SettingsViewModel.connectTo`, which gives the route and the user to `ServerSwitcher`
+(`connection/`). The switcher makes the user the most recent one of the server, lifts the logout block,
+ends the session if it is not disconnected, fills the connection settings with the route, and connects. The
+saved sign-in then runs as on every connection. While the switch runs, `TopLevelNavRoot` shows
+`ServerSwitchDialog`, a progress dialog with a Cancel button, over the screens. The dialog closes when the
+session is signed in, when the login form shows, or when the connection fails, and the Connect screen then
+shows the error under the fields of the route. A switch waits 30 s at most.
+
+The app does not send `auth/logout` for a forgotten user, because that command revokes only the token of
+the current session. A login token of the server expires after 30 days without use.
+
+### Storage
+
+- `SettingsRepository.getToken` and `setToken` keep one token for each server and user, under
+  `token_<server_id>_<user_id>` in the `secrets` store. `savedLogin(serverId)` gives the sign-in that an
+  automatic login tries: the most recent user with a token, or the token under `token_<server_id>` that a
+  version before user rows saved. The first sign-in with such a token moves it under the user.
+- `knownUsers` keeps the users of each server under `known_users` in the `secrets` store (`KnownUser`:
+  id, user name, display name, role, time of the last sign-in). `rememberUser` writes a row on each
+  authenticated session. The `connection_history` entries carry the time of the last sign-in too.
+- `AuthenticationManager` keeps the sign-in that it tried (`attemptedLogin`). A refused automatic login
+  clears that token only. A refused manual login clears no token.
+- The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
+  unique on its server only.
 
 ## Local player
 

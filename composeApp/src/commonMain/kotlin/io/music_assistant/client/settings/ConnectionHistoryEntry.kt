@@ -50,7 +50,7 @@ data class ConnectionHistoryEntry(
         private const val SHORT_SERVER_ID_LENGTH = 8
 
         /** The single place a history entry is built from a live, identified connection. */
-        fun from(state: SessionState.Connected, serverInfo: ServerInfo): ConnectionHistoryEntry =
+        fun from(state: SessionState.Connected, serverInfo: ServerInfo, lastUsedAt: Long): ConnectionHistoryEntry =
             when (state) {
                 is SessionState.Connected.Direct -> ConnectionHistoryEntry(
                     type = ConnectionType.DIRECT,
@@ -58,6 +58,7 @@ data class ConnectionHistoryEntry(
                     port = state.connectionInfo.port,
                     isTls = state.connectionInfo.isTls,
                     basePath = state.connectionInfo.basePath,
+                    lastUsedAt = lastUsedAt,
                     serverName = serverInfo.name?.takeIf { it.isNotBlank() },
                     serverId = serverInfo.serverId,
                 )
@@ -65,6 +66,7 @@ data class ConnectionHistoryEntry(
                 is SessionState.Connected.WebRTC -> ConnectionHistoryEntry(
                     type = ConnectionType.WEBRTC,
                     remoteId = state.remoteId.rawId,
+                    lastUsedAt = lastUsedAt,
                     serverName = serverInfo.name?.takeIf { it.isNotBlank() },
                     serverId = serverInfo.serverId,
                 )

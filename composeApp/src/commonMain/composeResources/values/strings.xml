@@ -170,7 +170,6 @@
   <string name="cd_chapter_progress">Show chapter progress</string>
   <string name="cd_close">Close</string>
   <string name="cd_collapse_sendspin_advanced">Hide advanced configuration</string>
-  <string name="cd_connection_history">Connection history</string>
   <string name="cd_crossfade_off">Crossfade off</string>
   <string name="cd_crossfade_on">Crossfade on</string>
   <string name="cd_current_player">Current player: %1$s</string>
@@ -601,6 +600,9 @@
   <string name="settings_error_local_network_ios">Could not reach the server. iOS needs permission to access your local network — tap Allow if a prompt appeared, or enable it later in Settings &gt; Privacy &amp; Security &gt; Local Network. Also make sure your device is on the same network as the server, then try again.</string>
   <string name="settings_error_offline_ios">Could not reach the server. Check that the address is correct and your device is online and on the same network as the server, then try again.</string>
   <string name="settings_exit_app">EXIT APP</string>
+  <string name="settings_forget_server">Forget server</string>
+  <string name="settings_forget_server_message">Remove %1$s, its users and their saved sign-ins from this device?</string>
+  <string name="settings_forget_user">Forget user</string>
   <string name="settings_hi_res_audio">24-bit audio</string>
   <string name="settings_hi_res_audio_hint">Uses 50% more bandwidth than 16-bit audio</string>
   <string name="settings_hi_res_audio_lossless_only">Available with FLAC or PCM</string>
@@ -610,6 +612,11 @@
   <string name="settings_host">Host</string>
   <string name="settings_interface">Interface</string>
   <string name="settings_interface_subtitle">Manage app interface and behaviour</string>
+  <string name="settings_known_server_connected">Connected</string>
+  <string name="settings_known_server_connecting">Connecting to %1$s…</string>
+  <string name="settings_known_servers">Known servers</string>
+  <string name="settings_known_user_sign_in_needed">Sign-in needed</string>
+  <string name="settings_known_user_signed_in">Signed in</string>
   <string name="settings_local_network_onboarding_body_ios">When you connect to your server for the first time, iOS will ask for permission to access your local network. Tap Allow — without it the app cannot find or reach your server.</string>
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
@@ -621,7 +628,6 @@
   <string name="settings_logs">Logs</string>
   <string name="settings_logs_subtitle">Logs and crash reports for diagnosing issues</string>
   <string name="settings_misc">Misc</string>
-  <string name="settings_no_saved_connections">No saved connections yet</string>
   <string name="settings_path">Path</string>
   <string name="settings_player_name">Player name</string>
   <string name="settings_port">Port</string>
@@ -631,7 +637,6 @@
   <string name="settings_remote_id">Remote ID</string>
   <string name="settings_remote_id_hint">Enter the Remote ID from your Music Assistant server settings</string>
   <string name="settings_remote_id_invalid">Invalid Remote ID format</string>
-  <string name="settings_saved_connections">Saved Connections</string>
   <string name="settings_scan_qr">Scan QR code</string>
   <string name="settings_sendspin_advanced_summary">buffer, custom connection, and more</string>
   <string name="settings_sendspin_advanced_title">Advanced Configuration</string>
@@ -698,6 +703,31 @@
   <string name="sort_release_date">Release date</string>
   <string name="sort_track_number">Track number</string>
   <string name="sort_year">Year</string>
+  <string name="time_ago_just_now">Just now</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$d minute ago</item>
+    <item quantity="other">%1$d minutes ago</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">%1$d hour ago</item>
+    <item quantity="other">%1$d hours ago</item>
+  </plurals>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$d day ago</item>
+    <item quantity="other">%1$d days ago</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$d week ago</item>
+    <item quantity="other">%1$d weeks ago</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">%1$d month ago</item>
+    <item quantity="other">%1$d months ago</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">%1$d year ago</item>
+    <item quantity="other">%1$d years ago</item>
+  </plurals>
   <string name="timeline_show_duration">Show duration</string>
   <string name="timeline_show_time_left">Show time left</string>
   <string name="toast_added_to_playlist">Added to %1$s</string>

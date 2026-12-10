@@ -25,8 +25,10 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
+import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
+import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
@@ -46,6 +48,7 @@ import org.koin.compose.koinInject
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val serviceClient: ServiceClient = koinInject()
     val authManager: AuthenticationManager = koinInject()
+    val serverSwitcher: ServerSwitcher = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
 
     // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
@@ -222,6 +225,10 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         ConnectionStatusOverlay(
             modifier = Modifier.align(Alignment.TopCenter),
         )
+
+        // A switch to a known server moves through Connect to Main; the dialog covers that.
+        val switchingTo by serverSwitcher.switching.collectAsStateWithLifecycle()
+        ServerSwitchDialog(serverName = switchingTo, onCancel = serverSwitcher::cancel)
 
         // Auto-login splash — drawn last so it covers the banner during the splash window.
         AutoLoginSplash(

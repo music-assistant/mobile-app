@@ -10,11 +10,14 @@ import io.music_assistant.client.data.model.server.OauthUrl
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.supportsAppSignIn
 import io.music_assistant.client.settings.ConnectionHistoryEntry
+import io.music_assistant.client.settings.KnownUser
+import io.music_assistant.client.settings.SavedLogin
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.utils.mainDispatcher
 import io.music_assistant.client.utils.resultAs
 import kotlinx.coroutines.CancellationException
@@ -93,7 +96,13 @@ class AuthenticationManager(
      */
     val willAutoLoginOnLaunch: Boolean =
         settings.connectionHistory.value.firstOrNull()
-            ?.serverId?.let { settings.getTokenForServer(it) } != null
+            ?.serverId?.let { settings.savedLogin(it) } != null
+
+    /**
+     * The saved sign-in of the attempt in flight. A refusal clears this token only: a wrong
+     * password typed for another user must not cost this one its token.
+     */
+    private var attemptedLogin: SavedLogin? = null
 
     init {
         // Monitor session state to update auth UI state
@@ -118,13 +127,11 @@ class AuthenticationManager(
                                         // same address simply has no token here: the login
                                         // fields unblock instead of the flow dying.
                                         val serverId = dataConnectionState.serverInfo.serverId
-                                        val token = settings.getTokenForServer(serverId)
-                                        if (token == null) {
-                                            log.i { "AwaitingAuth(NotStarted) — no saved token for server" }
-                                        } else {
+                                        settings.savedLogin(serverId)?.let { login ->
                                             log.i { "AwaitingAuth(NotStarted) — auto-login with saved token" }
-                                            authorizeWithSavedToken(token)
-                                        }
+                                            attemptedLogin = login
+                                            authorizeWithSavedToken(login.token)
+                                        } ?: log.i { "AwaitingAuth(NotStarted) — no saved token for server" }
                                     }
                                 }
 
@@ -136,13 +143,14 @@ class AuthenticationManager(
                                 is AuthProcessState.Failed -> {
                                     when (dataConnectionState.authProcessState.savedToken) {
                                         SavedToken.CLEAR -> {
-                                            settings.setTokenForServer(
-                                                dataConnectionState.serverInfo.serverId,
-                                                null,
-                                            )
-                                            log.i { "Cleared token for server due to auth failure" }
+                                            attemptedLogin?.let { login ->
+                                                clearSavedLogin(dataConnectionState.serverInfo.serverId, login)
+                                                log.i { "Cleared the refused token of the saved sign-in" }
+                                            }
+                                            attemptedLogin = null
                                         }
 
+                                        // The client retries the same token, so the attempt stays.
                                         SavedToken.KEEP_AND_RETRY ->
                                             log.i { "Kept token for server: the auth got no reply" }
                                     }
@@ -162,13 +170,8 @@ class AuthenticationManager(
                                 }
 
                                 AuthProcessState.LoggedOut -> {
+                                    // The token stays: the user is a known user of the server now.
                                     clearPendingOAuthGrant()
-                                    settings.setTokenForServer(
-                                        dataConnectionState.serverInfo.serverId,
-                                        null,
-                                    )
-                                    log.d { "Cleared token for server" }
-
                                     log.i { "AwaitingAuth(LoggedOut)" }
                                     _authState.value = AuthState.Idle
                                 }
@@ -184,18 +187,17 @@ class AuthenticationManager(
                             }
                             state.user?.let { user ->
                                 clearPendingOAuthGrant()
+                                attemptedLogin = null
                                 log.i { "Authenticated" }
                                 _authState.value = AuthState.Authenticated(user)
 
-                                val serverInfo = dataConnectionState.serverInfo
-                                settings.setTokenForServer(
-                                    serverInfo.serverId,
-                                    dataConnectionState.token,
-                                )
                                 // The one point where the connection is proven to work and
                                 // the server has named itself, so the only place to save it.
+                                val serverInfo = dataConnectionState.serverInfo
+                                val now = currentTimeMillis()
+                                saveLogin(serverInfo.serverId, user, dataConnectionState.token, now)
                                 settings.addOrUpdateHistoryEntry(
-                                    ConnectionHistoryEntry.from(state, serverInfo),
+                                    ConnectionHistoryEntry.from(state, serverInfo, now),
                                 )
                             }
                         }
@@ -530,6 +532,27 @@ class AuthenticationManager(
         pendingOAuthWatchdog = null
     }
 
+    /**
+     * Saves the token under the user, and retires the token that a version before user rows
+     * kept for the whole server: the sign-in that just succeeded is the one it was for.
+     */
+    private fun saveLogin(serverId: String, user: User, token: String, now: Long) {
+        KnownUser.from(user, now)?.let { known ->
+            settings.setToken(serverId, known.userId, token)
+            settings.rememberUser(serverId, known)
+            settings.setTokenForServer(serverId, null)
+        } ?: settings.setTokenForServer(serverId, token)
+    }
+
+    private fun clearSavedLogin(serverId: String, login: SavedLogin) =
+        login.userId?.let { settings.setToken(serverId, it, null) }
+            ?: settings.setTokenForServer(serverId, null)
+
+    /** Lets the next `AwaitingAuth(NotStarted)` try the saved sign-in again, after a logout. */
+    fun allowAutoLogin() {
+        _isLoggingOut.value = false
+    }
+
     private suspend fun authorizeWithSavedToken(token: String) {
         try {
             serviceClient.authorize(token, isAutoLogin = true)
@@ -546,11 +569,7 @@ class AuthenticationManager(
             _isLoggingOut.value = true
             clearPendingOAuthGrant()
             pendingAppSignIn = null
-            val currentState = serviceClient.sessionState.value
-            (currentState as? SessionState.Connected)?.serverInfo?.serverId?.let {
-                settings.setTokenForServer(it, null)
-            }
-
+            // The token stays, so the user can sign in again from the Known servers list.
             serviceClient.logout()
             _authState.value = AuthState.Idle
             // Keep the flag set to prevent auto-login until user explicitly logs in again

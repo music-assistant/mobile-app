@@ -434,13 +434,12 @@ class MainDataSource(
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
-     * Persisted user choice. Restored from settings on startup and written
-     * only by [selectPlayer]; the persistence collector in [init] mirrors
-     * non-null values into [SettingsRepository.lastSelectedPlayerId] for
-     * the next app launch.
+     * Persisted user choice of the server of [cachedOrigin]. Loaded when a session gets
+     * another origin and written only by [selectPlayer]; the persistence collector in [init]
+     * mirrors non-null values into [SettingsRepository.setLastSelectedPlayerId] for the next
+     * session on that server.
      */
-    private val _userSelectedPlayerId =
-        MutableStateFlow(settings.lastSelectedPlayerId.value)
+    private val _userSelectedPlayerId = MutableStateFlow<String?>(null)
 
     /**
      * Effective selection consumed by the rest of the data source and UI.
@@ -461,7 +460,7 @@ class MainDataSource(
                 visiblePlayerIds = visibleIds,
                 userChoice = user,
             )
-        }.stateIn(this, SharingStarted.Eagerly, settings.lastSelectedPlayerId.value)
+        }.stateIn(this, SharingStarted.Eagerly, null)
 
     /**
      * Public view of the effective selection. Consumers that pair it with a player list
@@ -636,6 +635,10 @@ class MainDataSource(
                             if (cachedOrigin != null && origin != cachedOrigin) {
                                 log.i { "Session origin changed - dropping the cached data" }
                                 clearAllData()
+                            }
+                            if (origin != cachedOrigin) {
+                                // The player choice belongs to the server, so the new one starts from its own.
+                                _userSelectedPlayerId.value = origin?.let { settings.getLastSelectedPlayerId(it.serverId) }
                             }
                             cachedOrigin = origin
                             when (val currentState = _serverPlayers.value) {
@@ -905,7 +908,7 @@ class MainDataSource(
             _userSelectedPlayerId
                 .filterNotNull()
                 .distinctUntilChanged()
-                .collect { settings.setLastSelectedPlayerId(it) }
+                .collect { id -> cachedOrigin?.let { settings.setLastSelectedPlayerId(it.serverId, id) } }
         }
         // The system media surfaces (the media session, Android Auto, CarPlay) show a window
         // around the current item of the local player and of the now-playing player. The

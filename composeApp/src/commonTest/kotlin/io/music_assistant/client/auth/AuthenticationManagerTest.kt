@@ -11,6 +11,8 @@ import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
+import io.music_assistant.client.settings.KnownUser
+import io.music_assistant.client.settings.SavedLogin
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
@@ -306,6 +308,9 @@ class AuthenticationManagerTest {
         val manager = AuthenticationManager(client, settings)
         try {
             settings.setTokenForServer(SERVER_INFO.serverId, "saved")
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(listOf("saved" to true), client.authorizeCalls)
             client.sessionState.value =
                 awaitingAuth(AuthProcessState.Failed("no reply", SavedToken.KEEP_AND_RETRY))
             runCurrent()
@@ -478,6 +483,75 @@ class AuthenticationManagerTest {
                 settings.hasCredentialsForAddress(entry.serverIdentifier),
                 "The saved-credentials button must light up for this address",
             )
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `authenticating saves the token under the user and retires the token of the server`() = runTest {
+        val client = StubServiceClient()
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.setTokenForServer(SERVER_INFO.serverId, "old-token")
+        val manager = AuthenticationManager(client, settings)
+        try {
+            client.sessionState.value = authenticated("fresh-token", User(userId = "u1", username = "daveb"))
+            runCurrent()
+
+            assertEquals("fresh-token", settings.getToken(SERVER_INFO.serverId, "u1"))
+            assertNull(settings.getTokenForServer(SERVER_INFO.serverId), "The token without a user is retired")
+            assertEquals("u1", settings.knownUsers.value.getValue(SERVER_INFO.serverId).single().userId)
+            assertEquals(SavedLogin("u1", "fresh-token"), settings.savedLogin(SERVER_INFO.serverId))
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a refused automatic login clears the token it tried and a refused manual login clears none`() = runTest {
+        val client = StubServiceClient()
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.rememberUser(SERVER_INFO.serverId, KnownUser("u1", lastUsedAt = 1))
+        settings.setToken(SERVER_INFO.serverId, "u1", "tok-1")
+        settings.rememberUser(SERVER_INFO.serverId, KnownUser("u2", lastUsedAt = 2))
+        settings.setToken(SERVER_INFO.serverId, "u2", "tok-2")
+        val manager = AuthenticationManager(client, settings)
+        try {
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(listOf("tok-2" to true), client.authorizeCalls, "The most recent user signs in")
+
+            client.sessionState.value = awaitingAuth(AuthProcessState.Failed("refused"))
+            runCurrent()
+            assertNull(settings.getToken(SERVER_INFO.serverId, "u2"))
+            assertEquals("tok-1", settings.getToken(SERVER_INFO.serverId, "u1"), "The other user keeps its token")
+
+            // A wrong password typed on the login form is refused in the same way.
+            client.sessionState.value = awaitingAuth(AuthProcessState.Failed("wrong password"))
+            runCurrent()
+            assertEquals("tok-1", settings.getToken(SERVER_INFO.serverId, "u1"))
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a logout keeps the token for the known servers list`() = runTest {
+        val client = StubServiceClient()
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        val manager = AuthenticationManager(client, settings)
+        try {
+            client.sessionState.value = authenticated("fresh-token", User(userId = "u1", username = "daveb"))
+            runCurrent()
+
+            manager.logout()
+            client.sessionState.value = awaitingAuth(AuthProcessState.LoggedOut)
+            runCurrent()
+
+            assertEquals("fresh-token", settings.getToken(SERVER_INFO.serverId, "u1"))
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertTrue(client.authorizeCalls.isEmpty(), "No automatic sign-in after a logout")
         } finally {
             manager.close()
         }
@@ -814,11 +888,11 @@ class AuthenticationManagerTest {
         ),
     )
 
-    private fun authenticated(token: String) = SessionState.Connected.Direct(
+    private fun authenticated(token: String, user: User = USER) = SessionState.Connected.Direct(
         connectionInfo = CONNECTION,
         connectionData = ConnectionData(
             serverInfo = SERVER_INFO,
-            user = USER,
+            user = user,
             token = token,
         ),
     )

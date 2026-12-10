@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.discovery.DiscoveredServer
 import io.music_assistant.client.discovery.MdnsBrowser
 import io.music_assistant.client.discovery.musicAssistantServers
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
+import io.music_assistant.client.settings.KnownServer
+import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.knownServers
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.LocalNetworkPermissionGate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +39,7 @@ class SettingsViewModel(
     private val settings: SettingsRepository,
     private val localNetworkPermissionGate: LocalNetworkPermissionGate,
     mdnsBrowser: MdnsBrowser,
+    private val serverSwitcher: ServerSwitcher,
 ) : ViewModel() {
     val savedConnectionInfo = settings.connectionInfo
     val sessionState = apiClient.sessionState
@@ -191,10 +196,21 @@ class SettingsViewModel(
             ConnectionHistoryEntry(type = ConnectionType.WEBRTC, remoteId = remoteId).serverIdentifier,
         )
 
-    fun removeFromHistory(entry: ConnectionHistoryEntry) {
-        settings.removeHistoryEntry(entry.historyKey)
-        entry.serverId?.let { settings.setTokenForServer(it, null) }
+    /** The servers the app signed in to, most recent first. Follows the token writes too. */
+    val knownServers: StateFlow<List<KnownServer>> =
+        combine(settings.connectionHistory, settings.knownUsers, settings.tokenRevision) { history, users, _ ->
+            knownServers(history, users) { serverId, userId -> settings.getToken(serverId, userId) != null }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+
+    fun connectTo(route: ConnectionHistoryEntry, user: KnownUser?) {
+        attemptJob?.cancel()
+        attemptJob = null
+        serverSwitcher.switchTo(route, user?.userId)
     }
+
+    fun forgetUser(server: KnownServer, user: KnownUser) = settings.forgetUser(server.serverId, user.userId)
+
+    fun forgetServer(server: KnownServer) = settings.forgetServer(server.serverId)
 
     // Local Network onboarding
     val localNetworkOnboardingShown = settings.localNetworkOnboardingShown

@@ -43,8 +43,25 @@ fun ConnectionSettingsSection(viewModel: SettingsViewModel) {
             )
 
             LoginSection(it.user)
+
+            KnownServers(viewModel, it)
         }
     }
+}
+
+/** The known servers of [SettingsViewModel], with the session marked. */
+@Composable
+fun KnownServers(viewModel: SettingsViewModel, sessionState: SessionState) {
+    val servers by viewModel.knownServers.collectAsStateWithLifecycle()
+    val connected = sessionState as? SessionState.Connected
+    KnownServersSection(
+        servers = servers,
+        connectedServerId = connected?.serverInfo?.serverId,
+        signedInUserId = connected?.user?.userId,
+        onConnect = viewModel::connectTo,
+        onForgetUser = viewModel::forgetUser,
+        onForgetServer = viewModel::forgetServer,
+    )
 }
 
 @Composable

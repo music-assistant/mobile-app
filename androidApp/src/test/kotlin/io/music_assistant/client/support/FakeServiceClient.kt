@@ -96,6 +96,7 @@ class FakeServiceClient : ServiceClient {
     val password = "password"
     var accessToken = "token"
     var serverId = "serverId"
+    var serverName: String? = null
 
     // The oldest supported server (2.10.0). A lower value shows the "server too old" dialog.
     var schemaVersion = MIN_SERVER_SCHEMA_VERSION
@@ -1094,6 +1095,7 @@ class FakeServiceClient : ServiceClient {
         serverVersion = "fake",
         schemaVersion = schemaVersion,
         baseUrl = "http://homeassistant.example",
+        name = serverName,
     )
 
     fun setReconnecting(reconnecting: Boolean) {

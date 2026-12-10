@@ -49,7 +49,7 @@ class SelectedPlayerResolutionTest {
     @Test
     fun `returns null when list is empty even if user choice is set`() {
         // Invariant: never return a player ID that isn't in the visible list.
-        // The persisted choice is held in `SettingsRepository.lastSelectedPlayerId`
+        // The persisted choice is held in `SettingsRepository.getLastSelectedPlayerId`
         // and re-emerges on the next resolver run when the list re-populates;
         // there's no need to leak it through `_selectedPlayerId` while we have
         // nothing to act on.

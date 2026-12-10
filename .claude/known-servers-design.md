@@ -1,6 +1,8 @@
 # Known Servers: Design Proposal
 
-Status: proposal, not implemented. Written to ASD-STE100 rules.
+Status: implemented. Section 2 is the proposal, and section 5 lists where the build differs from
+it. The reference of the shipped behaviour is the "Known servers" section of `settings-screen.md`.
+Written to ASD-STE100 rules.
 
 Issue: [music-assistant/mobile-app#1493](https://github.com/music-assistant/mobile-app/issues/1493).
 The reporter has one server in each of two homes. They want to control both from one phone
@@ -191,11 +193,32 @@ the fake client, and the user choice in `AuthenticationManagerTest`.
   parameters, so a collision needs the same item id on both servers. This stays as a known
   limit.
 
-## 4. Open questions
+## 4. Decisions (2026-12-09)
 
-1. Android tokens: keep `AppSecrets.xml`, or add a Keystore-wrapped store?
-2. The Connect screen: show the Known servers component in the history dialog, or inline above
-   the fields when the list is not empty?
-3. "Log out" removes the user row, and "Sign in as another user" adds a user. Agreed?
-4. The switch shows the Connect screen with the progress section for the time of the connection.
-   Agreed, or does the switch need its own overlay on the Settings screen?
+1. Android tokens stay in `AppSecrets.xml`, and iOS tokens stay in the `AppSecrets` defaults suite.
+   An encrypted store comes later, with one migration for all secrets.
+2. The Known servers list sits under the connection form of the Connect screen. A tap fills the
+   form, connects and signs in. An error shows under the form, with the fields of the route.
+3. "Log out" keeps the token. The server and the user stay in the Known servers list, and the user
+   can forget them there.
+4. A switch shows a modal progress dialog. The screens change under it.
+5. A server card shows the full connection string, and each user row shows the user name, the role
+   and the time of the last sign-in, like "2 hours ago".
+
+## 5. As built
+
+- The model keeps `ConnectionHistoryEntry` as the route record, with the time of the last sign-in.
+  `KnownUser` rows live in the `known_users` map, keyed by server id. `KnownServer`
+  (`settings/KnownServer.kt`) is a view that `knownServers` makes from both, for the UI only.
+- A token is keyed by `token_<server_id>_<user_id>`. The old `token_<server_id>` key stays until the
+  user signs in once more, then the sign-in moves it under the user. There is no migration step.
+- `ServiceClient.logout` no longer sends `auth/logout`. "Forget" is local too.
+- "Sign in as another user" needs no entry: after a logout, the login form shows on the connected
+  session, and the Known servers list is under it.
+- The history dialog and its icon are gone. The Known servers list replaces them.
+- `ServerSwitcher` (`connection/`) runs the switch in an app scope. `ServerSwitchDialog` shows
+  while it runs. A route without a server id cannot be switched to.
+- The selected player is a setting for each server.
+- The tests: `KnownServersTest` and `RelativeTimeTest` (settings and utils, common),
+  `ServerSwitcherTest` (common), three cases in `AuthenticationManagerTest`, and the Robolectric
+  `KnownServersTest` (the sign-in after a logout, and the switch from the settings).
