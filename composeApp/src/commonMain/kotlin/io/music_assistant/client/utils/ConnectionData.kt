@@ -2,6 +2,10 @@ package io.music_assistant.client.utils
 
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.User
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.mapNotNull
 
 /**
  * Shared data carried by both Connected and Reconnecting states.
@@ -86,3 +90,25 @@ sealed interface HasConnectionData {
 fun SessionState.authenticatedToken(): String? =
     ((this as? SessionState.Connected)?.dataConnectionState as? DataConnectionState.Authenticated)
         ?.token
+
+/**
+ * The server and the user that the data of a session belongs to. Two sessions with the same
+ * origin are a re-connection, so the cached data of one is valid for the other. A different
+ * origin is a switch of the server or of the user, and the cache of the old session must go.
+ */
+data class SessionOrigin(val serverId: String, val userId: String)
+
+/** The origin of a signed-in session, or null while the session has no server or no user. */
+fun SessionState.origin(): SessionOrigin? = (this as? HasConnectionData)?.let { state ->
+    val serverId = state.serverInfo?.serverId ?: return null
+    val userId = state.user?.userId ?: return null
+    SessionOrigin(serverId, userId)
+}
+
+/**
+ * Emits the origin of each signed-in session that differs from the last one: a switch of the
+ * server or of the user. The caches of the old session are invalid then. A disconnection emits
+ * nothing, so a cache survives a re-connection.
+ */
+fun Flow<SessionState>.originChanges(): Flow<SessionOrigin> =
+    mapNotNull { it.origin() }.distinctUntilChanged().drop(1)

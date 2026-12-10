@@ -74,8 +74,10 @@ import io.music_assistant.client.ui.compose.home.QueueDisplayRow
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
+import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.currentTimeMillis
+import io.music_assistant.client.utils.origin
 import io.music_assistant.client.utils.resultAs
 import io.music_assistant.client.utils.resultAsEach
 import kotlinx.coroutines.CoroutineScope
@@ -208,6 +210,12 @@ class MainDataSource(
 
     private val _serverPlayers = MutableStateFlow<DataState<List<Player>>>(DataState.Loading())
     private val _queueInfos = MutableStateFlow<List<QueueInfo>>(emptyList())
+
+    /**
+     * The origin of the cached data, or null while nothing is cached. Stale data is reused only
+     * by a session of the same origin: a session of another server or user is not a re-connection.
+     */
+    private var cachedOrigin: SessionOrigin? = null
 
     /**
      * What the signed-in user may do, from `auth/scopes` and the user's role. Write actions
@@ -624,6 +632,12 @@ class MainDataSource(
                         watchJob = watchApiEvents()
 
                         if (sessionState.dataConnectionState is DataConnectionState.Authenticated) {
+                            val origin = sessionState.origin()
+                            if (cachedOrigin != null && origin != cachedOrigin) {
+                                log.i { "Session origin changed - dropping the cached data" }
+                                clearAllData()
+                            }
+                            cachedOrigin = origin
                             when (val currentState = _serverPlayers.value) {
                                 is DataState.Stale -> {
                                     log.i { "Recovering from ${currentState.reason} stale state" }
@@ -1095,6 +1109,7 @@ class MainDataSource(
      */
     private fun clearAllData() {
         log.i { "Clearing all cached data" }
+        cachedOrigin = null
         _serverPlayers.update { DataState.NoData() }
         _queueInfos.update { emptyList() }
         queueItemsStore.clear()

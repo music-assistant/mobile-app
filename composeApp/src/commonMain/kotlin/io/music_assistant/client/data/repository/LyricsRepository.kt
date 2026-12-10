@@ -9,6 +9,7 @@ import io.music_assistant.client.data.model.server.supportsEpisodeTranscript
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.mapState
+import io.music_assistant.client.utils.originChanges
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,6 +35,11 @@ class LyricsRepository(
     private data class Key(val type: String, val provider: String, val itemId: String)
 
     private val states = MutableStateFlow<Map<Key, DataState<Lyrics>>>(emptyMap())
+
+    init {
+        // An item id is unique on its server only, so another server or user starts empty.
+        scope.launch { apiClient.sessionState.originChanges().collect { states.value = emptyMap() } }
+    }
 
     fun lyrics(track: Track): StateFlow<DataState<Lyrics>> = states.mapState {
         track.lyrics?.let { lyrics -> DataState.Data(lyrics) } ?: it[track.key] ?: DataState.NoData()

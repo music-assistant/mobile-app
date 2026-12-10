@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -170,6 +171,10 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(
                     rememberSaveableStateHolder(),
                 ),
+                // The ViewModels of a screen live with its entry. A new session replaces the
+                // Main entry, so the screens load the data of the new server instead of
+                // showing the rows and lists of the old one.
+                rememberViewModelStoreNavEntryDecorator(),
             ),
             // Workaround for CMP 1.10.3 iOS crash: LazyLayout measured inside
             // AnimatedContent + CupertinoOverscroll trips a SubcomposeLayout

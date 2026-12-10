@@ -3,11 +3,16 @@ package io.music_assistant.client.data.repository
 import com.russhwolf.settings.MapSettings
 import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Answer
+import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.server.GrantedScopes
+import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.StubServiceClient
+import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.utils.ConnectionData
+import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.myJson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +43,27 @@ class SendspinDelayRepositoryTest {
         runCurrent()
 
         assertTrue(client.requests.isEmpty())
+        assertEquals(setOf(LOCAL), repository.delays.value.keys)
+    }
+
+    @Test
+    fun `a session on another server starts without the delays of the old one`() = runTest {
+        val client = FakeClient(mapOf("a" to withDelay(value = 10)))
+        val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
+        client.signIn(serverId = "srv1")
+        repository.load(listOf("a"))
+        runCurrent()
+        assertEquals(10, repository.delays.value.getValue("a").valueMs)
+
+        // A re-connection to the same server keeps them.
+        client.session.value = SessionState.Disconnected.Error(null)
+        client.signIn(serverId = "srv1")
+        runCurrent()
+        assertEquals(10, repository.delays.value.getValue("a").valueMs)
+
+        client.session.value = SessionState.Disconnected.ByUser
+        client.signIn(serverId = "srv2")
+        runCurrent()
         assertEquals(setOf(LOCAL), repository.delays.value.keys)
     }
 
@@ -159,6 +185,19 @@ class SendspinDelayRepositoryTest {
         private val saveFails: Boolean = false,
     ) : StubServiceClient() {
         val requests = mutableListOf<Request>()
+        val session = MutableStateFlow<SessionState>(SessionState.Disconnected.Initial)
+        override val sessionState = session
+
+        fun signIn(serverId: String) {
+            session.value = SessionState.Connected.Direct(
+                ConnectionInfo(host = "ma.local", port = 8095, isTls = false),
+                ConnectionData(
+                    serverInfo = ServerInfo(serverId = serverId, schemaVersion = 59),
+                    user = User(userId = "u1", username = "user"),
+                    token = "tok",
+                ),
+            )
+        }
 
         override suspend fun sendRequest(request: Request): Result<Answer> {
             requests += request
