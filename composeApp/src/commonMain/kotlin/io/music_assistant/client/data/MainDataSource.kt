@@ -1110,6 +1110,9 @@ class MainDataSource(
     private fun clearAllData() {
         log.i { "Clearing all cached data" }
         cachedOrigin = null
+        // Server-scoped: a uri or a provider item id can repeat on another server, so an
+        // old override must not set the heart of the new now-playing track.
+        _favoriteOverrides.value = emptyMap()
         _serverPlayers.update { DataState.NoData() }
         _queueInfos.update { emptyList() }
         queueItemsStore.clear()
