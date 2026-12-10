@@ -134,6 +134,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.coil.compose)
     testImplementation(libs.robolectric)
+    testImplementation(libs.settings.multiplatform)
     testImplementation(libs.ktor.client.json)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.koin.test)

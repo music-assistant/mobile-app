@@ -276,6 +276,19 @@ the current session. A login token of the server expires after 30 days without u
 
 ### Storage
 
+- The `secrets` store (`provideSecretSettings`) is the iOS Keychain, service `AppSecrets`, with
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`: a reconnect with the screen locked can read it, and a
+  backup or a device transfer does not carry it. On Android it is `EncryptedSettings` over the preferences
+  file `AppVault.xml`: each value is sealed with AES-GCM under a key of the Android Keystore
+  (`KeystoreSecretCipher`), and the backup rules exclude the file. A value that the key cannot open reads as
+  absent, so a restored vault is empty and the user signs in again. The keys of the store stay plain, so a
+  key must not hold a secret. On a device whose Keystore refuses a key, the plain file `AppSecrets.xml`
+  stays in use. `moveSecrets` (`settings/SecretsMove.kt`) moves the secrets of the plain store of older
+  versions into the new store on each start: it knows the type of each key, it keeps a value that the new
+  store already has, and it leaves a key that it cannot read. Add every new secret key to its key sets.
+  The Robolectric suite replaces the store with a plain test file, because Robolectric has no Keystore.
+  `KeychainSettings` adds the accessibility attribute to every Keychain query. A launch on the simulator
+  (iOS 18.6) checked that the queries and the move work; the bare iOS test runner has no Keychain.
 - `SettingsRepository.getToken` and `setToken` keep one token for each server and user, under
   `token_<server_id>_<user_id>` in the `secrets` store. `savedLogin(serverId)` gives the sign-in that an
   automatic login tries: the most recent user with a token, or the token under `token_<server_id>` that a

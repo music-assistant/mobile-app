@@ -195,8 +195,12 @@ the fake client, and the user choice in `AuthenticationManagerTest`.
 
 ## 4. Decisions (2026-12-09)
 
-1. Android tokens stay in `AppSecrets.xml`, and iOS tokens stay in the `AppSecrets` defaults suite.
-   An encrypted store comes later, with one migration for all secrets.
+1. The Known servers feature ships on the plain stores. The encrypted store follows in its own
+   change, with one migration for all secrets: the iOS Keychain, and on Android a preferences file
+   whose values a Keystore key seals (`EncryptedSettings`, `KeystoreSecretCipher`). The Keystore
+   store won over keeping the plain file, because the key never leaves the device and a lost key
+   costs one sign-in only. See the Storage part of the Known servers section of
+   `settings-screen.md`.
 2. The Known servers list sits under the connection form of the Connect screen. A tap fills the
    form, connects and signs in. An error shows under the form, with the fields of the route.
 3. "Log out" keeps the token. The server and the user stay in the Known servers list, and the user
