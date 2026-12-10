@@ -239,7 +239,10 @@ One card for each server, most recently used first:
 A tap calls `SettingsViewModel.connectTo`, which gives the route and the user to `ServerSwitcher`
 (`connection/`). The switcher makes the user the most recent one of the server, lifts the logout block,
 ends the session if it is not disconnected, fills the connection settings with the route, and connects. The
-saved sign-in then runs as on every connection. While the switch runs, `TopLevelNavRoot` shows
+saved sign-in then runs as on every connection. For a user without a token, the switcher sets the logout
+block instead, so the login form shows and the saved sign-in of another user does not run in their place.
+The client's retry of an automatic login that got no reply reads the same saved sign-in
+(`KtorServiceClient.savedTokenForState`). While the switch runs, `TopLevelNavRoot` shows
 `ServerSwitchDialog`, a progress dialog with a Cancel button, over the screens. The dialog closes when the
 session is signed in, when the login form shows, or when the connection fails, and the Connect screen then
 shows the error under the fields of the route. A switch waits 30 s at most.

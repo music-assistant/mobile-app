@@ -553,6 +553,15 @@ class AuthenticationManager(
         _isLoggingOut.value = false
     }
 
+    /**
+     * Keeps the next `AwaitingAuth(NotStarted)` on the login form, like a logout does. A manual
+     * login lifts the block. For a switch to a user without a token: the saved sign-in of another
+     * user must not run in their place.
+     */
+    fun blockAutoLogin() {
+        _isLoggingOut.value = true
+    }
+
     private suspend fun authorizeWithSavedToken(token: String) {
         try {
             serviceClient.authorize(token, isAutoLogin = true)

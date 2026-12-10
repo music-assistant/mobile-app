@@ -112,6 +112,31 @@ class ServerSwitcherTest {
     }
 
     @Test
+    fun `a user without a token gets the login form and not the sign-in of another user`() = runTest {
+        val f = Fixture(this)
+        try {
+            f.settings.rememberUser(NEW.serverId, KnownUser("with-token", lastUsedAt = 2))
+            f.settings.setToken(NEW.serverId, "with-token", "tok")
+            f.settings.rememberUser(NEW.serverId, KnownUser("no-token", lastUsedAt = 1))
+
+            f.switcher.switchTo(ROUTE, "no-token")
+            runCurrent()
+
+            assertEquals(listOf(ROUTE.connectionInfo), f.client.connects)
+            assertEquals(emptyList(), f.client.authorizeCalls, "The other user must not be signed in")
+            assertNull(f.switcher.switching.value, "The login form is the end of the switch")
+
+            // The block is for that switch only: a later tap on the user with a token signs in.
+            f.client.sessionState.value = SessionState.Disconnected.ByUser
+            f.switcher.switchTo(ROUTE, "with-token")
+            runCurrent()
+            assertEquals(listOf("tok" to true), f.client.authorizeCalls)
+        } finally {
+            f.close()
+        }
+    }
+
+    @Test
     fun `a failed connection ends the switch`() = runTest {
         val f = Fixture(this)
         try {

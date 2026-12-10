@@ -46,22 +46,27 @@ class ServerSwitcher(
 
     private var job: Job? = null
 
-    /** Connects over [route] and signs in as [userId], or as the most recent user of the server. */
+    /**
+     * Connects over [route] and signs in as [userId], or as the most recent user of the server.
+     * A user without a token gets the login form: the saved sign-in of another user of the
+     * server must not run in their place.
+     */
     fun switchTo(route: ConnectionHistoryEntry, userId: String?) {
         val serverId = route.serverId ?: return
         job?.cancel()
         job = scope.launch {
             _switching.value = route.serverName ?: route.displayAddress
             try {
+                val autoLogin = userId == null || settings.getToken(serverId, userId) != null
                 userId?.let { settings.touchUser(serverId, it, currentTimeMillis()) }
-                auth.allowAutoLogin()
+                if (autoLogin) auth.allowAutoLogin() else auth.blockAutoLogin()
                 if (client.sessionState.value !is SessionState.Disconnected) {
                     client.disconnectByUser()
                     client.sessionState.first { it is SessionState.Disconnected }
                 }
                 log.i { "Switching to ${route.displayAddress}" }
                 connect(route)
-                withTimeoutOrNull(SWITCH_TIMEOUT_MS) { client.sessionState.first { it.isSettled() } }
+                withTimeoutOrNull(SWITCH_TIMEOUT_MS) { client.sessionState.first { it.isSettled(autoLogin) } }
             } finally {
                 _switching.value = null
             }
@@ -90,15 +95,18 @@ class ServerSwitcher(
         }
     }
 
-    /** The switch is over: the session is signed in, the login form shows, or the connection failed. */
-    private fun SessionState.isSettled(): Boolean = when (this) {
+    /**
+     * The switch is over: the session is signed in, the login form shows, or the connection
+     * failed. With [autoLogin], a session that waits for its first sign-in is not over yet.
+     */
+    private fun SessionState.isSettled(autoLogin: Boolean): Boolean = when (this) {
         is SessionState.Disconnected -> true
         is SessionState.Connected -> when (val data = dataConnectionState) {
             is DataConnectionState.Authenticated -> true
             DataConnectionState.AwaitingServerInfo -> false
             is DataConnectionState.AwaitingAuth -> when (data.authProcessState) {
                 AuthProcessState.InProgress -> false
-                AuthProcessState.NotStarted -> settings.savedLogin(data.serverInfo.serverId) == null
+                AuthProcessState.NotStarted -> !autoLogin || settings.savedLogin(data.serverInfo.serverId) == null
                 is AuthProcessState.Failed, AuthProcessState.LoggedOut -> true
             }
         }
