@@ -316,9 +316,42 @@ class AuthenticationManagerTest {
             runCurrent()
             assertEquals("saved", settings.getTokenForServer(SERVER_INFO.serverId))
 
+            // The client retries through NotStarted, and the retry is refused.
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(listOf("saved" to true, "saved" to true), client.authorizeCalls)
             client.sessionState.value = awaitingAuth(AuthProcessState.Failed("refused"))
             runCurrent()
             assertEquals(null, settings.getTokenForServer(SERVER_INFO.serverId))
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a wrong password after an automatic login without a reply keeps the saved token`() = runTest {
+        val client = StubServiceClient()
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        val manager = AuthenticationManager(client, settings)
+        try {
+            settings.setTokenForServer(SERVER_INFO.serverId, "saved")
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            client.sessionState.value =
+                awaitingAuth(AuthProcessState.Failed("no reply", SavedToken.KEEP_AND_RETRY))
+            runCurrent()
+
+            manager.loginWithToken("typed")
+            runCurrent()
+            client.sessionState.value = awaitingAuth(AuthProcessState.Failed("refused"))
+            runCurrent()
+
+            assertEquals(listOf("saved" to true, "typed" to false), client.authorizeCalls)
+            assertEquals(
+                "saved",
+                settings.getTokenForServer(SERVER_INFO.serverId),
+                "The refusal of the typed token must not clear the token of the automatic login",
+            )
         } finally {
             manager.close()
         }

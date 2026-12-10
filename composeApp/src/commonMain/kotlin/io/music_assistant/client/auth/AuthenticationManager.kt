@@ -99,8 +99,10 @@ class AuthenticationManager(
             ?.serverId?.let { settings.savedLogin(it) } != null
 
     /**
-     * The saved sign-in of the attempt in flight. A refusal clears this token only: a wrong
-     * password typed for another user must not cost this one its token.
+     * The saved sign-in of the automatic attempt in flight. A refusal clears this token only: a
+     * wrong password typed for another user must not cost this one its token. Every settled
+     * failure ends the attempt, and a sign-in that the user starts ends it too. The retry of an
+     * attempt that got no reply goes through `NotStarted` again, which names the attempt again.
      */
     private var attemptedLogin: SavedLogin? = null
 
@@ -147,13 +149,12 @@ class AuthenticationManager(
                                                 clearSavedLogin(dataConnectionState.serverInfo.serverId, login)
                                                 log.i { "Cleared the refused token of the saved sign-in" }
                                             }
-                                            attemptedLogin = null
                                         }
 
-                                        // The client retries the same token, so the attempt stays.
                                         SavedToken.KEEP_AND_RETRY ->
                                             log.i { "Kept token for server: the auth got no reply" }
                                     }
+                                    attemptedLogin = null
 
                                     log.i {
                                         "AwaitingAuth(Failed): " +
@@ -282,6 +283,7 @@ class AuthenticationManager(
     private suspend fun manualLogin(send: suspend () -> Unit): Result<Unit> {
         return try {
             _isLoggingOut.value = false
+            attemptedLogin = null
             _authState.value = AuthState.Loading
             scope.async { send() }.await()
             Result.success(Unit)
@@ -480,6 +482,7 @@ class AuthenticationManager(
         if (spendingOAuthGrant) return
         spendingOAuthGrant = true
         oauthGrantAttempted = true
+        attemptedLogin = null
         try {
             val token = when (grant) {
                 is OAuthGrant.Token -> grant.token

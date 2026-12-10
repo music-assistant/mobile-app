@@ -259,8 +259,9 @@ the current session. A login token of the server expires after 30 days without u
 - `knownUsers` keeps the users of each server under `known_users` in the `secrets` store (`KnownUser`:
   id, user name, display name, role, time of the last sign-in). `rememberUser` writes a row on each
   authenticated session. The `connection_history` entries carry the time of the last sign-in too.
-- `AuthenticationManager` keeps the sign-in that it tried (`attemptedLogin`). A refused automatic login
-  clears that token only. A refused manual login clears no token.
+- `AuthenticationManager` keeps the automatic sign-in that it tried (`attemptedLogin`). A refused automatic
+  login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
+  and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
 - The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
   unique on its server only.
 
