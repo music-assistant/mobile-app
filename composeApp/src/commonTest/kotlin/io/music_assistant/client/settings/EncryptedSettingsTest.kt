@@ -3,17 +3,27 @@ package io.music_assistant.client.settings
 import com.russhwolf.settings.MapSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EncryptedSettingsTest {
     /** Reverses the bytes behind a key byte, so a sealed value is not the plain one. */
-    private class ReversingCipher(private val key: Byte = 7, var canSeal: Boolean = true) : SecretCipher {
+    private class ReversingCipher(
+        private val key: Byte = 7,
+        var canSeal: Boolean = true,
+        var canOpen: Boolean = true,
+    ) : SecretCipher {
+        var opens = 0
+
         override fun seal(plain: ByteArray): ByteArray? =
             (byteArrayOf(key) + plain.reversedArray()).takeIf { canSeal }
 
-        override fun open(sealed: ByteArray): ByteArray? =
-            sealed.takeIf { it.isNotEmpty() && it[0] == key }?.drop(1)?.reversed()?.toByteArray()
+        override fun open(sealed: ByteArray): ByteArray? {
+            opens++
+            check(canOpen) { "The key store failed" }
+            return sealed.takeIf { it.isNotEmpty() && it[0] == key }?.drop(1)?.reversed()?.toByteArray()
+        }
     }
 
     @Test
@@ -77,6 +87,30 @@ class EncryptedSettingsTest {
         assertEquals("secret", settings.getStringOrNull("s"), "The old value stays")
         assertEquals("secret", EncryptedSettings(delegate, ReversingCipher()).getStringOrNull("s"))
         assertTrue(!settings.hasKey("i"), "A dropped write leaves no key behind")
+    }
+
+    @Test
+    fun aKeyStoreFailureAtTheStartThrowsInsteadOfReadingAsAbsent() {
+        val delegate = MapSettings()
+        EncryptedSettings(delegate, ReversingCipher()).putString("known_users", "{\"srv\":[]}")
+
+        assertFailsWith<IllegalStateException> { EncryptedSettings(delegate, ReversingCipher(canOpen = false)) }
+    }
+
+    @Test
+    fun aReadNeverCallsTheCipherSoALaterKeyStoreFailureChangesNothing() {
+        val delegate = MapSettings()
+        EncryptedSettings(delegate, ReversingCipher()).putString("s", "secret")
+        val cipher = ReversingCipher()
+        val settings = EncryptedSettings(delegate, cipher)
+        val opensAtStart = cipher.opens
+
+        cipher.canOpen = false
+        settings.putString("t", "new")
+
+        assertEquals("secret", settings.getStringOrNull("s"))
+        assertEquals("new", settings.getStringOrNull("t"))
+        assertEquals(opensAtStart, cipher.opens, "Only the constructor opens values")
     }
 
     @Test

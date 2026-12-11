@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import co.touchlab.kermit.Logger
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -18,6 +19,9 @@ import javax.crypto.spec.GCMParameterSpec
  * made again at [create]: the old values then read as absent and the user signs in again. A
  * stored key is never replaced, because a new key makes every other sealed value unreadable.
  * A Keystore failure on a seal, which some devices report once in a while, drops that write.
+ * A value that another key sealed, or that changed, fails its tag check and reads as absent.
+ * Any other failure to open is a Keystore error: [open] tries once more, then throws, so the
+ * error never reads as a missing value.
  */
 class KeystoreSecretCipher private constructor(private val key: SecretKey) : SecretCipher {
     override fun seal(plain: ByteArray): ByteArray? = runCatching {
@@ -29,12 +33,24 @@ class KeystoreSecretCipher private constructor(private val key: SecretKey) : Sec
 
     override fun open(sealed: ByteArray): ByteArray? {
         if (sealed.size <= IV_BYTES) return null
-        return runCatching {
-            Cipher.getInstance(TRANSFORMATION).run {
-                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
-                doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
-            }
-        }.getOrNull()
+        return try {
+            decryptOnceMore(sealed)
+        } catch (e: AEADBadTagException) {
+            log.w(e) { "A value was sealed with another key or changed, so it reads as absent" }
+            null
+        }
+    }
+
+    /** A Keystore error other than a failed tag check can pass, so this tries once more, then throws. */
+    private fun decryptOnceMore(sealed: ByteArray): ByteArray = runCatching { decrypt(sealed) }.getOrElse { failure ->
+        if (failure is AEADBadTagException) throw failure
+        log.w(failure) { "Keystore refused to open a value, trying once more" }
+        decrypt(sealed)
+    }
+
+    private fun decrypt(sealed: ByteArray): ByteArray = Cipher.getInstance(TRANSFORMATION).run {
+        init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
+        doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
     }
 
     companion object {

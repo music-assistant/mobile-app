@@ -8,6 +8,9 @@ interface SecretCipher {
      */
     fun seal(plain: ByteArray): ByteArray?
 
-    /** The plain form of [sealed], or null if the key cannot open it: another key, or a changed value. */
+    /**
+     * The plain form of [sealed], or null if it was sealed with another key or changed. Throws if
+     * the key cannot open values now, so a failure of the key store never reads as a missing value.
+     */
     fun open(sealed: ByteArray): ByteArray?
 }

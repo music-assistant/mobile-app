@@ -13,15 +13,18 @@ import kotlin.io.encoding.Base64
  * user signs in again. A write that the cipher cannot seal is dropped, so a store failure never
  * reaches a caller: the store keeps its old value, and the log has the reason.
  *
- * Each value is one string: a type tag, then the text of the value. The decoded values are
- * cached, because a read through a device key store costs a system call.
+ * Each value is one string: a type tag, then the text of the value. The constructor opens every
+ * value once, and the reads come from that cache, so a read never calls [cipher]. A failure of
+ * the key store during the run then cannot look like a missing value. The constructor throws if
+ * [cipher] cannot open the values now, and the caller then uses another store for the run.
  */
 @OptIn(ExperimentalAtomicApi::class)
 class EncryptedSettings(
     private val delegate: Settings,
     private val cipher: SecretCipher,
 ) : Settings {
-    private val cache = AtomicReference<Map<String, String>>(emptyMap())
+    // A value that the cipher cannot open is cached as an empty string, which has no type tag.
+    private val cache = AtomicReference(delegate.keys.associateWith { decode(it).orEmpty() })
 
     override val keys: Set<String>
         get() = delegate.keys
@@ -76,12 +79,11 @@ class EncryptedSettings(
     }
 
     /** The value under [key] if it has [tag]. Another tag is a type mismatch and reads as absent. */
-    private fun read(key: String, tag: Char): String? {
-        val tagged = cache.load()[key] ?: decode(key)?.also { value -> cache.change { it + (key to value) } }
-        return tagged?.takeIf { it.firstOrNull() == tag }?.drop(1)
-    }
+    private fun read(key: String, tag: Char): String? =
+        cache.load()[key]?.takeIf { it.firstOrNull() == tag }?.drop(1)
 
-    private fun decode(key: String): String? = delegate.getStringOrNull(key)
+    /** Null for a value that is not sealed text. A key store failure in [SecretCipher.open] throws. */
+    private fun decode(key: String): String? = runCatching { delegate.getStringOrNull(key) }.getOrNull()
         ?.let { runCatching { Base64.decode(it) }.getOrNull() }
         ?.let(cipher::open)
         ?.decodeToString()
