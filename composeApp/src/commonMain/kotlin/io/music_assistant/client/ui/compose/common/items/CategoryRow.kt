@@ -258,7 +258,6 @@ fun CategoryRow(
             is Track -> TrackWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
                 navigateToItem = onNavigateClick,
                 containerItem = containerItem,
                 onPlayOption = onPlayClick,
@@ -270,7 +269,6 @@ fun CategoryRow(
             is PodcastEpisode -> PodcastEpisodeWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
                 navigateToItem = onNavigateClick,
                 containerItem = containerItem,
                 onPlayOption = onPlayClick,
@@ -301,7 +299,6 @@ fun CategoryRow(
             is RadioStation -> RadioWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
                 navigateToItem = onNavigateClick,
                 onPlayOption = onPlayClick,
                 playlistActions = playlistActions,

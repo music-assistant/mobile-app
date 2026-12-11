@@ -636,7 +636,7 @@ actual class PlatformFeature {
 - **Stacked rows**: `CategoryRow` (`ui/compose/common/items/`) shows a row of tap-to-play items as list items, two
   in each column. The other rows show one row of grid tiles. A tap-to-play item is a track, a podcast episode or a
   radio station (`playsOnTap`). An audiobook is not a tap-to-play item, because its tile opens the item page. The
-  stacked items are the `ViewMode.LIST` items (`RowItem`) with one title line (`titleMaxLines`), so both items of a
+  stacked items are the `ViewMode.LIST` items (`RowItem`). A row title has one line, so both items of a
   column have the same height. A column is 70% of the row width, and 360 dp at most. Each stacked item has a card
   background: `surfaceVariant` at 30% alpha, with the shape of the `RowItem` ripple.
 
