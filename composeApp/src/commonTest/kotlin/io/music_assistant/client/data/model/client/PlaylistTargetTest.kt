@@ -1,6 +1,7 @@
 package io.music_assistant.client.data.model.client
 
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.data.create
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerProviderInstance
