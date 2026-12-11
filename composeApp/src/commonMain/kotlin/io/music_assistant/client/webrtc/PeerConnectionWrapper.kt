@@ -27,14 +27,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
 /**
  * WebRTC peer connection wrapper backed by `io.ktor:ktor-client-webrtc`.
  *
  * Lifecycle:
- *  1. Create instance — pulls `WebRtcClient` (the Ktor engine, app-singleton) from Koin.
+ *  1. Create instance with the `WebRtcClient` (the Ktor engine, app-singleton).
  *  2. `initialize(iceServers)` — opens the native peer connection.
  *  3. Collect [iceCandidates], [dataChannels], [connectionState].
  *  4. `createOffer()` / `setRemoteAnswer()` for SDP negotiation.
@@ -43,12 +41,12 @@ import org.koin.core.component.inject
  */
 @OptIn(ExperimentalKtorApi::class)
 class PeerConnectionWrapper(
+    private val webRtcClient: WebRtcClient,
     // No default: a forgotten argument would silently fork the connection's shared
     // attempt correlation onto a fresh WebRTCDiagnostics.
     private val diagnostics: WebRTCDiagnostics,
-) : KoinComponent {
+) {
     private val logger = Logger.withTag("Session.PeerConnectionWrapper")
-    private val webRtcClient: WebRtcClient by inject()
 
     private var peerConnection: WebRtcPeerConnection? = null
     private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -4,11 +4,13 @@ import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.pingInterval
+import io.ktor.client.webrtc.WebRtcClient
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.encodeURLQueryComponent
 import io.ktor.serialization.kotlinx.KotlinxWebsocketSerializationConverter
+import io.ktor.utils.io.ExperimentalKtorApi
 import io.music_assistant.client.data.model.server.AuthorizationResponse
 import io.music_assistant.client.data.model.server.LoginResponse
 import io.music_assistant.client.data.model.server.ServerInfo
@@ -63,18 +65,20 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-import org.koin.core.qualifier.named
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalKtorApi::class)
 class KtorServiceClient(
     private val settings: SettingsRepository,
     private val errorBus: ErrorMessageBus,
-) : ServiceClient, CoroutineScope, KoinComponent {
+    private val httpClientFactory: HttpClientFactory,
+    private val webrtcHttpClient: HttpClient,
+    private val networkMonitor: NetworkMonitor,
+    private val webRtcClient: WebRtcClient,
+) : ServiceClient, CoroutineScope {
     private val logger = Logger.withTag("Session.ServiceClient")
     private val supervisorJob = SupervisorJob()
 
@@ -86,9 +90,6 @@ class KtorServiceClient(
         supervisorJob + Dispatchers.IO + scopeExceptionHandler
 
     private val clientMutex = Mutex()
-
-    // Declared before currentClient, whose initializer reads it.
-    private val httpClientFactory: HttpClientFactory by inject()
 
     @kotlin.concurrent.Volatile
     private var currentClient: HttpClient = httpClientFactory.create {
@@ -147,11 +148,6 @@ class KtorServiceClient(
                 }
         }
     }
-
-    // WebRTC HTTP client - created lazily on first WebRTC connection
-    private val webrtcHttpClient: HttpClient by inject(named("webrtcHttpClient"))
-
-    private val networkMonitor: NetworkMonitor by inject()
 
     // --- Transport (written only by the lifecycle effects, under lifecycleLock) ---
     @kotlin.concurrent.Volatile
@@ -508,6 +504,7 @@ class KtorServiceClient(
 
             is SessionTarget.WebRTC -> WebRTCTransport(
                 httpClient = webrtcHttpClient,
+                webRtcClient = webRtcClient,
                 remoteId = target.remoteId,
                 parentScope = this,
                 networkAvailable = networkMonitor.isAvailable,

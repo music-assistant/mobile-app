@@ -4,6 +4,8 @@
 package io.music_assistant.client.webrtc
 
 import co.touchlab.kermit.Logger
+import io.ktor.client.webrtc.WebRtcClient
+import io.ktor.utils.io.ExperimentalKtorApi
 import io.music_assistant.client.webrtc.model.PeerConnectionStateValue
 import io.music_assistant.client.webrtc.model.RemoteId
 import io.music_assistant.client.webrtc.model.SignalingMessage
@@ -72,7 +74,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * manager.disconnect()
  * ```
  */
+@OptIn(ExperimentalKtorApi::class)
 class WebRTCConnectionManager(
+    private val webRtcClient: WebRtcClient,
     private val signalingClient: SignalingClient,
     private val scope: CoroutineScope,
 ) {
@@ -287,7 +291,7 @@ class WebRTCConnectionManager(
 
         try {
             // Create peer connection (no callbacks needed with flow-based API)
-            val pc = PeerConnectionWrapper(diagnostics)
+            val pc = PeerConnectionWrapper(webRtcClient, diagnostics)
             peerConnection = pc
 
             // Initialize with ICE servers

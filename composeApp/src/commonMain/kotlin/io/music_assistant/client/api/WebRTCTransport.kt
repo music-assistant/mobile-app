@@ -5,6 +5,8 @@ package io.music_assistant.client.api
 
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.webrtc.WebRtcClient
+import io.ktor.utils.io.ExperimentalKtorApi
 import io.music_assistant.client.utils.myJson
 import io.music_assistant.client.webrtc.DataChannelInbound
 import io.music_assistant.client.webrtc.DataChannelWrapper
@@ -131,8 +133,10 @@ private fun isHttpProxyResponse(jsonString: String): Boolean {
 
 private val HTTP_PROXY_TYPE_REGEX = Regex("\"type\"\\s*:\\s*\"http-proxy-response\"")
 
+@OptIn(ExperimentalKtorApi::class)
 class WebRTCTransport(
     private val httpClient: HttpClient,
+    private val webRtcClient: WebRtcClient,
     private val remoteId: RemoteId,
     /** Outlives the transport: it runs the teardown that [close] must not cancel. */
     private val parentScope: CoroutineScope,
@@ -485,7 +489,7 @@ class WebRTCTransport(
 
     private fun createManager(): WebRTCConnectionManager {
         val signalingClient = SignalingClient(httpClient, scope)
-        val mgr = WebRTCConnectionManager(signalingClient, scope)
+        val mgr = WebRTCConnectionManager(webRtcClient, signalingClient, scope)
         logger.d { "Created new WebRTC manager [${mgr.hashCode()}]" }
         return mgr
     }
