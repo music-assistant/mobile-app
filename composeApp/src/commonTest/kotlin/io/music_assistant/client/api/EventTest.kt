@@ -183,8 +183,9 @@ class EventTest {
         assertNotNull(decoded)
         assertTrue(decoded is QueueAddedEvent)
         assertEquals("q1", decoded.data.queueId)
-        assertNotNull(decoded.data.currentItem)
-        assertEquals("Alela Diane - About Farewell", decoded.data.currentItem.name)
+        val currentItem = decoded.data.currentItem
+        assertNotNull(currentItem)
+        assertEquals("Alela Diane - About Farewell", currentItem.name)
     }
 
     @Test
