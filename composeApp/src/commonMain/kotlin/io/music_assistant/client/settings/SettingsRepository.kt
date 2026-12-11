@@ -2,6 +2,7 @@ package io.music_assistant.client.settings
 
 import com.russhwolf.settings.Settings
 import io.music_assistant.client.api.ConnectionInfo
+import io.music_assistant.client.api.SessionSettings
 import io.music_assistant.client.data.model.client.GenreEmptyFilter
 import io.music_assistant.client.data.model.client.ItemKind
 import io.music_assistant.client.data.model.client.LibraryFilters
@@ -25,7 +26,7 @@ import kotlin.uuid.Uuid
 class SettingsRepository(
     private val settings: Settings,
     private val secrets: Settings,
-) {
+) : SessionSettings {
     /**
      * Move secrets out of the general store into [secrets].
      *
@@ -116,7 +117,7 @@ class SettingsRepository(
             }
         },
     )
-    val connectionInfo = _connectionInfo.asStateFlow()
+    override val connectionInfo = _connectionInfo.asStateFlow()
 
     fun updateConnectionInfo(connectionInfo: ConnectionInfo?) {
         if (connectionInfo != this._connectionInfo.value) {
@@ -145,7 +146,7 @@ class SettingsRepository(
      * signs in once more; the sign-in then moves it under the user. Tests use the setter to
      * stand in for such an install.
      */
-    fun getTokenForServer(serverId: String): String? =
+    override fun getTokenForServer(serverId: String): String? =
         secrets.getStringOrNull("$TOKEN_PREFIX$serverId")?.takeIf { it.isNotBlank() }
 
     fun setTokenForServer(serverId: String, token: String?) = writeSecret("$TOKEN_PREFIX$serverId", token)
@@ -239,7 +240,7 @@ class SettingsRepository(
     }
 
     @OptIn(ExperimentalUuidApi::class)
-    val deviceName = MutableStateFlow(
+    override val deviceName = MutableStateFlow(
         settings.getStringOrNull("deviceName")
             ?: run {
                 val name = "KMP app ${Uuid.random()}"
@@ -713,7 +714,7 @@ class SettingsRepository(
     private val _clientCertificateAlias = MutableStateFlow(
         secrets.getStringOrNull(CLIENT_CERTIFICATE_ALIAS_KEY),
     )
-    val clientCertificateAlias = _clientCertificateAlias.asStateFlow()
+    override val clientCertificateAlias = _clientCertificateAlias.asStateFlow()
 
     fun setClientCertificateAlias(alias: String?) {
         alias?.let { secrets.putString(CLIENT_CERTIFICATE_ALIAS_KEY, it) }
@@ -738,7 +739,7 @@ class SettingsRepository(
         secrets.getStringOrNull("last_connection_mode"),
     )
 
-    fun setLastConnectionMode(mode: String) {
+    override fun setLastConnectionMode(mode: String) {
         secrets.putString("last_connection_mode", mode)
         _lastConnectionMode.update { mode }
     }
@@ -771,7 +772,7 @@ class SettingsRepository(
 
     // Connection history (most-recent-first, max 10 entries)
     private val _connectionHistory = MutableStateFlow(loadConnectionHistory())
-    val connectionHistory = _connectionHistory.asStateFlow()
+    override val connectionHistory = _connectionHistory.asStateFlow()
 
     private fun loadConnectionHistory(): List<ConnectionHistoryEntry> {
         val json = secrets.getStringOrNull("connection_history")
@@ -800,7 +801,7 @@ class SettingsRepository(
         }
     }
 
-    fun addOrUpdateHistoryEntry(entry: ConnectionHistoryEntry) {
+    override fun addOrUpdateHistoryEntry(entry: ConnectionHistoryEntry) {
         val updated = _connectionHistory.value
             .filter {
                 // Replace the same server at the same address, and absorb any entry that
