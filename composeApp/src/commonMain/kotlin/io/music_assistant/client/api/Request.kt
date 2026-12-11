@@ -1,14 +1,10 @@
 package io.music_assistant.client.api
 
 import io.music_assistant.client.api.Request.Library.recommendations
-import io.music_assistant.client.data.factory.toLyricsRequestArg
-import io.music_assistant.client.data.factory.toMarkMediaItem
 import io.music_assistant.client.data.model.client.MediaType
-import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.SortOption
-import io.music_assistant.client.data.model.client.items.MarkableItem
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.ListSort
 import io.music_assistant.client.data.model.server.PlaylistMatchPolicy
@@ -26,7 +22,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import io.music_assistant.client.data.model.client.items.Track as TrackItem
 
 /**
  * Shared `library_items` list filters that apply to every media type: music
@@ -482,17 +477,6 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 put("offset", JsonPrimitive(offset))
                 putSort(sort)
                 putListFilters(providers, genres)
-            },
-        )
-
-        fun create(playlist: NewPlaylist) = Request(
-            command = APICommands.MUSIC_PLAYLISTS_CREATE_PLAYLIST,
-            args = buildJsonObject {
-                put("name", JsonPrimitive(playlist.name.trim()))
-                playlist.target?.let { put("provider_instance_or_domain", JsonPrimitive(it.instanceId)) }
-                playlist.mediaTypes.takeIf { it.isNotEmpty() }?.let { types ->
-                    put("media_types", JsonArray(types.map { JsonPrimitive(it.serverValue) }))
-                }
             },
         )
 
@@ -1084,14 +1068,9 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
     }
 
-    data object Metadata {
-        fun getTrackLyrics(track: TrackItem) = Request(
-            command = APICommands.METADATA_GET_TRACK_LYRICS,
-            args = buildJsonObject {
-                put("track", track.toLyricsRequestArg())
-            },
-        )
-    }
+    // Only request is `getTrackLyrics`, which takes a Track; it lives as a client-side
+    // extension (RequestClientExtensions.kt) so the request core carries no domain models.
+    data object Metadata
 
     data object Library {
         internal fun get(
@@ -1220,24 +1199,6 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             command = APICommands.MUSIC_REFRESH_ITEM,
             args = buildJsonObject {
                 put("media_item", JsonPrimitive(itemUri))
-            },
-        )
-
-        fun markPlayed(
-            item: MarkableItem,
-        ) = Request(
-            command = APICommands.MUSIC_MARK_PLAYED,
-            args = buildJsonObject {
-                put("media_item", item.toMarkMediaItem())
-            },
-        )
-
-        fun markUnplayed(
-            item: MarkableItem,
-        ) = Request(
-            command = APICommands.MUSIC_MARK_UNPLAYED,
-            args = buildJsonObject {
-                put("media_item", item.toMarkMediaItem())
             },
         )
 
