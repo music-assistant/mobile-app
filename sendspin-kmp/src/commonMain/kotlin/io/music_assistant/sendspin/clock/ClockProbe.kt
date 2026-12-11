@@ -12,9 +12,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Sends `client/time` probe bursts for the life of a connection attempt and
- * doubles as the liveness watchdog: a server that answers no probe for
+ * doubles as the liveness watchdog: a server that sends nothing for
  * [SILENT_BURSTS_LIMIT] consecutive bursts is declared silent, which ends the
- * attempt. Works over any transport, since it needs only the protocol.
+ * attempt. A burst is silent when it got no reply and no other frame
+ * ([serverFrames] did not move): a link that delivers audio is alive, also while
+ * the replies wait behind the send-ahead burst of a stream start on a slow link.
+ * Works over any transport, since it needs only the protocol.
  *
  * Spec burst rules: each probe goes out after the reply to the previous one,
  * a burst always has [PROBES_PER_BURST] probes, and bursts start at most 10 s
@@ -35,6 +38,8 @@ internal class ClockProbe(
     private val sync: ClockSync,
     private val clock: MonotonicClock,
     private val connectionChecks: StateFlow<Int> = MutableStateFlow(0),
+    /** Counts every frame from the server, audio included. */
+    private val serverFrames: StateFlow<Long> = MutableStateFlow(0L),
     private val send: suspend (json: String) -> Unit,
 ) {
     suspend fun run(): Nothing {
@@ -44,6 +49,7 @@ internal class ClockProbe(
         var checking = false
         while (true) {
             val burstStartMicros = clock.nowMicros()
+            val framesBefore = serverFrames.value
             var timeoutMillis = PROBE_TIMEOUT_MILLIS
             var valid = true
             repeat(PROBES_PER_BURST) {
@@ -51,7 +57,8 @@ internal class ClockProbe(
                 valid = valid && answered
                 timeoutMillis = if (answered) PROBE_TIMEOUT_MILLIS else STALLED_PROBE_TIMEOUT_MILLIS
             }
-            silentBursts = if (sync.endBurst(valid) == 0) silentBursts + 1 else 0
+            val silent = sync.endBurst(valid) == 0 && serverFrames.value == framesBefore
+            silentBursts = if (silent) silentBursts + 1 else 0
             if (silentBursts >= SILENT_BURSTS_LIMIT) throw ServerSilentException()
             checking = checking && silentBursts > 0
             if (checking) continue

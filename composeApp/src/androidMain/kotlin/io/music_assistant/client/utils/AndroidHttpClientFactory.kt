@@ -45,15 +45,18 @@ class AndroidHttpClientFactory(
         }
     }
 
-    override fun create(block: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(OkHttp) {
+    override fun create(ping: WebSocketPing, block: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(OkHttp) {
         engine {
             config {
                 sslSocketFactory(socketFactory, trustManager)
                 connectionPool(connectionPool)
                 // The WebSockets plugin `pingInterval` does not reach OkHttp: its session is
                 // already a DefaultWebSocketSession, so Ktor adds no pinger. Without this, a
-                // half-open socket stays "connected" until the OS drops it.
-                pingInterval(WEBSOCKET_PING_SECONDS, TimeUnit.SECONDS)
+                // half-open socket stays "connected" until the OS drops it. OkHttp fails the
+                // socket when the pong is later than the interval, so the Sendspin audio link
+                // takes no ping: the send-ahead burst of a stream start delays its pong past
+                // 10 s on a slow link, and the module's clock probes watch that link instead.
+                if (ping == WebSocketPing.ON) pingInterval(WEBSOCKET_PING_SECONDS, TimeUnit.SECONDS)
             }
         }
         block()

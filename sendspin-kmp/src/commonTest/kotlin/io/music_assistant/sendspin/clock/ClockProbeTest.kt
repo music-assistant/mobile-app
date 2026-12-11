@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -109,6 +110,33 @@ class ClockProbeTest {
     }
 
     @Test
+    fun framesFromTheServerKeepALinkWithoutRepliesAlive() = runTest {
+        val clock = MonotonicClock { currentTime * 1_000 }
+        val sync = ClockSync(clock)
+        val frames = MutableStateFlow(0L)
+        val probe = ClockProbe(sync, clock, MutableStateFlow(0), frames) {}
+        val run = async { runCatching { probe.run() } }
+        // Audio arrives while no probe is answered, as behind the send-ahead burst of a stream start.
+        val audio = backgroundScope.launch {
+            while (true) {
+                delay(1_000)
+                frames.update { it + 1 }
+            }
+        }
+
+        advanceTimeBy(60_000)
+        assertTrue(run.isActive, "a link that delivers frames is alive")
+        assertFalse(sync.isSynced, "no reply feeds the filter")
+
+        audio.cancel()
+        val quietAt = currentTime
+        while (run.isActive) advanceTimeBy(100)
+        assertIs<ServerSilentException>(run.await().exceptionOrNull())
+        val silence = currentTime - quietAt
+        assertTrue(silence <= QUIET_LINK_SILENCE_MILLIS, "ended ${silence}ms after the last frame")
+    }
+
+    @Test
     fun aConnectionCheckEndsASilentLinkInThreeSilentBursts() = runTest {
         val silentAfterCheck = silentLink(check = true)
         val silentWithoutCheck = silentLink(check = false)
@@ -144,6 +172,10 @@ class ClockProbeTest {
 
     private companion object {
         const val CHECKED_SILENCE_MILLIS = ClockProbe.SILENT_BURSTS_LIMIT * ClockProbe.SILENT_BURST_MILLIS + 200
+
+        /** The burst under way at the last frame is not silent, then three silent bursts on the steady cadence. */
+        const val QUIET_LINK_SILENCE_MILLIS =
+            ClockProbe.SILENT_BURSTS_LIMIT * ClockProbe.BURST_INTERVAL_MILLIS + ClockProbe.SILENT_BURST_MILLIS + 200
         const val REPLY_MILLIS = 5L
     }
 }

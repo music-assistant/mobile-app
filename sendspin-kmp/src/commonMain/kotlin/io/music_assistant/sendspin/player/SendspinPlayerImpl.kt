@@ -286,6 +286,9 @@ internal class SendspinPlayerImpl(
         /** The source role of the current connection key, set before its supervisor runs. */
         val source = MutableStateFlow<SourceStreamer?>(null)
 
+        /** Every frame the server sent, for the liveness watchdog: audio is life too. */
+        private val serverFrames = MutableStateFlow(0L)
+
         /**
          * The output level of the current connection key, set before its supervisor runs. Null
          * accepts no player command, and the player reports no level.
@@ -331,6 +334,7 @@ internal class SendspinPlayerImpl(
         }
 
         override suspend fun onMessage(message: ServerMessage) {
+            serverFrames.update { it + 1 }
             when (message) {
                 is ServerMessage.Time -> clockSync.onReply(message.payload, message.receivedAtMicros)
                 is ServerMessage.StreamStart -> message.player?.let(::onStreamStart)
@@ -356,6 +360,7 @@ internal class SendspinPlayerImpl(
         }
 
         override fun onAudio(chunk: AudioChunk) {
+            serverFrames.update { it + 1 }
             if (playerStreams) pipeline.onAudio(chunk)
         }
 
@@ -379,7 +384,9 @@ internal class SendspinPlayerImpl(
 
         /** Per attempt: clock probes (also liveness), state reports, and the clock-quality watch. */
         suspend fun companion(scope: CoroutineScope, session: NoiseSession) {
-            scope.launch { ClockProbe(clockSync, deps.clock, connectionChecks) { session.send(it) }.run() }
+            scope.launch {
+                ClockProbe(clockSync, deps.clock, connectionChecks, serverFrames) { session.send(it) }.run()
+            }
             scope.launch { reportState(session) }
             scope.launch { watchClockQuality() }
             source.value?.let { streamer -> scope.launch { streamer.run(session) } }

@@ -2,11 +2,9 @@ package io.music_assistant.sendspin.transport
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
-import io.ktor.client.plugins.websocket.pingInterval
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.SendspinTransport
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Opens one transport per call, past the proxy `auth` when the endpoint has a token. The caller owns the result.
@@ -36,18 +34,14 @@ internal class TransportConnector(
     fun close() = release()
 
     companion object {
-        private val PING_INTERVAL = 5.seconds
-
         /**
          * Production connector: WebSockets over a client derived from the app's; closed with the connector.
-         * [clock] stamps each inbound binary frame.
+         * [clock] stamps each inbound binary frame. The plugin sends no ping: it would close the socket
+         * on a pong that waits behind the send-ahead burst of a stream start, and the clock probes
+         * are the liveness watchdog of the link.
          */
         fun ktor(httpClient: HttpClient, clock: MonotonicClock): TransportConnector {
-            val wsClient = httpClient.config {
-                install(WebSockets) {
-                    pingInterval = PING_INTERVAL
-                }
-            }
+            val wsClient = httpClient.config { install(WebSockets) }
             return TransportConnector(
                 openWebSocket = { url -> WebSocketTransport.connect(wsClient, url, clock) },
                 release = wsClient::close,
