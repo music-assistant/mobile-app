@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.serialization.Serializable
 
 /**
  * Shared data carried by both Connected and Reconnecting states.
@@ -96,6 +97,7 @@ fun SessionState.authenticatedToken(): String? =
  * origin are a re-connection, so the cached data of one is valid for the other. A different
  * origin is a switch of the server or of the user, and the cache of the old session must go.
  */
+@Serializable
 data class SessionOrigin(val serverId: String, val userId: String)
 
 /** The origin of a signed-in session, or null while the session has no server or no user. */

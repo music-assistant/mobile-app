@@ -573,7 +573,9 @@ actual class PlatformFeature {
   a player id empties it on `sessionState.originChanges()` (lyrics, waveforms, Sendspin delays),
   because an id is unique on its server only. The screen ViewModels live with their top-level
   navigation entry (`rememberViewModelStoreNavEntryDecorator` in `TopLevelNavRoot`), so a new
-  session gets new ViewModels. A seamless reconnect keeps the screen and the ViewModels.
+  session gets new ViewModels. The Main entry serves one origin (`Nav.Main.origin`): a reconnect
+  that lands on another origin replaces the entry, because the same address can answer as another
+  server. A seamless reconnect keeps the screen and the ViewModels.
 
 ## HTTP Clients
 

@@ -34,7 +34,9 @@ import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
 import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.origin
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -90,9 +92,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val initialScreen = when {
         sessionState is SessionState.Connected &&
                 (sessionState as SessionState.Connected).dataConnectionState is
-                        DataConnectionState.Authenticated -> Nav.Main
+                        DataConnectionState.Authenticated -> Nav.Main(sessionState.origin())
 
-        authManager.willAutoLoginOnLaunch -> Nav.Main
+        authManager.willAutoLoginOnLaunch -> Nav.Main(origin = null)
         else -> Nav.Connect
     }
 
@@ -111,6 +113,11 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         ),
         initialScreen,
     )
+
+    // The Main entry serves one session origin, like the cache of MainDataSource. A session
+    // with another origin replaces the entry, so its screens get new ViewModels. The entry of
+    // the launch has no origin yet and takes the first one.
+    var mainOrigin by remember { mutableStateOf<SessionOrigin?>(null) }
 
     // Monitor session state and navigate appropriately
     LaunchedEffect(sessionState) {
@@ -138,10 +145,15 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        if (backStack.last() !is Nav.Main) {
+                        val origin = connectedState.origin()
+                        val top = backStack.last()
+                        val serves = top is Nav.Main &&
+                                (origin == null || mainOrigin == null || origin == mainOrigin)
+                        if (!serves) {
                             backStack.clear()
-                            backStack.add(Nav.Main)
+                            backStack.add(Nav.Main(origin))
                         }
+                        origin?.let { mainOrigin = it }
                     }
 
                     authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
@@ -226,8 +238,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 }
 
 private sealed interface Nav : NavKey {
+    /** [origin] is the session that the entry was made for, or null for the entry of the launch. */
     @Serializable
-    data object Main : Nav
+    data class Main(val origin: SessionOrigin?) : Nav
 
     @Serializable
     data object Settings : Nav
