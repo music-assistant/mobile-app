@@ -31,12 +31,12 @@ class VolumeButtonService(
     /** Each press that changed the device volume, with the reason it did not go to the player. */
     val buttonPresses = _buttonPresses.asSharedFlow()
 
-    private val _remoteAdjust = MutableSharedFlow<String>(
+    private val _remoteAdjust = MutableSharedFlow<RemoteVolumeAdjust>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
 
-    /** The player id of each volume key press that went to the selected remote player. */
+    /** The player and step direction of each volume key press that went to the remote player. */
     val remoteAdjust = _remoteAdjust.asSharedFlow()
 
     private val _refusals = MutableSharedFlow<VolumeKeyRefusal>(
@@ -130,7 +130,7 @@ class VolumeButtonService(
         when (val reason = refusalFor(player)) {
             null -> {
                 steps.trySend(Step(player, up))
-                _remoteAdjust.tryEmit(player.playerId)
+                _remoteAdjust.tryEmit(RemoteVolumeAdjust(player.playerId, up))
             }
 
             else -> if (!isRepeat) _refusals.tryEmit(VolumeKeyRefusal(reason, player.player.name))
@@ -183,6 +183,9 @@ enum class UnroutedVolumeKey {
     /** A call or VoIP holds the audio mode. */
     IN_CALL,
 }
+
+/** A volume key press that stepped a remote player: [up] is the direction it sent. */
+data class RemoteVolumeAdjust(val playerId: String, val up: Boolean)
 
 /** A level that a sent volume step goes to; [step] tells the steps apart. */
 data class PendingVolume(val level: Float, val step: Long)

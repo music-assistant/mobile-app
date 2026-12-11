@@ -119,7 +119,7 @@ class VolumeButtonServiceTest {
                 canSetVolume = false,
                 canStepVolume = true,
                 volumeLevel = null,
-            )
+            ),
         )
 
         service.refusals.test {
@@ -178,10 +178,10 @@ class VolumeButtonServiceTest {
 
         service.remoteAdjust.test {
             assertTrue(service.onVolumeKey(up = true, isRepeat = false))
-            assertEquals("remote", awaitItem())
+            assertEquals(RemoteVolumeAdjust("remote", up = true), awaitItem())
             runCurrent()
             assertTrue(service.onVolumeKey(up = false, isRepeat = false))
-            assertEquals("remote", awaitItem())
+            assertEquals(RemoteVolumeAdjust("remote", up = false), awaitItem())
             runCurrent()
         }
         assertEquals<List<PlayerAction>>(listOf(PlayerAction.VolumeUp, PlayerAction.VolumeDown), target.sent)
