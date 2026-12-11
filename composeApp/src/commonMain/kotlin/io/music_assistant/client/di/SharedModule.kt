@@ -102,7 +102,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
@@ -117,7 +116,16 @@ import org.koin.dsl.module
 const val SECRETS = "secrets"
 
 fun sharedModule(
-    serviceClientConstructor: (SettingsRepository, ErrorMessageBus) -> ServiceClient = ::KtorServiceClient,
+    serviceClientConstructor: Scope.(SettingsRepository, ErrorMessageBus) -> ServiceClient = { settings, errorBus ->
+        KtorServiceClient(
+            settings = settings,
+            errorBus = errorBus,
+            httpClientFactory = get(),
+            webrtcHttpClient = get(named("webrtcHttpClient")),
+            networkMonitor = get(),
+            webRtcClient = get(),
+        )
+    },
 ) =
     module {
         // The general store stays unqualified so that any consumer resolving
@@ -151,7 +159,7 @@ fun sharedModule(
                 now = { currentTimeMillis() },
             )
         }
-        singleOf(serviceClientConstructor) { bind<ServiceClient>() }
+        single<ServiceClient> { serviceClientConstructor(get(), get()) }
         singleOf(::LogSharer)
         singleOf(::PlaylistTransfer)
         single(createdAtStart = true) {
