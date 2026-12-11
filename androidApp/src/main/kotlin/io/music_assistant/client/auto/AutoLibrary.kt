@@ -103,6 +103,11 @@ class AutoLibrary(
     private val itemCache = ConcurrentHashMap<String, CacheEntry>()
     private val cacheTtlMs = 5 * 60_000L
 
+    // The whole list of each lettered sub-list (see LETTERED_SUB_LISTS), keyed by its sub-list id,
+    // grouped by first letter, with its fetch time. The sub-list and each letter folder read it, so
+    // opening the letters costs no extra request.
+    private val letterFolders = ConcurrentHashMap<String, Pair<List<LetterFolder>, Long>>()
+
     // Raw resolved home rows with their fetch time. Kept apart from itemCache because the
     // user's home row config is applied on every read: a row toggle in the app needs no refetch.
     @Volatile
@@ -170,6 +175,7 @@ class AutoLibrary(
             MediaIds.isHomeRowId(id) -> handleHome(result) { folders ->
                 folders.firstOrNull { MediaIds.homeRowIdOf(it) == id }?.let(::homeRowChildren)
             }
+            MediaIds.parseLetterFolderId(id) != null -> handleLetterFolder(id, result)
             MediaIds.parseSubListId(id) != null -> handleSubList(id, result)
             MediaIds.tabMediaTypeOf(id) != null -> handleTabContent(id, result)
             else -> handleDrillDown(id, result)
@@ -178,6 +184,7 @@ class AutoLibrary(
 
     fun invalidateCache() {
         itemCache.clear()
+        letterFolders.clear()
         homeFolders = null
     }
 
@@ -330,7 +337,7 @@ class AutoLibrary(
                 ) ?: return@cachedOrFetch null
                 listOf(subListBrowsable(MediaType.RADIO, AutoSubList.FAVORITES)) + sorted
             }
-            result.sendResult(items)
+            result.sendResult(items?.withinBinderBudget())
         }
     }
 
@@ -348,12 +355,84 @@ class AutoLibrary(
         }
         result.detach()
         scope.launch {
+            if (key in LETTERED_SUB_LISTS) {
+                result.sendResult(letteredChildren(id, mediaType, spec))
+                return@launch
+            }
             val items = cachedOrFetch(id) {
                 loadTabItems(mediaType, spec.sort, spec.favoritesOnly)
             }
-            result.sendResult(items)
+            result.sendResult(items?.withinBinderBudget())
         }
     }
+
+    // A short list stays flat. A long one gets one folder for each first letter, because the
+    // whole list of a large library does not fit in one binder answer (see CAR_LIST_BYTE_BUDGET).
+    private suspend fun letteredChildren(
+        subListId: String,
+        mediaType: MediaType,
+        spec: SubListSpec,
+    ): List<MediaItem>? {
+        val folders = loadLetterFolders(subListId, mediaType, spec) ?: return null
+        val all = folders.flatMap { it.items }
+        return when {
+            all.size <= LETTERED_FLAT_MAX -> all
+            else -> folders.map { letterFolderBrowsable(subListId, it) }.withinBinderBudget()
+        }
+    }
+
+    private fun handleLetterFolder(
+        id: String,
+        result: MediaBrowserServiceCompat.Result<List<MediaItem>>,
+    ) {
+        val ref = MediaIds.parseLetterFolderId(id) ?: run {
+            result.sendResult(null)
+            return
+        }
+        val spec = subListSpec(ref.mediaType, ref.subList) ?: run {
+            result.sendResult(null)
+            return
+        }
+        result.detach()
+        scope.launch {
+            val folders = loadLetterFolders(MediaIds.subListIdOf(ref.mediaType, ref.subList), ref.mediaType, spec)
+            // A letter that is gone after a refetch is an empty folder, not an error.
+            result.sendResult(
+                folders?.let { all -> all.firstOrNull { it.key == ref.letter }?.items.orEmpty().withinBinderBudget() },
+            )
+        }
+    }
+
+    private suspend fun loadLetterFolders(
+        subListId: String,
+        mediaType: MediaType,
+        spec: SubListSpec,
+    ): List<LetterFolder>? {
+        val now = System.currentTimeMillis()
+        letterFolders[subListId]?.let { (cached, ts) -> if (now - ts < cacheTtlMs) return cached }
+        val items = loadTabAppItems(mediaType, spec.sort, spec.favoritesOnly) ?: return null
+        // The letter follows the name that the server sorts on, so the folders keep its order.
+        // The preview uses the display name without the heart that a favorite row title carries.
+        return groupByNameBucket(items) { it.sortName ?: it.name }
+            .map { bucket ->
+                LetterFolder(
+                    key = bucket.key,
+                    preview = namePreview(bucket.items.map { it.displayName }),
+                    items = bucket.items.map { it.toAutoItem() },
+                )
+            }
+            .also { letterFolders[subListId] = it to now }
+    }
+
+    private fun letterFolderBrowsable(subListId: String, folder: LetterFolder): MediaItem =
+        MediaItem(
+            MediaDescriptionCompat.Builder()
+                .setTitle(folder.key)
+                .setSubtitle(folder.preview)
+                .setMediaId(MediaIds.letterFolderIdOf(subListId, folder.key))
+                .build(),
+            MediaItem.FLAG_BROWSABLE,
+        )
 
     private suspend fun cachedOrFetch(
         cacheKey: String,
@@ -411,7 +490,7 @@ class AutoLibrary(
                 return@launch
             }
             val actions = parent.type.toItemKind()?.let { actionsForItem(id, it) }.orEmpty()
-            result.sendResult(actions + items)
+            result.sendResult((actions + items).withinBinderBudget())
         }
     }
 
@@ -419,7 +498,15 @@ class AutoLibrary(
         mediaType: MediaType,
         sort: SortOption,
         favoritesOnly: Boolean,
-    ): List<MediaItem>? {
+    ): List<MediaItem>? = loadTabAppItems(mediaType, sort, favoritesOnly)?.map { it.toAutoItem() }
+
+    private fun AppMediaItem.toAutoItem(): MediaItem = toAutoMediaItem(true, defaultIconUri, episodeNumbers)
+
+    private suspend fun loadTabAppItems(
+        mediaType: MediaType,
+        sort: SortOption,
+        favoritesOnly: Boolean,
+    ): List<AppMediaItem>? {
         val listSort = listSort(mediaType, sort)
         val favorite = favoritesOnly.takeIf { it }
         val request = when (mediaType) {
@@ -447,7 +534,6 @@ class AutoLibrary(
             .fetchAllPages { apiClient.sendRequest(it).resultAs<List<ServerMediaItem>>() }
             ?.let { mediaItemFactory.createList(it) }
             ?.filter { it.isPlayable && !it.isAiRadioShow }
-            ?.map { it.toAutoMediaItem(true, defaultIconUri, episodeNumbers) }
     }
 
     /** [sort] in the form of the connected server, or the list default if the server does not offer it. */
@@ -1083,7 +1169,25 @@ internal object MediaIds {
             ?: return null
         return type to key
     }
+
+    // A letter folder of a lettered sub-list: `<sub-list id>|<char code of the letter>`.
+    // The char code keeps `#` (OTHER_BUCKET) and non-ASCII letters out of the media id.
+    fun letterFolderIdOf(subListId: String, letter: String): String =
+        "$subListId$SUBLIST_SEP${letter.first().code}"
+
+    fun parseLetterFolderId(id: String): LetterFolderRef? {
+        val (type, subList) = parseSubListId(id.substringBeforeLast(SUBLIST_SEP)) ?: return null
+        if (subList !in LETTERED_SUB_LISTS) return null
+        val code = id.substringAfterLast(SUBLIST_SEP).toIntOrNull()
+            ?.takeIf { it in Char.MIN_VALUE.code..Char.MAX_VALUE.code } ?: return null
+        return LetterFolderRef(type, subList, code.toChar().toString())
+    }
 }
+
+internal data class LetterFolderRef(val mediaType: MediaType, val subList: AutoSubList, val letter: String)
+
+/** One letter of a lettered sub-list: the rows, and the names that its folder row previews. */
+internal data class LetterFolder(val key: String, val preview: String, val items: List<MediaItem>)
 
 internal enum class AutoSubList { RECENT, FAVORITES, NEW, BY_NAME }
 
