@@ -8,8 +8,9 @@ import kotlin.test.assertTrue
 
 class EncryptedSettingsTest {
     /** Reverses the bytes behind a key byte, so a sealed value is not the plain one. */
-    private class ReversingCipher(private val key: Byte = 7) : SecretCipher {
-        override fun seal(plain: ByteArray): ByteArray = byteArrayOf(key) + plain.reversedArray()
+    private class ReversingCipher(private val key: Byte = 7, var canSeal: Boolean = true) : SecretCipher {
+        override fun seal(plain: ByteArray): ByteArray? =
+            (byteArrayOf(key) + plain.reversedArray()).takeIf { canSeal }
 
         override fun open(sealed: ByteArray): ByteArray? =
             sealed.takeIf { it.isNotEmpty() && it[0] == key }?.drop(1)?.reversed()?.toByteArray()
@@ -60,6 +61,22 @@ class EncryptedSettingsTest {
         delegate.putString("s", "not base64 !!")
 
         assertNull(EncryptedSettings(delegate, ReversingCipher()).getStringOrNull("s"))
+    }
+
+    @Test
+    fun aWriteThatTheCipherCannotSealIsDroppedAndTheOldValueStays() {
+        val delegate = MapSettings()
+        val cipher = ReversingCipher()
+        val settings = EncryptedSettings(delegate, cipher)
+        settings.putString("s", "secret")
+
+        cipher.canSeal = false
+        settings.putString("s", "changed")
+        settings.putInt("i", 1)
+
+        assertEquals("secret", settings.getStringOrNull("s"), "The old value stays")
+        assertEquals("secret", EncryptedSettings(delegate, ReversingCipher()).getStringOrNull("s"))
+        assertTrue(!settings.hasKey("i"), "A dropped write leaves no key behind")
     }
 
     @Test

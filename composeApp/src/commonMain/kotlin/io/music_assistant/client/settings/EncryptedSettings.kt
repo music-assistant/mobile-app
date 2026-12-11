@@ -1,5 +1,6 @@
 package io.music_assistant.client.settings
 
+import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -9,7 +10,8 @@ import kotlin.io.encoding.Base64
  * A [Settings] store that keeps every value sealed with [cipher] in [delegate]. The keys stay
  * plain, so a key must not hold a secret. A value that the cipher cannot open reads as absent,
  * so a store that comes from another device, or that a lost key left behind, is empty and the
- * user signs in again.
+ * user signs in again. A write that the cipher cannot seal is dropped, so a store failure never
+ * reaches a caller: the store keeps its old value, and the log has the reason.
  *
  * Each value is one string: a type tag, then the text of the value. The decoded values are
  * cached, because a read through a device key store costs a system call.
@@ -65,7 +67,11 @@ class EncryptedSettings(
 
     private fun write(key: String, tag: Char, value: String) {
         val tagged = "$tag$value"
-        delegate.putString(key, Base64.encode(cipher.seal(tagged.encodeToByteArray())))
+        val sealed = cipher.seal(tagged.encodeToByteArray()) ?: run {
+            log.w { "Dropped the write of '$key': the cipher cannot seal it" }
+            return
+        }
+        delegate.putString(key, Base64.encode(sealed))
         cache.change { it + (key to tagged) }
     }
 
@@ -88,6 +94,7 @@ class EncryptedSettings(
     }
 
     private companion object {
+        val log = Logger.withTag("EncryptedSettings")
         const val INT = 'i'
         const val LONG = 'l'
         const val STRING = 's'

@@ -15,20 +15,17 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * The key needs no user authentication and no unlocked device, so a reconnect during background
  * playback can read the token. A key that the Keystore lost, for example after a restore, is
- * made again: the old values then read as absent and the user signs in again.
+ * made again at [create]: the old values then read as absent and the user signs in again. A
+ * stored key is never replaced, because a new key makes every other sealed value unreadable.
+ * A Keystore failure on a seal, which some devices report once in a while, drops that write.
  */
-class KeystoreSecretCipher private constructor(private var key: SecretKey) : SecretCipher {
-    override fun seal(plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        try {
-            cipher.init(Cipher.ENCRYPT_MODE, key)
-        } catch (e: java.security.GeneralSecurityException) {
-            log.w(e) { "Keystore key unusable, making a new one" }
-            key = generateKey()
-            cipher.init(Cipher.ENCRYPT_MODE, key)
+class KeystoreSecretCipher private constructor(private val key: SecretKey) : SecretCipher {
+    override fun seal(plain: ByteArray): ByteArray? = runCatching {
+        Cipher.getInstance(TRANSFORMATION).run {
+            init(Cipher.ENCRYPT_MODE, key)
+            iv + doFinal(plain)
         }
-        return cipher.iv + cipher.doFinal(plain)
-    }
+    }.onFailure { log.w(it) { "Keystore refused to seal a value" } }.getOrNull()
 
     override fun open(sealed: ByteArray): ByteArray? {
         if (sealed.size <= IV_BYTES) return null

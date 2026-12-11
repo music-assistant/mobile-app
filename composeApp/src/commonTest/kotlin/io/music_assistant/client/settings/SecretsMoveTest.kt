@@ -1,6 +1,7 @@
 package io.music_assistant.client.settings
 
 import com.russhwolf.settings.MapSettings
+import com.russhwolf.settings.Settings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,5 +63,20 @@ class SecretsMoveTest {
 
         assertTrue(plain.hasKey("host"), "An unreadable value is not lost")
         assertEquals("/ma", vault.getStringOrNull("basePath"), "The other keys still move")
+    }
+
+    @Test
+    fun aSecretThatTheVaultDropsIsLeftInPlace() {
+        val plain = MapSettings("host" to "nas.local", "port" to 8095)
+        val vault = object : Settings by MapSettings() {
+            override fun putString(key: String, value: String) = Unit
+        }
+
+        moveSecrets(plain, vault)
+
+        assertTrue(plain.hasKey("host"), "A value that the vault did not keep is not lost")
+        assertFalse(vault.hasKey("host"))
+        assertEquals(8095, vault.getIntOrNull("port"), "The other keys still move")
+        assertFalse(plain.hasKey("port"))
     }
 }

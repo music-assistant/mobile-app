@@ -38,15 +38,19 @@ fun isSecretKey(key: String): Boolean =
  */
 fun moveSecrets(from: Settings, to: Settings) {
     from.keys.filter(::isSecretKey).forEach { key ->
-        // A value of another type than the key says stays, so no secret is lost in silence.
+        // A value of another type than the key says, or one that [to] dropped, stays, so no
+        // secret is lost in silence.
         val moved = runCatching { to.hasKey(key) || copy(key, from, to) }.getOrDefault(false)
-        if (moved) from.remove(key) else log.w { "Secret '$key' has an unexpected type, left in place" }
+        if (moved) from.remove(key) else log.w { "Secret '$key' was not moved, left in place" }
     }
 }
 
-/** True if the value was copied. False if [from] holds no value of the type of the key. */
-private fun copy(key: String, from: Settings, to: Settings): Boolean = when (key) {
-    in INT_KEYS -> from.getIntOrNull(key)?.let { to.putInt(key, it) }
-    in BOOLEAN_KEYS -> from.getBooleanOrNull(key)?.let { to.putBoolean(key, it) }
-    else -> from.getStringOrNull(key)?.let { to.putString(key, it) }
-} != null
+/** True if [to] holds the value after the copy. False if [from] holds no value of the type of the key, or if [to] dropped it. */
+private fun copy(key: String, from: Settings, to: Settings): Boolean {
+    when (key) {
+        in INT_KEYS -> from.getIntOrNull(key)?.let { to.putInt(key, it) }
+        in BOOLEAN_KEYS -> from.getBooleanOrNull(key)?.let { to.putBoolean(key, it) }
+        else -> from.getStringOrNull(key)?.let { to.putString(key, it) }
+    }
+    return to.hasKey(key)
+}
