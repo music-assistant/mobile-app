@@ -21,7 +21,8 @@ class IosHttpClientFactory(
     private val clientCertificateAlias: StateFlow<String?>,
     private val keychain: KeychainClientIdentity,
 ) : HttpClientFactory {
-    // The Darwin engine sends no WebSocket ping, so [ping] changes nothing here.
+    // The Darwin engine sends no WebSocket ping, so [ping] changes nothing here. A Ktor plugin
+    // ping is the choice of the caller that installs the plugin.
     override fun create(ping: WebSocketPing, block: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(Darwin) {
         engine { handleChallenge(::answerChallenge) }
         block()

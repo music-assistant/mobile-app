@@ -579,6 +579,7 @@ actual class PlatformFeature {
   socket whose pong comes later than the 10 s ping interval. The MA session keeps the ping, so a half-open socket
   fails within about 20 s. The Sendspin audio link (`SendspinLocalPlayerFactory`) takes none: the send-ahead burst
   of a stream start delays its pong past 10 s on a slow link, and the clock probes of the module watch that link.
+  The module installs its WebSockets plugin without a ping for the same reason, so the Darwin link has none either.
 
 ## Artwork Loading
 

@@ -19,6 +19,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
   reconnect sent the burst again, and the player ran dry and stopped.
+- The WebSocket transport sends no Ktor ping any more. Its pong waited behind the same burst, and
+  the plugin closed the socket on the late pong. The clock probes are the liveness watchdog.
 
 ### API
 
