@@ -112,6 +112,27 @@ class ServerSwitcherTest {
     }
 
     @Test
+    fun `a route switch after a logout keeps the login form`() = runTest {
+        val f = Fixture(this)
+        try {
+            f.settings.rememberUser(NEW.serverId, KnownUser("u", lastUsedAt = 1))
+            f.settings.setToken(NEW.serverId, "u", "tok")
+            f.client.sessionState.value = signedIn(NEW, "u")
+            runCurrent()
+            f.auth.logout()
+
+            f.switcher.switchRoute(ROUTE)
+            runCurrent()
+
+            assertEquals(listOf(ROUTE.connectionInfo), f.client.connects)
+            assertEquals(emptyList(), f.client.authorizeCalls, "The logout block stays")
+            assertNull(f.switcher.switching.value, "The login form is the end of the switch")
+        } finally {
+            f.close()
+        }
+    }
+
+    @Test
     fun `a user without a token gets the login form and not the sign-in of another user`() = runTest {
         val f = Fixture(this)
         try {

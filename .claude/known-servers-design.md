@@ -214,12 +214,20 @@ the fake client, and the user choice in `AuthenticationManagerTest`.
 - A token is keyed by `token_<server_id>_<user_id>`. The old `token_<server_id>` key stays until the
   user signs in once more, then the sign-in moves it under the user. There is no migration step.
 - `ServiceClient.logout` no longer sends `auth/logout`. "Forget" is local too.
-- "Sign in as another user" needs no entry: after a logout, the login form shows on the connected
-  session, and the Known servers list is under it.
+- "Sign in as another user" needs no entry: after a logout, the login form shows under the current
+  server card, and the other servers follow it.
+- The screen layout is different from section 2.5. While connected, the current server has its own
+  card with the version, a "Connected" badge, and the Logout and Disconnect buttons. The separate
+  Server and Authentication sections are gone. The current card shows the route of the session as
+  a line, and its other routes as tap targets under "Other connections". Another server selects
+  the route with an exposed dropdown menu instead of chips. Each route names its type, "Direct" or
+  "WebRTC". A user row is a tap target with a
+  chevron, and "Forget" is in a ⋮ menu. The signed-in user has a "Signed in" badge instead of the
+  time. The Connect screen shows the known servers before the connection form.
 - The history dialog and its icon are gone. The Known servers list replaces them.
 - `ServerSwitcher` (`connection/`) runs the switch in an app scope. `ServerSwitchDialog` shows
   while it runs. A route without a server id cannot be switched to.
 - The selected player is a setting for each server.
-- The tests: `KnownServersTest` and `RelativeTimeTest` (settings and utils, common),
+- The tests: `KnownServersTest`, `CurrentServerTest` and `RelativeTimeTest` (settings and utils, common),
   `ServerSwitcherTest` (common), three cases in `AuthenticationManagerTest`, and the Robolectric
   `KnownServersTest` (the sign-in after a logout, and the switch from the settings).

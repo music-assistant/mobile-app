@@ -20,14 +20,16 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
 | `ui/compose/settings/SendspinSettingsViewModel.kt` | Local player settings, with a draft |
-| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
+| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `KnownServers`: the current server, the sign-in form and the other servers |
+| `ui/compose/settings/sections/KnownServersSection.kt` | `CurrentServerSection` and `KnownServersSection` |
+| `ui/compose/settings/sections/ServerCard.kt` | `ServerCard`: one server, its connection menu and its users |
 | `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
 | `ui/compose/settings/TapSettingsViewModel.kt` | The click actions of the user, from `UserPreferences` |
 | `ui/compose/settings/sections/DiscoveredServersList.kt` | Servers found with mDNS |
 | `:settings-ui` module (`settings.ui`) | `SettingsNav`, `SettingsNavDisplay`, `SettingsScreen`, `SettingsSection`/`SettingsSectionTitle` (the title can hold an enable switch) |
 | `:ui-utils` module (`ui.utils`) | `DisplayString`, `clearFocusOnScroll`, `PaddingValues.copy` |
 | `ui/compose/settings/ClientCertificateRow.kt` | `ClientCertificateSetting` (expect) and `ClientCertificateRow` |
-| `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs, login forms, signed-in user, logout |
+| `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs and login forms |
 | `ui/compose/auth/AuthenticationViewModel.kt` | Provider list and login actions |
 | `auth/AuthenticationManager.kt` | Login, token, OAuth and logout logic (`AuthCoordinator`) |
 
@@ -53,12 +55,13 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 
 | Session state | Content |
 |---------------|---------|
-| `Disconnected` | The local network onboarding card, `ConnectionMethodTabs`, the connection error |
+| `Disconnected` | The local network onboarding card, `KnownServersSection`, `ConnectionMethodTabs`, the connection error |
 | `Connecting`, `Reconnecting` | `ConnectingSection` with a Cancel button |
-| `Connected` | `ConnectionSettingsSection` (server info, login and known servers) |
+| `Connected` | `ConnectionSettingsSection` (the current server, the sign-in form and the other servers) |
 
-4. `KnownServersSection` while the session is `Disconnected`. See "Known servers".
-5. `LogsSection`, always.
+4. `LogsSection`, always.
+
+The known servers come before the connection form, because most connections go to a known server.
 
 ### Connection
 
@@ -85,7 +88,9 @@ App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 - Port field. If the port is 8123, a hint tells the user that 8123 is the Home Assistant port.
 - `ClientCertificateSetting`, shown only when TLS is on. See "Client certificate".
 - A preview of the WebSocket URL (`ConnectionInfo.previewWsUrl`).
-- Connect button. It shows "Connect with saved credentials" if a server at this address has a saved sign-in.
+- Connect button. It shows "Connect as <name>" if a saved sign-in runs for this address
+  (`SettingsRepository.savedUserName`). The name is the user that the automatic sign-in uses. After a logout
+  the button shows "Connect", because the logout blocks the saved sign-in.
 
 #### WebRTC tab
 
@@ -123,8 +128,8 @@ column below 600 dp, adaptive columns on larger screens) — Connection, Local p
 player is on), Interface, Tap & play (only with `queues.control`), About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
 wraps the section in `SettingsScreen`:
 
-- `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection` (`ServerInfoSection`
-  and `LoginSection` for the connected session, with the Disconnect button).
+- `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection`. See "Known
+  servers".
 - `AppSettingsNav.Sendspin`: `SendspinSettingsScreen` with `SendspinSettingsSection`.
 - `AppSettingsNav.Car`: `CarSettingsScreen`, if the local player is on.
 - `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the accent color picker and `MiscSettingsSection`.
@@ -139,18 +144,12 @@ The top bar title follows the current `AppSettingsNav` entry. The back button an
 back stack; from `AppSettingsNav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and
 returns to the home screen.
 
-## Server info
-
-`ServerInfoSection` shows the server name, the address with the base path (or "Connected via WebRTC"), the external URL
-if it is different, the server version and the schema version. It shows a warning card for an unsupported
-install. The Disconnect button calls `ServiceClient.disconnectByUser`.
-
 ## Sign-in
 
-`LoginSection` holds `AuthenticationPanel`.
+While nobody is signed in, `KnownServers` shows `AuthenticationPanel` under the current server card, with the
+title "Authentication". The card shows the signed-in user and the Logout button.
 
-- While a user is signed in, the panel shows the user and a Logout button.
-- Otherwise it shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
+- The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
   ("Home Assistant"). While the provider list is empty, it shows a Retry button.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state.
@@ -218,24 +217,47 @@ token stays in the settings, so the next connection signs in with it.
 
 ## Known servers
 
-`KnownServersSection` (`ui/compose/settings/sections/`) lists the servers that the app signed in to. It shows
-under the connection form of the Connect screen, and under the Sign-in section of Settings → Connection. It
-shows nothing while the list is empty. `SettingsViewModel.knownServers` makes the list with `knownServers`
-(`settings/KnownServer.kt`) from three settings flows: the connection history, the known users and the token
-revision, so a token that the server refuses changes the row at once.
+`ConnectionSettingsSection` and the Connect screen show the servers that the app signed in to, with
+`KnownServers`. `SettingsViewModel.knownServers` makes the list with `knownServers` (`settings/KnownServer.kt`)
+from three settings flows: the connection history, the known users and the token revision. So a token that
+the server refuses changes the row at once. A section shows nothing while its list is empty.
 
-One card for each server, most recently used first:
+While a session is connected, the screen has three parts:
 
-- The title is the server name, or the address if the server sends no name. The line under it shows
-  "Connected" for the connected server and the time of the last sign-in, like "2 hours ago"
-  (`RelativeTime`, `utils/`). A tap on the card connects as the most recent user of the server.
-- A server that the app reached over more than one address shows one chip for each address. The selected
-  chip is the address of the next tap.
-- One row for each user that signed in: the display name, the role, the time of the last sign-in, and
-  "Sign-in needed" if the server refused the token. The signed-in user shows "Signed in". A tap on a row
-  connects as that user. The delete icon of a row forgets the user and its token.
-- The delete icon of the card asks for a confirmation, then it forgets the server: its addresses, its users
-  and their tokens. The connected server has no delete icon, like the signed-in user, because each
+1. "Current server" (`CurrentServerSection`). `currentServer` makes its card from the session and the list. The
+   route of the session and the signed-in user go first if the list does not have them yet. Before the first
+   sign-in the server is not in the list, so the card comes from the session only.
+2. "Authentication", the sign-in form, while nobody is signed in.
+3. "Other servers" (`KnownServersSection`), the other known servers, most recently used first.
+
+While the session is disconnected, the Connect screen shows all servers under "Known servers".
+
+Each server has one `ServerCard`:
+
+- The title is the server name, or the address if the server sends no name. The current server shows its
+  version and a "Connected" badge. Another server shows the time of its last use, like "2 hours ago"
+  (`RelativeTime`, `utils/`), and a ⋮ menu with "Forget server".
+- The connection. The current card shows the route of the session as a line with the route type
+  ("Direct" or "WebRTC") and the address. The line is not a tap target. The line has no address if the
+  title already shows it. Another server with one route shows the same line. Another server with more
+  routes shows an exposed dropdown menu with the label "Connection". Each entry shows the type icon, the
+  type and the address. The selected route is the route of the next tap.
+- One row for each user that signed in: an avatar with the initial, the display name, the role, the time of
+  the last sign-in, and "Sign-in needed" if the server refused the token. A row is a tap target with a
+  chevron. The ⋮ menu of a row forgets the user and its token.
+- The signed-in user shows a "Signed in" badge instead of the time. Its row is not a tap target and has no
+  ⋮ menu. A tap on another user of the current card switches to that user over the route of the session.
+- The current card lists the other routes of the server after the users, under "Other connections". Each
+  route is a tap target with the type icon, the type, the address and a chevron.
+  `SettingsViewModel.switchRoute` reconnects over the route as the signed-in user. While nobody is signed
+  in, it calls `ServerSwitcher.switchRoute`, which does not change the logout block, so the login form
+  shows again after a logout.
+- A server from a version before user rows has no users. Its card shows a "Connect" row, which signs in with
+  the saved token of the server.
+- The current card has Logout and Disconnect buttons. Logout calls `AuthenticationManager.logout`, which
+  blocks the next automatic sign-in. Disconnect calls `ServiceClient.disconnectByUser`.
+- "Forget server" asks for a confirmation, then it forgets the server: its addresses, its users and their
+  tokens. The current server has no ⋮ menu, and the signed-in user cannot be forgotten, because each
   `Authenticated` emission saves the server, its user and its token again.
 
 A tap calls `SettingsViewModel.connectTo`, which gives the route and the user to `ServerSwitcher`

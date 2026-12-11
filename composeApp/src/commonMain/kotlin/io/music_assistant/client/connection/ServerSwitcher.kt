@@ -51,15 +51,27 @@ class ServerSwitcher(
      * A user without a token gets the login form: the saved sign-in of another user of the
      * server must not run in their place.
      */
-    fun switchTo(route: ConnectionHistoryEntry, userId: String?) {
+    fun switchTo(route: ConnectionHistoryEntry, userId: String?) = launchSwitch(route) { serverId ->
+        val autoLogin = userId == null || settings.getToken(serverId, userId) != null
+        userId?.let { settings.touchUser(serverId, it, currentTimeMillis()) }
+        if (autoLogin) auth.allowAutoLogin() else auth.blockAutoLogin()
+        autoLogin
+    }
+
+    /**
+     * Connects over another [route] of the server of a session that nobody is signed in to. The
+     * logout block stays as it is, so a user that logged out gets the login form again.
+     */
+    fun switchRoute(route: ConnectionHistoryEntry) = launchSwitch(route) { !settings.autoLoginBlocked }
+
+    /** [signIn] prepares the sign-in for the server id of [route], and is true if it runs on its own. */
+    private fun launchSwitch(route: ConnectionHistoryEntry, signIn: (serverId: String) -> Boolean) {
         val serverId = route.serverId ?: return
         job?.cancel()
         job = scope.launch {
             _switching.value = route.serverName ?: route.displayAddress
             try {
-                val autoLogin = userId == null || settings.getToken(serverId, userId) != null
-                userId?.let { settings.touchUser(serverId, it, currentTimeMillis()) }
-                if (autoLogin) auth.allowAutoLogin() else auth.blockAutoLogin()
+                val autoLogin = signIn(serverId)
                 if (client.sessionState.value !is SessionState.Disconnected) {
                     client.disconnectByUser()
                     client.sessionState.first { it is SessionState.Disconnected }

@@ -134,7 +134,6 @@
   <string name="auth_hide_password">Hide password</string>
   <string name="auth_hide_token">Hide token</string>
   <string name="auth_loading_providers">Loading authentication providers…</string>
-  <string name="auth_logged_in_as">Logged in as %1$s</string>
   <string name="auth_login">Login</string>
   <string name="auth_logout">Logout</string>
   <string name="auth_password">Password</string>
@@ -576,11 +575,10 @@
   <string name="settings_client_certificate_wrong_password">Wrong password</string>
   <string name="settings_codec_preference">Codec preference</string>
   <string name="settings_connect">Connect</string>
-  <string name="settings_connect_saved">Connect with saved credentials</string>
+  <string name="settings_connect_as">Connect as %1$s</string>
   <string name="settings_connect_webrtc">Connect via WebRTC</string>
   <string name="settings_connected">Connected</string>
   <string name="settings_connected_to">Connected to %1$s:%2$d%3$s</string>
-  <string name="settings_connected_webrtc">Connected via WebRTC</string>
   <string name="settings_connecting">Connecting…</string>
   <string name="settings_connecting_remote">Connecting to remote server…</string>
   <string name="settings_connecting_to">Connecting to %1$s:%2$s…</string>
@@ -590,6 +588,7 @@
   <string name="settings_connection_method">Connection Method</string>
   <string name="settings_connection_subtitle">Configure connection to Music Assistant server</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">Current server</string>
   <string name="settings_custom_sendspin">Custom Sendspin connection</string>
   <string name="settings_custom_sendspin_ma_sign_in">Sign in through Music Assistant</string>
   <string name="settings_disable_local_player">Disable local player</string>
@@ -628,6 +627,8 @@
   <string name="settings_logs">Logs</string>
   <string name="settings_logs_subtitle">Logs and crash reports for diagnosing issues</string>
   <string name="settings_misc">Misc</string>
+  <string name="settings_other_connections">Other connections</string>
+  <string name="settings_other_servers">Other servers</string>
   <string name="settings_path">Path</string>
   <string name="settings_player_name">Player name</string>
   <string name="settings_port">Port</string>
@@ -646,11 +647,11 @@
   <string name="settings_sendspin_require_encryption">Require encrypted connection</string>
   <string name="settings_sendspin_reset_defaults">Reset to defaults</string>
   <string name="settings_sendspin_save_changes">Save changes</string>
-  <string name="settings_server">Server</string>
   <string name="settings_server_base_path">Base path (optional)</string>
   <string name="settings_server_base_path_hint">If you serve the server under a sub-path.</string>
   <string name="settings_server_host">Server host</string>
   <string name="settings_server_host_invalid">Enter only the host name or the IP address, without a protocol, a port or a path.</string>
+  <string name="settings_server_options">Server options</string>
   <string name="settings_server_volume">Volume control from the server</string>
   <string name="settings_server_volume_hint">Music Assistant and Home Assistant can change and mute the media volume of this device. Use it for a device that stays on as a speaker, like a wall tablet</string>
   <string name="settings_share_crash_logs">Share crash logs</string>
@@ -670,6 +671,7 @@
   <string name="settings_tap_track">Tapping a track</string>
   <string name="settings_use_tls">Use TLS (wss://)</string>
   <string name="settings_use_tls_wss">Use secure connection (WSS/TLS)</string>
+  <string name="settings_user_options">User options</string>
   <string name="settings_version_info">Version %1$s, Schema %2$s</string>
   <string name="settings_volume_keys_control_player">Volume buttons control the selected player</string>
   <string name="settings_volume_keys_control_player_hint">While the app is open and a player other than this device is selected, the volume buttons change the volume of that player instead of the phone.</string>

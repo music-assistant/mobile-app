@@ -10,6 +10,7 @@ import io.music_assistant.client.discovery.MdnsBrowser
 import io.music_assistant.client.discovery.musicAssistantServers
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
+import io.music_assistant.client.settings.CurrentServer
 import io.music_assistant.client.settings.KnownServer
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.SettingsRepository
@@ -145,14 +146,6 @@ class SettingsViewModel(
         }
     }
 
-    fun logout() {
-        viewModelScope.launch {
-            // Logout on server and clear token locally
-            // MainDataSource will handle Sendspin lifecycle based on session state
-            apiClient.logout()
-        }
-    }
-
     // Misc settings
     val allowLandscapeOnAllDevices = settings.allowLandscapeOnAllDevices
 
@@ -180,19 +173,26 @@ class SettingsViewModel(
 
     val connectionHistory = settings.connectionHistory
 
-    fun hasCredentialsForDirect(host: String, port: Int, isTls: Boolean, basePath: String): Boolean =
-        settings.hasCredentialsForAddress(
-            ConnectionHistoryEntry(
-                type = ConnectionType.DIRECT,
-                host = host,
-                port = port,
-                isTls = isTls,
-                basePath = ConnectionInfo.normalizeBasePath(basePath),
-            ).serverIdentifier,
-        )
+    /** The name of the user that a direct connection to this address signs in as, or null. */
+    fun savedUserForDirect(host: String, port: Int, isTls: Boolean, basePath: String): String? =
+        settings.savedUserName(directIdentifier(host, port, isTls, basePath))
 
-    fun hasCredentialsForWebRTC(remoteId: String): Boolean =
-        settings.hasCredentialsForAddress(
+    /** A saved sign-in for the address proves that a direct connection to it worked before. */
+    private fun hasCredentialsForDirect(host: String, port: Int, isTls: Boolean, basePath: String): Boolean =
+        settings.hasCredentialsForAddress(directIdentifier(host, port, isTls, basePath))
+
+    private fun directIdentifier(host: String, port: Int, isTls: Boolean, basePath: String): String =
+        ConnectionHistoryEntry(
+            type = ConnectionType.DIRECT,
+            host = host,
+            port = port,
+            isTls = isTls,
+            basePath = ConnectionInfo.normalizeBasePath(basePath),
+        ).serverIdentifier
+
+    /** The name of the user that a Remote Access connection to [remoteId] signs in as, or null. */
+    fun savedUserForWebRTC(remoteId: String): String? =
+        settings.savedUserName(
             ConnectionHistoryEntry(type = ConnectionType.WEBRTC, remoteId = remoteId).serverIdentifier,
         )
 
@@ -206,6 +206,17 @@ class SettingsViewModel(
         attemptJob?.cancel()
         attemptJob = null
         serverSwitcher.switchTo(route, user?.userId)
+    }
+
+    /**
+     * Connects over another [route] of the [current] server: as its signed-in user, or to the
+     * login form while nobody is signed in.
+     */
+    fun switchRoute(current: CurrentServer, route: ConnectionHistoryEntry) {
+        attemptJob?.cancel()
+        attemptJob = null
+        current.signedInUser?.let { serverSwitcher.switchTo(route, it.userId.ifEmpty { null }) }
+            ?: serverSwitcher.switchRoute(route)
     }
 
     fun forgetUser(server: KnownServer, user: KnownUser) = settings.forgetUser(server.serverId, user.userId)

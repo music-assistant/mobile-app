@@ -124,4 +124,30 @@ class KnownServersTest {
         assertEquals("p1", repo.getLastSelectedPlayerId("srv"))
         assertEquals("legacy", repo.getLastSelectedPlayerId("other"))
     }
+
+    @Test
+    fun theSavedUserNameIsTheUserThatTheAutomaticSignInUses() {
+        val repo = repo()
+        val entry = route("nas.local", serverId = "srv")
+        repo.addOrUpdateHistoryEntry(entry)
+        assertNull(repo.savedUserName(entry.serverIdentifier), "No token")
+
+        repo.rememberUser("srv", user("old", 1))
+        repo.setToken("srv", "old", "old-token")
+        repo.rememberUser("srv", user("new", 2))
+        assertEquals("old", repo.savedUserName(entry.serverIdentifier), "The newer user has no token")
+
+        repo.autoLoginBlocked = true
+        assertNull(repo.savedUserName(entry.serverIdentifier), "A logout blocks the automatic sign-in")
+    }
+
+    @Test
+    fun aTokenOfAVersionBeforeUserRowsHasNoSavedUserName() {
+        val repo = repo()
+        val entry = route("nas.local", serverId = "srv")
+        repo.addOrUpdateHistoryEntry(entry)
+        repo.setTokenForServer("srv", "server-token")
+
+        assertNull(repo.savedUserName(entry.serverIdentifier))
+    }
 }

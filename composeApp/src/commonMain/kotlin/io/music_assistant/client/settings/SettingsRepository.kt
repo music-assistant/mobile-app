@@ -163,6 +163,18 @@ class SettingsRepository(
     val tokenRevision = _tokenRevision.asStateFlow()
 
     /**
+     * The name of the user that a connection to [serverIdentifier] signs in as. Null when no
+     * saved sign-in runs: none is saved, a logout blocks it, or the token predates user rows.
+     */
+    fun savedUserName(serverIdentifier: String): String? {
+        if (autoLoginBlocked) return null
+        return _connectionHistory.value
+            .filter { it.serverIdentifier == serverIdentifier }
+            .firstNotNullOfOrNull { entry -> entry.serverId?.let { id -> savedLogin(id)?.let { id to it } } }
+            ?.let { (serverId, login) -> _knownUsers.value[serverId]?.firstOrNull { it.userId == login.userId }?.name }
+    }
+
+    /**
      * Is there a usable token for any server last seen at this address?
      *
      * The address alone cannot identify a server, so this asks the history: it is true only

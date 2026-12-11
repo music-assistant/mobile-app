@@ -78,7 +78,7 @@ import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.mass
 import musicassistantclient.composeapp.generated.resources.settings_connect
-import musicassistantclient.composeapp.generated.resources.settings_connect_saved
+import musicassistantclient.composeapp.generated.resources.settings_connect_as
 import musicassistantclient.composeapp.generated.resources.settings_connect_webrtc
 import musicassistantclient.composeapp.generated.resources.settings_connected
 import musicassistantclient.composeapp.generated.resources.settings_connecting
@@ -218,6 +218,7 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                         ),
                         onGotIt = viewModel::dismissLocalNetworkOnboarding,
                     )
+                    KnownServers(viewModel, sessionState)
                     ConnectionMethodTabs(
                         viewModel = viewModel,
                         ipAddress = ipAddress,
@@ -256,7 +257,6 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                         localNetworkBlocked = localNetworkBlocked,
                         probeGranted = probeGranted,
                     )
-                    KnownServers(viewModel, sessionState)
                 }
 
                 SessionState.Connecting -> {
@@ -331,17 +331,16 @@ private fun ConnectionMethodTabs(
     val webrtcRemoteId by viewModel.webrtcRemoteId.collectAsStateWithLifecycle()
     val clientCertificateAlias by viewModel.clientCertificateAlias.collectAsStateWithLifecycle()
 
-    val directHasToken = port.toIntOrNull()
+    val directSavedUser = port.toIntOrNull()
         ?.let {
-            viewModel.hasCredentialsForDirect(
+            viewModel.savedUserForDirect(
                 ipAddress.ifBlank { Defaults.URI },
                 it,
                 isTls,
                 basePath,
             )
-        } ?: false
-    val webrtcHasToken = webrtcRemoteId.isNotBlank() &&
-            viewModel.hasCredentialsForWebRTC(webrtcRemoteId)
+        }
+    val webrtcSavedUser = webrtcRemoteId.takeIf { it.isNotBlank() }?.let(viewModel::savedUserForWebRTC)
 
     SettingsSection {
         SettingsSectionTitle(stringResource(Res.string.settings_connection_method))
@@ -391,7 +390,7 @@ private fun ConnectionMethodTabs(
                     ipAddress = ipAddress,
                     port = port,
                     isTls = isTls,
-                    hasToken = directHasToken,
+                    savedUser = directSavedUser,
                     onIpAddressChange = onIpAddressChange,
                     onPortChange = onPortChange,
                     onTlsChange = onTlsChange,
@@ -411,7 +410,7 @@ private fun ConnectionMethodTabs(
                     onRemoteIdChange = { viewModel.setWebrtcRemoteId(it.uppercase()) },
                     onConnect = { viewModel.attemptWebRTCConnection(webrtcRemoteId) },
                     sessionState = sessionState,
-                    hasToken = webrtcHasToken,
+                    savedUser = webrtcSavedUser,
                 )
             }
         }
@@ -458,7 +457,7 @@ private fun DirectConnectionContent(
     ipAddress: String,
     port: String,
     isTls: Boolean,
-    hasToken: Boolean,
+    savedUser: String?,
     onIpAddressChange: (String) -> Unit,
     onPortChange: (String) -> Unit,
     onTlsChange: (Boolean) -> Unit,
@@ -602,11 +601,8 @@ private fun DirectConnectionContent(
         enabled = enabled,
     ) {
         Text(
-            if (hasToken) {
-                stringResource(Res.string.settings_connect_saved)
-            } else {
-                stringResource(Res.string.settings_connect)
-            },
+            savedUser?.let { stringResource(Res.string.settings_connect_as, it) }
+                ?: stringResource(Res.string.settings_connect),
         )
     }
 }
@@ -617,7 +613,7 @@ private fun WebRTCConnectionContent(
     onRemoteIdChange: (String) -> Unit,
     onConnect: () -> Unit,
     sessionState: SessionState,
-    hasToken: Boolean,
+    savedUser: String?,
 ) {
     val isInvalidRemoteId = remoteId.isNotBlank() && !RemoteId.isValid(remoteId)
     val isConnected = sessionState is SessionState.Connected.WebRTC
@@ -711,7 +707,7 @@ private fun WebRTCConnectionContent(
             when {
                 isConnected -> stringResource(Res.string.settings_connected)
                 isConnecting -> stringResource(Res.string.settings_connecting)
-                hasToken -> stringResource(Res.string.settings_connect_saved)
+                savedUser != null -> stringResource(Res.string.settings_connect_as, savedUser)
                 else -> stringResource(Res.string.settings_connect_webrtc)
             },
         )

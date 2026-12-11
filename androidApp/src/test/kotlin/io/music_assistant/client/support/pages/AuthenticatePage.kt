@@ -18,15 +18,15 @@ import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.auth_title
 import musicassistantclient.composeapp.generated.resources.auth_token
 import musicassistantclient.composeapp.generated.resources.auth_use_token
-import musicassistantclient.composeapp.generated.resources.settings_server
+import musicassistantclient.composeapp.generated.resources.settings_current_server
 
 class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
     override fun assert() {
         composeTestRule.onNode(
             hasTestTag(ScreenSemantics.TITLE_TAG).and(hasText(Res.string.app_name.get())),
-        ).assertIsDisplayed()
-        composeTestRule.onNodeWithText(Res.string.settings_server.get()).assertIsDisplayed()
-        composeTestRule.onNodeWithText(Res.string.auth_title.get()).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.settings_current_server.get()).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.auth_title.get()).performScrollTo().assertIsDisplayed()
     }
 
     fun logout(): AuthenticatePage {
@@ -59,14 +59,32 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
     }
 
     private fun fillLogin(username: String, password: String) {
-        composeTestRule.onNodeWithText("Username").assertIsDisplayed().performTextReplacement(username)
-        composeTestRule.onNodeWithText("Password").assertIsDisplayed().performTextReplacement(password)
-        composeTestRule.onNodeWithText("Login").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Username")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performTextReplacement(username)
+        composeTestRule.onNodeWithText("Password")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performTextReplacement(password)
+        composeTestRule.onNodeWithText("Login")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
     }
 
     private fun fillToken(token: String) {
-        composeTestRule.onNodeWithText(Res.string.auth_use_token.get()).assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithText(Res.string.auth_token.get()).assertIsDisplayed().performTextInput(token)
-        composeTestRule.onNodeWithText(Res.string.auth_login.get()).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText(Res.string.auth_use_token.get())
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText(Res.string.auth_token.get())
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performTextInput(token)
+        composeTestRule.onNodeWithText(Res.string.auth_login.get())
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
     }
 }
