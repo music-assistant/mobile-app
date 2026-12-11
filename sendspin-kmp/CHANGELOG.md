@@ -13,6 +13,13 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   current one. Select the wire from the server version instead of a retry on a refusal: a server
   of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
 
+### Fixes
+
+- The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
+  bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
+  arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
+  reconnect sent the burst again, and the player ran dry and stopped.
+
 ### API
 
 - `WireVersion.SPEC_1_0_RC2` for Sendspin spec 1.0.0-rc2 (aiosendspin 11 and newer). It sends the

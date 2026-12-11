@@ -558,6 +558,25 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
     }
 
     @Test
+    fun audioFromAServerSilentOnClientTimeKeepsTheConnection() = playerTest { h ->
+        val server = h.connectServer(silent = true)
+        h.awaitConnected()
+        server.startStream()
+        // On a slow link the replies wait behind the send-ahead burst, but the audio itself arrives.
+        repeat(10) {
+            server.sendAudio(4, currentTime * 1_000, h.pcm(10))
+            advanceTimeBy(1_000)
+            runCurrent()
+        }
+        assertIs<PlayerState.Connected>(h.player.state.value, "audio is life")
+        assertEquals(1, h.handedOut.size)
+
+        advanceTimeBy(10_000) // the burst under way, then three silent bursts back to back
+        runCurrent()
+        assertEquals(2, h.handedOut.size, "no frame at all ends the attempt, and the player reconnects")
+    }
+
+    @Test
     fun helloListsThePreferredCodecThenTheGuaranteedPcmFormat() = playerTest { h ->
         val server = h.connectServer()
         val hello = SendspinJson.parseToJsonElement(server.clientHello ?: "").jsonObject

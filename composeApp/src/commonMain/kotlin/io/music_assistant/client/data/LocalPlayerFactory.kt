@@ -3,6 +3,7 @@ package io.music_assistant.client.data
 import io.music_assistant.client.utils.AppVersion
 import io.music_assistant.client.utils.HttpClientFactory
 import io.music_assistant.client.utils.NetworkMonitor
+import io.music_assistant.client.utils.WebSocketPing
 import io.music_assistant.client.utils.audioDispatcher
 import io.music_assistant.client.utils.sendspinClock
 import io.music_assistant.sendspin.SendspinPlayer
@@ -51,7 +52,9 @@ class SendspinLocalPlayerFactory(
             sink = sink,
             decoders = decoders,
             keyStore = keyStore,
-            httpClient = httpClientFactory.create(),
+            // The audio link has its own liveness watchdog, and an engine ping would drop it
+            // while a send-ahead burst delays the pong (see AndroidHttpClientFactory).
+            httpClient = httpClientFactory.create(WebSocketPing.OFF),
             online = networkMonitor.isAvailable,
             approvePairing = approvePairing,
             audioDispatcher = audioDispatcher,
