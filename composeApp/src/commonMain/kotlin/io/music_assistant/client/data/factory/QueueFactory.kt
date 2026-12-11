@@ -59,6 +59,10 @@ class QueueFactory(
 
     fun createTrack(server: ServerQueueItem): QueueTrack? = with(server) {
         val streamImage = streamDetails?.streamMetadata?.imageUrl?.let(::liveStreamImage)
+        // Local copies: ServerQueueItem is in :client, so its nullable properties cannot be
+        // smart-cast across the module boundary — a local val can.
+        val mediaItem = mediaItem
+        val name = name
 
         // Try to use the actual media_item if available
         if (mediaItem != null) {

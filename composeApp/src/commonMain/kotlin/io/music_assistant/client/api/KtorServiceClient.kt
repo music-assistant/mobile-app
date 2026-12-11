@@ -639,11 +639,12 @@ class KtorServiceClient(
             setAuthFailed("Failed to parse auth data")
             return
         }
+        val token = auth.token
         when {
             !auth.success -> setAuthFailed(auth.error ?: "Authentication failed")
-            auth.token.isNullOrBlank() -> setAuthFailed("No token received")
+            token.isNullOrBlank() -> setAuthFailed("No token received")
             auth.user == null -> setAuthFailed("No user data received")
-            else -> authorize(auth.token, isAutoLogin = false)
+            else -> authorize(token, isAutoLogin = false)
         }
     }
 

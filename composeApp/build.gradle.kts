@@ -99,6 +99,9 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":shared-icons"))
             implementation(project(":sendspin-kmp"))
+            // api, not implementation: composeApp re-exposes the client layer (server DTOs,
+            // ServiceClient, sort types) to the app shells (:androidApp Android Auto, iOS).
+            api(project(":client"))
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
             implementation(project(":watch-contract"))
