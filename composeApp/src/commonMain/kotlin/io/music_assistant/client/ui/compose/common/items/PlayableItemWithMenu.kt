@@ -41,6 +41,7 @@ import io.music_assistant.client.ui.compose.common.LocalPlayMediaSupport
 import io.music_assistant.client.ui.compose.common.LocalTapSettings
 import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.RemoveFromLibraryConfirmationDialog
+import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_remove
@@ -324,7 +325,7 @@ private fun <T> PlayableItemWithMenu(
             selectionMark?.let { { _: T -> } } ?: { openMenu() },
         )
         DropdownMenu(
-            modifier = Modifier.semantics {
+            modifier = Modifier.menuHeightBound().semantics {
                 role = Role.DropdownList
             },
             expanded = expandedItemId == item.itemId,

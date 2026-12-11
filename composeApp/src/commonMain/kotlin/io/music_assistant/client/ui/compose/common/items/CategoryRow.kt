@@ -65,6 +65,7 @@ import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import io.music_assistant.client.ui.compose.grid.GridItem
 import io.music_assistant.client.ui.compose.grid.gridItemMinSize
@@ -492,6 +493,7 @@ private fun <T> FilterSelector(
         )
 
         DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {

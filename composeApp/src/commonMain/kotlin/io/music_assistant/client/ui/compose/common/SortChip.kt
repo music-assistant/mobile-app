@@ -73,7 +73,11 @@ fun SortDropdownMenu(
     onSortChanged: (SortOption) -> Unit,
     currentSort: SortOption,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+    DropdownMenu(
+        modifier = Modifier.menuHeightBound(),
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+    ) {
         offers.forEach { offer ->
             val field = offer.field
             DropdownMenuItem(

@@ -55,6 +55,7 @@ import io.music_assistant.client.settings.CurrentServer
 import io.music_assistant.client.settings.KnownServer
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.ui.compose.common.UnsupportedInstallCard
+import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.utils.RelativeTime
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel
@@ -240,7 +241,11 @@ private fun RouteSelector(
             supportingText = { Text(selected.displayAddress, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             routes.forEach { route ->
                 val isSelected = route.serverIdentifier == selected.serverIdentifier
                 DropdownMenuItem(
@@ -415,7 +420,11 @@ private fun OverflowMenu(description: String, action: String, onAction: () -> Un
         IconButton(onClick = { open = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = description)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = open,
+            onDismissRequest = { open = false },
+        ) {
             DropdownMenuItem(
                 text = { Text(action) },
                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },

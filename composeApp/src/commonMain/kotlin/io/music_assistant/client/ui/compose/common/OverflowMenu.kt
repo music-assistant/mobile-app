@@ -42,6 +42,7 @@ fun OverflowMenuButton(
 @Composable
 fun OverflowMenu(expanded: Boolean, onClose: () -> Unit = {}, options: List<OverflowMenuEntry>) {
     DropdownMenu(
+        modifier = Modifier.menuHeightBound(),
         expanded = expanded,
         onDismissRequest = { onClose() },
     ) {

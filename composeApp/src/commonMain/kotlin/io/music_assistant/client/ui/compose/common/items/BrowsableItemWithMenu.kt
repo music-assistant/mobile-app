@@ -35,6 +35,7 @@ import io.music_assistant.client.ui.compose.common.LocalPlayMediaSupport
 import io.music_assistant.client.ui.compose.common.LocalTapSettings
 import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.RemoveFromLibraryConfirmationDialog
+import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_open
@@ -427,6 +428,7 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
         ) { if (!selecting) expandedItemId = item.itemId }
 
         DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
             expanded = expandedItemId == item.itemId,
             onDismissRequest = { expandedItemId = null },
         ) {
