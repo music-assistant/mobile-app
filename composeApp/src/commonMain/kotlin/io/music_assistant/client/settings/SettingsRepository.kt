@@ -240,6 +240,14 @@ class SettingsRepository(
         _playersSorting.update { newValue }
     }
 
+    /**
+     * True after a logout, and after a tap on a known user without a token, until a sign-in that
+     * the user starts. The saved sign-in waits while it is true, also after a restart.
+     */
+    var autoLoginBlocked: Boolean
+        get() = settings.getBoolean("auto_login_blocked", false)
+        set(value) = settings.putBoolean("auto_login_blocked", value)
+
     private val _hideUnavailablePlayers = MutableStateFlow(
         settings.getBoolean("hide_unavailable_players", false),
     )

@@ -357,6 +357,37 @@ class AuthenticationManagerTest {
         }
     }
 
+    @Test
+    fun `a logout blocks the saved sign-in after a restart until a manual login`() = runTest {
+        val client = StubServiceClient()
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.setTokenForServer(SERVER_INFO.serverId, "saved")
+        AuthenticationManager(client, settings).let { manager ->
+            manager.logout()
+            manager.close()
+        }
+
+        val restarted = AuthenticationManager(client, settings)
+        try {
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(
+                emptyList(),
+                client.authorizeCalls,
+                "A restart must not sign the logged-out user in again",
+            )
+
+            restarted.loginWithToken("typed")
+            runCurrent()
+            client.sessionState.value = awaitingAuth(AuthProcessState.InProgress)
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(listOf("typed" to false, "saved" to true), client.authorizeCalls)
+        } finally {
+            restarted.close()
+        }
+    }
+
     // --- OAuth cancellation (issue #901, item 3) ---
 
     @Test

@@ -85,18 +85,14 @@ class AuthenticationManager(
     /** The sign-in that returns to the app, waiting for its authorization code. */
     private var pendingAppSignIn: AppSignIn? = null
 
-    // Flag to prevent auto-login during intentional logout - using StateFlow for proper synchronization
-    private val _isLoggingOut = MutableStateFlow(false)
-    private val isLoggingOut: Boolean
-        get() = _isLoggingOut.value
-
     /**
      * Snapshot at construction: will the cold-launch auto-connect produce a silent auto-login?
-     * True iff the most-recent saved server has a saved token.
+     * True iff the most-recent saved server has a saved token and no logout blocks it.
      */
     val willAutoLoginOnLaunch: Boolean =
-        settings.connectionHistory.value.firstOrNull()
-            ?.serverId?.let { settings.savedLogin(it) } != null
+        !settings.autoLoginBlocked &&
+            settings.connectionHistory.value.firstOrNull()
+                ?.serverId?.let { settings.savedLogin(it) } != null
 
     /**
      * The saved sign-in of the automatic attempt in flight. A refusal clears this token only: a
@@ -122,8 +118,8 @@ class AuthenticationManager(
                                     if (pending != null) {
                                         log.i { "AwaitingAuth(NotStarted) — spending pending OAuth grant" }
                                         spendOAuthGrant(pending)
-                                    } else if (isLoggingOut) {
-                                        log.i { "AwaitingAuth(NotStarted) — skipping auto-login (logging out)" }
+                                    } else if (settings.autoLoginBlocked) {
+                                        log.i { "AwaitingAuth(NotStarted) — skipping auto-login (logged out)" }
                                     } else {
                                         // Keyed by server id, so a different server at the
                                         // same address simply has no token here: the login
@@ -282,7 +278,7 @@ class AuthenticationManager(
      */
     private suspend fun manualLogin(send: suspend () -> Unit): Result<Unit> {
         return try {
-            _isLoggingOut.value = false
+            settings.autoLoginBlocked = false
             attemptedLogin = null
             _authState.value = AuthState.Loading
             scope.async { send() }.await()
@@ -444,7 +440,7 @@ class AuthenticationManager(
         // Clear synchronously (before the launch) so the foreground collector,
         // which fires after this on the success path, sees no pending flow.
         awaitingOAuthCallback = false
-        _isLoggingOut.value = false
+        settings.autoLoginBlocked = false
         pendingOAuthGrant = grant
         oauthGrantAttempted = false
         _authState.value = AuthState.Loading
@@ -553,7 +549,7 @@ class AuthenticationManager(
 
     /** Lets the next `AwaitingAuth(NotStarted)` try the saved sign-in again, after a logout. */
     fun allowAutoLogin() {
-        _isLoggingOut.value = false
+        settings.autoLoginBlocked = false
     }
 
     /**
@@ -562,7 +558,7 @@ class AuthenticationManager(
      * user must not run in their place.
      */
     fun blockAutoLogin() {
-        _isLoggingOut.value = true
+        settings.autoLoginBlocked = true
     }
 
     private suspend fun authorizeWithSavedToken(token: String) {
@@ -577,17 +573,16 @@ class AuthenticationManager(
 
     override suspend fun logout(): Result<Unit> {
         return try {
-            // Set flag FIRST, before any async operations
-            _isLoggingOut.value = true
+            // The block is stored, so it survives a restart: a sign-in that the user starts lifts it.
+            settings.autoLoginBlocked = true
             clearPendingOAuthGrant()
             pendingAppSignIn = null
             // The token stays, so the user can sign in again from the Known servers list.
             serviceClient.logout()
             _authState.value = AuthState.Idle
-            // Keep the flag set to prevent auto-login until user explicitly logs in again
             Result.success(Unit)
         } catch (e: Exception) {
-            _isLoggingOut.value = false
+            settings.autoLoginBlocked = false
             Result.failure(e)
         }
     }

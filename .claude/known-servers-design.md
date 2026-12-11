@@ -200,7 +200,8 @@ the fake client, and the user choice in `AuthenticationManagerTest`.
 2. The Known servers list sits under the connection form of the Connect screen. A tap fills the
    form, connects and signs in. An error shows under the form, with the fields of the route.
 3. "Log out" keeps the token. The server and the user stay in the Known servers list, and the user
-   can forget them there.
+   can forget them there. The logout block is a stored setting, so a restart does not sign the user
+   in again.
 4. A switch shows a modal progress dialog. The screens change under it.
 5. A server card shows the full connection string, and each user row shows the user name, the role
    and the time of the last sign-in, like "2 hours ago".

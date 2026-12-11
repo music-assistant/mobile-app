@@ -200,7 +200,8 @@ authorization.
 ### Logout
 
 1. The user taps Logout. `AuthenticationViewModel.logout` calls `AuthenticationManager.logout`.
-2. The manager blocks the automatic sign-in and calls `ServiceClient.logout`.
+2. The manager sets the stored block `SettingsRepository.autoLoginBlocked` and calls `ServiceClient.logout`.
+   The block is a setting, so a restart does not sign the user in again.
 3. The client sets `AuthProcessState.LoggedOut` and removes the user. It does not send `auth/logout`,
    because the server deletes the token with it. The token stays, and the user stays in the Known servers
    list.
@@ -262,6 +263,9 @@ the current session. A login token of the server expires after 30 days without u
 - `AuthenticationManager` keeps the automatic sign-in that it tried (`attemptedLogin`). A refused automatic
   login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
   and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
+- `auto_login_blocked` (general store) is the logout block. A logout and a tap on a known user without a
+  token set it. A manual login, an OAuth grant and a tap on a known user with a token clear it.
+  `willAutoLoginOnLaunch` is false while it is set.
 - The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
   unique on its server only.
 
