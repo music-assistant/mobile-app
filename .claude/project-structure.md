@@ -78,7 +78,7 @@ ui/compose/{feature}/
 | Media session | `MainMediaPlaybackService`, `SharedMediaSessionManager` | `NowPlayingCoordinator.swift` |
 | Car Integration | Android Auto (`AndroidAutoPlaybackService`, `AutoLibrary`) | CarPlay |
 | Server discovery | `NsdManager` | `MassServiceBrowser.swift` (`NWBrowser`) |
-| Settings Storage | SharedPreferences | NSUserDefaults |
+| Settings Storage | SharedPreferences; secrets sealed with a Keystore key (`EncryptedSettings`) | NSUserDefaults; secrets in the Keychain |
 
 ## Key Files
 

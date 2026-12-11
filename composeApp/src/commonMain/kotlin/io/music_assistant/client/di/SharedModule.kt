@@ -109,9 +109,9 @@ import org.koin.core.scope.Scope
 import org.koin.dsl.module
 
 /**
- * Qualifier for the secrets store. Its backing file is excluded from the
- * Android backup, so put a value here only when it authenticates to the
- * user's server or identifies it.
+ * Qualifier for the secrets store: the iOS Keychain, or an Android file whose values a
+ * Keystore key seals and that the backup rules exclude. Put a value here only when it
+ * authenticates to the user's server or identifies it, and add its key to `SecretsMove.kt`.
  */
 const val SECRETS = "secrets"
 

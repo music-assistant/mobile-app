@@ -276,6 +276,31 @@ the current session. A login token of the server expires after 30 days without u
 
 ### Storage
 
+- The `secrets` store (`provideSecretSettings`) is the iOS Keychain, service `AppSecrets`, with
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`: a reconnect with the screen locked can read it, and a
+  backup or a device transfer does not carry it. On Android it is `EncryptedSettings` over the preferences
+  file `AppVault.xml`: each value is sealed with AES-GCM under a key of the Android Keystore
+  (`KeystoreSecretCipher`), and the backup rules exclude the file. A value that another key sealed, or that
+  changed, fails its tag check and reads as absent, so a restored vault is empty and the user signs in
+  again. The vault opens every value once when it starts, and the reads come from that cache, so a read
+  never calls the Keystore. Another Keystore failure at that point is not a missing value: the cipher tries
+  once more and then throws. If the Keystore refuses the key or cannot open the vault, the run uses the
+  plain file `AppSecrets.xml`, and the next start moves what it wrote. The cipher never replaces a stored
+  key, because a new key makes every other sealed value unreadable. A write that the Keystore refuses is
+  dropped and logged, and the store keeps its old value, so a Keystore failure never reaches a caller. The
+  keys of the store stay plain, so a key must not hold a secret.
+  `moveSecrets` (`settings/SecretsMove.kt`) moves the secrets of the
+  plain store into the new store on each start: it knows the type of each key, and the plain value replaces
+  the value of the new store. After the first move, a plain value comes only from a run whose Keystore
+  failed or from an older version, so it is the newer value. Such a run starts from an empty plain store, so
+  its connection history and its known users hold only what it added. The move merges these two lists: the
+  plain entries first, then the entries of the new store that the plain list does not have. A list that
+  does not decode is replaced. A run whose Keystore failed cannot delete an entry of the vault, so an entry
+  that such a run forgot comes back. The move reads each value back, and it leaves a key that it cannot
+  read or that the new store dropped. Add every new secret key to its key sets.
+  The Robolectric suite replaces the store with a plain test file, because Robolectric has no Keystore.
+  `KeychainSettings` adds the accessibility attribute to every Keychain query. A launch on the simulator
+  (iOS 18.6) checked that the queries and the move work; the bare iOS test runner has no Keychain.
 - `SettingsRepository.getToken` and `setToken` keep one token for each server and user, under
   `token_<server_id>_<user_id>` in the `secrets` store. `savedLogin(serverId)` gives the sign-in that an
   automatic login tries: the most recent user with a token, or the token under `token_<server_id>` that a
