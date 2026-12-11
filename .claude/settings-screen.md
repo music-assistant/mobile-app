@@ -235,7 +235,8 @@ One card for each server, most recently used first:
   "Sign-in needed" if the server refused the token. The signed-in user shows "Signed in". A tap on a row
   connects as that user. The delete icon of a row forgets the user and its token.
 - The delete icon of the card asks for a confirmation, then it forgets the server: its addresses, its users
-  and their tokens.
+  and their tokens. The connected server has no delete icon, like the signed-in user, because each
+  `Authenticated` emission saves the server, its user and its token again.
 
 A tap calls `SettingsViewModel.connectTo`, which gives the route and the user to `ServerSwitcher`
 (`connection/`). The switcher makes the user the most recent one of the server, lifts the logout block,

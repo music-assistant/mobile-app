@@ -133,12 +133,16 @@ private fun KnownServerCard(
                     ).joinToString(SEPARATOR),
                 )
             }
-            IconButton(onClick = { confirmForget = true }) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(Res.string.settings_forget_server),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // The connected server cannot be forgotten: every `Authenticated` emission saves it
+            // again, with its user and its token.
+            if (!isConnected) {
+                IconButton(onClick = { confirmForget = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(Res.string.settings_forget_server),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         if (server.routes.size > 1) {

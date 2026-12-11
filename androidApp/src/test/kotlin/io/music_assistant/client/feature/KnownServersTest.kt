@@ -3,6 +3,7 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +20,7 @@ import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.settings_forget_server
 import musicassistantclient.composeapp.generated.resources.settings_known_servers
 import musicassistantclient.composeapp.generated.resources.settings_known_user_signed_in
 import org.junit.Rule
@@ -50,6 +52,21 @@ class KnownServersTest {
         composeTestRule.onNodeWithText(serviceClient.username).performScrollTo().performClick()
 
         HomePage(composeTestRule).assertOnPage()
+    }
+
+    @Test
+    fun `the connected server has no forget button until the session ends`() {
+        serviceClient.serverName = "Home"
+        val connectionPage = launchLoggedInApp(composeTestRule, serviceClient)
+            .clickSettings()
+            .clickConnection()
+        composeTestRule.onNodeWithText(Res.string.settings_known_servers.get()).performScrollTo().assertIsDisplayed()
+        val forgetServer = Res.string.settings_forget_server.get()
+        composeTestRule.onAllNodesWithContentDescription(forgetServer).assertCountEquals(0)
+
+        connectionPage.disconnect()
+
+        composeTestRule.onAllNodesWithContentDescription(forgetServer).assertCountEquals(1)
     }
 
     @Test
