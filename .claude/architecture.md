@@ -565,6 +565,17 @@ actual class PlatformFeature {
 - Each transport has a generation number (`Lifecycle.gen`). The machine ignores a transport event
   or a watchdog event with an old number.
 - The auth fields of `ConnectionData` are not part of the machine. The client changes them in place.
+- **Session origin**: `SessionOrigin` (`utils/ConnectionData.kt`) is the `server_id` and the `user_id`
+  of a signed-in session. A re-connection has the same origin, so the cached data stays. Another
+  origin is a switch of the server or of the user, and the cache of the old session goes.
+  `MainDataSource` reuses `Stale` players only for the origin of the data (`cachedOrigin`), and
+  calls `clearAllData` for another one. A repository that keys a map by an item id, a queue id or
+  a player id empties it on `sessionState.originChanges()` (lyrics, waveforms, Sendspin delays),
+  because an id is unique on its server only. The screen ViewModels live with their top-level
+  navigation entry (`rememberViewModelStoreNavEntryDecorator` in `TopLevelNavRoot`), so a new
+  session gets new ViewModels. The Main entry serves one origin (`Nav.Main.origin`): a reconnect
+  that lands on another origin replaces the entry, because the same address can answer as another
+  server. A seamless reconnect keeps the screen and the ViewModels.
 
 ## HTTP Clients
 

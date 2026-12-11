@@ -892,15 +892,7 @@ class FakeServiceClient : ServiceClient {
     override fun connect(connection: ConnectionInfo) {
         connectionError.let {
             if (it == null) {
-                val connectionData = ConnectionData(
-                    serverInfo = ServerInfo(
-                        serverId = serverId,
-                        serverVersion = "fake",
-                        schemaVersion = schemaVersion,
-                        baseUrl = "http://homeassistant.example",
-                    ),
-                )
-                _sessionState.value = SessionState.Connected.Direct(connection, connectionData)
+                _sessionState.value = SessionState.Connected.Direct(connection, ConnectionData(serverInfo()))
             } else {
                 _sessionState.value = SessionState.Disconnected.Error(it)
             }
@@ -1096,6 +1088,14 @@ class FakeServiceClient : ServiceClient {
         requestErrors.set(requestError)
     }
 
+    /** What the server answers in `server/hello`, so a reconnect names the server of now. */
+    private fun serverInfo() = ServerInfo(
+        serverId = serverId,
+        serverVersion = "fake",
+        schemaVersion = schemaVersion,
+        baseUrl = "http://homeassistant.example",
+    )
+
     fun setReconnecting(reconnecting: Boolean) {
         if (reconnecting) {
             _sessionState.update {
@@ -1118,6 +1118,7 @@ class FakeServiceClient : ServiceClient {
                         SessionState.Connected.Direct(
                             connectionInfo = it.connectionInfo,
                             connectionData = it.connectionData.copy(
+                                serverInfo = serverInfo(),
                                 needsServerReauth = true,
                                 authProcessState = AuthProcessState.NotStarted,
                             ),

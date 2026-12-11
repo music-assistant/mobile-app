@@ -11,6 +11,7 @@ import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.AuthenticatePage
 import io.music_assistant.client.support.pages.ConnectPage
 import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.assertMediaDisplayed
 import io.music_assistant.client.support.pages.assertNoNetworkBanner
 import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.assertReconnectingBanner
@@ -111,6 +112,27 @@ class ConnectionErrorTest {
         // opens instead of the connection failing.
         serviceClient.serverId = "2"
         connectPage.connect()
+    }
+
+    @Test
+    fun `shows the data of the other server when a lost connection comes back on another server`() {
+        val firstServerAlbum = ServerMediaItemFixtures.album()
+        serviceClient.addItems(firstServerAlbum)
+        serviceClient.serverId = "1"
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .assertMediaDisplayed(firstServerAlbum)
+
+        // The address now answers as server "2": the connect screen retries the saved
+        // connection, and the login form opens because server "2" has no token.
+        val secondServerAlbum = ServerMediaItemFixtures.album()
+        serviceClient.addItems(secondServerAlbum)
+        serviceClient.serverId = "2"
+        serviceClient.forceDisconnect(Exception("Link lost"))
+
+        AuthenticatePage(composeTestRule)
+            .assertOnPage()
+            .login(serviceClient.username, serviceClient.password)
+            .assertMediaDisplayed(secondServerAlbum)
     }
 
     @Test
