@@ -51,7 +51,7 @@ class AudioPipelineTest {
         fun ClockSync.sync() {
             val now = clock.nowMicros()
             onReply(ServerTimePayload(now, now + 1, now - 1))
-            endBurst()
+            endBurst(valid = true)
         }
         val pipeline = AudioPipeline(sink, decoders, clockSync, clock, capacityBytes = 10_000_000)
         val events = Channel<AudioEvent>(Channel.UNLIMITED)

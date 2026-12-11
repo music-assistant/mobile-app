@@ -80,17 +80,6 @@ final enum class io.music_assistant.sendspin.api/SinkEvent : kotlin/Enum<io.musi
     final fun values(): kotlin/Array<io.music_assistant.sendspin.api/SinkEvent> // io.music_assistant.sendspin.api/SinkEvent.values|values#static(){}[0]
 }
 
-final enum class io.music_assistant.sendspin.api/SourceDialect : kotlin/Enum<io.music_assistant.sendspin.api/SourceDialect> { // io.music_assistant.sendspin.api/SourceDialect|null[0]
-    enum entry RC1 // io.music_assistant.sendspin.api/SourceDialect.RC1|null[0]
-    enum entry SPEC // io.music_assistant.sendspin.api/SourceDialect.SPEC|null[0]
-
-    final val entries // io.music_assistant.sendspin.api/SourceDialect.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<io.music_assistant.sendspin.api/SourceDialect> // io.music_assistant.sendspin.api/SourceDialect.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): io.music_assistant.sendspin.api/SourceDialect // io.music_assistant.sendspin.api/SourceDialect.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<io.music_assistant.sendspin.api/SourceDialect> // io.music_assistant.sendspin.api/SourceDialect.values|values#static(){}[0]
-}
-
 final enum class io.music_assistant.sendspin.api/SourceSignal : kotlin/Enum<io.music_assistant.sendspin.api/SourceSignal> { // io.music_assistant.sendspin.api/SourceSignal|null[0]
     enum entry Absent // io.music_assistant.sendspin.api/SourceSignal.Absent|null[0]
     enum entry Present // io.music_assistant.sendspin.api/SourceSignal.Present|null[0]
@@ -134,9 +123,12 @@ final enum class io.music_assistant.sendspin.api/StopCause : kotlin/Enum<io.musi
 final enum class io.music_assistant.sendspin.api/WireVersion : kotlin/Enum<io.music_assistant.sendspin.api/WireVersion> { // io.music_assistant.sendspin.api/WireVersion|null[0]
     enum entry LEGACY_9 // io.music_assistant.sendspin.api/WireVersion.LEGACY_9|null[0]
     enum entry SPEC_1_0 // io.music_assistant.sendspin.api/WireVersion.SPEC_1_0|null[0]
+    enum entry SPEC_1_0_RC2 // io.music_assistant.sendspin.api/WireVersion.SPEC_1_0_RC2|null[0]
 
     final val entries // io.music_assistant.sendspin.api/WireVersion.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<io.music_assistant.sendspin.api/WireVersion> // io.music_assistant.sendspin.api/WireVersion.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val isSpec // io.music_assistant.sendspin.api/WireVersion.isSpec|{}isSpec[0]
+        final fun <get-isSpec>(): kotlin/Boolean // io.music_assistant.sendspin.api/WireVersion.isSpec.<get-isSpec>|<get-isSpec>(){}[0]
 
     final fun valueOf(kotlin/String): io.music_assistant.sendspin.api/WireVersion // io.music_assistant.sendspin.api/WireVersion.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<io.music_assistant.sendspin.api/WireVersion> // io.music_assistant.sendspin.api/WireVersion.values|values#static(){}[0]
@@ -698,16 +690,13 @@ final class io.music_assistant.sendspin.api/SinkPosition { // io.music_assistant
 }
 
 final class io.music_assistant.sendspin.api/SourceConfig { // io.music_assistant.sendspin.api/SourceConfig|null[0]
-    constructor <init>(io.music_assistant.sendspin.api/AudioCapture, io.music_assistant.sendspin.api/SourceDialect = ...) // io.music_assistant.sendspin.api/SourceConfig.<init>|<init>(io.music_assistant.sendspin.api.AudioCapture;io.music_assistant.sendspin.api.SourceDialect){}[0]
+    constructor <init>(io.music_assistant.sendspin.api/AudioCapture) // io.music_assistant.sendspin.api/SourceConfig.<init>|<init>(io.music_assistant.sendspin.api.AudioCapture){}[0]
 
     final val capture // io.music_assistant.sendspin.api/SourceConfig.capture|{}capture[0]
         final fun <get-capture>(): io.music_assistant.sendspin.api/AudioCapture // io.music_assistant.sendspin.api/SourceConfig.capture.<get-capture>|<get-capture>(){}[0]
-    final val dialect // io.music_assistant.sendspin.api/SourceConfig.dialect|{}dialect[0]
-        final fun <get-dialect>(): io.music_assistant.sendspin.api/SourceDialect // io.music_assistant.sendspin.api/SourceConfig.dialect.<get-dialect>|<get-dialect>(){}[0]
 
     final fun component1(): io.music_assistant.sendspin.api/AudioCapture // io.music_assistant.sendspin.api/SourceConfig.component1|component1(){}[0]
-    final fun component2(): io.music_assistant.sendspin.api/SourceDialect // io.music_assistant.sendspin.api/SourceConfig.component2|component2(){}[0]
-    final fun copy(io.music_assistant.sendspin.api/AudioCapture = ..., io.music_assistant.sendspin.api/SourceDialect = ...): io.music_assistant.sendspin.api/SourceConfig // io.music_assistant.sendspin.api/SourceConfig.copy|copy(io.music_assistant.sendspin.api.AudioCapture;io.music_assistant.sendspin.api.SourceDialect){}[0]
+    final fun copy(io.music_assistant.sendspin.api/AudioCapture = ...): io.music_assistant.sendspin.api/SourceConfig // io.music_assistant.sendspin.api/SourceConfig.copy|copy(io.music_assistant.sendspin.api.AudioCapture){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/SourceConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/SourceConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.music_assistant.sendspin.api/SourceConfig.toString|toString(){}[0]

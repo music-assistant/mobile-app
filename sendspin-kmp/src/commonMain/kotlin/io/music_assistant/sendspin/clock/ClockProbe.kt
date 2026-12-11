@@ -17,13 +17,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * attempt. Works over any transport, since it needs only the protocol.
  *
  * Spec burst rules: each probe goes out after the reply to the previous one,
- * a burst has [PROBES_PER_BURST] probes, and bursts start at most 10 s apart.
- * A probe unanswered for [PROBE_TIMEOUT_MILLIS] ends its burst early: the link
- * is stalled, and samples taken through a stall are the worst of the burst.
+ * a burst always has [PROBES_PER_BURST] probes, and bursts start at most 10 s
+ * apart. A probe unanswered for [PROBE_TIMEOUT_MILLIS] means a stalled link, so
+ * the probes after it wait only [STALLED_PROBE_TIMEOUT_MILLIS] until a reply
+ * arrives again. A silent burst therefore lasts [SILENT_BURST_MILLIS]. A burst
+ * with an unanswered probe is not valid: it feeds the filter nothing, because
+ * its samples were taken through a stall.
  *
  * A connection check (an increment of [connectionChecks]) starts a burst at once,
  * and the bursts after it repeat with no wait while they stay silent. So a dead
- * link ends in [SILENT_BURSTS_LIMIT] probe timeouts, and the stall tolerance
+ * link ends in [SILENT_BURSTS_LIMIT] silent bursts, and the stall tolerance
  * without a check does not change.
  *
  * [send] is the session's gated send, so probing starts once activated.
@@ -41,8 +44,14 @@ internal class ClockProbe(
         var checking = false
         while (true) {
             val burstStartMicros = clock.nowMicros()
-            (1..PROBES_PER_BURST).all { probe() } // stops at the first unanswered probe
-            silentBursts = if (sync.endBurst() == 0) silentBursts + 1 else 0
+            var timeoutMillis = PROBE_TIMEOUT_MILLIS
+            var valid = true
+            repeat(PROBES_PER_BURST) {
+                val answered = probe(timeoutMillis)
+                valid = valid && answered
+                timeoutMillis = if (answered) PROBE_TIMEOUT_MILLIS else STALLED_PROBE_TIMEOUT_MILLIS
+            }
+            silentBursts = if (sync.endBurst(valid) == 0) silentBursts + 1 else 0
             if (silentBursts >= SILENT_BURSTS_LIMIT) throw ServerSilentException()
             checking = checking && silentBursts > 0
             if (checking) continue
@@ -55,10 +64,10 @@ internal class ClockProbe(
     }
 
     /** Sends one probe and waits for a reply; false on timeout. */
-    private suspend fun probe(): Boolean {
+    private suspend fun probe(timeoutMillis: Long): Boolean {
         val before = sync.replies.value
         send(WireCodec.encode(ClientTimeMessage(payload = ClientTimePayload(clock.nowMicros()))))
-        return withTimeoutOrNull(PROBE_TIMEOUT_MILLIS) { sync.replies.first { it > before } } != null
+        return withTimeoutOrNull(timeoutMillis) { sync.replies.first { it > before } } != null
     }
 
     companion object {
@@ -66,6 +75,10 @@ internal class ClockProbe(
 
         /** Only a stalled link takes longer; a slow remote link (WebRTC over cellular) stays alive. */
         const val PROBE_TIMEOUT_MILLIS = 1_500L
+
+        /** After a probe timed out; a late reply still counts, so a recovering link is not lost. */
+        const val STALLED_PROBE_TIMEOUT_MILLIS = 100L
+        const val SILENT_BURST_MILLIS = PROBE_TIMEOUT_MILLIS + (PROBES_PER_BURST - 1) * STALLED_PROBE_TIMEOUT_MILLIS
 
         /** Start to start; a margin under the spec's 10 s bound absorbs timer lateness. */
         const val BURST_INTERVAL_MILLIS = 9_000L

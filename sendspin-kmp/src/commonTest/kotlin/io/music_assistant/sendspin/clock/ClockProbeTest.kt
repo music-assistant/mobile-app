@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -41,8 +42,8 @@ class ClockProbeTest {
         advanceTimeBy(100_000)
         runCurrent()
         assertIs<ServerSilentException>(run.await().exceptionOrNull())
-        // An unanswered probe ends its burst, so each silent burst sends one.
-        assertEquals(ClockProbe.SILENT_BURSTS_LIMIT, sent.size)
+        // Spec: a burst has at least 8 probes, also when no probe is answered.
+        assertEquals(ClockProbe.SILENT_BURSTS_LIMIT * ClockProbe.PROBES_PER_BURST, sent.size)
         assertEquals(0L, clientTransmitted(sent.first()))
     }
 
@@ -63,7 +64,7 @@ class ClockProbeTest {
 
         advanceTimeBy(120_000)
         assertTrue(run.isActive, "answered probes never trip liveness")
-        assertTrue(sync.isConverged)
+        assertTrue(sync.isSynced)
         val bursts = sendTimes.chunked(ClockProbe.PROBES_PER_BURST)
         assertTrue(bursts.dropLast(1).all { it.size == ClockProbe.PROBES_PER_BURST }, "burst sizes")
         assertTrue(
@@ -78,7 +79,7 @@ class ClockProbeTest {
     }
 
     @Test
-    fun anUnansweredProbeEndsItsBurst() = runTest {
+    fun aBurstKeepsEightProbesAfterAnUnansweredProbeAndFeedsNothing() = runTest {
         val clock = MonotonicClock { currentTime * 1_000 }
         val sync = ClockSync(clock)
         val sendTimes = mutableListOf<Long>()
@@ -95,17 +96,20 @@ class ClockProbeTest {
         }
         val run = async { runCatching { probe.run() } }
 
-        advanceTimeBy(1_600)
-        assertEquals(4, sendTimes.size, "three answered probes, then the unanswered one")
-        assertTrue(sync.isSynced, "the burst still fed its best reply")
-        advanceTimeBy(1_000)
-        assertEquals(5, sendTimes.size, "the next burst starts on the warm-up cadence")
-        assertEquals(ClockProbe.WARMUP_BURST_INTERVAL_MILLIS, sendTimes[4] - sendTimes[0])
+        advanceTimeBy(1_950)
+        assertEquals(ClockProbe.PROBES_PER_BURST, sendTimes.size, "the burst sends all its probes")
+        val gaps = sendTimes.zipWithNext { a, b -> b - a }
+        assertEquals(ClockProbe.PROBE_TIMEOUT_MILLIS, gaps[3], "the first unanswered probe waits the full timeout")
+        assertTrue(gaps.drop(4).all { it == ClockProbe.STALLED_PROBE_TIMEOUT_MILLIS }, "stalled gaps $gaps")
+        assertFalse(sync.isSynced, "spec: a burst with a timed-out reply feeds the filter nothing")
+        advanceTimeBy(100)
+        assertEquals(ClockProbe.PROBES_PER_BURST + 1, sendTimes.size, "the next burst starts on the warm-up cadence")
+        assertEquals(ClockProbe.WARMUP_BURST_INTERVAL_MILLIS, sendTimes.last() - sendTimes.first())
         run.cancel()
     }
 
     @Test
-    fun aConnectionCheckEndsASilentLinkInThreeProbeTimeouts() = runTest {
+    fun aConnectionCheckEndsASilentLinkInThreeSilentBursts() = runTest {
         val silentAfterCheck = silentLink(check = true)
         val silentWithoutCheck = silentLink(check = false)
 
@@ -139,7 +143,7 @@ class ClockProbeTest {
     }
 
     private companion object {
-        const val CHECKED_SILENCE_MILLIS = ClockProbe.SILENT_BURSTS_LIMIT * ClockProbe.PROBE_TIMEOUT_MILLIS + 200
+        const val CHECKED_SILENCE_MILLIS = ClockProbe.SILENT_BURSTS_LIMIT * ClockProbe.SILENT_BURST_MILLIS + 200
         const val REPLY_MILLIS = 5L
     }
 }

@@ -8,8 +8,19 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 - Constructor change: `LocalPlayerConfig` has the new parameter `volume`. It has a default value,
   so the source stays compatible. Compile again the code that was compiled against 0.2.0.
+- `SourceDialect` and `SourceConfig.dialect` are removed. The revision of the source role
+  follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
+  current one. Select the wire from the server version instead of a retry on a refusal: a server
+  of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
 
 ### API
+
+- `WireVersion.SPEC_1_0_RC2` for Sendspin spec 1.0.0-rc2 (aiosendspin 11 and newer). It sends the
+  messages of `SPEC_1_0`, and it obeys the rc2 rules that an rc1 server breaks: the player ignores
+  `stream/start` and audio while the connection has no `playback` activity, and it closes the
+  connection on a `group_id` that is not 43 base64url characters, or on a `server/hello` name over
+  64 bytes or a `languages` list outside 1 to 8 tags of 35 bytes. `WireVersion.isSpec` is true for
+  both spec wires.
 
 - `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
@@ -30,6 +41,17 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   unmute. The lowest step of the stream, which Android mutes, reports a volume of 0, not a mute.
 
 ### Player
+
+- A clock probe burst always sends 8 probes, as Sendspin spec 1.0.0-rc2 needs. Before, the
+  first probe without a reply ended the burst. After a probe gets no reply in 1.5 s, the next
+  probes of the burst wait 100 ms for a reply. A silent burst now lasts 2.2 s, so a dead link
+  ends 6.6 s after a connection check, not 4.5 s. A burst with a probe without a reply feeds
+  the time filter nothing, as the spec says; before, it fed its best reply.
+- The player reports `available` after the first accepted clock sample, not after the second.
+  The spec needs a filter count of at least 1, and a server that does not allow legacy clients
+  drops a client whose first `client/state` takes over 5 s, which two bursts can take on a slow
+  remote link.
+- A `stop` of the source with `unsupported_format` is logged as such.
 
 - Android: `AudioTrackSink` keeps one audio focus request for all its tracks. A new track asks
   again as the same focus client, so the focus stack does not change. Before, each track had

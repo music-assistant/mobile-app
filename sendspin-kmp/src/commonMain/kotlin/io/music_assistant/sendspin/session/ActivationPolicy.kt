@@ -87,7 +87,7 @@ internal object ActivationPolicy {
 
         // Spec 1.0.0-rc1 lets a server hold a pairing-keyed connection idle.
         PskCategory.PAIRING ->
-            activities == setOf(ACTIVITY_PAIRING) || (wire == WireVersion.SPEC_1_0 && activities.isEmpty())
+            activities == setOf(ACTIVITY_PAIRING) || (wire.isSpec && activities.isEmpty())
 
         PskCategory.SENTINEL ->
             activities.isEmpty() ||
