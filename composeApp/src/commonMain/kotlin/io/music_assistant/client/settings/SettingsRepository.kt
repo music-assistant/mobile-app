@@ -124,28 +124,54 @@ class SettingsRepository(
     }
 
     /**
-     * Get the authentication token of a specific server.
-     *
-     * The key is the server's own `server_id`, not its address. One address can host
-     * different servers over time, so an address key can hand a token to the wrong server.
-     *
-     * @param serverId `ServerInfo.serverId` of the server.
+     * The token of one user on one server. The key is the server's own `server_id`, not its
+     * address. One address can host different servers over time, so an address key can hand
+     * a token to the wrong server.
      */
-    fun getTokenForServer(serverId: String): String? {
-        return secrets.getStringOrNull("$TOKEN_PREFIX$serverId")?.takeIf { it.isNotBlank() }
-    }
+    fun getToken(serverId: String, userId: String): String? =
+        secrets.getStringOrNull(tokenKey(serverId, userId))?.takeIf { it.isNotBlank() }
+
+    /** Saves the token of one user on one server. A null [token] removes it. */
+    fun setToken(serverId: String, userId: String, token: String?) =
+        writeSecret(tokenKey(serverId, userId), token)
 
     /**
-     * Save the authentication token of a specific server.
-     * @param serverId `ServerInfo.serverId` of the server.
-     * @param token Authentication token (null to clear)
+     * The token that a version before user rows saved for a server. It has no user until it
+     * signs in once more; the sign-in then moves it under the user. Tests use the setter to
+     * stand in for such an install.
      */
-    fun setTokenForServer(serverId: String, token: String?) {
-        if (token.isNullOrBlank()) {
-            secrets.remove("$TOKEN_PREFIX$serverId")
-        } else {
-            secrets.putString("$TOKEN_PREFIX$serverId", token)
-        }
+    fun getTokenForServer(serverId: String): String? =
+        secrets.getStringOrNull("$TOKEN_PREFIX$serverId")?.takeIf { it.isNotBlank() }
+
+    fun setTokenForServer(serverId: String, token: String?) = writeSecret("$TOKEN_PREFIX$serverId", token)
+
+    /** The sign-in to try on a server: its most recent user with a token, or the token without a user. */
+    fun savedLogin(serverId: String): SavedLogin? =
+        _knownUsers.value[serverId].orEmpty()
+            .firstNotNullOfOrNull { user -> getToken(serverId, user.userId)?.let { SavedLogin(user.userId, it) } }
+            ?: getTokenForServer(serverId)?.let { SavedLogin(null, it) }
+
+    private fun writeSecret(key: String, value: String?) {
+        if (value.isNullOrBlank()) secrets.remove(key) else secrets.putString(key, value)
+        _tokenRevision.update { it + 1 }
+    }
+
+    private fun tokenKey(serverId: String, userId: String) = "$TOKEN_PREFIX${serverId}_$userId"
+
+    /** Counts the token writes, so a list that shows who has a token can follow them. */
+    private val _tokenRevision = MutableStateFlow(0)
+    val tokenRevision = _tokenRevision.asStateFlow()
+
+    /**
+     * The name of the user that a connection to [serverIdentifier] signs in as. Null when no
+     * saved sign-in runs: none is saved, a logout blocks it, or the token predates user rows.
+     */
+    fun savedUserName(serverIdentifier: String): String? {
+        if (autoLoginBlocked) return null
+        return _connectionHistory.value
+            .filter { it.serverIdentifier == serverIdentifier }
+            .firstNotNullOfOrNull { entry -> entry.serverId?.let { id -> savedLogin(id)?.let { id to it } } }
+            ?.let { (serverId, login) -> _knownUsers.value[serverId]?.firstOrNull { it.userId == login.userId }?.name }
     }
 
     /**
@@ -159,8 +185,51 @@ class SettingsRepository(
     fun hasCredentialsForAddress(serverIdentifier: String): Boolean {
         return _connectionHistory.value.any { entry ->
             entry.serverIdentifier == serverIdentifier &&
-                entry.serverId?.let { getTokenForServer(it) } != null
+                entry.serverId?.let { savedLogin(it) } != null
         }
+    }
+
+    // The users that signed in on each server, most recent first. The list names the servers
+    // and the users of the owner, so it stays in the secrets store, out of the backups.
+    private val _knownUsers = MutableStateFlow(
+        secrets.getStringOrNull(KNOWN_USERS_KEY)
+            ?.let { runCatching { myJson.decodeFromString<Map<String, List<KnownUser>>>(it) }.getOrNull() }
+            .orEmpty(),
+    )
+    val knownUsers = _knownUsers.asStateFlow()
+
+    /** Puts [user] first in the list of [serverId], with its sign-in time. */
+    fun rememberUser(serverId: String, user: KnownUser) = updateKnownUsers(serverId) { users ->
+        listOf(user) + users.filter { it.userId != user.userId }
+    }
+
+    /** Makes the user the most recent one of the server, so the next sign-in tries its token. */
+    fun touchUser(serverId: String, userId: String, now: Long) = updateKnownUsers(serverId) { users ->
+        users.firstOrNull { it.userId == userId }?.let { listOf(it.copy(lastUsedAt = now)) + (users - it) } ?: users
+    }
+
+    /** Removes the user row and its token. */
+    fun forgetUser(serverId: String, userId: String) {
+        setToken(serverId, userId, null)
+        updateKnownUsers(serverId) { users -> users.filter { it.userId != userId } }
+    }
+
+    /** Removes the addresses, the users and the tokens of the server. */
+    fun forgetServer(serverId: String) {
+        _knownUsers.value[serverId].orEmpty().forEach { setToken(serverId, it.userId, null) }
+        setTokenForServer(serverId, null)
+        updateKnownUsers(serverId) { emptyList() }
+        val updated = _connectionHistory.value.filter { it.serverId != serverId }
+        secrets.putString("connection_history", myJson.encodeToString(updated))
+        _connectionHistory.update { updated }
+    }
+
+    private fun updateKnownUsers(serverId: String, change: (List<KnownUser>) -> List<KnownUser>) {
+        val updated = _knownUsers.value.toMutableMap().apply {
+            change(this[serverId].orEmpty()).let { if (it.isEmpty()) remove(serverId) else put(serverId, it) }
+        }
+        secrets.putString(KNOWN_USERS_KEY, myJson.encodeToString(updated))
+        _knownUsers.update { updated }
     }
 
     @OptIn(ExperimentalUuidApi::class)
@@ -182,6 +251,14 @@ class SettingsRepository(
         settings.putString("players_sort", newValue.joinToString(","))
         _playersSorting.update { newValue }
     }
+
+    /**
+     * True after a logout, and after a tap on a known user without a token, until a sign-in that
+     * the user starts. The saved sign-in waits while it is true, also after a restart.
+     */
+    var autoLoginBlocked: Boolean
+        get() = settings.getBoolean("auto_login_blocked", false)
+        set(value) = settings.putBoolean("auto_login_blocked", value)
 
     private val _hideUnavailablePlayers = MutableStateFlow(
         settings.getBoolean("hide_unavailable_players", false),
@@ -664,23 +741,17 @@ class SettingsRepository(
         _lastConnectionMode.update { mode }
     }
 
-    // Persisted user player choice. Null means "no explicit choice yet" — on
-    // first launch the resolver in `MainDataSource.resolveSelectedPlayerId`
-    // falls back to the first visible player. Written by
-    // `MainDataSource.selectPlayer` (driven by the in-app player picker); no
-    // other path touches it today.
-    private val _lastSelectedPlayerId = MutableStateFlow(
-        settings.getStringOrNull("last_selected_player_id"),
-    )
-    val lastSelectedPlayerId = _lastSelectedPlayerId.asStateFlow()
+    // The player that the user picked, one for each server, because a player id is unique on
+    // its server only. Null means "no explicit choice yet": the resolver in
+    // `MainDataSource.resolveSelectedPlayerId` then falls back to the first visible player.
+    // Written by `MainDataSource.selectPlayer` (driven by the in-app player picker). The key
+    // without a server id is the choice of a version with one global choice.
+    fun getLastSelectedPlayerId(serverId: String): String? =
+        settings.getStringOrNull("${LAST_SELECTED_PLAYER_KEY}_$serverId")
+            ?: settings.getStringOrNull(LAST_SELECTED_PLAYER_KEY)
 
-    fun setLastSelectedPlayerId(id: String?) {
-        if (id.isNullOrBlank()) {
-            settings.remove("last_selected_player_id")
-        } else {
-            settings.putString("last_selected_player_id", id)
-        }
-        _lastSelectedPlayerId.update { id }
+    fun setLastSelectedPlayerId(serverId: String, id: String) {
+        settings.putString("${LAST_SELECTED_PLAYER_KEY}_$serverId", id)
     }
 
     // Connection history (most-recent-first, max 10 entries)
@@ -898,6 +969,8 @@ class SettingsRepository(
         // when it authenticates to the user's server or identifies it.
         private const val TOKEN_PREFIX = "token_"
         private const val SERVER_ID_PREFIX = "id_"
+        private const val KNOWN_USERS_KEY = "known_users"
+        private const val LAST_SELECTED_PLAYER_KEY = "last_selected_player_id"
         private const val CLIENT_CERTIFICATE_ALIAS_KEY = "client_certificate_alias"
         private const val SERIES_GROUPING_KEY = "library_series_grouping"
         private const val PODCAST_EPISODES_PLAYED_FILTER_KEY = "podcast_episodes_played_filter"
@@ -906,6 +979,7 @@ class SettingsRepository(
             "webrtc_remote_id",
             "last_connection_mode",
             "connection_history",
+            KNOWN_USERS_KEY,
             "sendspin_host",
         )
 

@@ -8,6 +8,7 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ConnectionManager
+import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.data.CarDspApplier
 import io.music_assistant.client.data.ItemDetailsMainDataSource
 import io.music_assistant.client.data.LocalPlayerAdapter
@@ -176,6 +177,7 @@ fun sharedModule(
         }
         // Expose the AuthCoordinator surface for viewmodels; same singleton instance.
         single<AuthCoordinator> { get<AuthenticationManager>() }
+        single { ServerSwitcher(get(), get(), get(), CoroutineScope(SupervisorJob() + mainDispatcher)) }
         single { MediaSessionBridge() }
         // Sendspin encrypted-protocol identity/trust persistence — the same
         // app settings storage as everything else.
@@ -306,7 +308,7 @@ fun sharedModule(
         factory { BackgroundRestrictionViewModel(get(), get(), get()) }
         factory { SchemaVersionWarningViewModel(get()) }
         factory { ActionsViewModel(get(), get(), get(), get(), get()) }
-        factory { SettingsViewModel(get(), get(), get(), get()) }
+        factory { SettingsViewModel(get(), get(), get(), get(), get()) }
         factory { LogsViewModel(get(), get()) }
         factory {
             val mainDataSource = get<MainDataSource>()
