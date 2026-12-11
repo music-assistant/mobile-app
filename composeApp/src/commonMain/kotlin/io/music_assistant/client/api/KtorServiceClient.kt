@@ -17,7 +17,6 @@ import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.imageloader.ARTWORK_DECODE_SIZE
-import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
@@ -72,7 +71,7 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalKtorApi::class)
 class KtorServiceClient(
-    private val settings: SettingsRepository,
+    private val settings: SessionSettings,
     private val errorBus: ErrorMessageBus,
     private val httpClientFactory: HttpClientFactory,
     private val webrtcHttpClient: HttpClient,
