@@ -20,8 +20,8 @@ actual fun provideSettings(): Settings =
 //
 // "AppVault" holds each value sealed with a Keystore key (`KeystoreSecretCipher`). "AppSecrets"
 // is the plain store of the versions before it: its secrets move into the vault on the first
-// start, and the file then stays empty. On a device whose Keystore refuses a key, the plain
-// store stays in use, so the app still works there.
+// start. On a start whose Keystore refuses the key, the plain store is in use, so the app still
+// works. The next start that gets the key moves what that run wrote, and its values win.
 actual fun provideSecretSettings(): Settings {
     val plain = SharedPreferencesSettings(sharedPreferences("AppSecrets"))
     val cipher = KeystoreSecretCipher.create() ?: run {

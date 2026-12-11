@@ -69,21 +69,26 @@ class SettingsRepository(
         settings.getStringOrNull(key)
             ?.takeIf { !secrets.hasKey(key) }
             ?.let { secrets.putString(key, it) }
-        settings.remove(key)
+        removeIfMoved(key)
     }
 
     private fun moveInt(key: String) {
         settings.getIntOrNull(key)
             ?.takeIf { !secrets.hasKey(key) }
             ?.let { secrets.putInt(key, it) }
-        settings.remove(key)
+        removeIfMoved(key)
     }
 
     private fun moveBoolean(key: String) {
         settings.getBooleanOrNull(key)
             ?.takeIf { !secrets.hasKey(key) }
             ?.let { secrets.putBoolean(key, it) }
-        settings.remove(key)
+        removeIfMoved(key)
+    }
+
+    /** A write that the secrets store dropped leaves the value here, and the next start tries again. */
+    private fun removeIfMoved(key: String) {
+        if (secrets.hasKey(key)) settings.remove(key)
     }
 
     private val _accentColor = MutableStateFlow(
@@ -794,7 +799,7 @@ class SettingsRepository(
                     !(it.serverIdentifier == entry.serverIdentifier && it.serverId == null)
             }
             .let { listOf(entry) + it }
-            .take(10)
+            .take(ConnectionHistoryEntry.MAX_ENTRIES)
         secrets.putString("connection_history", myJson.encodeToString(updated))
         _connectionHistory.update { updated }
     }

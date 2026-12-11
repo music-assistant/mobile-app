@@ -49,6 +49,9 @@ data class ConnectionHistoryEntry(
     companion object {
         private const val SHORT_SERVER_ID_LENGTH = 8
 
+        /** The history keeps this many entries, the most recent first. */
+        const val MAX_ENTRIES = 10
+
         /**
          * The single place an entry is built from a live connection. Before `server/hello`
          * the [serverInfo] is null, so the entry has the address only.
