@@ -43,6 +43,8 @@
   <string name="cd_shuffle_off">Lecture aléatoire désactivée</string>
   <string name="cd_shuffle_on">Lecture aléatoire activée</string>
   <string name="cd_toggle_hide_played_episodes">Masquer les épisodes écoutés</string>
+  <string name="cd_volume_down">Baisser le volume</string>
+  <string name="cd_volume_up">Augmenter le volume</string>
   <string name="clickctx_podcast">Podcast</string>
   <string name="clickctx_search">Rechercher</string>
   <string name="find_in_list_label">Rechercher dans la liste…</string>

@@ -18,6 +18,7 @@ object PlayerDataFixtures {
         playerType: PlayerType = PlayerType.PLAYER,
         canPower: Boolean = false,
         isPowered: Boolean = true,
+        canStepVolume: Boolean = false,
     ): PlayerData {
         return PlayerData(
             player = player(
@@ -26,6 +27,7 @@ object PlayerDataFixtures {
                 queueId = queueId,
                 canPower = canPower,
                 isPowered = isPowered,
+                canStepVolume = canStepVolume,
             ),
             queue = DataState.Data(
                 Queue(
@@ -69,6 +71,7 @@ object PlayerDataFixtures {
         currentMedia: PlayerMedia? = null,
         canPower: Boolean = false,
         isPowered: Boolean = true,
+        canStepVolume: Boolean = false,
     ): Player {
         return Player(
             id = id,
@@ -80,7 +83,7 @@ object PlayerDataFixtures {
             isAvailable = true,
             needsSetup = false,
             canSetVolume = true,
-            canStepVolume = true,
+            canStepVolume = canStepVolume,
             volumeLevel = 50f,
             volumeMuted = false,
             volumeControl = "native",

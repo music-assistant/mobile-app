@@ -10,6 +10,8 @@
   <string name="albums_by_artist">Албуми од %1$s</string>
   <string name="browse_subtitle">Извођачи, албуми, нумере и још много тога</string>
   <string name="cd_genre_filter">Жанровски филтери</string>
+  <string name="cd_volume_down">Смањи јачину звука</string>
+  <string name="cd_volume_up">Повећај јачину звука</string>
   <string name="clickctx_browse">Претражи</string>
   <string name="genre_filter_empty_all">Сви</string>
   <string name="genre_filter_empty_default">Подразумевано</string>

@@ -214,6 +214,8 @@
   <string name="cd_unmute">Stummschaltung aufheben</string>
   <string name="cd_view_all">Alle %1$s anzeigen</string>
   <string name="cd_vinyl_record">Schallplatte</string>
+  <string name="cd_volume_down">Lautstärke verringern</string>
+  <string name="cd_volume_up">Lautstärke erhöhen</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Künstler</string>
   <string name="clickctx_browse">Durchsuchen</string>

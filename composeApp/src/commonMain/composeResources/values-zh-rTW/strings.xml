@@ -214,6 +214,8 @@
   <string name="cd_unmute">取消靜音</string>
   <string name="cd_view_all">檢視全部 %1$s</string>
   <string name="cd_vinyl_record">黑膠唱片</string>
+  <string name="cd_volume_down">降低音量</string>
+  <string name="cd_volume_up">提高音量</string>
   <string name="clickctx_album">專輯</string>
   <string name="clickctx_artist">藝人</string>
   <string name="clickctx_browse">瀏覽</string>

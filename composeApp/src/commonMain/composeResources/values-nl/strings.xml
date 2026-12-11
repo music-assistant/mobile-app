@@ -213,6 +213,8 @@
   <string name="cd_unmute">Dempen opheffen</string>
   <string name="cd_view_all">Bekijk alle %1$s</string>
   <string name="cd_vinyl_record">Vinylplaat</string>
+  <string name="cd_volume_down">Volume verlagen</string>
+  <string name="cd_volume_up">Volume verhogen</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artiest</string>
   <string name="clickctx_browse">Bladeren</string>

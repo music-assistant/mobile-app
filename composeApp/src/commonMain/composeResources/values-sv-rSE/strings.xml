@@ -213,6 +213,8 @@
   <string name="cd_unmute">Slå på ljudet</string>
   <string name="cd_view_all">Visa alla %1$s</string>
   <string name="cd_vinyl_record">Vinylskiva</string>
+  <string name="cd_volume_down">Sänk volymen</string>
+  <string name="cd_volume_up">Höj volymen</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artist</string>
   <string name="clickctx_browse">Bläddra</string>
