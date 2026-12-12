@@ -21,7 +21,6 @@ import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.HttpClientFactory
-import io.music_assistant.client.utils.NetworkMonitor
 import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.currentTimeMillis
@@ -75,7 +74,7 @@ class KtorServiceClient(
     private val errorBus: ErrorMessageBus,
     private val httpClientFactory: HttpClientFactory,
     private val webrtcHttpClient: HttpClient,
-    private val networkMonitor: NetworkMonitor,
+    private val networkAvailable: StateFlow<Boolean>,
     private val webRtcClient: WebRtcClient,
 ) : ServiceClient, CoroutineScope {
     private val logger = Logger.withTag("Session.ServiceClient")
@@ -122,7 +121,7 @@ class KtorServiceClient(
     // subsequent reconnect attempts.
     private fun startNetworkObserver() {
         launch {
-            networkMonitor.isAvailable
+            networkAvailable
                 .collect { available ->
                     if (available && _sessionState.value !is SessionState.Connected) {
                         logger.i { "Network became available while not fully connected — rotating HttpClient" }
@@ -442,7 +441,7 @@ class KtorServiceClient(
     }
 
     private fun env() = Env(
-        isOnline = networkMonitor.isAvailable.value,
+        isOnline = networkAvailable.value,
         isHeld = sessionHold.isHeld,
         transportState = transport?.state?.value,
         savedConnectionInfo = settings.connectionInfo.value,
@@ -496,7 +495,7 @@ class KtorServiceClient(
                 clientProvider = { currentClient },
                 connectionInfoProvider = { target.connectionInfo },
                 parentScope = this,
-                networkAvailable = networkMonitor.isAvailable,
+                networkAvailable = networkAvailable,
                 retryInitialFailure = open.resume,
                 onStateChange = { onTransportStateChange(open.gen) },
             )
@@ -506,7 +505,7 @@ class KtorServiceClient(
                 webRtcClient = webRtcClient,
                 remoteId = target.remoteId,
                 parentScope = this,
-                networkAvailable = networkMonitor.isAvailable,
+                networkAvailable = networkAvailable,
                 retryInitialFailure = open.resume,
                 onStateChange = { onTransportStateChange(open.gen) },
             )

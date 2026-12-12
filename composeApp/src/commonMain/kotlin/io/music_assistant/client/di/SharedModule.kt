@@ -122,7 +122,7 @@ fun sharedModule(
             errorBus = errorBus,
             httpClientFactory = get(),
             webrtcHttpClient = get(named("webrtcHttpClient")),
-            networkMonitor = get(),
+            networkAvailable = get<NetworkMonitor>().isAvailable,
             webRtcClient = get(),
         )
     },

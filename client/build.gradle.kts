@@ -44,6 +44,8 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            // MockEngine, for the transport/HTTP-proxy tests.
+            implementation(libs.ktor.client.mock)
         }
 
         androidMain.dependencies {

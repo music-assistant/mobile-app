@@ -45,7 +45,7 @@ private const val MAX_CHUNK_COUNT = 256
 // Server API schema that introduced label-based data-channel routing and the dedicated
 // `http_proxy` channel (music-assistant/server#5635, MA 2.10). From it, a channel opened on
 // the live peer reaches the handler of its label.
-internal const val LABEL_ROUTED_CHANNELS_SCHEMA = 49
+const val LABEL_ROUTED_CHANNELS_SCHEMA = 49
 internal const val MAX_PENDING_CHUNK_GROUPS = 16
 private const val MAX_REASSEMBLED_BYTES = 16 * 1024 * 1024
 
