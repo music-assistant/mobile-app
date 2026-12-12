@@ -151,8 +151,6 @@
   <string name="cd_unmute">Zrušiť stlmenie</string>
   <string name="cd_view_all">Zobraziť všetko: %1$s</string>
   <string name="cd_vinyl_record">Vinylová platňa</string>
-  <string name="cd_volume_down">Znížiť hlasitosť</string>
-  <string name="cd_volume_up">Zvýšiť hlasitosť</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Interpret</string>
   <string name="clickctx_browse">Prehliadať</string>

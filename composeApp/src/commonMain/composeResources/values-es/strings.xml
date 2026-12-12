@@ -226,8 +226,6 @@
   <string name="cd_unmute">Activar sonido</string>
   <string name="cd_view_all">Ver todo %1$s</string>
   <string name="cd_vinyl_record">Disco de vinilo</string>
-  <string name="cd_volume_down">Bajar el volumen</string>
-  <string name="cd_volume_up">Subir el volumen</string>
   <string name="clickctx_album">Álbum</string>
   <string name="clickctx_artist">Artista</string>
   <string name="clickctx_browse">Explorar</string>

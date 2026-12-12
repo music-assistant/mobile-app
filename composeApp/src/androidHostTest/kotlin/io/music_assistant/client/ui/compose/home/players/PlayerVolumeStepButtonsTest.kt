@@ -42,6 +42,9 @@ class PlayerVolumeStepButtonsTest {
         rule.setContent {
             PlayerVolumeStepButtons(
                 tint = Color.White,
+                muted = false,
+                canMute = true,
+                onToggleMute = {},
                 onVolumeDown = { downCount++ },
                 onVolumeUp = { upCount++ },
             )

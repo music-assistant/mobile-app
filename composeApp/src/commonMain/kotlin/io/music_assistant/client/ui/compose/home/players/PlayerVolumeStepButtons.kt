@@ -1,60 +1,99 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.alphaOn
+import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
+import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
 import io.music_assistant.client.ui.compose.common.providers.MdiIcon
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_mute
+import musicassistantclient.composeapp.generated.resources.cd_unmute
 import musicassistantclient.composeapp.generated.resources.cd_volume_down
 import musicassistantclient.composeapp.generated.resources.cd_volume_up
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * The volume row for a player that only steps its volume: the mute toggle and two step targets
+ * in the same 36 dp band as the slider, with the mute icon where the slider row keeps it.
+ */
 @Composable
 internal fun PlayerVolumeStepButtons(
     modifier: Modifier = Modifier,
     tint: Color,
+    muted: Boolean,
+    canMute: Boolean,
+    onToggleMute: () -> Unit,
     onVolumeDown: () -> Unit,
     onVolumeUp: () -> Unit,
 ) {
-    val volumeDownDescription = stringResource(Res.string.cd_volume_down)
-    val volumeUpDescription = stringResource(Res.string.cd_volume_up)
-
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.Center,
+        modifier = modifier.padding(horizontal = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(
+        Icon(
             modifier = Modifier
-                .size(48.dp)
-                .semantics { contentDescription = volumeDownDescription },
+                .size(24.dp)
+                .alphaOn(canMute)
+                .clickable(enabled = canMute) { onToggleMute() },
+            imageVector = if (muted) VolumeMutedIcon else VolumeIcon,
+            contentDescription = stringResource(if (muted) Res.string.cd_unmute else Res.string.cd_mute),
+            tint = tint,
+        )
+        StepButton(
+            modifier = Modifier.weight(1f),
+            tint = tint,
+            description = stringResource(Res.string.cd_volume_down),
+            iconName = "mdi-volume-minus",
             onClick = onVolumeDown,
-        ) {
-            MdiIcon(
-                name = "mdi-volume-minus",
-                modifier = Modifier.size(36.dp),
-                tint = tint,
-            )
-        }
-        IconButton(
-            modifier = Modifier
-                .size(48.dp)
-                .semantics { contentDescription = volumeUpDescription },
+        )
+        StepButton(
+            modifier = Modifier.weight(1f),
+            tint = tint,
+            description = stringResource(Res.string.cd_volume_up),
+            iconName = "mdi-volume-plus",
             onClick = onVolumeUp,
-        ) {
-            MdiIcon(
-                name = "mdi-volume-plus",
-                modifier = Modifier.size(36.dp),
-                tint = tint,
-            )
-        }
+        )
+    }
+}
+
+@Composable
+private fun RowScope.StepButton(
+    modifier: Modifier,
+    tint: Color,
+    description: String,
+    iconName: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        MdiIcon(
+            name = iconName,
+            modifier = Modifier.size(24.dp),
+            tint = tint,
+        )
     }
 }

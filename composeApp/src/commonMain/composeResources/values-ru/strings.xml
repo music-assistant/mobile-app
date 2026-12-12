@@ -220,8 +220,6 @@
   <string name="cd_unmute">Включить звук</string>
   <string name="cd_view_all">Просмотреть все %1$s</string>
   <string name="cd_vinyl_record">Пластинка</string>
-  <string name="cd_volume_down">Уменьшить громкость</string>
-  <string name="cd_volume_up">Увеличить громкость</string>
   <string name="clickctx_album">Альбом</string>
   <string name="clickctx_artist">Исполнитель</string>
   <string name="clickctx_browse">Просмотр</string>

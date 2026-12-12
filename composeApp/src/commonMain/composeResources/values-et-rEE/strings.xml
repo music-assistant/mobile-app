@@ -12,8 +12,6 @@
   <string name="artist_section_all_audiobooks">Kõik audioraamatud</string>
   <string name="artist_type_authors">Autorid</string>
   <string name="cd_toggle_hide_played_episodes">Peida mängitud osad</string>
-  <string name="cd_volume_down">Vähenda helitugevust</string>
-  <string name="cd_volume_up">Suurenda helitugevust</string>
   <string name="filter_audiobooks_show">Näita</string>
   <string name="genre_content_type_music">Muusika</string>
   <string name="genre_filter_content_type">Sisu tüüp</string>

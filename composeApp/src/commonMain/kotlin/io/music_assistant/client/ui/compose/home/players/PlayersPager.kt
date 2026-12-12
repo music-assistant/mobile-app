@@ -1104,6 +1104,18 @@ private fun ExpandedPlayerPage(
                             PlayerVolumeStepButtons(
                                 modifier = Modifier.fillMaxSize(),
                                 tint = colors.controlTint,
+                                muted = player.player.currentMuteState,
+                                canMute = player.player.canMute,
+                                onToggleMute = {
+                                    playerAction(
+                                        player,
+                                        if (player.usesGroupVolume) {
+                                            PlayerAction.GroupToggleMute(player.player.currentMuteState)
+                                        } else {
+                                            PlayerAction.ToggleMute(player.player.currentMuteState)
+                                        },
+                                    )
+                                },
                                 onVolumeDown = {
                                     playerAction(
                                         player,

@@ -6,8 +6,6 @@
   <string name="auth_authorize_ha">Authorise with Home Assistant</string>
   <string name="cd_customize_tabs">Customise categories</string>
   <string name="cd_favorite">Favourite</string>
-  <string name="cd_volume_down">Volume down</string>
-  <string name="cd_volume_up">Volume up</string>
   <string name="filter_favorites">Favourites</string>
   <string name="library_customize">Customise</string>
   <string name="sort_date_favorited">Date favourited</string>

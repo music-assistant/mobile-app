@@ -94,8 +94,6 @@
   <string name="cd_toggle_view_mode">切换查看模式</string>
   <string name="cd_unmute">取消静音</string>
   <string name="cd_vinyl_record">黑胶唱片</string>
-  <string name="cd_volume_down">降低音量</string>
-  <string name="cd_volume_up">提高音量</string>
   <string name="clickctx_album">专辑</string>
   <string name="clickctx_artist">歌手</string>
   <string name="clickctx_browse">浏览</string>
