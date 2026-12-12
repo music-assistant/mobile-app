@@ -86,6 +86,7 @@ import io.music_assistant.client.ui.compose.common.items.rememberShareLinkLaunch
 import io.music_assistant.client.ui.compose.common.items.shareLinkMenuOption
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.menuHeightBound
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
 import kotlinx.coroutines.flow.Flow
@@ -590,7 +591,7 @@ fun Queue(
 
                                         // Long-click menu
                                         DropdownMenu(
-                                            modifier = Modifier.queueMenuHeight(),
+                                            modifier = Modifier.menuHeightBound(),
                                             expanded = menuItemId == item.id,
                                             onDismissRequest = { menuItemId = null },
                                         ) {

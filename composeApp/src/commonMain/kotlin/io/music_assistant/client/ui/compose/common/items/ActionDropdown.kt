@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.settings.DefaultClickOption
+import io.music_assistant.client.ui.utils.menuHeightBound
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -68,7 +69,11 @@ fun ActionDropdown(
             )
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             options.forEach { action ->
                 val itemAction = action.toItemAction()
                 DropdownMenuItem(

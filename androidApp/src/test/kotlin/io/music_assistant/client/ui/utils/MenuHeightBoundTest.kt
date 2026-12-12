@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.home
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class QueueMenuTest {
+class MenuHeightBoundTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -34,7 +34,7 @@ class QueueMenuTest {
             Layout(content = {
                 // Material 3 DropdownMenuContent applies these modifiers in this order.
                 Column(
-                    Modifier.queueMenuHeight()
+                    Modifier.menuHeightBound()
                         .padding(vertical = 8.dp)
                         .width(IntrinsicSize.Max)
                         .verticalScroll(rememberScrollState())

@@ -42,6 +42,7 @@ import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.stringResource
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_create
@@ -167,7 +168,11 @@ private fun TargetDropdown(
             )
             ExposedDropdownMenuDefaults.TrailingIcon(expanded)
         }
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             targets.forEach { target ->
                 DropdownMenuItem(
                     text = { Text(target.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

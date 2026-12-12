@@ -21,6 +21,7 @@ import io.music_assistant.client.ui.compose.common.items.ItemAction
 import io.music_assistant.client.ui.compose.common.items.ItemActionMenuItems
 import io.music_assistant.client.ui.compose.common.items.favoriteActions
 import io.music_assistant.client.ui.theme.favoriteTint
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_disliked
 import musicassistantclient.composeapp.generated.resources.cd_favorite
@@ -59,7 +60,11 @@ fun PlayerFavoriteButton(
                 tint = if (liked) favoriteTint else tint,
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
             ItemActionMenuItems(null, favoriteActions(item.favorite, dislikeSupported)) { action ->
                 menuOpen = false
                 (action as? ItemAction.SetFavorite)?.let { onFavoriteChange(item, it.favorite) }

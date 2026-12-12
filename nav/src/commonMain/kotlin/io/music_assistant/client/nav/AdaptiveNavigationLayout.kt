@@ -86,6 +86,7 @@ import io.music_assistant.client.ui.utils.VerticalBarArea
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.ui.utils.copy
 import io.music_assistant.client.ui.utils.fadingEdges
+import io.music_assistant.client.ui.utils.menuHeightBound
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableColumn
 
@@ -540,7 +541,11 @@ private fun VerticalNavigationBar(
                             onClick = { overflowOpen = true },
                         ),
                     )
-                    DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenu(
+                        modifier = Modifier.menuHeightBound(),
+                        expanded = overflowOpen,
+                        onDismissRequest = { overflowOpen = false },
+                    ) {
                         overflow.forEach { entry ->
                             DropdownMenuItem(
                                 text = { Text(entry.label) },

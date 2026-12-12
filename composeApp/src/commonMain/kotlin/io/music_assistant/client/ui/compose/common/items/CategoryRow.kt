@@ -70,6 +70,7 @@ import io.music_assistant.client.ui.compose.grid.GridItem
 import io.music_assistant.client.ui.compose.grid.gridItemMinSize
 import io.music_assistant.client.ui.compose.item.ItemList
 import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.menuHeightBound
 import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_view_all
@@ -492,6 +493,7 @@ private fun <T> FilterSelector(
         )
 
         DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {

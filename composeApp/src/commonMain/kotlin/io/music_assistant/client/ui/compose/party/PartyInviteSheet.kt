@@ -61,6 +61,7 @@ import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.QrCode
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
 import io.music_assistant.client.ui.compose.common.plainTextClipEntry
+import io.music_assistant.client.ui.utils.menuHeightBound
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_party_qr
@@ -257,7 +258,11 @@ private fun ChoiceField(
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
                 .fillMaxWidth(),
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(
+            modifier = Modifier.menuHeightBound(),
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             input.options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(option.title) },
