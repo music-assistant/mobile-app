@@ -69,8 +69,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -764,12 +766,31 @@ private fun ExpandedPlayerPage(
     val dismissThresholdPx = with(LocalDensity.current) { 120.dp.toPx() }
     // Minimum gesture speed (px/s) to count as a fling rather than a slow drag.
     val minFlingVelocityPx = with(LocalDensity.current) { 1000.dp.toPx() }
-    val queueCollapseNestedScroll = remember(onExpandQueue, minFlingVelocityPx) {
+    // Stable handlers, because they key the gesture detectors below.
+    val closeQueue = remember(onExpandQueue) { { onExpandQueue(false) } }
+    val openQueue: (() -> Unit)? = remember(onExpandQueue, showSideQueue) {
+        if (showSideQueue) null else fun() { onExpandQueue(true) }
+    }
+    val queueCollapseNestedScroll = remember(closeQueue, minFlingVelocityPx) {
         object : NestedScrollConnection {
+            // Whether the queue list moved in the running gesture. A fling that rolls the list
+            // to its top keeps velocity, and that gesture belongs to the scroll, not to the close.
+            private var listScrolled = false
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y != 0f) listScrolled = true
+                return Offset.Zero
+            }
+
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                // available.y is the leftover downward fling velocity once the queue list
-                // can no longer scroll (i.e. it's at the top) — a genuine downward fling.
-                if (available.y > minFlingVelocityPx) onExpandQueue(false)
+                // The list ends every drag with a fling, so this is the end of the gesture.
+                // available.y is the downward velocity the list could not use. The queue closes
+                // only when the list could not scroll at all: it was at the top, or too short.
+                // The fling scroll also passes onPostScroll, so the flag covers it. The consumed
+                // velocity does not tell: a fling on a list at its top still reports some.
+                val scrolled = listScrolled
+                listScrolled = false
+                if (!scrolled && available.y > minFlingVelocityPx) closeQueue()
                 return Velocity.Zero
             }
         }
@@ -884,7 +905,8 @@ private fun ExpandedPlayerPage(
                         .padding(top = 2.dp)
                         .fillMaxWidth()
                         .wrapContentSize()
-                        .clickable { onExpandQueue(false) },
+                        .clickable { onExpandQueue(false) }
+                        .verticalFling(dismissThresholdPx, minFlingVelocityPx, onDown = closeQueue),
                 ) {
                     CompactPlayerItem(
                         modifier = Modifier,
@@ -923,49 +945,15 @@ private fun ExpandedPlayerPage(
                             enter = fadeIn(tween(300)) + expandVertically(tween(300)),
                             exit = fadeOut(tween(200)) + shrinkVertically(tween(300)),
                         ) {
-                            FullPlayerItem(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .pointerInput(
-                                        onClose,
-                                        onExpandQueue,
-                                        showSideQueue,
-                                        dismissThresholdPx,
-                                        minFlingVelocityPx,
-                                    ) {
-                                        var totalDrag = 0f
-                                        val velocityTracker = VelocityTracker()
-                                        detectVerticalDragGestures(
-                                            onDragStart = {
-                                                totalDrag = 0f
-                                                velocityTracker.resetTracking()
-                                            },
-                                            onDragCancel = {
-                                                totalDrag = 0f
-                                                velocityTracker.resetTracking()
-                                            },
-                                            onVerticalDrag = { change, dragAmount ->
-                                                totalDrag += dragAmount
-                                                velocityTracker.addPointerInputChange(change)
-                                            },
-                                            onDragEnd = {
-                                                // Fire only on a true fling: far enough AND fast enough,
-                                                // so a slow crawl past the threshold no longer triggers.
-                                                val velocity = velocityTracker.calculateVelocity().y
-                                                if (totalDrag > dismissThresholdPx &&
-                                                    velocity > minFlingVelocityPx
-                                                ) {
-                                                    onClose()
-                                                } else if (!showSideQueue &&
-                                                    totalDrag < -dismissThresholdPx &&
-                                                    velocity < -minFlingVelocityPx
-                                                ) {
-                                                    onExpandQueue(true)
-                                                }
-                                                totalDrag = 0f
-                                            },
-                                        )
-                                    },
+                                FullPlayerItem(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalFling(
+                                            dismissThresholdPx,
+                                            minFlingVelocityPx,
+                                            onDown = onClose,
+                                            onUp = openQueue,
+                                        ),
                                 item = player,
                                 artworkIcon = DeviceAudioIcon.takeIf { playsDeviceAudio },
                                 colors = colors,
@@ -1705,4 +1693,41 @@ fun ExpandedPlayerPageLargeScreenPreview() {
             livePositionFlow = null,
         )
     }
+}
+
+/**
+ * Runs [onDown] or [onUp] on a vertical fling: a drag past [thresholdPx] that ends faster than
+ * [minVelocityPx] (px/s), so a slow crawl past the threshold does nothing. A null handler
+ * ignores that direction.
+ */
+private fun Modifier.verticalFling(
+    thresholdPx: Float,
+    minVelocityPx: Float,
+    onDown: (() -> Unit)?,
+    onUp: (() -> Unit)? = null,
+): Modifier = pointerInput(thresholdPx, minVelocityPx, onDown, onUp) {
+    var totalDrag = 0f
+    val velocityTracker = VelocityTracker()
+    detectVerticalDragGestures(
+        onDragStart = {
+            totalDrag = 0f
+            velocityTracker.resetTracking()
+        },
+        onDragCancel = {
+            totalDrag = 0f
+            velocityTracker.resetTracking()
+        },
+        onVerticalDrag = { change, dragAmount ->
+            totalDrag += dragAmount
+            velocityTracker.addPointerInputChange(change)
+        },
+        onDragEnd = {
+            val velocity = velocityTracker.calculateVelocity().y
+            when {
+                totalDrag > thresholdPx && velocity > minVelocityPx -> onDown?.invoke()
+                totalDrag < -thresholdPx && velocity < -minVelocityPx -> onUp?.invoke()
+            }
+            totalDrag = 0f
+        },
+    )
 }
