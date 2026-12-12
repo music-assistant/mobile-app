@@ -55,7 +55,7 @@ import io.music_assistant.client.settings.CurrentServer
 import io.music_assistant.client.settings.KnownServer
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.ui.compose.common.UnsupportedInstallCard
-import io.music_assistant.client.ui.compose.common.menuHeightBound
+import io.music_assistant.client.ui.utils.menuHeightBound
 import io.music_assistant.client.utils.RelativeTime
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel

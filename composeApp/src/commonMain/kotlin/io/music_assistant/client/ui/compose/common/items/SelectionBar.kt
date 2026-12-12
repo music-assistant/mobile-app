@@ -25,7 +25,7 @@ import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.compose.common.ConfirmationDialog
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
-import io.music_assistant.client.ui.compose.common.menuHeightBound
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_remove
 import musicassistantclient.composeapp.generated.resources.dialog_remove_from_playlist_title

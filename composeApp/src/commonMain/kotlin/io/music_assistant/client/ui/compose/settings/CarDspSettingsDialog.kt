@@ -34,7 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.settings.CarDspAction
-import io.music_assistant.client.ui.compose.common.menuHeightBound
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.dsp_error

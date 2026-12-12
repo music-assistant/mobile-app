@@ -20,8 +20,8 @@ import io.music_assistant.client.ui.compose.common.LocalDislikeSupported
 import io.music_assistant.client.ui.compose.common.items.ItemAction
 import io.music_assistant.client.ui.compose.common.items.ItemActionMenuItems
 import io.music_assistant.client.ui.compose.common.items.favoriteActions
-import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.ui.theme.favoriteTint
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_disliked
 import musicassistantclient.composeapp.generated.resources.cd_favorite

@@ -35,8 +35,8 @@ import io.music_assistant.client.ui.compose.common.LocalPlayMediaSupport
 import io.music_assistant.client.ui.compose.common.LocalTapSettings
 import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.RemoveFromLibraryConfirmationDialog
-import io.music_assistant.client.ui.compose.common.menuHeightBound
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_open
 import musicassistantclient.composeapp.generated.resources.action_remove

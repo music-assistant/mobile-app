@@ -35,7 +35,7 @@ import androidx.compose.ui.window.Dialog
 import io.music_assistant.client.data.model.client.QueueOverlay
 import io.music_assistant.client.data.model.client.items.SoundEffect
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.menuHeightBound
+import io.music_assistant.client.ui.utils.menuHeightBound
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.ambient_sound_load_failed
 import musicassistantclient.composeapp.generated.resources.ambient_sound_none_available
