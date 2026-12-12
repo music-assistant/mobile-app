@@ -9,6 +9,7 @@ import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
+import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.SortWire
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -33,6 +35,13 @@ import kotlin.test.assertTrue
 class LibrarySortRepositoryTest {
     private companion object {
         const val SERVER_2_10_SCHEMA = 65
+
+        // The 2.11 album tracks listing, shortened.
+        const val ALBUM_TRACK_OPTIONS = """[
+            {"field":"track_number","supports_direction":true,"default_direction":"asc","label_key":"track_number"},
+            {"field":"name","supports_direction":true,"default_direction":"asc","label_key":"name"},
+            {"field":"sort_name","supports_direction":true,"default_direction":"asc","label_key":"sort_name"}
+        ]"""
 
         // The 2.11 album list, shortened: the random orders and a field unknown to the app drop out.
         const val ALBUM_OPTIONS = """[
@@ -168,5 +177,43 @@ class LibrarySortRepositoryTest {
         assertEquals(SortOption(SortField.YEAR, descending = true), menu.resolve(SortOption(SortField.YEAR, true)))
         assertEquals(SortOption(SortField.NAME), menu.resolve(SortOption(SortField.DATE_FAVORITED)))
         assertEquals(SortOption(SortField.NAME), menu.resolve(null))
+    }
+
+    @Test
+    fun `server 2_10 has no track listing menu and sends no request`() = runTest {
+        val client = FakeClient(SERVER_2_10_SCHEMA, ALBUM_TRACK_OPTIONS)
+
+        assertNull(LibrarySortRepository(client).trackListingMenu(SubItemContext.ALBUM_TRACKS))
+        assertTrue(client.sent.isEmpty())
+    }
+
+    @Test
+    fun `server 2_11 gives the album track fields with the server default first`() = runTest {
+        val client = FakeClient(SERVER_2_11_SCHEMA, ALBUM_TRACK_OPTIONS)
+
+        val menu = LibrarySortRepository(client).trackListingMenu(SubItemContext.ALBUM_TRACKS)
+
+        assertEquals("album_tracks", client.sent.single().args?.get("listing")?.jsonPrimitive?.content)
+        assertEquals(SortWire.SORT_FIELD, menu?.wire)
+        assertEquals(
+            listOf(SortOffer(SortField.TRACK_NUMBER), SortOffer(SortField.EXACT_NAME), SortOffer(SortField.NAME)),
+            menu?.offers,
+        )
+        assertEquals(SortOption(SortField.TRACK_NUMBER), menu?.default)
+    }
+
+    @Test
+    fun `only the album and playlist tracks have a track listing menu`() = runTest {
+        val client = FakeClient(SERVER_2_11_SCHEMA, ALBUM_TRACK_OPTIONS)
+
+        assertNull(LibrarySortRepository(client).trackListingMenu(SubItemContext.PODCAST_EPISODES))
+        assertTrue(client.sent.isEmpty())
+    }
+
+    @Test
+    fun `a failed load gives no track listing menu`() = runTest {
+        val client = FakeClient(SERVER_2_11_SCHEMA, null)
+
+        assertNull(LibrarySortRepository(client).trackListingMenu(SubItemContext.PLAYLIST_ITEMS))
     }
 }

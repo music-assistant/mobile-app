@@ -20,12 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.ToastHost
-import io.music_assistant.client.ui.compose.common.items.ProvideClickActions
 import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
@@ -74,38 +72,36 @@ fun BrowseScreen(
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            ProvideClickActions(ClickContext.BROWSE) {
-                when (val state = dataState) {
-                    is DataState.Loading -> CenteredContent { CircularProgressIndicator() }
+            when (val state = dataState) {
+                is DataState.Loading -> CenteredContent { CircularProgressIndicator() }
 
-                    is DataState.Error -> CenteredMessage(
-                        text = stringResource(Res.string.library_error),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                is DataState.Error -> CenteredMessage(
+                    text = stringResource(Res.string.library_error),
+                    color = MaterialTheme.colorScheme.error,
+                )
 
-                    is DataState.NoData -> CenteredMessage(stringResource(Res.string.library_empty))
+                is DataState.NoData -> CenteredMessage(stringResource(Res.string.library_empty))
 
-                    is DataState.Data,
-                    is DataState.Stale,
-                    -> {
-                        val items = state.dataOrNull.orEmpty()
-                        if (items.isEmpty()) {
-                            CenteredMessage(stringResource(Res.string.library_empty))
-                        } else {
-                            AdaptiveMediaGrid(
-                                modifier = Modifier.fillMaxSize(),
-                                items = items,
-                                isLoadingMore = false,
-                                hasMore = false,
-                                viewMode = ViewMode.LIST,
-                                onNavigateClick = onNavigateClick,
-                                onPlayClick = browseViewModel::onPlayClick,
-                                playlistActions = actionsViewModel,
-                                libraryActions = actionsViewModel,
-                                progressActions = actionsViewModel,
-                                contentPadding = contentPadding,
-                            )
-                        }
+                is DataState.Data,
+                is DataState.Stale,
+                -> {
+                    val items = state.dataOrNull.orEmpty()
+                    if (items.isEmpty()) {
+                        CenteredMessage(stringResource(Res.string.library_empty))
+                    } else {
+                        AdaptiveMediaGrid(
+                            modifier = Modifier.fillMaxSize(),
+                            items = items,
+                            isLoadingMore = false,
+                            hasMore = false,
+                            viewMode = ViewMode.LIST,
+                            onNavigateClick = onNavigateClick,
+                            onPlayClick = browseViewModel::onPlayClick,
+                            playlistActions = actionsViewModel,
+                            libraryActions = actionsViewModel,
+                            progressActions = actionsViewModel,
+                            contentPadding = contentPadding,
+                        )
                     }
                 }
             }

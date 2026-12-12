@@ -2,6 +2,7 @@ package io.music_assistant.sendspin.wire
 
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioFormatSpec
+import io.music_assistant.sendspin.api.VolumeLevel
 import io.music_assistant.sendspin.api.WireVersion
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -107,6 +108,31 @@ internal data class EncryptedDeviceInfo(
 /** Spec cap, in UTF-8 bytes, on the `client/hello` `name` and on each `device_info` string. */
 internal const val MAX_HELLO_TEXT_BYTES = 64
 
+/** Spec 1.0.0-rc2 caps on the `server/hello` `languages` list. */
+internal const val MAX_HELLO_LANGUAGES = 8
+internal const val MAX_LANGUAGE_TAG_BYTES = 35
+
+/** Spec 1.0.0-rc2: a `group_id` is 32 bytes as base64url without padding. */
+private val GROUP_ID_PATTERN = Regex("[A-Za-z0-9_-]{43}")
+
+internal val String.utf8Bytes: Int get() = encodeToByteArray().size
+
+/** The reason when `server/hello` exceeds a spec 1.0.0-rc2 cap, else null. */
+internal fun ServerMessage.Hello.outOfRange(): String? = when {
+    serverName.utf8Bytes > MAX_HELLO_TEXT_BYTES -> "server/hello name over $MAX_HELLO_TEXT_BYTES bytes"
+    languages != null && languages.size !in 1..MAX_HELLO_LANGUAGES -> "server/hello has ${languages.size} languages"
+    languages?.any { it.utf8Bytes > MAX_LANGUAGE_TAG_BYTES } == true ->
+        "server/hello language tag over $MAX_LANGUAGE_TAG_BYTES bytes"
+    else -> null
+}
+
+/** The reason when a field of `group/update` is outside its spec 1.0.0-rc2 range, else null. */
+internal fun GroupUpdatePayload.outOfRange(): String? = when {
+    groupId?.matches(GROUP_ID_PATTERN) == false -> "group_id is not 43 base64url characters"
+    (groupName?.utf8Bytes ?: 0) > MAX_HELLO_TEXT_BYTES -> "group_name over $MAX_HELLO_TEXT_BYTES bytes"
+    else -> null
+}
+
 /** The longest prefix of whole code points that fits in [maxBytes] bytes of UTF-8. */
 internal fun String.truncateUtf8(maxBytes: Int): String {
     var bytes = 0
@@ -136,7 +162,7 @@ internal data class PairMethodDescriptor(val method: String)
  */
 internal fun pairMethods(wire: WireVersion, methods: List<String>): JsonElement = when (wire) {
     WireVersion.LEGACY_9 -> JsonArray(methods.map { SendspinJson.encodeToJsonElement(PairMethodDescriptor(it)) })
-    WireVersion.SPEC_1_0 -> JsonObject(methods.associateWith { JsonObject(emptyMap()) })
+    WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> JsonObject(methods.associateWith { JsonObject(emptyMap()) })
 }
 
 @Serializable
@@ -149,6 +175,12 @@ internal enum class PlayerCommand {
 
     @SerialName("mute")
     MUTE,
+    ;
+
+    companion object {
+        /** What a player with a [io.music_assistant.sendspin.api.VolumeControl] accepts. */
+        val VOLUME_COMMANDS = listOf(VOLUME, MUTE)
+    }
 }
 
 /** One `supported_formats` entry. The wire codec is the lowercase [AudioCodec] name. */
@@ -186,7 +218,7 @@ internal data class EncryptedServerHelloMessage(
 ) : SendspinMessage
 
 @Serializable
-internal data class EncryptedServerHelloPayload(val name: String)
+internal data class EncryptedServerHelloPayload(val name: String, val languages: List<String>? = null)
 
 @Serializable
 internal data class ServerActivateMessage(
@@ -308,21 +340,36 @@ internal data class SourceStateObject(val signal: String) {
 @Serializable
 internal data class PlayerStateObject(
     val state: PlayerStateValue? = null,
+    /** Both wires: required while `volume` is a supported command. */
+    val volume: Int? = null,
+    /** Both wires: required while `mute` is a supported command. */
+    val muted: Boolean? = null,
     @SerialName("output_delay_ms") val outputDelayMs: Int? = null,
     @SerialName("required_lead_time_ms") val requiredLeadTimeMs: Int? = null,
     @SerialName("min_buffer_ms") val minBufferMs: Int? = null,
     @SerialName("supported_commands") val supportedCommands: List<PlayerCommand>? = null,
 ) {
     companion object {
-        fun legacy(state: PlayerStateValue) = PlayerStateObject(state = state)
-
-        /** This client accepts no commands: the control plane stays with the host application. */
-        fun spec(outputDelayMs: Int, requiredLeadTimeMs: Int, minBufferMs: Int) = PlayerStateObject(
-            outputDelayMs = outputDelayMs,
-            requiredLeadTimeMs = requiredLeadTimeMs,
-            minBufferMs = minBufferMs,
-            supportedCommands = emptyList(),
+        /** The 9.x wire lists the commands in `client/hello`, so the state carries only the level. */
+        fun legacy(state: PlayerStateValue, level: VolumeLevel? = null) = PlayerStateObject(
+            state = state,
+            volume = level?.volume,
+            muted = level?.muted,
         )
+
+        /**
+         * Without a [level], this client accepts no commands. With one, it accepts `volume` and `mute`,
+         * and reports both. The other commands stay with the host application.
+         */
+        fun spec(outputDelayMs: Int, requiredLeadTimeMs: Int, minBufferMs: Int, level: VolumeLevel? = null) =
+            PlayerStateObject(
+                volume = level?.volume,
+                muted = level?.muted,
+                outputDelayMs = outputDelayMs,
+                requiredLeadTimeMs = requiredLeadTimeMs,
+                minBufferMs = minBufferMs,
+                supportedCommands = level?.let { PlayerCommand.VOLUME_COMMANDS } ?: emptyList(),
+            )
     }
 }
 
@@ -443,9 +490,12 @@ internal data class ServerCommandPayload(
     val source: SourceCommandObject? = null,
 )
 
-/** `start` authorizes one client-to-server stream; `stop` ends it. */
+/** `start` authorizes one client-to-server stream; `stop` ends it, with [unsupportedFormat] when the format is the cause. */
 @Serializable
-internal data class SourceCommandObject(val command: String) {
+internal data class SourceCommandObject(
+    val command: String,
+    @SerialName("unsupported_format") val unsupportedFormat: Boolean? = null,
+) {
     companion object {
         const val START = "start"
         const val STOP = "stop"
@@ -457,7 +507,12 @@ internal data class PlayerCommandObject(
     val command: String,
     val volume: Int? = null,
     val mute: Boolean? = null,
-)
+) {
+    companion object {
+        const val VOLUME = "volume"
+        const val MUTE = "mute"
+    }
+}
 
 // MARK: - Client-to-server stream (source role)
 

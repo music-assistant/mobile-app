@@ -7,26 +7,29 @@ user logged out; `Nav.Settings` is reached from the home screen once connected.
 
 ## Files
 
-All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/`.
+App paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/`; the last two rows are Gradle modules.
 
 | File | Content |
 |------|---------|
-| `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, connection and Logs sections |
-| `ui/compose/settings/SettingsScreen.kt` | `SettingsScreen`, the connection tabs, the server info and login sections |
+| `ui/compose/settings/ConnectScreen.kt` | `ConnectScreen`: logo, exit button, `ConnectionMethodTabs` and the other connection form components, Logs section |
+| `ui/compose/settings/SettingsNavRoot.kt` | `SettingsNavRoot`: hosts `SettingsNavDisplay` (from `:settings-ui`) with the `AppSettingsNav` back stack and the entry providers |
+| `ui/compose/settings/AppSettingsNav.kt` | `AppSettingsNav`: the nested nav keys (`Root`, `Connection`, `Sendspin`, `Car`, `Interface`, `Tap`, `About`, `Logs`) and `rememberBackStack` |
+| `ui/compose/settings/SettingsItem.kt` | `SettingsItem`: a menu card with icon, title and subtitle |
+| `ui/compose/settings/screens/SettingsMenuScreen.kt` | `SettingsMenuScreen`: the menu, a grid of `SettingsItem` cards on large screens |
+| `ui/compose/settings/screens/` | One screen per sub-page (`AboutSettingsScreen`, `CarSettingsScreen`, `ConnectionSettingsScreen`, `InterfaceSettingsScreen`, `LogsSettingsScreen`, `SendspinSettingsScreen`, `TapSettingsScreen`), each wrapping its section in `SettingsScreen` |
 | `ui/compose/settings/SettingsViewModel.kt` | Connection, discovery, history, client certificate, Misc settings |
 | `ui/compose/settings/LogsViewModel.kt` | Log and crash log sharing |
-| `ui/compose/settings/sections/SettingsSection.kt` | `SectionCard` and `SectionTitle` (the title can hold an enable switch) |
-| `ui/compose/settings/sections/AboutSettingsSection.kt` | About description and app version |
-| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `ServerInfoSection` and `LoginSection` for a connected session |
-| `ui/compose/settings/sections/InterfaceSettingsSection.kt` | Accent color picker |
-| `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
-| `ui/compose/settings/sections/MiscSettingsSection.kt` | Landscape and volume key settings |
-| `ui/compose/settings/sections/SendspinSettingsSection.kt` | `SendspinSettingsSection` and its subsections |
 | `ui/compose/settings/SendspinSettingsViewModel.kt` | Local player settings, with a draft |
-| `ui/compose/settings/sections/CarSettingsSection.kt` | `CarSettingsSection` |
+| `ui/compose/settings/sections/ConnectionSettingsSection.kt` | `KnownServers`: the current server, the sign-in form and the other servers |
+| `ui/compose/settings/sections/KnownServersSection.kt` | `CurrentServerSection` and `KnownServersSection` |
+| `ui/compose/settings/sections/ServerCard.kt` | `ServerCard`: one server, its connection menu and its users |
+| `ui/compose/settings/sections/LogsSection.kt` | Share logs and crash logs |
+| `ui/compose/settings/TapSettingsViewModel.kt` | The click actions of the user, from `UserPreferences` |
 | `ui/compose/settings/sections/DiscoveredServersList.kt` | Servers found with mDNS |
+| `:settings-ui` module (`settings.ui`) | `SettingsNav`, `SettingsNavDisplay`, `SettingsScreen`, `SettingsSection`/`SettingsSectionTitle` (the title can hold an enable switch) |
+| `:ui-utils` module (`ui.utils`) | `DisplayString`, `clearFocusOnScroll`, `PaddingValues.copy` |
 | `ui/compose/settings/ClientCertificateRow.kt` | `ClientCertificateSetting` (expect) and `ClientCertificateRow` |
-| `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs, login forms, signed-in user, logout |
+| `ui/compose/auth/AuthenticationPanel.kt` | Provider tabs and login forms |
 | `ui/compose/auth/AuthenticationViewModel.kt` | Provider list and login actions |
 | `auth/AuthenticationManager.kt` | Login, token, OAuth and logout logic (`AuthCoordinator`) |
 
@@ -52,11 +55,13 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 
 | Session state | Content |
 |---------------|---------|
-| `Disconnected` | The local network onboarding card, `ConnectionMethodTabs`, the connection error |
+| `Disconnected` | The local network onboarding card, `KnownServersSection`, `ConnectionMethodTabs`, the connection error |
 | `Connecting`, `Reconnecting` | `ConnectingSection` with a Cancel button |
-| `Connected` | `ConnectionSettingsSection` (server info and login) |
+| `Connected` | `ConnectionSettingsSection` (the current server, the sign-in form and the other servers) |
 
 4. `LogsSection`, always.
+
+The known servers come before the connection form, because most connections go to a known server.
 
 ### Connection
 
@@ -83,9 +88,9 @@ All paths are under `composeApp/src/commonMain/kotlin/io/music_assistant/client/
 - Port field. If the port is 8123, a hint tells the user that 8123 is the Home Assistant port.
 - `ClientCertificateSetting`, shown only when TLS is on. See "Client certificate".
 - A preview of the WebSocket URL (`ConnectionInfo.previewWsUrl`).
-- Connect button. It shows "Connect with saved credentials" if a token exists for a server at this address.
-- History button. It opens `ConnectionHistoryDialog`. A row fills the fields of its tab. Delete removes the row
-  and the token of its server.
+- Connect button. It shows "Connect as <name>" if a saved sign-in runs for this address
+  (`SettingsRepository.savedUserName`). The name is the user that the automatic sign-in uses. After a logout
+  the button shows "Connect", because the logout blocks the saved sign-in.
 
 #### WebRTC tab
 
@@ -117,32 +122,34 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 
 ## Settings screen
 
-`SettingsScreen` shows these parts from top to bottom:
+`SettingsNavRoot` hosts `SettingsNavDisplay` (from the `:settings-ui` module) with its own back stack
+(`AppSettingsNav`). `AppSettingsNav.Root` shows `SettingsMenuScreen`: a grid of `SettingsItem` cards (a single
+column below 600 dp, adaptive columns on larger screens) — Connection, Local player, Car (only if the local
+player is on), Interface, Tap & play (only with `queues.control`), About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
+wraps the section in `SettingsScreen`:
 
-1. `AboutSettingsSection`: the app description, the app version and a link to the app documentation.
-2. `ConnectionSettingsSection`: `ServerInfoSection` and `LoginSection` for the connected session, with the
-   Disconnect button.
-3. `SendspinSettingsSection`.
-4. `CarSettingsSection`, if the local player is on.
-5. `InterfaceSettingsSection` (accent color), always.
-6. `MiscSettingsSection`, always.
-7. `LogsSection`, always.
+- `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection`. See "Known
+  servers".
+- `AppSettingsNav.Sendspin`: `SendspinSettingsScreen` with `SendspinSettingsSection`.
+- `AppSettingsNav.Car`: `CarSettingsScreen`, if the local player is on.
+- `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the accent color picker and `MiscSettingsSection`.
+- `AppSettingsNav.Tap`: `TapSettingsScreen` (open or play on a tap, per media type), if the user has
+  `queues.control`.
+- `AppSettingsNav.About`: `AboutSettingsScreen`: the app description, the app version and a link to the app
+  documentation.
+- `AppSettingsNav.Logs`: `LogsSettingsScreen` with `LogsSection` with `showTitle = false` (the top bar already
+  shows the title).
 
-The back button and the back gesture always go to the home screen. The light, system and dark toggle is in the
-top bar (`ThemeChooser`).
-
-## Server info
-
-`ServerInfoSection` shows the server name, the address with the base path (or "Connected via WebRTC"), the external URL
-if it is different, the server version and the schema version. It shows a warning card for an unsupported
-install. The Disconnect button calls `ServiceClient.disconnectByUser`.
+The top bar title follows the current `AppSettingsNav` entry. The back button and the back gesture pop the inner
+back stack; from `AppSettingsNav.Root` they call `onBack`, which pops `Nav.Settings` in `TopLevelNavRoot` and
+returns to the home screen.
 
 ## Sign-in
 
-`LoginSection` holds `AuthenticationPanel`.
+While nobody is signed in, `KnownServers` shows `AuthenticationPanel` under the current server card, with the
+title "Authentication". The card shows the signed-in user and the Logout button.
 
-- While a user is signed in, the panel shows the user and a Logout button.
-- Otherwise it shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
+- The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
   ("Home Assistant"). While the provider list is empty, it shows a Retry button.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state.
@@ -192,32 +199,143 @@ authorization.
 ### Logout
 
 1. The user taps Logout. `AuthenticationViewModel.logout` calls `AuthenticationManager.logout`.
-2. The manager deletes the token of the current server and calls `ServiceClient.logout`.
-3. The client sets `AuthProcessState.LoggedOut`, removes the user and sends `auth/logout`.
-4. The server revokes the token and closes the socket. The client connects again without a login, and
-   `TopLevelNavRoot` routes back to the Connect screen, which shows the login form.
+2. The manager sets the stored block `SettingsRepository.autoLoginBlocked` and calls `ServiceClient.logout`.
+   The block is a setting, so a restart does not sign the user in again.
+3. The client sets `AuthProcessState.LoggedOut` and removes the user. It does not send `auth/logout`,
+   because the server deletes the token with it. The token stays, and the user stays in the Known servers
+   list.
+4. `TopLevelNavRoot` routes back to the Connect screen, which shows the login form and the Known servers
+   list. A tap on a known user lifts the block and signs in again. A manual login lifts it too.
 
-The app does not disconnect on logout. A provider load that the logout started stops with the old socket.
+The app does not disconnect on logout. The session stays connected, so the login form can sign in as another
+user at once.
 
 ### Disconnect
 
 `SettingsViewModel.disconnect` cancels a connection attempt and calls `ServiceClient.disconnectByUser`. The
 token stays in the settings, so the next connection signs in with it.
 
+## Known servers
+
+`ConnectionSettingsSection` and the Connect screen show the servers that the app signed in to, with
+`KnownServers`. `SettingsViewModel.knownServers` makes the list with `knownServers` (`settings/KnownServer.kt`)
+from three settings flows: the connection history, the known users and the token revision. So a token that
+the server refuses changes the row at once. A section shows nothing while its list is empty.
+
+While a session is connected, the screen has three parts:
+
+1. "Current server" (`CurrentServerSection`). `currentServer` makes its card from the session and the list. The
+   route of the session and the signed-in user go first if the list does not have them yet. Before the first
+   sign-in the server is not in the list, so the card comes from the session only.
+2. "Authentication", the sign-in form, while nobody is signed in.
+3. "Other servers" (`KnownServersSection`), the other known servers, most recently used first.
+
+While the session is disconnected, the Connect screen shows all servers under "Known servers".
+
+Each server has one `ServerCard`:
+
+- The title is the server name, or the address if the server sends no name. The current server shows its
+  version and a "Connected" badge. Another server shows the time of its last use, like "2 hours ago"
+  (`RelativeTime`, `utils/`), and a ⋮ menu with "Forget server".
+- The connection. The current card shows the route of the session as a line with the route type
+  ("Direct" or "WebRTC") and the address. The line is not a tap target. The line has no address if the
+  title already shows it. Another server with one route shows the same line. Another server with more
+  routes shows an exposed dropdown menu with the label "Connection". Each entry shows the type icon, the
+  type and the address. The selected route is the route of the next tap.
+- One row for each user that signed in: an avatar with the initial, the display name, the role, the time of
+  the last sign-in, and "Sign-in needed" if the server refused the token. A row is a tap target with a
+  chevron. The ⋮ menu of a row forgets the user and its token.
+- The signed-in user shows a "Signed in" badge instead of the time. Its row is not a tap target and has no
+  ⋮ menu. A tap on another user of the current card switches to that user over the route of the session.
+- The current card lists the other routes of the server after the users, under "Other connections". Each
+  route is a tap target with the type icon, the type, the address and a chevron.
+  `SettingsViewModel.switchRoute` reconnects over the route as the signed-in user. While nobody is signed
+  in, it calls `ServerSwitcher.switchRoute`, which does not change the logout block, so the login form
+  shows again after a logout.
+- A server from a version before user rows has no users. Its card shows a "Connect" row, which signs in with
+  the saved token of the server.
+- The current card has Logout and Disconnect buttons. Logout calls `AuthenticationManager.logout`, which
+  blocks the next automatic sign-in. Disconnect calls `ServiceClient.disconnectByUser`.
+- "Forget server" asks for a confirmation, then it forgets the server: its addresses, its users and their
+  tokens. The current server has no ⋮ menu, and the signed-in user cannot be forgotten, because each
+  `Authenticated` emission saves the server, its user and its token again.
+
+A tap calls `SettingsViewModel.connectTo`, which gives the route and the user to `ServerSwitcher`
+(`connection/`). The switcher makes the user the most recent one of the server, lifts the logout block,
+ends the session if it is not disconnected, fills the connection settings with the route, and connects. The
+saved sign-in then runs as on every connection. For a user without a token, the switcher sets the logout
+block instead, so the login form shows and the saved sign-in of another user does not run in their place.
+The client's retry of an automatic login that got no reply reads the same saved sign-in
+(`KtorServiceClient.savedTokenForState`). While the switch runs, `TopLevelNavRoot` shows
+`ServerSwitchDialog`, a progress dialog with a Cancel button, over the screens. The dialog closes when the
+session is signed in, when the login form shows, or when the connection fails, and the Connect screen then
+shows the error under the fields of the route. A switch waits 30 s at most.
+
+The app does not send `auth/logout` for a forgotten user, because that command revokes only the token of
+the current session. A login token of the server expires after 30 days without use.
+
+### Storage
+
+- The `secrets` store (`provideSecretSettings`) is the iOS Keychain, service `AppSecrets`, with
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`: a reconnect with the screen locked can read it, and a
+  backup or a device transfer does not carry it. On Android it is `EncryptedSettings` over the preferences
+  file `AppVault.xml`: each value is sealed with AES-GCM under a key of the Android Keystore
+  (`KeystoreSecretCipher`), and the backup rules exclude the file. A value that another key sealed, or that
+  changed, fails its tag check and reads as absent, so a restored vault is empty and the user signs in
+  again. The vault opens every value once when it starts, and the reads come from that cache, so a read
+  never calls the Keystore. Another Keystore failure at that point is not a missing value: the cipher tries
+  once more and then throws. If the Keystore refuses the key or cannot open the vault, the run uses the
+  plain file `AppSecrets.xml`, and the next start moves what it wrote. The cipher never replaces a stored
+  key, because a new key makes every other sealed value unreadable. A write that the Keystore refuses is
+  dropped and logged, and the store keeps its old value, so a Keystore failure never reaches a caller. The
+  keys of the store stay plain, so a key must not hold a secret.
+  `moveSecrets` (`settings/SecretsMove.kt`) moves the secrets of the
+  plain store into the new store on each start: it knows the type of each key, and the plain value replaces
+  the value of the new store. After the first move, a plain value comes only from a run whose Keystore
+  failed or from an older version, so it is the newer value. Such a run starts from an empty plain store, so
+  its connection history and its known users hold only what it added. The move merges these two lists: the
+  plain entries first, then the entries of the new store that the plain list does not have. A list that
+  does not decode is replaced. A run whose Keystore failed cannot delete an entry of the vault, so an entry
+  that such a run forgot comes back. The move reads each value back, and it leaves a key that it cannot
+  read or that the new store dropped. Add every new secret key to its key sets.
+  The Robolectric suite replaces the store with a plain test file, because Robolectric has no Keystore.
+  `KeychainSettings` adds the accessibility attribute to every Keychain query. A launch on the simulator
+  (iOS 18.6) checked that the queries and the move work; the bare iOS test runner has no Keychain.
+- `SettingsRepository.getToken` and `setToken` keep one token for each server and user, under
+  `token_<server_id>_<user_id>` in the `secrets` store. `savedLogin(serverId)` gives the sign-in that an
+  automatic login tries: the most recent user with a token, or the token under `token_<server_id>` that a
+  version before user rows saved. The first sign-in with such a token moves it under the user.
+- `knownUsers` keeps the users of each server under `known_users` in the `secrets` store (`KnownUser`:
+  id, user name, display name, role, time of the last sign-in). `rememberUser` writes a row on each
+  authenticated session. The `connection_history` entries carry the time of the last sign-in too.
+- `AuthenticationManager` keeps the automatic sign-in that it tried (`attemptedLogin`). A refused automatic
+  login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
+  and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
+- `auto_login_blocked` (general store) is the logout block. A logout and a tap on a known user without a
+  token set it. A manual login, an OAuth grant and a tap on a known user with a token clear it.
+  `willAutoLoginOnLaunch` is false while it is set.
+- The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
+  unique on its server only.
+
 ## Local player
 
-`SendspinSettingsSection` controls the built-in Sendspin player. Like the other sections it is a `SectionCard`
-whose `SectionTitle` holds the switch.
+`SendspinSettingsSection` controls the built-in Sendspin player. Like the other sections it is a `SettingsSection`
+whose `SettingsSectionTitle` holds the switch.
 
 - The switch in the title turns the local player on or off (`sendspinEnabled`). It applies at once.
 - `DeviceNameSection`: the player name. The clear button restores "My Phone".
 - `CodecPreferenceSection`: Opus, FLAC or PCM.
 - `HiResAudioSection`: 24-bit audio. It is off where `supportsHiResAudio` is false, and for Opus.
+- `AudiophileModeSection`: audiophile mode (`SendspinPlayerSettings.sampleRates`, `SampleRateRange.HIGH`).
+  It is off for Opus, and it does not depend on 24-bit audio. Turning it on shows a dialog first: the mode
+  helps only with a USB DAC or another output above 48 kHz, and the data and the buffer grow up to 4 times.
 - "Advanced Configuration" opens:
   - `CustomConnectionSection` with `ConnectionFieldsSection`: a custom Sendspin server (`ws://` or `wss://`,
     host, port 8095 by default, path `/sendspin` by default), and "Sign in through Music Assistant".
     It applies to a direct session only.
   - `BufferSizeSection`: 5 s to 30 s in steps of 5 s, 10 s by default, with a size estimate for the codec.
+  - `ServerVolumeSection`: "Volume control from the server", off by default, shown only where
+    `supportsServerVolume` is true (Android). See `.claude/volume-control.md`.
 - `ActionButtonsSection`: "Reset to defaults" and "Save changes".
 
 The edits stay in the draft until Save or Reset. A change restarts a running player. So if the player plays,
@@ -229,12 +347,12 @@ a token, so the player connects only after sign-in. See the Sendspin section of 
 
 ## Car
 
-`CarSettingsSection` shows only while the local player is on. It has the car tabs, the car
+`CarSettingsScreen` shows only while the local player is on. It has the car tabs, the car
 item actions and, with `canConfigurePlayers`, the car DSP actions.
 
 ## Interface
 
-`InterfaceSettingsSection` holds the accent color picker:
+`InterfaceSettingsScreen` holds the accent color picker:
 
 - One swatch for each `AccentColor` that the platform can give, in the primary color of that accent in the
   current theme. The line under the swatches names the current choice.
@@ -248,6 +366,15 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 - "Allow landscape on all devices".
 - "Volume buttons control the selected player", only where `supportsVolumeKeyRouting` is true (Android). See
   `.claude/volume-control.md`.
+
+## Tap
+
+`TapSettingsScreen` sets what a tap on a list item does, for each `ClickActionPreference` (artist, album,
+playlist, genre, track, radio station, podcast episode): "Open it" or "Play it", as a segmented button under the
+label. It shows the current choice, or the default of the type. `TapSettingsViewModel` reads
+`UserPreferences.clickActions` and writes with `UserPreferences.setClickAction`, so the choice is a server
+preference of the user that the web app shares. Each row has the preference key as its test tag. See the
+Tap & play item of `.claude/architecture.md`.
 
 ## Logs
 

@@ -1,5 +1,10 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
+# The R8 that AGP 9.5.3 bundles (9.5.29) miscompiles `ExpandedPlayerPage`: ART rejects the
+# method on start (VerifyError, R8 bug b/582226640, fixed in 9.5.31). The root build script
+# puts this R8 on the buildscript classpath, which wins over the bundled copy. Drop the pin
+# once AGP bundles 9.5.31 or newer.
+r8 = "9.5.34"
 android-compileSdk = "37"
 android-minSdk = "28"
 android-targetSdk = "36"
@@ -13,6 +18,9 @@ androidx-espresso-core = "3.7.0"
 androidx-lifecycle = "2.11.0"
 androidx-material = "1.14.0"
 androidx-test-junit = "1.3.0"
+# Wearable Data Layer: the phone hands the server and token to the Wear OS app
+# (`watchlink/WearDataLayerLink`).
+play-services-wearable = "19.0.0"
 
 compose-multiplatform = "1.12.0"
 junit = "4.13.2"
@@ -56,6 +64,7 @@ bouncycastle = "1.85.2"
 
 
 [libraries]
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
@@ -69,6 +78,7 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 androidx-material = { group = "com.google.android.material", name = "material", version.ref = "androidx-material" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-media = { group = "androidx.media", name = "media", version.ref = "androidx-media" }
+play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "play-services-wearable" }
 androidx-car-app = { group = "androidx.car.app", name = "app", version.ref = "androidx-car-app" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidx-browser" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }

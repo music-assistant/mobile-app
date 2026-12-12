@@ -89,7 +89,7 @@ class LocalPlayerEndpointsTest {
         listOf(
             null to WireVersion.LEGACY_9,
             SERVER_2_11_SCHEMA - 1 to WireVersion.LEGACY_9,
-            SERVER_2_11_SCHEMA to WireVersion.SPEC_1_0,
+            SERVER_2_11_SCHEMA to WireVersion.SPEC_1_0_RC2,
         ).forEach { (schema, wire) ->
             client.sessionState.value = direct(
                 ConnectionData(serverInfo = SERVER_INFO.copy(schemaVersion = schema), user = USER, token = "tok"),
@@ -128,7 +128,7 @@ class LocalPlayerEndpointsTest {
         client.sessionState.value = webRtc(SERVER_2_11_SCHEMA)
         runCurrent()
         val spec = assertIs<Endpoint.WebRtc>(endpoints.endpoint.value)
-        assertEquals(WireVersion.SPEC_1_0, spec.wire)
+        assertEquals(WireVersion.SPEC_1_0_RC2, spec.wire)
         assertNotSame(legacy, spec)
 
         client.sessionState.value = webRtc(SERVER_2_11_SCHEMA)
@@ -150,7 +150,7 @@ class LocalPlayerEndpointsTest {
         client.sessionState.value = webRtc(ConnectionData(serverInfo = spec, user = USER))
         runCurrent()
         val first = assertIs<Endpoint.WebRtc>(endpoints.endpoint.value)
-        assertEquals(WireVersion.SPEC_1_0, first.wire)
+        assertEquals(WireVersion.SPEC_1_0_RC2, first.wire)
 
         // A new peer connection clears the server info and the authorization.
         listOf(

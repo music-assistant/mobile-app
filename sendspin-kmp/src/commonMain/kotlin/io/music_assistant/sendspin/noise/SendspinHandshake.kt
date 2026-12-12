@@ -236,12 +236,12 @@ internal class SendspinHandshake(
      * server sees an authenticated credential mismatch and can offer re-pairing.
      */
     private suspend fun selectCandidate(message1: Message1, serverId: String, phase: HandshakePhase): PskCandidate {
-        val categoryCode = message1.categoryCode.takeIf { wire == WireVersion.SPEC_1_0 }
+        val categoryCode = message1.categoryCode.takeIf { wire.isSpec }
         val matched = pskCandidates().firstOrNull {
             SendspinPsk.pskId(crypto, it.psk) == message1.pskId &&
                 (categoryCode == null || it.category.wireCode == categoryCode)
         } ?: when {
-            wire == WireVersion.SPEC_1_0 && phase == HandshakePhase.INITIAL ->
+            wire.isSpec && phase == HandshakePhase.INITIAL ->
                 PskCandidate(SendspinPsk.SENTINEL_PSK, PskCategory.SENTINEL)
 
             else -> throw HandshakeFailedException("no PSK candidate for psk_id")

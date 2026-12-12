@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.utils.menuHeightBound
 
 @Composable
 fun OverflowMenuButton(
@@ -42,6 +43,7 @@ fun OverflowMenuButton(
 @Composable
 fun OverflowMenu(expanded: Boolean, onClose: () -> Unit = {}, options: List<OverflowMenuEntry>) {
     DropdownMenu(
+        modifier = Modifier.menuHeightBound(),
         expanded = expanded,
         onDismissRequest = { onClose() },
     ) {

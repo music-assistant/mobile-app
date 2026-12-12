@@ -31,6 +31,7 @@ class DisconnectTest {
 
         homePage
             .clickSettings()
+            .clickConnection()
             .disconnect()
             .connect(homePage)
     }

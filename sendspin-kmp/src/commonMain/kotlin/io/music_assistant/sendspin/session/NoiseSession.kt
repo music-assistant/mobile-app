@@ -36,6 +36,7 @@ import io.music_assistant.sendspin.wire.ServerActivatePayload
 import io.music_assistant.sendspin.wire.ServerMessage
 import io.music_assistant.sendspin.wire.UnpairedAccess
 import io.music_assistant.sendspin.wire.WireCodec
+import io.music_assistant.sendspin.wire.outOfRange
 import io.music_assistant.sendspin.wire.pairMethods
 import io.music_assistant.sendspin.wire.truncateUtf8
 import kotlinx.coroutines.CancellationException
@@ -88,7 +89,7 @@ internal class NoiseSession(
      * `management/set-pairing-config` stored applies to the 9.x wire only.
      */
     private val pairingPskOffered: Boolean
-        get() = config.wire == WireVersion.SPEC_1_0 || trustStore.pairingPskEnabled
+        get() = config.wire.isSpec || trustStore.pairingPskEnabled
 
     private val gate = MutableStateFlow(Gate.CLOSED)
 
@@ -244,6 +245,11 @@ internal class NoiseSession(
                 handler.onMessage(message)
             }
 
+            is ServerMessage.GroupUpdate -> {
+                checkRange { message.payload.outOfRange() }
+                handler.onMessage(message)
+            }
+
             else -> handler.onMessage(message)
         }
     }
@@ -252,7 +258,7 @@ internal class NoiseSession(
 
     /** Spec 1.0.0-rc1: an ID 0 body must be a UTF-8 JSON object with a `type` string and a `payload` object. */
     private fun parseJson(payload: ByteArray): ServerMessage {
-        val strict = config.wire == WireVersion.SPEC_1_0
+        val strict = config.wire.isSpec
         val text = try {
             payload.decodeToString(throwOnInvalidSequence = strict)
         } catch (e: CharacterCodingException) {
@@ -264,9 +270,17 @@ internal class NoiseSession(
     /** Spec 1.0.0-rc1 closes the connection on a protocol error; the 9.x wire stays lenient. */
     private fun protocolError(reason: String) {
         when (config.wire) {
-            WireVersion.SPEC_1_0 -> throw NoiseFraming.ProtocolException(reason)
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> throw NoiseFraming.ProtocolException(reason)
             WireVersion.LEGACY_9 -> logger.w { "Ignoring protocol error: $reason" }
         }
+    }
+
+    /**
+     * Spec 1.0.0-rc2: a value outside a fixed range or length limit is a protocol error. An rc1
+     * server (aiosendspin 10.x) sends group ids in another format, so only the rc2 wire checks.
+     */
+    private fun checkRange(reason: () -> String?) {
+        if (config.wire == WireVersion.SPEC_1_0_RC2) reason()?.let(::protocolError)
     }
 
     private fun endPairingAttempt(action: () -> Unit) {
@@ -297,7 +311,7 @@ internal class NoiseSession(
         activities = emptySet()
         when (config.wire) {
             WireVersion.LEGACY_9 -> persistedRoles = emptyList()
-            WireVersion.SPEC_1_0 -> Unit
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> Unit
         }
         pairingActivations = 0
         pairingTimeout?.cancel()
@@ -326,6 +340,7 @@ internal class NoiseSession(
         val secure = requireChannel()
         val hello = awaitEstablishmentJson("server/hello") as? ServerMessage.Hello
             ?: throw HandshakeFailedException("expected server/hello")
+        checkRange(hello::outOfRange)
         val trustLevel = TrustLevel.of(secure.matched.category)
         sendJsonUngated(WireCodec.encode(EncryptedClientHelloMessage(payload = clientHello(trustLevel))))
         handler.onReady(
@@ -345,7 +360,7 @@ internal class NoiseSession(
         playerV1Support = config.playerSupport?.let { support ->
             when (config.wire) {
                 WireVersion.LEGACY_9 -> support
-                WireVersion.SPEC_1_0 -> support.copy(supportedCommands = null)
+                WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> support.copy(supportedCommands = null)
             }
         },
         sourceV1Support = config.sourceSupport,
@@ -385,7 +400,7 @@ internal class NoiseSession(
         // Spec 1.0.0-rc1 re-sends neither hello; the server's next message is server/activate.
         when (config.wire) {
             WireVersion.LEGACY_9 -> helloExchange(handler)
-            WireVersion.SPEC_1_0 -> Unit
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> Unit
         }
     }
 

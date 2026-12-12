@@ -126,7 +126,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Multi-select and bulk actions | yes | yes | no | n/a | n/a | Missing | |
 | Empty state with "show results on provider" | part | yes | no | n/a | n/a | Missing | |
 | Retry after a load failure | no | yes | part | n/a | n/a | Adjust-partial | App shows an error state. Check that it offers retry |
-| Add a radio or a track by URL | yes | yes | no | n/a | n/a | Missing | `builtin/add_radio`, `builtin/add_track` |
+| Add a radio or a track by URL | yes | yes | yes | n/a | n/a | Parity | Issue #1200. A "+" action in the Radio and Tracks lists opens a dialog with the URL and the name. The app sends `builtin/add_radio` or `builtin/add_track`. The name is mandatory, because the server stores it and it overrides the stream name on each sync. The web resolves the stream with `music/radios/get` on `builtin` and adds the item with `music/library/add_item`. Needs `library.write` |
 | Create playlist | yes | yes | yes | n/a | n/a | Parity | |
 | Import and export playlist | yes | yes | yes | n/a | n/a | Parity | Issue #1208. M3U file. The 2.11 `match_policy` is gated on `SERVER_2_11_SCHEMA` |
 | Smart playlist create | yes | yes | no | n/a | n/a | Missing | `smart_playlists/*` |
@@ -171,7 +171,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Audiobook page with chapters | yes | yes | yes | n/a | buttons | Parity | Tap a chapter to play from it |
 | Collection (series) page | yes | yes | yes | flat | flat | Parity | |
 | Radio page | yes | yes | yes | n/a | n/a | Parity | `radio_versions`; finite stations expose `radio_tracks` |
-| Genre page | yes | yes | yes | no | no | Parity | Artists and Albums tabs from `genres/overview` |
+| Genre page | yes | yes | yes | no | no | Parity | One tab for each `genres/overview` row with items, 25 items each |
 | Descriptions, biography, publisher, narrators | yes | yes | no | no | no | Adjust-partial | The DTO parses the fields. No screen renders them |
 | User-customizable detail rows | no | yes | no | n/a | n/a | Missing | Low value on a phone |
 | Find in list | no | no | yes | n/a | n/a | Parity | App extra |
@@ -195,7 +195,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Update metadata, edit builtin items | yes | yes | no | no | no | Out of scope | Needs `library.manage` |
 | Export, migrate, share playlist | export | all three | no | no | no | Missing | See 4.10 |
 | Go to artist and album | yes | yes | yes | no | no | Parity | |
-| Default click and enqueue customization | server config | same | local matrix | yes | yes | Parity | Storage differs. App stores it in settings |
+| Default click and enqueue customization | server config | click per user, rest server config | same | yes | yes | Parity | Open or play on a tap is a user preference that the web app shares; the phone reads it on every server. Android Auto and CarPlay keep their own local actions |
 | Show info | yes | yes | part | no | no | Adjust-partial | App has no info sheet for tracks and radios |
 
 ### 4.7 Player and now playing
@@ -313,7 +313,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 
 | Feature | Web 2.10 | Web 2.11 | Phone | AA | CP | Class | Note |
 |---|---|---|---|---|---|---|---|
-| Theme | yes | yes | yes | n/a | n/a | Parity | |
+| Theme | yes | yes | follows the device | n/a | n/a | Missing | App follows the system theme |
 | Language | explicit | explicit | follows the device | n/a | n/a | Parity | App sends the locale on `auth` |
 | Menu customization | yes | yes | yes | yes | yes | Parity | App: library tiles and car tabs |
 | Audiobook chapter progress preference | yes | yes | yes | n/a | n/a | Parity | |
@@ -634,7 +634,7 @@ the app:
 | Playlist import and export | `import_playlist`, `export_playlist` | Medium | Done (issue #1208). Export through the share sheet, import through the platform file picker |
 | Smart playlists | `smart_playlists/*` | Hard | A rule editor is heavy on a phone. Low value. Defer |
 | Refresh item, find on music services | `music/refresh_item` | Easy | Long-press action. Scope `library.write` on 2.11, `library.manage` on 2.10 |
-| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | A text dialog in the Radio and Tracks lists |
+| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | Done (issue #1200). A dialog in the Radio and Tracks lists. The name is mandatory |
 | Multi-select and bulk actions | existing commands | Medium | Partly done (issue #1209). Tracks and podcast episodes on the album, artist, playlist, podcast and episode pages: the queue options, add to playlist, and remove from an editable playlist. Not done: the library lists, other item types and bulk mark played |
 | Search source picker and recent searches | `music/search` with `providers`, preferences `search.sources` and `search.recent` | Easy | Chips above the result list. Keep limits at 40 or lower |
 | Per-row provider filter on home | preference `discover.hiddenProviders.<row>` | Easy | Edit mode already exists |

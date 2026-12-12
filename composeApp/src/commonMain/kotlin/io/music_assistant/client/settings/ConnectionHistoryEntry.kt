@@ -49,8 +49,14 @@ data class ConnectionHistoryEntry(
     companion object {
         private const val SHORT_SERVER_ID_LENGTH = 8
 
-        /** The single place a history entry is built from a live, identified connection. */
-        fun from(state: SessionState.Connected, serverInfo: ServerInfo): ConnectionHistoryEntry =
+        /** The history keeps this many entries, the most recent first. */
+        const val MAX_ENTRIES = 10
+
+        /**
+         * The single place an entry is built from a live connection. Before `server/hello`
+         * the [serverInfo] is null, so the entry has the address only.
+         */
+        fun from(state: SessionState.Connected, serverInfo: ServerInfo?, lastUsedAt: Long): ConnectionHistoryEntry =
             when (state) {
                 is SessionState.Connected.Direct -> ConnectionHistoryEntry(
                     type = ConnectionType.DIRECT,
@@ -58,15 +64,17 @@ data class ConnectionHistoryEntry(
                     port = state.connectionInfo.port,
                     isTls = state.connectionInfo.isTls,
                     basePath = state.connectionInfo.basePath,
-                    serverName = serverInfo.name?.takeIf { it.isNotBlank() },
-                    serverId = serverInfo.serverId,
+                    lastUsedAt = lastUsedAt,
+                    serverName = serverInfo?.name?.takeIf { it.isNotBlank() },
+                    serverId = serverInfo?.serverId,
                 )
 
                 is SessionState.Connected.WebRTC -> ConnectionHistoryEntry(
                     type = ConnectionType.WEBRTC,
                     remoteId = state.remoteId.rawId,
-                    serverName = serverInfo.name?.takeIf { it.isNotBlank() },
-                    serverId = serverInfo.serverId,
+                    lastUsedAt = lastUsedAt,
+                    serverName = serverInfo?.name?.takeIf { it.isNotBlank() },
+                    serverId = serverInfo?.serverId,
                 )
             }
     }

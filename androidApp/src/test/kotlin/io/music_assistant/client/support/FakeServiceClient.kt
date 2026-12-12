@@ -4,6 +4,7 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.SERVER_PAGE_SIZE
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.server.AudioFidelity
@@ -70,6 +71,9 @@ class FakeServiceClient : ServiceClient {
     private val playerAudioFidelities = mutableMapOf<String, AudioFidelity>()
     private val queues = mutableListOf<ServerQueue>()
     private val queueItems = mutableMapOf<String, List<ServerQueueItem>>()
+
+    /** The `offset` of every `player_queues/items` request, in order. */
+    val queueItemOffsets = mutableListOf<Int>()
     private val mediaItemStore = FakeMediaItemStore()
 
     // The server keeps one object per user, and an update replaces it whole.
@@ -85,10 +89,14 @@ class FakeServiceClient : ServiceClient {
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
+    /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
+    val coreSettings = mutableMapOf<String, String>()
+
     val username = "user"
     val password = "password"
     var accessToken = "token"
     var serverId = "serverId"
+    var serverName: String? = null
 
     // The oldest supported server (2.10.0). A lower value shows the "server too old" dialog.
     var schemaVersion = MIN_SERVER_SCHEMA_VERSION
@@ -174,6 +182,10 @@ class FakeServiceClient : ServiceClient {
                         ),
                     ),
                 )
+            }
+
+            APICommands.CONFIG_CORE_GET_VALUE -> {
+                Result.success(answer(request, coreSettings[request.getArg("key")] ?: request.getArg("default")))
             }
 
             APICommands.MUSIC_REFRESH_ITEM -> {
@@ -512,12 +524,16 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.PLAYER_QUEUES_ITEMS -> {
-                val queueId = (request.args!!["queue_id"] as JsonPrimitive).content
+                val queueId = request.getArg("queue_id")
+                // One page, like the server: `offset` and `limit` slice the list.
+                val offset = request.getArgOrNull("offset")?.toInt() ?: 0
+                val limit = request.getArgOrNull("limit")?.toInt() ?: SERVER_PAGE_SIZE
+                queueItemOffsets += offset
 
                 Result.success(
                     answer(
                         request = request,
-                        result = queueItems[queueId],
+                        result = queueItems[queueId]?.drop(offset)?.take(limit),
                     ),
                 )
             }
@@ -725,8 +741,12 @@ class FakeServiceClient : ServiceClient {
                 ),
         ) ?: firstItem
 
-        queues[queueIndex] =
-            queues[queueIndex].copy(currentItem = currentItem)
+        // The server names the length and the current index; the client pages the items by index.
+        queues[queueIndex] = queues[queueIndex].copy(
+            currentItem = currentItem,
+            currentIndex = 0.takeIf { items.isNotEmpty() },
+            items = items.size,
+        )
         queueItems[queueId] = items
 
         val queue = queues[queueIndex]
@@ -873,15 +893,7 @@ class FakeServiceClient : ServiceClient {
     override fun connect(connection: ConnectionInfo) {
         connectionError.let {
             if (it == null) {
-                val connectionData = ConnectionData(
-                    serverInfo = ServerInfo(
-                        serverId = serverId,
-                        serverVersion = "fake",
-                        schemaVersion = schemaVersion,
-                        baseUrl = "http://homeassistant.example",
-                    ),
-                )
-                _sessionState.value = SessionState.Connected.Direct(connection, connectionData)
+                _sessionState.value = SessionState.Connected.Direct(connection, ConnectionData(serverInfo()))
             } else {
                 _sessionState.value = SessionState.Disconnected.Error(it)
             }
@@ -937,7 +949,8 @@ class FakeServiceClient : ServiceClient {
 
     fun addPlayers(vararg players: ServerPlayer) {
         players.forEach { player ->
-            player.activeSource?.let {
+            // A sync child names the queue of its leader, so the queue can exist already.
+            player.activeSource?.takeIf { id -> queues.none { it.queueId == id } }?.let {
                 this.queues.add(ServerQueue(queueId = it, available = true))
             }
         }
@@ -1063,9 +1076,27 @@ class FakeServiceClient : ServiceClient {
         play(requireNotNull(player.activeSource), listOf(track))
     }
 
+    /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
+    fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
+        val queueId = requireNotNull(player.activeSource)
+        updateQueue(
+            queueId,
+            queueItems[queueId].orEmpty() + ServerQueueItem(uniqueIdGenerator.nextInt().toString(), track),
+        )
+    }
+
     fun setRequestErrors(requestError: Boolean) {
         requestErrors.set(requestError)
     }
+
+    /** What the server answers in `server/hello`, so a reconnect names the server of now. */
+    private fun serverInfo() = ServerInfo(
+        serverId = serverId,
+        serverVersion = "fake",
+        schemaVersion = schemaVersion,
+        baseUrl = "http://homeassistant.example",
+        name = serverName,
+    )
 
     fun setReconnecting(reconnecting: Boolean) {
         if (reconnecting) {
@@ -1089,6 +1120,7 @@ class FakeServiceClient : ServiceClient {
                         SessionState.Connected.Direct(
                             connectionInfo = it.connectionInfo,
                             connectionData = it.connectionData.copy(
+                                serverInfo = serverInfo(),
                                 needsServerReauth = true,
                                 authProcessState = AuthProcessState.NotStarted,
                             ),

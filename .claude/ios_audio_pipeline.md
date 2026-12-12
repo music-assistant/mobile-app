@@ -43,6 +43,13 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
   incoming packets, so a late packet cannot start the queue again.
 - `pauseSink` tears the queue down instead of `AudioQueuePause`, because a paused queue plays its old buffers
   again on resume. The next packet builds a new queue.
+- Sample rate: without a preferred rate, iOS keeps the route at its own rate, usually 48 kHz, and resamples a
+  stream above it. Only audiophile mode gets a stream above 48 kHz. So `startAudioQueue` sets
+  `setPreferredSampleRate` to the stream rate only if the rate is above 48 kHz. After the first such stream,
+  it sets the rate for every stream (`followsStreamRate`), so a later 44.1 kHz or 48 kHz stream does not stay
+  at the high rate. iOS clamps the request to the rates of the route. A USB DAC can follow it. The built-in
+  speaker and Bluetooth stay at their rate. The log line gives the preferred rate and the hardware rate.
+- At 192 kHz, a 64 KiB buffer holds about 42 ms of 32-bit stereo audio, so the 5 buffers hold about 210 ms.
 
 ## Bit depth
 
@@ -76,8 +83,12 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
 - Interruption `.began`: if the queue plays, the controller sends `pause` with source `interruption`.
   `AudioQueueSink` makes it `SinkEvent.FocusLost`.
 - Interruption `.ended`: if the controller paused for the interruption, it sends `play`
-  (`SinkEvent.FocusRegained`). It does not if `secondaryAudioShouldBeSilencedHint` is true. The controller
-  does not use `.shouldResume`, because Apple gives it as a hint only.
+  (`SinkEvent.FocusRegained`) only if all of these are true: iOS set `.shouldResume`,
+  `secondaryAudioShouldBeSilencedHint` is false, and `activatePlayback` activates the session. Otherwise
+  the controller stays paused, and the user starts playback again. iOS omits `.shouldResume` if another
+  app became the Now Playing app, or if Automatic Switching moved the headphones to another device. That
+  handoff can show as a short interruption with no route change event. The activation runs before the
+  `play`, so a refusal (`!int` from the background) starts no server stream.
 - Route change `.oldDeviceUnavailable` (headphones, Bluetooth, CarPlay): the controller stops the queue, clears
   the PCM queue and sends `pause` with source `route_loss`. iOS sends no matching end event, so the user
   starts playback again.

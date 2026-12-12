@@ -31,6 +31,9 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     private var currentChannels: Int32 = 2
     private var currentBitDepth: Int32 = 16
     private var codecHeader: Data?
+    /// True once a stream above 48 kHz set the preferred hardware rate; from then on every
+    /// stream sets it, so a later 44.1 or 48 kHz stream does not play at the old high rate.
+    private var followsStreamRate = false
 
     // MARK: - State
     private var isPlaying = false
@@ -89,26 +92,41 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             // System auto-pauses AudioQueue. Tell the server to pause too so playback
             // resumes from the same position afterwards instead of skipping ahead while
             // the call held the audio session.
-            logInfo("Audio session interrupted")
+            // Raw reason: 0 default (another app), 1 app was suspended, 2 built-in mic muted,
+            // 3 route disconnected. Raw, because the named cases need iOS 16 and 17.
+            let reason = (userInfo[AVAudioSessionInterruptionReasonKey] as? UInt).map(String.init) ?? "none"
+            logInfo("Audio session interrupted: reason=\(reason) playing=\(isPlaying)")
             if isPlaying {
                 pausedByInterruption = true
                 logInfo("Pausing server playback due to interruption")
                 remoteCommandHandler.withSnapshot { $0?.onCommand(command: "pause", source: "interruption") }
             }
         case .ended:
+            let shouldResume = (userInfo[AVAudioSessionInterruptionOptionKey] as? UInt)
+                .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+            logInfo("Audio session interruption ended: shouldResume=\(shouldResume) paused=\(pausedByInterruption)")
             guard pausedByInterruption else { break }
             pausedByInterruption = false
-            // We deliberately do not use .shouldResume here as it is not guaranteed
-            // to be set even in cases it should be. As per Apple, it's a hint not
-            // a contract. Instead we track for ourselves if we were interrupted,
-            // and once control is handed back, if another app is now using the
-            // audio device exclusively.
-            if !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint {
-                logInfo("Resuming server playback after interruption")
-                remoteCommandHandler.withSnapshot { $0?.onCommand(command: "play", source: "interruption") }
-            } else {
-                logInfo("Another app holds audio — staying paused")
+            // iOS omits `.shouldResume` when the audio belongs elsewhere now: another app became
+            // the Now Playing app, or Automatic Switching moved the headphones to another device.
+            // That handoff can arrive as a bare begin/end pair with no route-change notification,
+            // so a resume would play on the speaker or be refused. A call or Siri ending sets it.
+            guard shouldResume else {
+                logInfo("iOS gave no resume option — staying paused")
+                break
             }
+            guard !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint else {
+                logInfo("Another app holds audio — staying paused")
+                break
+            }
+            // Activate before the play goes out: a refusal (`!int` from the background) then
+            // starts no server stream that plays nothing.
+            guard NowPlayingCoordinator.shared.activatePlayback() else {
+                logInfo("Session activation refused — staying paused")
+                break
+            }
+            logInfo("Resuming server playback after interruption")
+            remoteCommandHandler.withSnapshot { $0?.onCommand(command: "play", source: "interruption") }
         @unknown default:
             break
         }
@@ -287,10 +305,13 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         logInfo("resumeSink")
         shouldPlay = true
         NowPlayingCoordinator.shared.activatePlayback()
-        isPlaying = true
-        if let queue = audioQueue {
-            AudioQueueStart(queue, nil)
+        guard let queue = audioQueue else {
+            isPlaying = true
+            return
         }
+        let status = AudioQueueStart(queue, nil)
+        isPlaying = status == noErr
+        if status != noErr { reportQueueFailure("start", status) }
     }
 
     /// Drop buffered PCM (track transition / playback-delay re-phase).
@@ -323,6 +344,8 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     // MARK: - AudioQueue Management
 
     private func startAudioQueue() {
+        applyPreferredSampleRate()
+
         // Configure audio format (always output PCM)
         audioFormat.mSampleRate = Float64(currentSampleRate)
         audioFormat.mFormatID = kAudioFormatLinearPCM
@@ -362,7 +385,7 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         )
 
         guard status == noErr, let queue = queue else {
-            logError("Failed to create AudioQueue: \(status)")
+            reportQueueFailure("create", status)
             return
         }
 
@@ -385,7 +408,31 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             isPlaying = true
             logInfo("AudioQueue started")
         } else {
-            logError("Failed to start AudioQueue: \(startStatus)")
+            reportQueueFailure("start", startStatus)
+        }
+    }
+
+    /// A queue that does not run plays nothing, so the sink dies and the player stops instead
+    /// of reporting playback. iOS refuses a start from the background while another app holds
+    /// the audio session (`!int` on activation, then `what` here).
+    private func reportQueueFailure(_ step: String, _ status: OSStatus) {
+        logError("Failed to \(step) AudioQueue: \(status)")
+        listener?.onError(error: KotlinThrowable(message: "AudioQueue \(step) failed: \(status)"))
+    }
+
+    /// Without a preferred rate, iOS keeps the route at its own rate (usually 48 kHz) and
+    /// resamples a stream above it. Only audiophile mode gets a stream above 48 kHz, so only
+    /// that mode changes the hardware rate. iOS clamps the request to what the route plays:
+    /// a USB DAC can follow it, the built-in speaker and Bluetooth stay where they are.
+    private func applyPreferredSampleRate() {
+        guard currentSampleRate > 48000 || followsStreamRate else { return }
+        followsStreamRate = true
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setPreferredSampleRate(Double(currentSampleRate))
+            logInfo("Preferred sample rate \(currentSampleRate) Hz, hardware \(Int(session.sampleRate)) Hz")
+        } catch {
+            logError("Failed to set the preferred sample rate \(currentSampleRate) Hz: \(error)")
         }
     }
 

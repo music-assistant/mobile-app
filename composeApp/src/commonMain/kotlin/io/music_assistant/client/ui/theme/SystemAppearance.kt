@@ -6,4 +6,4 @@ import androidx.compose.runtime.Composable
 expect fun isSystemInDarkTheme(): Boolean
 
 @Composable
-expect fun SystemAppearance(isDarkTheme: Boolean, followsSystem: Boolean)
+expect fun SystemAppearance(isDarkTheme: Boolean)

@@ -419,8 +419,11 @@ final class NowPlayingCoordinator {
         }
     }
 
-    /// Call this when playback starts to ensure we become the Now Playing app
-    func activatePlayback() {
+    /// Call this when playback starts to ensure we become the Now Playing app.
+    /// False when iOS refuses the session: from the background, while another app
+    /// or another device holds the audio (`!int`).
+    @discardableResult
+    func activatePlayback() -> Bool {
         do {
             let session = AVAudioSession.sharedInstance()
             // Re-assert before activating: the volume-button observer may have
@@ -435,8 +438,10 @@ final class NowPlayingCoordinator {
             // line here is the tell when iOS shows "Not Playing" despite
             // healthy info-center assignments.
             logInfo("Playback activated: mode=\(mode.rawValue) options=\(options)")
+            return true
         } catch {
             logError("Failed to activate playback: \(error)")
+            return false
         }
     }
 

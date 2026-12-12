@@ -11,7 +11,7 @@ import io.music_assistant.client.data.model.client.PlayerMedia
 import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
-import io.music_assistant.client.data.model.client.QueueTrack
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.image
@@ -31,7 +31,9 @@ import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.StopCause
+import io.music_assistant.sendspin.api.VolumeControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -101,6 +103,11 @@ class LocalPlayerAdapter(
     private val endpoints: LocalPlayerEndpoints,
     playerFactory: LocalPlayerFactory,
     deviceAudioSource: DeviceAudioSource,
+    /**
+     * The device output level, offered to the server while the user turns it on. Null on a platform that
+     * cannot set it ([io.music_assistant.client.utils.supportsServerVolume]).
+     */
+    private val volumeControl: VolumeControl? = null,
 ) : CoroutineScope {
     private val log = Logger.withTag("Sendspin.LocalPlayerAdapter")
     private val supervisorJob = SupervisorJob()
@@ -142,8 +149,10 @@ class LocalPlayerAdapter(
             deviceName = playerSettings.name,
             codec = playerSettings.codecPreference,
             bitDepth = playerSettings.effectiveBitDepth(),
+            sampleRates = playerSettings.effectiveSampleRates(),
             bufferSeconds = playerSettings.bufferSeconds,
             staticDelayMs = staticDelayMs,
+            volume = volumeControl.takeIf { playerSettings.effectiveServerVolume() },
         )?.copy(source = source)
     }.stateIn(this, SharingStarted.Eagerly, null)
 
@@ -231,7 +240,7 @@ class LocalPlayerAdapter(
 
     /**
      * The server builds the audio chain, and with it the quality badge, when a stream starts.
-     * A reconnect with a new codec or bit depth starts no stream, so the chain would show the
+     * A reconnect with a new codec, bit depth or sample rate range starts no stream, so the chain would show the
      * old format until the next track. After such a change, a playing player pauses and plays
      * once the new connection is active, which gives a fresh stream (a seek would fail on
      * radio). The save already warned that it interrupts playback.
@@ -239,7 +248,7 @@ class LocalPlayerAdapter(
      * [formatAtStart] is read when the adapter starts, not when this collector subscribes:
      * a collector that subscribes late would take a change made in between as its baseline.
      */
-    private suspend fun restartStreamOnFormatChange(formatAtStart: Pair<AudioCodec, Int>) {
+    private suspend fun restartStreamOnFormatChange(formatAtStart: Triple<AudioCodec, Int, SampleRateRange>) {
         settings.sendspinPlayerSettings
             .map { it.streamFormat() }
             .distinctUntilChanged()
@@ -257,7 +266,8 @@ class LocalPlayerAdapter(
             }
     }
 
-    private fun SendspinPlayerSettings.streamFormat() = codecPreference to effectiveBitDepth()
+    private fun SendspinPlayerSettings.streamFormat() =
+        Triple(codecPreference, effectiveBitDepth(), effectiveSampleRates())
 
     private val FailureCause.message
         get() = when (this) {
@@ -588,25 +598,10 @@ class LocalPlayerAdapter(
         }
     }
 
+    /** The items are not kept here: `MainDataSource` joins the loaded pages of the queue on every read. */
     fun onServerQueueUpdate(queueInfo: QueueInfo) {
         updateData { current ->
-            current?.copy(
-                queue = DataState.Data(
-                    Queue(
-                        info = queueInfo,
-                        items = (current.queue as? DataState.Data)?.data?.items ?: DataState.NoData(),
-                    ),
-                ),
-            )
-        }
-    }
-
-    fun onQueueItemsLoaded(queueInfo: QueueInfo, items: List<QueueTrack>) {
-        updateData { current ->
-            current?.let {
-                val info = (it.queue as? DataState.Data)?.data?.info ?: queueInfo
-                it.copy(queue = DataState.Data(Queue(info = info, items = DataState.Data(items))))
-            }
+            current?.copy(queue = DataState.Data(Queue(info = queueInfo, items = QueueItems.none(queueInfo.itemCount))))
         }
     }
 
@@ -740,8 +735,10 @@ class LocalPlayerAdapter(
             deviceName: String,
             codec: AudioCodec,
             bitDepth: Int,
+            sampleRates: SampleRateRange,
             bufferSeconds: Int,
             staticDelayMs: Int,
+            volume: VolumeControl? = null,
         ): LocalPlayerConfig? {
             if (!enabled || endpoint == null) return null
             return LocalPlayerConfig(
@@ -749,8 +746,10 @@ class LocalPlayerAdapter(
                 deviceName = deviceName,
                 codecPreference = listOf(codec),
                 bitDepth = bitDepth,
+                sampleRates = sampleRates,
                 bufferSeconds = bufferSeconds,
                 userDelayMs = -staticDelayMs,
+                volume = volume,
             )
         }
 

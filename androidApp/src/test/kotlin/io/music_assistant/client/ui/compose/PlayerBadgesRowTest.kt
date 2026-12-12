@@ -29,6 +29,8 @@ import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_repeat_locked
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
 import org.jetbrains.compose.resources.StringResource
@@ -50,6 +52,7 @@ class PlayerBadgesRowTest {
 
     private val toggledWith = mutableListOf<Boolean>()
     private val crossfadeToggledWith = mutableListOf<Boolean>()
+    private val keepScreenOnToggledWith = mutableListOf<Boolean>()
 
     private fun playerWith(
         autoPlayEnabled: Boolean?,
@@ -84,6 +87,7 @@ class PlayerBadgesRowTest {
         player: PlayerData,
         sleepTimerSupported: Boolean = true,
         repeatLocksAutoplay: Boolean = true,
+        keepScreenOn: Boolean = false,
     ) {
         composeTestRule.setContent {
             PlayerBadgesRow(
@@ -93,6 +97,8 @@ class PlayerBadgesRowTest {
                 repeatLocksAutoplay = repeatLocksAutoplay,
                 onToggleAutoplay = { toggledWith += it },
                 onToggleCrossfade = { crossfadeToggledWith += it },
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = { keepScreenOnToggledWith += it },
             )
         }
     }
@@ -160,6 +166,23 @@ class PlayerBadgesRowTest {
         show(playerWith(autoPlayEnabled = false, emptyQueue = true))
         node(Res.string.cd_autoplay_off).assertIsDisplayed().assertHasNoClickAction().performClick()
         assertEquals(emptyList(), toggledWith)
+    }
+
+    // --- keep screen on ---------------------------------------------------------
+
+    @Test
+    fun `keep screen on badge is off and reports off when tapped`() {
+        show(playerWith(autoPlayEnabled = true))
+        node(Res.string.cd_keep_screen_on_enable).assertIsDisplayed().assertHasClickAction().performClick()
+        // Carries the CURRENT state; the pager decides whether a warning comes first.
+        assertEquals(listOf(false), keepScreenOnToggledWith)
+    }
+
+    @Test
+    fun `keep screen on badge is on and reports on when tapped`() {
+        show(playerWith(autoPlayEnabled = true), keepScreenOn = true)
+        node(Res.string.cd_keep_screen_on_disable).assertIsDisplayed().assertHasClickAction().performClick()
+        assertEquals(listOf(true), keepScreenOnToggledWith)
     }
 
     // --- crossfade --------------------------------------------------------------
@@ -242,6 +265,8 @@ class PlayerBadgesRowTest {
                     repeatLocksAutoplay = true,
                     onToggleAutoplay = {},
                     onToggleCrossfade = {},
+                    keepScreenOn = false,
+                    onToggleKeepScreenOn = {},
                     modifier = Modifier.testTag("empty"),
                 )
                 PlayerBadgesRow(
@@ -255,6 +280,8 @@ class PlayerBadgesRowTest {
                     repeatLocksAutoplay = true,
                     onToggleAutoplay = {},
                     onToggleCrossfade = {},
+                    keepScreenOn = true,
+                    onToggleKeepScreenOn = {},
                     modifier = Modifier.testTag("populated"),
                 )
             }

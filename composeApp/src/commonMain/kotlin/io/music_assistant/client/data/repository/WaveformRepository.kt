@@ -8,6 +8,7 @@ import io.music_assistant.client.data.model.server.supportsWaveform
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.mapState
+import io.music_assistant.client.utils.originChanges
 import io.music_assistant.client.utils.resultAs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,11 @@ class WaveformRepository(
     private data class Slot(val key: WaveformKey, val state: DataState<List<Float>>)
 
     private val slots = MutableStateFlow<Map<String, Slot>>(emptyMap())
+
+    init {
+        // A queue id and a stream id are unique on their server only, so another server starts empty.
+        scope.launch { apiClient.sessionState.originChanges().collect { slots.value = emptyMap() } }
+    }
 
     /** The waveform of [key] on [queueId]; [NoData][DataState.NoData] until [load] is called. */
     fun waveform(queueId: String, key: WaveformKey): StateFlow<DataState<List<Float>>> =

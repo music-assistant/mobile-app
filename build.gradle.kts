@@ -1,3 +1,9 @@
+// R8 9.5.34 instead of the copy that AGP bundles. See `r8` in the version catalog.
+buildscript {
+    repositories { google() }
+    dependencies { classpath(libs.r8) }
+}
+
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
     // in each subproject's classloader

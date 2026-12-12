@@ -10,6 +10,7 @@ import io.music_assistant.client.data.model.client.PlayerMedia
 import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.Album
@@ -729,7 +730,7 @@ private fun playerData(
     queue = DataState.Data(
         Queue(
             queueInfo.copy(currentItem = queueInfo.currentItem?.copy(track = item)),
-            DataState.NoData(),
+            QueueItems.none(queueInfo.itemCount),
         ),
     ),
     parentBind = null,

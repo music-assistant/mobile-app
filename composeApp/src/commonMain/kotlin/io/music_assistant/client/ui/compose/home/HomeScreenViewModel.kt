@@ -13,6 +13,7 @@ import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
+import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.WaveformKey
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -617,6 +618,9 @@ class HomeScreenViewModel(
 
     fun playerAction(data: PlayerData, action: PlayerAction) = dataSource.playerAction(data, action)
     fun queueAction(action: QueueAction) = dataSource.queueAction(action)
+
+    /** The queue list [owner] shows the rows of [window]; null when it shows nothing. */
+    fun onQueueViewport(owner: Any, window: QueueWindow?) = dataSource.setQueueWindow(owner, window)
     fun setSleepTimer(playerId: String, seconds: Int) =
         dataSource.setSleepTimer(playerId, seconds)
 

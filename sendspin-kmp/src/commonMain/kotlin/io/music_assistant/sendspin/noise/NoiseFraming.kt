@@ -66,7 +66,7 @@ internal object NoiseFraming {
 
     private fun isFragmentType(wire: WireVersion, type: Int): Boolean = when (wire) {
         WireVersion.LEGACY_9 -> type == TYPE_FRAGMENT_MORE || type == TYPE_FRAGMENT_END
-        WireVersion.SPEC_1_0 -> type == TYPE_FRAGMENT
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> type == TYPE_FRAGMENT
     }
 
     /** Frame plaintexts for one message, fragmenting past [MAX_UNFRAGMENTED_PAYLOAD]. */
@@ -81,7 +81,7 @@ internal object NoiseFraming {
         }
         return when (wire) {
             WireVersion.LEGACY_9 -> encodeLegacyFragments(type, payload)
-            WireVersion.SPEC_1_0 -> encodeFragments(type, payload)
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> encodeFragments(type, payload)
         }
     }
 
@@ -175,7 +175,7 @@ internal object NoiseFraming {
             }
             return when (wire) {
                 WireVersion.LEGACY_9 -> decodeLegacyFragment(type, plaintext)
-                WireVersion.SPEC_1_0 -> decodeFragment(plaintext)
+                WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> decodeFragment(plaintext)
             }
         }
 

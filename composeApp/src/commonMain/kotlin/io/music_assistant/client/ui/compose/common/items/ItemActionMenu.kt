@@ -1,16 +1,12 @@
 package io.music_assistant.client.ui.compose.common.items
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
-import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.menu_default_label
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -24,7 +20,6 @@ import org.jetbrains.compose.resources.stringResource
 fun ItemActionMenuItems(
     clickContext: ClickContext?,
     actions: List<ItemAction>,
-    defaultAction: ItemAction? = null,
     onAction: (ItemAction) -> Unit,
 ) {
     val lastPlayback = actions.indexOfLast { it.kind == ItemAction.Kind.PLAYBACK }
@@ -34,24 +29,7 @@ fun ItemActionMenuItems(
     actions.forEachIndexed { index, action ->
         val title = stringResource(action.title(clickContext))
         DropdownMenuItem(
-            text = {
-                when (action) {
-                    defaultAction -> {
-                        Column {
-                            Text(title)
-                            Text(
-                                text = stringResource(Res.string.menu_default_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-
-                    else -> {
-                        Text(title)
-                    }
-                }
-            },
+            text = { Text(title) },
             onClick = { onAction(action) },
             leadingIcon = {
                 Icon(imageVector = action.icon(clickContext), contentDescription = title)
@@ -62,11 +40,11 @@ fun ItemActionMenuItems(
 }
 
 @Composable
-fun ItemAction.toOverflowOption(clickContext: ClickContext?, onAction: (ItemAction) -> Unit): OverflowMenuOption {
+fun ItemAction.toOverflowOption(onAction: (ItemAction) -> Unit): OverflowMenuOption {
     val action = this
     return OverflowMenuOption(
-        title = stringResource(title(clickContext)),
-        icon = icon(clickContext),
+        title = stringResource(title()),
+        icon = icon(null),
         onClick = { onAction(action) },
     )
 }

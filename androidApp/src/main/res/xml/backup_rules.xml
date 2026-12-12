@@ -3,11 +3,13 @@
   Backup exclusions for API 28-30 (`android:fullBackupContent`).
   API 31+ uses `data_extraction_rules.xml` instead — keep the two in sync.
 
-  `AppSecrets.xml` holds access tokens, server addresses, and connection
-  history. It must never leave the device. Everything else in
-  `AppPreferences.xml` (theme, tabs, sort orders, car actions) is safe to
-  restore, so it stays backed up.
+  `AppVault.xml` holds access tokens, server addresses, and connection
+  history, sealed with a Keystore key. `AppSecrets.xml` is the plain store
+  of older versions, emptied on the first start. Neither must leave the
+  device. Everything else in `AppPreferences.xml` (theme, tabs, sort orders,
+  car actions) is safe to restore, so it stays backed up.
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="AppSecrets.xml" />
+    <exclude domain="sharedpref" path="AppVault.xml" />
 </full-backup-content>

@@ -14,6 +14,8 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_queue
 import musicassistantclient.composeapp.generated.resources.action_insert_next
 import musicassistantclient.composeapp.generated.resources.action_insert_next_and_play
+import musicassistantclient.composeapp.generated.resources.action_play
+import musicassistantclient.composeapp.generated.resources.action_play_now
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +25,35 @@ import kotlin.test.assertEquals
 class ItemPlayButtonTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun `clicking 'Play' leaves the queue option to the server`() {
+        val item = AppMediaItemFixtures.artist()
+        var mode: PlayMode? = null
+        val onPlayClick: (PlayMode) -> Unit = { mode = it }
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = onPlayClick)
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).performClick()
+        assertEquals(PlayMode(option = null), mode)
+    }
+
+    @Test
+    fun `the play options offer 'Play now' to replace the queue`() {
+        val item = AppMediaItemFixtures.artist()
+        var mode: PlayMode? = null
+        val onPlayClick: (PlayMode) -> Unit = { mode = it }
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = onPlayClick)
+        }
+
+        composeTestRule.onNodeWithContentDescription("Play options").performClick()
+        composeTestRule.onNodeWithText(Res.string.action_play_now.get()).performClick()
+        assertEquals(PlayMode(QueueOption.REPLACE), mode)
+    }
 
     @Test
     fun `clicking 'Start endless mix' triggers endless mix`() {

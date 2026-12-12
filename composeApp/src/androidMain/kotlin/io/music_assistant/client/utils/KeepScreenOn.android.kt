@@ -12,9 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 actual fun KeepScreenOn(enabled: Boolean) {
     val context = LocalContext.current
-    // ModalBottomSheet composes its content in its own dialog window, so the local
-    // context is a wrapper: unwrap it instead of casting, and hold the flag on the
-    // activity window so it outlives the sheet window.
+    // A caller inside a dialog window (a sheet) gets a wrapper context: unwrap it instead
+    // of casting, and hold the flag on the activity window, which every caller shares.
     val window = remember(context) { context.findActivity()?.window }
     DisposableEffect(window, enabled) {
         if (enabled) {

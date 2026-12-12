@@ -3,6 +3,7 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
@@ -27,6 +28,7 @@ class HomeTest {
     val composeTestRule = createComposeRule()
 
     val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
+    val settings: SettingsRepository by inject(SettingsRepository::class.java)
 
     @Test
     fun `can refresh home recommendations`() {
@@ -41,6 +43,25 @@ class HomeTest {
 
         homePage.refresh()
             .assertMediaDisplayed(album2)
+    }
+
+    @Test
+    fun `a reconnect that lands on another server loads the home rows again`() {
+        val album1 = ServerMediaItemFixtures.album()
+        serviceClient.addItems(album1)
+        val homePage = launchLoggedInApp(composeTestRule, serviceClient)
+            .assertMediaDisplayed(album1)
+
+        // The same address now answers as another server that has a saved token, so the saved
+        // sign-in lands on Main with the rows of the first server still on screen.
+        serviceClient.setReconnecting(true)
+        serviceClient.serverId = "other"
+        settings.setTokenForServer("other", serviceClient.accessToken)
+        val album2 = ServerMediaItemFixtures.album()
+        serviceClient.addItems(album2)
+        serviceClient.setReconnecting(false)
+
+        homePage.assertMediaDisplayed(album2)
     }
 
     @Test

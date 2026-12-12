@@ -10,6 +10,7 @@ import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.assertOnPage
+import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.pages.playMedia
 import io.music_assistant.client.support.rules.createTestRuleChain
@@ -63,6 +64,18 @@ class AndroidBackGestureTest {
             .playMedia(track)
             .expandPlayer(player.displayName, playing = true, item = track.name)
 
+        androidBack()
+        homePage.assertOnPage()
+    }
+
+    @Test
+    fun `can return from settings with back`() {
+        val homePage = launchLoggedInApp(composeTestRule, serviceClient)
+        val settingsPage = homePage.clickSettings()
+        settingsPage.clickConnection()
+
+        androidBack()
+        settingsPage.assertOnPage()
         androidBack()
         homePage.assertOnPage()
     }

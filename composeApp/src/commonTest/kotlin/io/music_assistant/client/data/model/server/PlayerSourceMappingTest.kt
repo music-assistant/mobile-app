@@ -44,6 +44,20 @@ class PlayerSourceMappingTest {
     }
 
     @Test
+    fun `a source with a null id is dropped and the player list still decodes`() {
+        val players = myJson.decodeFromString<List<ServerPlayer>>(
+            """[
+                {"player_id": "node", "active_source": null,
+                 "source_list": [{"id": null, "name": null, "passive": true}, {"id": "node", "name": "Queue"}]},
+                {"player_id": "nano"}
+            ]""",
+        )
+
+        assertEquals(listOf("node", "nano"), players.map { it.playerId })
+        assertEquals(listOf("node"), playerFactory.create(players[0]).sources.map { it.id })
+    }
+
+    @Test
     fun `a queue as the active source is no external source`() {
         assertNull(kitchen("kitchen").externalSource)
         assertNull(kitchen(null).externalSource)

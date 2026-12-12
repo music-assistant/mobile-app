@@ -187,7 +187,9 @@ jobs:
       - name: Generate release notes
         id: notes
         run: |
-          PREV_TAG=$(git tag -l 'ios-v*' --sort=-v:refname | grep -v "^${{ steps.version.outputs.tag }}$" | head -1)
+          # Previous iOS tag by build number (the 4th '-' field of ios-v<name>-build-<n>). A version
+          # sort ranks the old ios-v1.0-build-* tags above every later 0.x tag.
+          PREV_TAG=$(git tag -l 'ios-v*-build-*' | grep -v "^${{ steps.version.outputs.tag }}$" | sort -t- -k4 -n | tail -1)
           # GitHub's generated notes (PR titles, authors, new contributors; .github/release.yml
           # filters), pinned to the previous iOS tag so an Android tag never shortens the range
           gh api "repos/${{ github.repository }}/releases/generate-notes" \

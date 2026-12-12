@@ -10,7 +10,6 @@ import io.music_assistant.sendspin.api.CapturedAudio
 import io.music_assistant.sendspin.api.ClockQuality
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.PlayerState
-import io.music_assistant.sendspin.api.SourceDialect
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
 import io.music_assistant.sendspin.api.WireVersion
@@ -187,44 +186,20 @@ class DeviceAudioRouterTest {
         h.status(SourceStatus.Streaming)
         runCurrent()
         assertEquals(DeviceAudioShareState.Active, h.router.state.value)
-        assertEquals(SourceDialect.SPEC, h.source.dialect.value)
     }
 
     @Test
-    fun `a refusal retries with the rc1 dialect and keeps it`() = runTest {
+    fun `a refusal ends the share`() = runTest {
         val h = Harness(this)
         h.startShare()
-        runCurrent()
-        h.status(SourceStatus.Refused)
-        runCurrent()
-        assertEquals(SourceDialect.RC1, h.source.dialect.value)
-        assertTrue(h.plays.isEmpty())
-
-        // The audio link restarts with the new hello.
-        h.player.value = PlayerState.Connecting(0)
-        runCurrent()
-        h.status(SourceStatus.Ready)
-        runCurrent()
-        assertEquals(1, h.plays.size)
-        assertEquals(SourceDialect.RC1, h.source.dialect.value)
-    }
-
-    @Test
-    fun `a refusal of both dialects ends the share`() = runTest {
-        val h = Harness(this)
-        h.startShare()
-        runCurrent()
-        h.status(SourceStatus.Refused)
-        runCurrent()
-        h.player.value = PlayerState.Connecting(0)
         runCurrent()
         h.status(SourceStatus.Refused)
         runCurrent()
 
         assertEquals(DeviceAudioShareState.Idle, h.router.state.value)
+        assertTrue(h.plays.isEmpty())
         assertEquals(1, h.share.stops)
         assertNull(h.share.capture.value)
-        assertEquals(SourceDialect.SPEC, h.source.dialect.value)
         assertEquals("device_audio_end_refused", h.errors.messages.first())
     }
 
@@ -422,7 +397,6 @@ class DeviceAudioRouterTest {
 
         assertEquals(DeviceAudioShareState.Idle, h.router.state.value)
         assertTrue(h.plays.isEmpty())
-        assertEquals(SourceDialect.SPEC, h.source.dialect.value, "no dialect retry: pairing is the problem")
         assertEquals("device_audio_end_unpaired", h.errors.messages.first())
     }
 

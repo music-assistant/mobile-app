@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -24,16 +25,20 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
+import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
+import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
-import io.music_assistant.client.ui.compose.settings.SettingsScreen
+import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
 import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.origin
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -43,6 +48,7 @@ import org.koin.compose.koinInject
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val serviceClient: ServiceClient = koinInject()
     val authManager: AuthenticationManager = koinInject()
+    val serverSwitcher: ServerSwitcher = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
 
     // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
@@ -89,9 +95,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val initialScreen = when {
         sessionState is SessionState.Connected &&
                 (sessionState as SessionState.Connected).dataConnectionState is
-                        DataConnectionState.Authenticated -> Nav.Main
+                        DataConnectionState.Authenticated -> Nav.Main(sessionState.origin())
 
-        authManager.willAutoLoginOnLaunch -> Nav.Main
+        authManager.willAutoLoginOnLaunch -> Nav.Main(origin = null)
         else -> Nav.Connect
     }
 
@@ -110,6 +116,11 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         ),
         initialScreen,
     )
+
+    // The Main entry serves one session origin, like the cache of MainDataSource. A session
+    // with another origin replaces the entry, so its screens get new ViewModels. The entry of
+    // the launch has no origin yet and takes the first one.
+    var mainOrigin by remember { mutableStateOf<SessionOrigin?>(null) }
 
     // Monitor session state and navigate appropriately
     LaunchedEffect(sessionState) {
@@ -137,10 +148,15 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        if (backStack.last() !is Nav.Main) {
+                        val origin = connectedState.origin()
+                        val top = backStack.last()
+                        val serves = top is Nav.Main &&
+                                (origin == null || mainOrigin == null || origin == mainOrigin)
+                        if (!serves) {
                             backStack.clear()
-                            backStack.add(Nav.Main)
+                            backStack.add(Nav.Main(origin))
                         }
+                        origin?.let { mainOrigin = it }
                     }
 
                     authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
@@ -165,12 +181,15 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         NavDisplay(
             modifier = Modifier.fillMaxSize(),
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
             sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy),
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(
                     rememberSaveableStateHolder(),
                 ),
+                // The ViewModels of a screen live with its entry. A new session replaces the
+                // Main entry, so the screens load the data of the new server instead of
+                // showing the rows and lists of the old one.
+                rememberViewModelStoreNavEntryDecorator(),
             ),
             // Workaround for CMP 1.10.3 iOS crash: LazyLayout measured inside
             // AnimatedContent + CupertinoOverscroll trips a SubcomposeLayout
@@ -195,11 +214,8 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 }
 
                 entry<Nav.Settings> {
-                    SettingsScreen(
-                        goHome = {
-                            backStack.clear()
-                            backStack.add(Nav.Main)
-                        },
+                    SettingsNavRoot(
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
             },
@@ -209,6 +225,10 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         ConnectionStatusOverlay(
             modifier = Modifier.align(Alignment.TopCenter),
         )
+
+        // A switch to a known server moves through Connect to Main; the dialog covers that.
+        val switchingTo by serverSwitcher.switching.collectAsStateWithLifecycle()
+        ServerSwitchDialog(serverName = switchingTo, onCancel = serverSwitcher::cancel)
 
         // Auto-login splash — drawn last so it covers the banner during the splash window.
         AutoLoginSplash(
@@ -225,8 +245,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 }
 
 private sealed interface Nav : NavKey {
+    /** [origin] is the session that the entry was made for, or null for the entry of the launch. */
     @Serializable
-    data object Main : Nav
+    data class Main(val origin: SessionOrigin?) : Nav
 
     @Serializable
     data object Settings : Nav

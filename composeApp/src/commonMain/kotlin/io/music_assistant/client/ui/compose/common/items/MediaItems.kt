@@ -422,7 +422,7 @@ private val GRID_BADGE_SIZE = 16.dp
 private val GRID_BADGE_PADDING = 2.dp
 
 /** The size of a badge in the badge line of a row. */
-internal val ROW_BADGE_SIZE = 14.dp
+internal val ROW_BADGE_SIZE = 12.dp
 
 /**
  * The icon of a media type on a primary chip. The chip of an item that plays on tap is filled,
@@ -606,11 +606,9 @@ internal fun TrackRowItem(
     onClick: (Track) -> Unit,
     onLongClick: (Track) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -722,11 +720,9 @@ internal fun PodcastEpisodeRowItem(
     onClick: (PodcastEpisode) -> Unit,
     onLongClick: (PodcastEpisode) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -744,11 +740,9 @@ internal fun <T> LiveStreamRowItem(
     onClick: (T) -> Unit,
     onLongClick: (T) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) where T : AppMediaItem, T : PlayableItem {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -929,7 +923,6 @@ private const val SUBTITLE_ALPHA = 0.6f
 internal fun MediaItemLabels(
     title: String,
     subtitle: String?,
-    titleMaxLines: Int = 1,
     reserveSubtitleLine: Boolean = true,
     textAlign: TextAlign = TextAlign.Unspecified,
 ) {
@@ -939,7 +932,7 @@ internal fun MediaItemLabels(
         style = mediaItemTitleStyle(),
         fontWeight = MEDIA_TITLE_WEIGHT,
         textAlign = textAlign,
-        maxLines = titleMaxLines,
+        maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
 
@@ -988,7 +981,6 @@ internal fun RowItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     enabled: Boolean = true,
-    titleMaxLines: Int = 2,
     suffixContent: @Composable (RowScope.() -> Unit)? = null,
     badges: @Composable (() -> Unit)? = null,
 ) {
@@ -1015,12 +1007,11 @@ internal fun RowItem(
             modifier = Modifier
                 .weight(1f)
                 .then(if (describesWholeRow) Modifier else describe),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             MediaItemLabels(
                 title = name,
                 subtitle = subtitle,
-                titleMaxLines = titleMaxLines,
                 reserveSubtitleLine = false,
             )
             badges?.invoke()

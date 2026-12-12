@@ -8,8 +8,6 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
-import io.music_assistant.client.api.fetchAllPages
-import io.music_assistant.client.data.factory.MediaItemFactory
 import io.music_assistant.client.data.factory.PlayerFactory
 import io.music_assistant.client.data.factory.QueueFactory
 import io.music_assistant.client.data.model.client.ImageType
@@ -17,6 +15,9 @@ import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
+import io.music_assistant.client.data.model.client.QueueItems
+import io.music_assistant.client.data.model.client.QueueTrack
+import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.SongTiming
 import io.music_assistant.client.data.model.client.byId
 import io.music_assistant.client.data.model.client.chapterSeekSeconds
@@ -34,6 +35,8 @@ import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.data.model.server.RefreshItemAccess
+import io.music_assistant.client.data.model.server.Scope
+import io.music_assistant.client.data.model.server.ServerCoreConfig
 import io.music_assistant.client.data.model.server.ServerPlayer
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
@@ -58,6 +61,7 @@ import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
+import io.music_assistant.client.data.repository.QueueItemsStore
 import io.music_assistant.client.data.repository.favoriteAfter
 import io.music_assistant.client.player.MediaSessionBridge
 import io.music_assistant.client.settings.SettingsRepository
@@ -70,9 +74,12 @@ import io.music_assistant.client.ui.compose.home.QueueDisplayRow
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
+import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.currentTimeMillis
+import io.music_assistant.client.utils.origin
 import io.music_assistant.client.utils.resultAs
+import io.music_assistant.client.utils.resultAsEach
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -151,6 +158,9 @@ internal fun mergeFullQueueSnapshot(
     }
 }
 
+/** The core controller whose config holds the player-wide settings, `volume_step` among them. */
+private const val CORE_DOMAIN_PLAYERS = "players"
+
 @OptIn(FlowPreview::class)
 class MainDataSource(
     private val settings: SettingsRepository,
@@ -170,7 +180,6 @@ class MainDataSource(
     val positionTracker: PlayerPositionTracker,
     /** Server-synced user preferences, refreshed from `auth/me` and shared by all surfaces. */
     val userPreferences: UserPreferences,
-    private val mediaItemFactory: MediaItemFactory,
     private val mediaItemRepository: MediaItemRepository,
     private val playerFactory: PlayerFactory,
     private val queueFactory: QueueFactory,
@@ -187,6 +196,7 @@ class MainDataSource(
         val localData: PlayerData?,
         val favoriteOverrides: Map<String, Boolean?>,
         val busyQueueIds: Set<String>,
+        val queueItems: Map<String, QueueItems>,
     )
 
     /** Local (Sendspin) player lifecycle, state and commands live in the controller. */
@@ -202,12 +212,26 @@ class MainDataSource(
     private val _queueInfos = MutableStateFlow<List<QueueInfo>>(emptyList())
 
     /**
+     * The origin of the cached data, or null while nothing is cached. Stale data is reused only
+     * by a session of the same origin: a session of another server or user is not a re-connection.
+     */
+    private var cachedOrigin: SessionOrigin? = null
+
+    /**
      * What the signed-in user may do, from `auth/scopes` and the user's role. Write actions
      * that the user cannot run stay hidden. Fails closed: [GrantedScopes.NONE] until the table
      * arrives, and after a failed fetch.
      */
     private val _grantedScopes = MutableStateFlow(GrantedScopes.NONE)
     override val grantedScopes: StateFlow<GrantedScopes> = _grantedScopes.asStateFlow()
+
+    /**
+     * The server's `volume_step` from the core player config (`0` = its adaptive default), read
+     * once the scopes allow it. The hardware volume keys show the level a step goes to before the
+     * player reports it, so they must step like the server or the shown level is wrong for a moment.
+     */
+    private val _volumeStep = MutableStateFlow(0)
+    override val volumeStep: StateFlow<Int> = _volumeStep.asStateFlow()
 
     /**
      * Whether the optional `ai_radio` plugin is loaded and the server plays shows as Radio items
@@ -276,6 +300,18 @@ class MainDataSource(
             .map { playMediaSupport((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(this, SharingStarted.Eagerly, PlayMediaSupport.NONE)
 
+    /** The play actions of the server, read once per connection. */
+    private val _playActions = MutableStateFlow(PlayActions())
+
+    /** What a tap on a list item does: the user's click actions and the server's play actions. */
+    val tapSettings: StateFlow<TapSettings> =
+        combine(userPreferences.clickActions, _grantedScopes, _playActions, TapSettings::of)
+            .stateIn(
+                this,
+                SharingStarted.Eagerly,
+                TapSettings.of(userPreferences.clickActions.value, _grantedScopes.value, _playActions.value),
+            )
+
     /**
      * Authoritative favorite state per track, keyed by [favKey]. The server's
      * queue payload reports a stale `favorite` for the now-playing track (it
@@ -290,13 +326,34 @@ class MainDataSource(
     private val _playersData = MutableStateFlow<DataState<List<PlayerData>>>(DataState.Loading())
     val playersData = _playersData.asStateFlow()
 
-    // Overlay the optimistic favorite override onto the local player, exactly as
-    // [buildPlayerDataList] does for `_playersData`. Without this, the Android-Auto
-    // host path (which sources `localPlayer`, not `_playersData`) never sees the
+    /**
+     * The loaded pages of every queue. The queue list names the rows it shows, and the system
+     * media surfaces keep a window around the current item (see [QueueWindow.system]).
+     */
+    private val queueItemsStore = QueueItemsStore(this, ::fetchQueuePage)
+
+    private suspend fun fetchQueuePage(queueId: String, offset: Int, limit: Int): List<QueueTrack>? =
+        apiClient.sendRequest(Request.Queue.items(queueId, limit = limit, offset = offset))
+            .resultAs<List<ServerQueueItem>>()
+            ?.let(queueFactory::createTrackList)
+
+    /** The owners of the standing windows of the system media surfaces in [queueItemsStore]. */
+    private enum class SystemWindow { LOCAL_PLAYER, NOW_PLAYING }
+
+    /** A queue list shows the rows of [window], or nothing when it is null. [owner] is the list. */
+    fun setQueueWindow(owner: Any, window: QueueWindow?) = queueItemsStore.setWindow(owner, window)
+
+    // Overlay the loaded queue items and the optimistic favorite override onto the local
+    // player, exactly as [buildPlayerDataList] does for `_playersData`. Without this, the
+    // Android-Auto host path (which sources `localPlayer`, not `_playersData`) never sees the
     // override and the heart only flips after a real server update.
     val localPlayer: StateFlow<PlayerData?> =
-        combine(localPlayerController.localPlayerData, _favoriteOverrides) { data, overrides ->
-            data?.let { applyFavoriteOverride(it, overrides) }
+        combine(
+            localPlayerController.localPlayerData,
+            _favoriteOverrides,
+            queueItemsStore.items,
+        ) { data, overrides, queueItems ->
+            data?.let { applyFavoriteOverride(it.withQueueItems(queueItems), overrides) }
         }.stateIn(this, SharingStarted.Eagerly, null)
 
     /** Local player paired with the chapter every system-media channel presents. */
@@ -377,13 +434,12 @@ class MainDataSource(
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
-     * Persisted user choice. Restored from settings on startup and written
-     * only by [selectPlayer]; the persistence collector in [init] mirrors
-     * non-null values into [SettingsRepository.lastSelectedPlayerId] for
-     * the next app launch.
+     * Persisted user choice of the server of [cachedOrigin]. Loaded when a session gets
+     * another origin and written only by [selectPlayer]; the persistence collector in [init]
+     * mirrors non-null values into [SettingsRepository.setLastSelectedPlayerId] for the next
+     * session on that server.
      */
-    private val _userSelectedPlayerId =
-        MutableStateFlow(settings.lastSelectedPlayerId.value)
+    private val _userSelectedPlayerId = MutableStateFlow<String?>(null)
 
     /**
      * Effective selection consumed by the rest of the data source and UI.
@@ -404,7 +460,7 @@ class MainDataSource(
                 visiblePlayerIds = visibleIds,
                 userChoice = user,
             )
-        }.stateIn(this, SharingStarted.Eagerly, settings.lastSelectedPlayerId.value)
+        }.stateIn(this, SharingStarted.Eagerly, null)
 
     /**
      * Public view of the effective selection. Consumers that pair it with a player list
@@ -474,10 +530,15 @@ class MainDataSource(
 
         // The server sends no event for a preference change, so a change from the web reaches
         // the app on the next foreground. A session that reconnects re-reads them on connect.
+        // The volume step can change in the server settings the same way, and a stale step shows
+        // a level that the server then corrects.
         launch {
             apiClient.foregroundEvents
                 .filter { apiClient.isReadyForCommands.value }
-                .collect { updateUserPreferences() }
+                .collect {
+                    updateUserPreferences()
+                    updateVolumeStep(_grantedScopes.value)
+                }
         }
 
         // Re-fetch server players/queues after Sendspin registers (state → Ready).
@@ -519,9 +580,9 @@ class MainDataSource(
                 settings.playersSorting,
                 _queueInfos,
                 localPlayerController.localPlayerData,
-                combine(_favoriteOverrides, playDispatcher.busyQueueIds, ::Pair),
-            ) { players, sortedIds, queues, localData, (favOverrides, busyQueueIds) ->
-                PlayerBuildInputs(players, sortedIds, queues, localData, favOverrides, busyQueueIds)
+                combine(_favoriteOverrides, playDispatcher.busyQueueIds, queueItemsStore.items, ::Triple),
+            ) { players, sortedIds, queues, localData, (favOverrides, busyQueueIds, queueItems) ->
+                PlayerBuildInputs(players, sortedIds, queues, localData, favOverrides, busyQueueIds, queueItems)
             }
                 .debounce(Timings.EVENT_DEBOUNCE) // Small debounce to batch rapid updates, but don't delay initial load
                 .collect { input ->
@@ -540,6 +601,7 @@ class MainDataSource(
                                 input.localData,
                                 input.favoriteOverrides,
                                 input.busyQueueIds,
+                                input.queueItems,
                                 oldValues,
                             ),
                         )
@@ -569,6 +631,16 @@ class MainDataSource(
                         watchJob = watchApiEvents()
 
                         if (sessionState.dataConnectionState is DataConnectionState.Authenticated) {
+                            val origin = sessionState.origin()
+                            if (cachedOrigin != null && origin != cachedOrigin) {
+                                log.i { "Session origin changed - dropping the cached data" }
+                                clearAllData()
+                            }
+                            if (origin != cachedOrigin) {
+                                // The player choice belongs to the server, so the new one starts from its own.
+                                _userSelectedPlayerId.value = origin?.let { settings.getLastSelectedPlayerId(it.serverId) }
+                            }
+                            cachedOrigin = origin
                             when (val currentState = _serverPlayers.value) {
                                 is DataState.Stale -> {
                                     log.i { "Recovering from ${currentState.reason} stale state" }
@@ -588,6 +660,18 @@ class MainDataSource(
                                                 DataState.Data(currentState.data)
                                             }
                                             updatePlayersAndQueues()
+                                            // The session also drops while the app is in the
+                                            // background: the foreground event is filtered out then,
+                                            // because the state is still Disconnected.Backgrounded when
+                                            // it arrives and `resume` starts the reconnect afterwards.
+                                            // The re-read of the preferences and the volume step has to
+                                            // happen here instead. The scopes survive a seamless
+                                            // reconnect, so the last known step is refreshed too.
+                                            updateUserPreferences()
+                                            // Not inline: this branch runs on a flaky link, and a
+                                            // request that sits for its 10 s timeout would keep the
+                                            // collector from handling the next state change.
+                                            launch { updateVolumeStep(_grantedScopes.value) }
 
                                             // Sendspin reinit: WebRTC sendspin auth is inherited
                                             // from the data channel itself, not JSON-RPC auth state,
@@ -616,7 +700,6 @@ class MainDataSource(
                                     updateUserPreferences()
                                     updateAccess()
                                     updatePlayersAndQueues()
-                                    refreshSelectedPlayerQueueItems()
                                     // Safety net: reinit Sendspin if it's not already connected.
                                     // Factory detects channel freshness from the DataChannelWrapper
                                     // identity, so no manual reset needed here.
@@ -825,24 +908,20 @@ class MainDataSource(
             _userSelectedPlayerId
                 .filterNotNull()
                 .distinctUntilChanged()
-                .collect { settings.setLastSelectedPlayerId(it) }
+                .collect { id -> cachedOrigin?.let { settings.setLastSelectedPlayerId(it.serverId, id) } }
+        }
+        // The system media surfaces (the media session, Android Auto, CarPlay) show a window
+        // around the current item of the local player and of the now-playing player. The
+        // window follows the current item, so the next items are loaded before they play.
+        launch {
+            localPlayer.map { it?.queueInfo?.let(QueueWindow::system) }
+                .distinctUntilChanged()
+                .collect { queueItemsStore.setWindow(SystemWindow.LOCAL_PLAYER, it) }
         }
         launch {
-            // Fetch queue items for the selected player. Keyed on
-            // (playerId, queueInfo.id) rather than the selection *index* so it
-            // also re-fires when the selected player's queueInfo arrives late —
-            // e.g. the local player, whose metadata lands only after Sendspin
-            // registers, long after its row (and index) first appears. An
-            // index-keyed trigger never re-emits for a same-slot player, leaving
-            // the active local player's items unfetched on cold start.
-            // sendRequest's gate handles "not ready"; a pre-check would only add
-            // a TOCTOU race.
-            combine(playersData, _selectedPlayerId) { pd, id ->
-                (pd as? DataState.Data)?.data?.firstOrNull { it.playerId == id }
-            }
-                .mapNotNull { it?.takeIf { pd -> pd.queueInfo != null } }
-                .distinctUntilChangedBy { it.playerId to it.queueInfo?.id }
-                .collect { refreshPlayerQueueItems(it) }
+            nowPlayingPlayer.map { it?.queueInfo?.let(QueueWindow::system) }
+                .distinctUntilChanged()
+                .collect { queueItemsStore.setWindow(SystemWindow.NOW_PLAYING, it) }
         }
 
         // Watch for Sendspin settings changes
@@ -888,6 +967,7 @@ class MainDataSource(
         localData: PlayerData?,
         favoriteOverrides: Map<String, Boolean?>,
         busyQueueIds: Set<String>,
+        queueItems: Map<String, QueueItems>,
         oldValues: DataState<List<PlayerData>>,
     ): List<PlayerData> {
         val merged = mergePlayerDataList(
@@ -897,6 +977,7 @@ class MainDataSource(
             queues = queues,
             localData = localData,
             oldPlayers = (oldValues as? DataState.Data)?.data.orEmpty(),
+            queueItems = queueItems,
         )
         // Fill any null now-playing artwork from the queue track, then re-apply favorite
         // overrides last so the stale queue payload can't win. The two patches are
@@ -1031,8 +1112,13 @@ class MainDataSource(
      */
     private fun clearAllData() {
         log.i { "Clearing all cached data" }
+        cachedOrigin = null
+        // Server-scoped: a uri or a provider item id can repeat on another server, so an
+        // old override must not set the heart of the new now-playing track.
+        _favoriteOverrides.value = emptyMap()
         _serverPlayers.update { DataState.NoData() }
         _queueInfos.update { emptyList() }
+        queueItemsStore.clear()
         positionTracker.clear()
         // Server-scoped: another server must not inherit this one's preferences.
         userPreferences.clear()
@@ -1040,6 +1126,9 @@ class MainDataSource(
         // Server-scoped: the user's role belongs to the old connection, so another server
         // must not inherit this one's gates. The provider list resets with the session.
         _grantedScopes.value = GrantedScopes.NONE
+        // Server-scoped too: another server has its own volume step.
+        _volumeStep.value = 0
+        _playActions.value = PlayActions()
         // Note: _providersIcons deliberately NOT cleared (static data)
     }
 
@@ -1460,6 +1549,7 @@ class MainDataSource(
                                     value + data
                                 }
                             }
+                            queueItemsStore.invalidate(data.id, data.itemCount ?: 0)
                             data.elapsedTime?.let { elapsed ->
                                 val player = (_serverPlayers.value as? DataState.Data)
                                     ?.data?.find { it.queueId == data.id }
@@ -1490,6 +1580,7 @@ class MainDataSource(
                                     if (it.id == data.id) data else it
                                 }
                             }
+                            queueItemsStore.setItemCount(data.id, data.itemCount ?: 0)
                             data.elapsedTime?.let { elapsed ->
                                 val player = (_serverPlayers.value as? DataState.Data)
                                     ?.data?.find { it.queueId == data.id }
@@ -1514,8 +1605,8 @@ class MainDataSource(
                             // like shuffle. The refetch pulls authoritative items
                             // from the server, so it can't snap the list backward
                             // even on a replayed event.
-                            val fresh = data.takeIfNotStale("QueueItemsUpdated")
-                            fresh?.let { freshData ->
+                            queueItemsStore.invalidate(data.id, data.itemCount ?: 0)
+                            data.takeIfNotStale("QueueItemsUpdated")?.let { freshData ->
                                 _queueInfos.update { value ->
                                     value.map {
                                         if (it.id == freshData.id) freshData else it
@@ -1533,9 +1624,6 @@ class MainDataSource(
                                     )
                                 }
                             }
-                            (playersData.value as? DataState.Data)?.data?.firstOrNull {
-                                it.queueId == data.id
-                            }?.let { refreshPlayerQueueItems(it, fresh) }
                         }
 
                         is QueueTimeUpdatedEvent -> {
@@ -1561,42 +1649,10 @@ class MainDataSource(
                             // anchors flow via `QueueTimeUpdatedEvent` above.
                         }
 
-                        is MediaItemDeletedEvent -> {
-                            (mediaItemFactory.create(event.data) as? Track)
-                                ?.let { deletedTrack ->
-                                    _playersData.update { currentState ->
-                                        when (currentState) {
-                                            is DataState.Error,
-                                            is DataState.Loading,
-                                            is DataState.NoData,
-                                            is DataState.Stale,
-                                                -> currentState
-
-                                            is DataState.Data -> DataState.Data(
-                                                currentState.data.map { playerData ->
-                                                    playerData.queueItems?.let { items ->
-                                                        val updatedItems = items.filter {
-                                                            (it.track as? AppMediaItem)
-                                                                ?.hasAnyMappingFrom(deletedTrack) != true
-                                                        }
-                                                        playerData.copy(
-                                                            queue = (playerData.queue as? DataState.Data)?.let { queueData ->
-                                                                DataState.Data(
-                                                                    queueData.data.copy(
-                                                                        items = DataState.Data(
-                                                                            updatedItems,
-                                                                        ),
-                                                                    ),
-                                                                )
-                                                            } ?: playerData.queue,
-                                                        )
-                                                    } ?: playerData
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                        }
+                        // A queue keeps a deleted library item and plays it, and the server
+                        // sends `queue_items_updated` when the list changes. The rows are
+                        // addressed by index, so the client must not drop one on its own.
+                        is MediaItemDeletedEvent -> Unit
 
                         else -> log.i { "Unhandled event: $event" }
                     }
@@ -1630,6 +1686,9 @@ class MainDataSource(
         // The new version of a queue row keeps the favorite of the row if the change has none.
         val replacing =
             { current: PlayableItem -> newTrack.withFavorite(change.favoriteAfter(current.favorite)) }
+        fun QueueTrack.updated(): QueueTrack =
+            if ((track as? AppMediaItem)?.hasAnyMappingFrom(newTrack) == true) copy(track = replacing(track)) else this
+        queueItemsStore.updateTracks { it.updated() }
         _playersData.update { currentState ->
             when (currentState) {
                 is DataState.Error,
@@ -1640,35 +1699,12 @@ class MainDataSource(
 
                 is DataState.Data -> DataState.Data(
                     currentState.data.map { playerData ->
-                        playerData.queueItems?.let { items ->
-                            val updatedItems = items.map { queueTrack ->
-                                if ((queueTrack.track as? AppMediaItem)?.hasAnyMappingFrom(newTrack) == true) {
-                                    queueTrack.copy(
-                                        track = replacing(queueTrack.track),
-                                    )
-                                } else {
-                                    queueTrack
-                                }
-                            }
+                        (playerData.queue as? DataState.Data)?.let { queueData ->
+                            val info = queueData.data.info
                             playerData.copy(
-                                queue = (playerData.queue as? DataState.Data)?.let { queueData ->
-                                    DataState.Data(
-                                        queueData.data.copy(
-                                            info = if ((queueData.data.info.currentItem?.track as? AppMediaItem)
-                                                    ?.hasAnyMappingFrom(newTrack) == true
-                                            ) {
-                                                queueData.data.info.copy(
-                                                    currentItem = queueData.data.info.currentItem.copy(
-                                                        track = replacing(queueData.data.info.currentItem.track),
-                                                    ),
-                                                )
-                                            } else {
-                                                queueData.data.info
-                                            },
-                                            items = DataState.Data(updatedItems),
-                                        ),
-                                    )
-                                } ?: playerData.queue,
+                                queue = DataState.Data(
+                                    queueData.data.copy(info = info.copy(currentItem = info.currentItem?.updated())),
+                                ),
                             )
                         } ?: playerData
                     },
@@ -1694,7 +1730,7 @@ class MainDataSource(
         log.i { "Updating players and queues" }
         launch {
             apiClient.sendRequest(Request.Player.all())
-                .resultAs<List<ServerPlayer>>()?.let { playerFactory.createList(it) }
+                .resultAsEach<ServerPlayer>()?.let { playerFactory.createList(it) }
                 ?.let { list ->
                     val visiblePlayers = list.filter { it.isListed }
                     _serverPlayers.update {
@@ -1716,7 +1752,7 @@ class MainDataSource(
         }
         launch {
             apiClient.sendRequest(Request.Queue.all())
-                .resultAs<List<ServerQueue>>()?.let { queueFactory.createList(it) }?.let { list ->
+                .resultAsEach<ServerQueue>()?.let { queueFactory.createList(it) }?.let { list ->
                     var mergedSnapshot = list
                     _queueInfos.update { retained ->
                         mergeFullQueueSnapshot(retained, list).also { mergedSnapshot = it }
@@ -1738,17 +1774,9 @@ class MainDataSource(
                     // Forward local player's queue to repository
                     mergedSnapshot.find { isLocalQueue(it.id) }
                         ?.let { localPlayerController.onServerQueueUpdate(it) }
+                    // A reconnect can have missed the events of a queue, so every list is stale.
+                    list.forEach { queueItemsStore.invalidate(it.id, it.itemCount ?: 0) }
                 }
-        }
-        launch {
-            // Gate on queueInfo being merged into _playersData, not just on Data:
-            // the _queueInfos→_playersData combine is debounced, so a players-only
-            // emission (null queueInfo for all) can land first and make
-            // refreshAllPlayersQueueItems skip everyone.
-            _playersData.first { state ->
-                state is DataState.Data && state.data.any { it.queueInfo != null }
-            }
-            refreshAllPlayersQueueItems()
         }
     }
 
@@ -1758,111 +1786,40 @@ class MainDataSource(
     }
 
     /**
-     * Resolves [grantedScopes]. Fails closed: an unknown role or a failed fetch grants nothing,
-     * which also hides the AI Radio gates.
+     * Resolves [grantedScopes], then the play actions of [tapSettings], which need a scope. Fails
+     * closed: an unknown role or a failed fetch grants nothing, which also hides the AI Radio gates.
      */
     private fun updateAccess() {
         launch {
-            _grantedScopes.value = GrantedScopes.of(
+            val scopes = GrantedScopes.of(
                 roleScopes = apiClient.sendRequest(Request(APICommands.AUTH_SCOPES))
                     .resultAs<Map<String, List<String>>>()
                     .orEmpty(),
                 role = (apiClient.sessionState.value as? HasConnectionData)?.user?.role,
             )
+            _grantedScopes.value = scopes
+            _playActions.value = apiClient.fetchPlayActions(scopes)
+            updateVolumeStep(scopes)
         }
     }
 
     /**
-     * Fan out item fetches across every player whose queue metadata is loaded.
-     * Without this, items only get fetched for the currently selected player
-     * (via the [selectedPlayerIndex] collector), so notifications and pager
-     * neighbours show "not loaded" until visited.
+     * Reads the server's `volume_step`, which the hardware volume keys use to show the level a step
+     * goes to. A guest may not read core config; the keys then fall back to the server's adaptive
+     * default ladder, and the shown level can be off until the player reports its own.
      */
-    private fun refreshAllPlayersQueueItems() {
-        val players = when (val pd = _playersData.value) {
-            is DataState.Data -> pd.data
-            is DataState.Stale -> pd.data
-            else -> return
+    private suspend fun updateVolumeStep(scopes: GrantedScopes) {
+        if (!scopes.has(Scope.CONFIG_CORE_READ)) {
+            _volumeStep.value = 0
+            return
         }
-        players.forEach { pd ->
-            if (pd.queueInfo != null) refreshPlayerQueueItems(pd)
-        }
-    }
-
-    /**
-     * Refresh queue items for the currently selected player.
-     * Used after reconnection when selectedPlayerIndex doesn't re-emit
-     * (same index value before and after reconnect).
-     */
-    private fun refreshSelectedPlayerQueueItems() {
-        val players = when (val pd = _playersData.value) {
-            is DataState.Data -> pd.data
-            is DataState.Stale -> pd.data
-            else -> return
-        }
-        _selectedPlayerId.value?.let { selectedId ->
-            players.firstOrNull { it.playerId == selectedId }
-                ?.let { refreshPlayerQueueItems(it) }
-        }
-    }
-
-    private fun refreshPlayerQueueItems(
-        fullData: PlayerData,
-        forcedQueueData: QueueInfo? = null,
-    ) {
-        launch {
-            (forcedQueueData ?: fullData.queueInfo)?.let { queueInfo ->
-                // Paged so a huge queue never exceeds the server's per-message cap. A queue edited
-                // between two pages can duplicate or skip an item until the next queue event.
-                val queueTracks = Request.Queue.items(queueInfo.id)
-                    .fetchAllPages { apiClient.sendRequest(it).resultAs<List<ServerQueueItem>>() }
-                    ?.let { queueFactory.createTrackList(it) }
-
-                // Forward to local player repository so external consumers (Android Auto, CarPlay) see items
-                if (fullData.isLocal && queueTracks != null) {
-                    localPlayerController.onQueueItemsLoaded(queueInfo, queueTracks)
-                }
-
-                _playersData.update { currentState ->
-                    when (currentState) {
-                        is DataState.Error,
-                        is DataState.Loading,
-                        is DataState.NoData,
-                        is DataState.Stale,
-                            -> currentState
-
-                        is DataState.Data -> DataState.Data(
-                            currentState.data.map { playerData ->
-                                if (playerData.player.id == fullData.player.id) {
-                                    // `info` is owned by the combine() over
-                                    // `_queueInfos`/`localData`; only swap in the
-                                    // freshly loaded items here. Writing `info`
-                                    // from this async snapshot would race the
-                                    // combine and revert optimistic state (e.g.
-                                    // the shuffle toggle). Fall back to the loaded
-                                    // `queueInfo` only when no info exists yet.
-                                    playerData.copy(
-                                        queue = DataState.Data(
-                                            Queue(
-                                                info = playerData.queueInfo ?: queueInfo,
-                                                items = queueTracks?.let { list ->
-                                                    DataState.Data(
-                                                        list,
-                                                    )
-                                                }
-                                                    ?: DataState.Error(),
-                                            ),
-                                        ),
-                                    )
-                                } else {
-                                    playerData
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        }
+        // A failed read keeps the last known step: the foreground refresh can run while the session
+        // is still reconnecting, and falling back to 0 would show the default ladder again, which is
+        // the same wrong level this read exists to avoid. A fresh session starts from 0 anyway
+        // (clearAllCachedData), so only a refresh can see a failure here with a step in place.
+        val config = apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
+            .resultAs<ServerCoreConfig>() ?: return
+        _volumeStep.value = config.volumeStep
     }
 
     fun close() {
@@ -1922,6 +1879,7 @@ class MainDataSource(
             queues: List<QueueInfo>,
             localData: PlayerData?,
             oldPlayers: List<PlayerData>,
+            queueItems: Map<String, QueueItems> = emptyMap(),
         ): List<PlayerData> {
             // User's saved order (unknown players last, in server order); name order until one is saved.
             val others = sortedIds?.let { ids ->
@@ -1969,7 +1927,7 @@ class MainDataSource(
                     ?: data.queue
                 val parent = parentOf(data.player)
                 data.copy(
-                    queue = queue,
+                    queue = queue.withQueueItems(queueItems),
                     parentBind = parent,
                     childrenBinds = if (localListed) {
                         childrenOf(
@@ -1986,20 +1944,13 @@ class MainDataSource(
                 PlayerData(
                     player = player,
                     queue = queues.find { it.id == player.queueId }
-                        ?.let { queueInfo ->
-                            DataState.Data(
-                                Queue(
-                                    info = queueInfo,
-                                    items = DataState.NoData(),
-                                ),
-                            )
-                        }
+                        ?.let { queueInfo -> DataState.Data(Queue(queueInfo, queueItems.itemsOf(queueInfo))) }
                         ?: DataState.NoData(),
                     parentBind = parent,
                     childrenBinds = childrenOf(player, parent),
                 )
             }
-            // Preserve loaded queue items from previous state
+            // Keep the queue of a player whose fresh data has none.
             return (listOfNotNull(local) + remote).map { fresh ->
                 // An external source replaces the queue: do not keep the queue of before it.
                 oldPlayers.firstOrNull { it.player.id == fresh.player.id }
@@ -2010,6 +1961,16 @@ class MainDataSource(
         }
     }
 }
+
+/** The loaded items of [queue] from the store, or an unloaded list of its length. */
+private fun Map<String, QueueItems>.itemsOf(queue: QueueInfo): QueueItems =
+    this[queue.id] ?: QueueItems.none(queue.itemCount)
+
+private fun DataState<Queue>.withQueueItems(loaded: Map<String, QueueItems>): DataState<Queue> =
+    (this as? DataState.Data)?.let { DataState.Data(it.data.copy(items = loaded.itemsOf(it.data.info))) } ?: this
+
+private fun PlayerData.withQueueItems(loaded: Map<String, QueueItems>): PlayerData =
+    copy(queue = queue.withQueueItems(loaded))
 
 private fun sessionKey(state: SessionState): Any = (state as? SessionState.Connected)?.let {
     when (val dcs = it.dataConnectionState) {

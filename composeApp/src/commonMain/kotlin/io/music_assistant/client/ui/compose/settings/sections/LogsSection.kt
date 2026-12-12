@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.settings.ui.SettingsSection
+import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.settings.LogsViewModel
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_delete_crash_logs
@@ -26,14 +28,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun LogsSection(viewModel: LogsViewModel = koinViewModel()) {
+fun LogsSection(viewModel: LogsViewModel = koinViewModel(), showTitle: Boolean) {
     val hasCrashLog by viewModel.hasCrashLog.collectAsStateWithLifecycle()
     val isPreparingShare by viewModel.isPreparingShare.collectAsStateWithLifecycle()
     val shareLogsTitle = stringResource(Res.string.settings_share_logs)
     val shareCrashLogsTitle = stringResource(Res.string.settings_share_crash_logs)
 
-    SectionCard {
-        SectionTitle(stringResource(Res.string.settings_logs))
+    SettingsSection {
+        if (showTitle) {
+            SettingsSectionTitle(stringResource(Res.string.settings_logs))
+        }
 
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),

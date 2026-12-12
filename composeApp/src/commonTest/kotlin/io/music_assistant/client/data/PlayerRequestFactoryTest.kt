@@ -7,6 +7,7 @@ import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.PlayableItem
@@ -266,7 +267,7 @@ class PlayerRequestFactoryTest {
                     ),
                     radioSource = emptyList(),
                 ),
-                items = DataState.NoData(),
+                items = QueueItems.none(0),
             ),
         ),
         parentBind = null,

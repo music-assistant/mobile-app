@@ -7,10 +7,8 @@ import io.music_assistant.client.data.model.server.sendspinSourceUri
 import io.music_assistant.client.data.play.PlayRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.PlayerState
-import io.music_assistant.sendspin.api.SourceDialect
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
-import io.music_assistant.sendspin.api.WireVersion
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -215,29 +212,20 @@ class DeviceAudioRouter(
     fun stop() = end(cause = null)
 
     /**
-     * Waits until the server accepts the source and returns its uri. A server that refuses the
-     * dialect in effect gets the other one, which restarts the audio link one time. Ends the
-     * share and returns null when both fail.
+     * Waits until the server accepts the source and returns its uri. Ends the share and returns
+     * null when the server refuses it, or does not answer. The revision of the role follows the
+     * wire of the endpoint, so a refusal is the answer of the server and no retry can change it.
      */
     private suspend fun awaitAccepted(): String? {
-        val first = source.dialect.value
-        for (dialect in listOf(first) + SourceDialect.entries.filter { it != first }) {
-            source.dialect.value = dialect
-            // A refusal from before the restart is still the current value: skip it.
-            val status = withTimeoutOrNull(ACCEPT_WAIT_MS) {
-                sourceStatus.dropWhile { it == SourceStatus.Refused }
-                    .first { it != SourceStatus.Off }
-            } ?: return endAndNull(DeviceAudioShareEnd.Timeout)
-            if (status == SourceStatus.Unpaired) return endAndNull(DeviceAudioShareEnd.Unpaired)
-            if (status != SourceStatus.Refused) {
-                // Not [sourceUri]: that flow gets the player state one dispatch later.
-                return sourceUriOf(source.instanceId.value, playerState.value)
-                    ?: endAndNull(DeviceAudioShareEnd.ConnectionLost)
-            }
-            log.i { "The server refused the source role as $dialect" }
+        val status = withTimeoutOrNull(ACCEPT_WAIT_MS) { sourceStatus.first { it != SourceStatus.Off } }
+            ?: return endAndNull(DeviceAudioShareEnd.Timeout)
+        return when (status) {
+            SourceStatus.Unpaired -> endAndNull(DeviceAudioShareEnd.Unpaired)
+            SourceStatus.Refused -> endAndNull(DeviceAudioShareEnd.ServerRefused)
+            // Not [sourceUri]: that flow gets the player state one dispatch later.
+            else -> sourceUriOf(source.instanceId.value, playerState.value)
+                ?: endAndNull(DeviceAudioShareEnd.ConnectionLost)
         }
-        source.dialect.value = SourceDialect.SPEC
-        return endAndNull(DeviceAudioShareEnd.ServerRefused)
     }
 
     /** False if the server does not list the source in time. */
@@ -295,8 +283,8 @@ class DeviceAudioRouter(
     }
 
     private fun Endpoint?.hasSourceRole(): Boolean = when (this) {
-        is Endpoint.WebSocket -> wire == WireVersion.SPEC_1_0
-        is Endpoint.WebRtc -> wire == WireVersion.SPEC_1_0
+        is Endpoint.WebSocket -> wire.isSpec
+        is Endpoint.WebRtc -> wire.isSpec
         is Endpoint.Unsupported, null -> false
     }
 

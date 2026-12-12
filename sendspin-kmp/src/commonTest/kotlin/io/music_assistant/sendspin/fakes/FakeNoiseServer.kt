@@ -81,7 +81,7 @@ internal class FakeNoiseServer(
 
     private fun message1Payload(pskId: String, categoryCode: String): String = when (wire) {
         WireVersion.LEGACY_9 -> """{"psk_id":"$pskId"}"""
-        WireVersion.SPEC_1_0 -> """{"psk_id":"$pskId","psk_category":"$categoryCode"}"""
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> """{"psk_id":"$pskId","psk_category":"$categoryCode"}"""
     }
 
     /**
@@ -145,7 +145,7 @@ internal class FakeNoiseServer(
     suspend fun sendAudio(type: Int, timestamp: Long, data: ByteArray, sendAhead: Long = 0) {
         val header = when (wire) {
             WireVersion.LEGACY_9 -> TIMESTAMP_BYTES
-            WireVersion.SPEC_1_0 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
         }
         val body = ByteArray(header + data.size)
         for (i in 0 until TIMESTAMP_BYTES) body[i] = (timestamp shr (Byte.SIZE_BITS * (TIMESTAMP_BYTES - 1 - i))).toByte()
@@ -182,7 +182,7 @@ internal class FakeNoiseServer(
      * Returns the minted long-term PSK.
      */
     suspend fun receivePairFinalize(expectedPairingIndex: Int = 1): ByteArray {
-        if (wire == WireVersion.SPEC_1_0) {
+        if (wire.isSpec) {
             val init = parse(receiveJson())
             assertEquals("client/pair-init", init.getValue("type").jsonPrimitive.content)
             assertEquals(
@@ -312,6 +312,18 @@ internal class FakeNoiseServer(
     suspend fun clearStream() = sendJson(message("stream/clear") {})
 
     suspend fun unpair() = sendJson(message("server/unpair") {})
+
+    /** A `server/command` for the player role: `volume` with a level, or `mute` with a state. */
+    suspend fun playerCommand(command: String, volume: Int? = null, mute: Boolean? = null) =
+        sendJson(
+            message("server/command") {
+                putJsonObject("player") {
+                    put("command", command)
+                    volume?.let { put("volume", it) }
+                    mute?.let { put("mute", it) }
+                }
+            },
+        )
 
     /** A `server/command` for the source role: `start` or `stop`. */
     suspend fun sourceCommand(command: String) =

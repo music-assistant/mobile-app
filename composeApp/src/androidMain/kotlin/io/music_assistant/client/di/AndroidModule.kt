@@ -16,12 +16,16 @@ import io.music_assistant.client.utils.BackgroundUsageGuard
 import io.music_assistant.client.utils.FileSharer
 import io.music_assistant.client.utils.HttpClientFactory
 import io.music_assistant.client.utils.sendspinClock
+import io.music_assistant.client.watchlink.WatchLink
+import io.music_assistant.client.watchlink.WearDataLayerLink
 import io.music_assistant.sendspin.android.AndroidDecoderFactory
 import io.music_assistant.sendspin.android.AndroidEncoderFactory
+import io.music_assistant.sendspin.android.AudioManagerVolumeControl
 import io.music_assistant.sendspin.android.AudioTrackSink
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.DecoderFactory
 import io.music_assistant.sendspin.api.EncoderFactory
+import io.music_assistant.sendspin.api.VolumeControl
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -31,10 +35,12 @@ fun androidModule() = module {
     single<AudioSink> { AudioTrackSink(androidContext(), sendspinClock) }
     single<DecoderFactory> { AndroidDecoderFactory() }
     single<EncoderFactory> { AndroidEncoderFactory() }
+    single<VolumeControl> { AudioManagerVolumeControl(androidContext()) }
     single<MicrophoneCapture> { AudioRecordCapture() }
     single<FileSharer> { AndroidFileSharer(androidContext()) }
     single<BackgroundUsageGuard> { AndroidBackgroundUsageGuard(androidContext()) }
     single<MdnsBrowser> { NsdMdnsBrowser(androidContext()) }
+    single<WatchLink> { WearDataLayerLink(androidContext()) }
     single<HttpClientFactory> {
         AndroidHttpClientFactory(androidContext(), get<SettingsRepository>().clientCertificateAlias)
     }

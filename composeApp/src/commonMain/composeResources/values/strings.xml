@@ -35,6 +35,7 @@
   <string name="action_mark_played">Mark as played</string>
   <string name="action_mark_unplayed">Mark as unplayed</string>
   <string name="action_ok">OK</string>
+  <string name="action_open">Open</string>
   <string name="action_pause">Pause</string>
   <string name="action_play">Play</string>
   <string name="action_play_album_from_here">Play album from here</string>
@@ -62,6 +63,10 @@
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Unfavorite</string>
   <string name="action_view_all">View all</string>
+  <string name="add_by_url_name_label">Name</string>
+  <string name="add_by_url_radio_title">Add radio by URL</string>
+  <string name="add_by_url_track_title">Add track by URL</string>
+  <string name="add_by_url_url_label">URL</string>
   <string name="ai_radio_dj">Enable AI Radio DJ</string>
   <string name="ai_radio_dj_off">Off</string>
   <string name="ai_radio_dj_on_air">A show is on air</string>
@@ -129,7 +134,6 @@
   <string name="auth_hide_password">Hide password</string>
   <string name="auth_hide_token">Hide token</string>
   <string name="auth_loading_providers">Loading authentication providers…</string>
-  <string name="auth_logged_in_as">Logged in as %1$s</string>
   <string name="auth_login">Login</string>
   <string name="auth_logout">Logout</string>
   <string name="auth_password">Password</string>
@@ -153,6 +157,7 @@
   <string name="bound_player_playing_with">%1$s is playing with %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with_group">%1$s is playing with group %2$s\n(tap to view)</string>
   <string name="browse_subtitle">Artists, Albums, Tracks &amp; more</string>
+  <string name="cd_add_by_url">Add by URL</string>
   <string name="cd_add_playlist">Add playlist</string>
   <string name="cd_add_to_group">Add to group</string>
   <string name="cd_album_item">Album "%1$s" from %2$s</string>
@@ -164,7 +169,6 @@
   <string name="cd_chapter_progress">Show chapter progress</string>
   <string name="cd_close">Close</string>
   <string name="cd_collapse_sendspin_advanced">Hide advanced configuration</string>
-  <string name="cd_connection_history">Connection history</string>
   <string name="cd_crossfade_off">Crossfade off</string>
   <string name="cd_crossfade_on">Crossfade on</string>
   <string name="cd_current_player">Current player: %1$s</string>
@@ -187,6 +191,8 @@
   <string name="cd_lyrics_close">Close lyrics</string>
   <string name="cd_lyrics_offset_decrease">Show lyrics later</string>
   <string name="cd_lyrics_offset_increase">Show lyrics earlier</string>
+  <string name="cd_lyrics_pin">Keep open between tracks</string>
+  <string name="cd_lyrics_unpin">Close when the track changes</string>
   <string name="cd_more">More</string>
   <string name="cd_mute">Mute</string>
   <string name="cd_party_qr">QR code to join the party</string>
@@ -236,10 +242,12 @@
   <string name="codec_opus_description">compressed, lowest bandwidth</string>
   <string name="codec_pcm">PCM (lossless, high bandwidth)</string>
   <string name="codec_pcm_description">lossless, high bandwidth</string>
+  <string name="common_add">Add</string>
   <string name="common_apply">Apply</string>
   <string name="common_back">Back</string>
   <string name="common_cancel">Cancel</string>
   <string name="common_clear">Clear</string>
+  <string name="common_continue">Continue</string>
   <string name="common_create">Create</string>
   <string name="common_delete">Delete</string>
   <string name="common_dismiss">Dismiss</string>
@@ -345,6 +353,8 @@
     <item quantity="one">%1$d track</item>
     <item quantity="other">%1$d tracks</item>
   </plurals>
+  <string name="keep_screen_on_body">The screen stays on while this player is open, so the device does not lock on its own and uses more battery. Anyone can then use it. The screen turns off as usual again once you close the player.</string>
+  <string name="keep_screen_on_title">Keep the screen on?</string>
   <string name="kind_album">Albums</string>
   <string name="kind_artist">Artists</string>
   <string name="kind_audiobook">Audiobooks</string>
@@ -359,6 +369,7 @@
   <string name="library_quick_search">Quick search</string>
   <string name="library_search_global">Search everywhere</string>
   <string name="loading">Loading…</string>
+  <string name="lyrics_none">No lyrics</string>
   <string name="lyrics_screen_wake_on">Screen wake is on</string>
   <string name="media_action_forward">Forward 30s</string>
   <string name="media_action_next">Next</string>
@@ -412,6 +423,7 @@
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
   <string name="player_dynamic_colors">Dynamic colors</string>
+  <string name="player_keep_screen_on">Screen on</string>
   <string name="player_needs_setup">Setup required</string>
   <string name="player_power_off">Power off</string>
   <string name="player_power_on">Power on</string>
@@ -441,6 +453,8 @@
   <string name="playlist_add_button">Add playlist</string>
   <string name="playlist_add_new">Add new</string>
   <string name="playlist_add_to_title">Add to playlist</string>
+  <string name="playlist_create_contents_label">Contents</string>
+  <string name="playlist_create_provider_label">Save to</string>
   <string name="playlist_create_title">Create new playlist</string>
   <string name="playlist_import">Import</string>
   <string name="playlist_import_match_best_effort">Best effort</string>
@@ -454,8 +468,6 @@
   <string name="playlist_import_sources_description">Selected music sources are used as a fallback when the original source of a track is not available.</string>
   <string name="playlist_import_title">Import playlist</string>
   <string name="playlist_name_label">Playlist name</string>
-  <string name="playlist_create_provider_label">Save to</string>
-  <string name="playlist_create_contents_label">Contents</string>
   <string name="playlist_no_editable">No editable playlists available</string>
   <string name="playlist_sharing_everyone">Everyone, including guests</string>
   <string name="playlist_sharing_members">All users except guests</string>
@@ -522,13 +534,21 @@
   <string name="server_id_mismatch_error">Server ID was changed. Re-authentication required.</string>
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>
+  <string name="settings_about">About</string>
   <string name="settings_about_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server below to browse your library and control playback throughout your home.</string>
   <string name="settings_about_learn_more">Learn more at music-assistant.io →</string>
+  <string name="settings_about_music_assistant_description">Music Assistant is a free, open-source, self-hosted music server. Connect to your server to browse your library and control playback throughout your home.</string>
+  <string name="settings_about_subtitle">Version information and more</string>
   <string name="settings_accent_color">Accent color</string>
   <string name="settings_allow_landscape">Allow landscape on all devices</string>
   <string name="settings_allow_landscape_hint">Experimental: some screens can look wrong in landscape. Use at your own risk.</string>
   <string name="settings_app_documentation">App documentation →</string>
   <string name="settings_app_version_info">Version %1$s, Build %2$s</string>
+  <string name="settings_audiophile_mode">Audiophile mode</string>
+  <string name="settings_audiophile_mode_dialog_confirm">Turn on</string>
+  <string name="settings_audiophile_mode_dialog_message">Use this mode only with a USB DAC or another output that plays more than 48 kHz. Other outputs convert the audio back to 48 kHz, so you hear no difference.\n\nThe player receives up to 4 times more data and needs up to 4 times more memory for its buffer.</string>
+  <string name="settings_audiophile_mode_dialog_title">Turn on audiophile mode?</string>
+  <string name="settings_audiophile_mode_hint">Plays the original sample rate, up to 192 kHz</string>
   <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">Buffer size</string>
   <string name="settings_buffer_size_estimate">approx. %1$s MB</string>
@@ -545,6 +565,7 @@
   <string name="settings_car_dsp_unavailable">A previously selected preset was removed on the server and has been reset to "Nothing".</string>
   <string name="settings_car_enqueue_action">Enqueue action</string>
   <string name="settings_car_item_actions">Item actions</string>
+  <string name="settings_car_subtitle">Manage settings for CarPlay/Android Auto</string>
   <string name="settings_car_tabs">Tabs</string>
   <string name="settings_client_certificate">Client certificate (mTLS)</string>
   <string name="settings_client_certificate_choose">Choose</string>
@@ -556,18 +577,20 @@
   <string name="settings_client_certificate_wrong_password">Wrong password</string>
   <string name="settings_codec_preference">Codec preference</string>
   <string name="settings_connect">Connect</string>
-  <string name="settings_connect_saved">Connect with saved credentials</string>
+  <string name="settings_connect_as">Connect as %1$s</string>
   <string name="settings_connect_webrtc">Connect via WebRTC</string>
   <string name="settings_connected">Connected</string>
   <string name="settings_connected_to">Connected to %1$s:%2$d%3$s</string>
-  <string name="settings_connected_webrtc">Connected via WebRTC</string>
   <string name="settings_connecting">Connecting…</string>
   <string name="settings_connecting_remote">Connecting to remote server…</string>
   <string name="settings_connecting_to">Connecting to %1$s:%2$s…</string>
+  <string name="settings_connection">Connection</string>
   <string name="settings_connection_direct">Direct</string>
   <string name="settings_connection_experimental">Experimental</string>
   <string name="settings_connection_method">Connection Method</string>
+  <string name="settings_connection_subtitle">Configure connection to Music Assistant server</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">Current server</string>
   <string name="settings_custom_sendspin">Custom Sendspin connection</string>
   <string name="settings_custom_sendspin_ma_sign_in">Sign in through Music Assistant</string>
   <string name="settings_disable_local_player">Disable local player</string>
@@ -578,6 +601,9 @@
   <string name="settings_error_local_network_ios">Could not reach the server. iOS needs permission to access your local network — tap Allow if a prompt appeared, or enable it later in Settings &gt; Privacy &amp; Security &gt; Local Network. Also make sure your device is on the same network as the server, then try again.</string>
   <string name="settings_error_offline_ios">Could not reach the server. Check that the address is correct and your device is online and on the same network as the server, then try again.</string>
   <string name="settings_exit_app">EXIT APP</string>
+  <string name="settings_forget_server">Forget server</string>
+  <string name="settings_forget_server_message">Remove %1$s, its users and their saved sign-ins from this device?</string>
+  <string name="settings_forget_user">Forget user</string>
   <string name="settings_hi_res_audio">24-bit audio</string>
   <string name="settings_hi_res_audio_hint">Uses 50% more bandwidth than 16-bit audio</string>
   <string name="settings_hi_res_audio_lossless_only">Available with FLAC or PCM</string>
@@ -585,6 +611,13 @@
   <string name="settings_history_direct">Direct</string>
   <string name="settings_history_webrtc">WebRTC (Remote Access)</string>
   <string name="settings_host">Host</string>
+  <string name="settings_interface">Interface</string>
+  <string name="settings_interface_subtitle">Manage app interface and behaviour</string>
+  <string name="settings_known_server_connected">Connected</string>
+  <string name="settings_known_server_connecting">Connecting to %1$s…</string>
+  <string name="settings_known_servers">Known servers</string>
+  <string name="settings_known_user_sign_in_needed">Sign-in needed</string>
+  <string name="settings_known_user_signed_in">Signed in</string>
   <string name="settings_local_network_onboarding_body_ios">When you connect to your server for the first time, iOS will ask for permission to access your local network. Tap Allow — without it the app cannot find or reach your server.</string>
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
@@ -592,9 +625,12 @@
   <string name="settings_local_player_clear_name">Clear name</string>
   <string name="settings_local_player_disabled">Local player (Sendspin protocol)</string>
   <string name="settings_local_player_enabled">Local player enabled</string>
+  <string name="settings_local_player_subtitle">Use the built-in Sendspin client for local audio playback</string>
   <string name="settings_logs">Logs</string>
+  <string name="settings_logs_subtitle">Logs and crash reports for diagnosing issues</string>
   <string name="settings_misc">Misc</string>
-  <string name="settings_no_saved_connections">No saved connections yet</string>
+  <string name="settings_other_connections">Other connections</string>
+  <string name="settings_other_servers">Other servers</string>
   <string name="settings_path">Path</string>
   <string name="settings_player_name">Player name</string>
   <string name="settings_port">Port</string>
@@ -604,24 +640,40 @@
   <string name="settings_remote_id">Remote ID</string>
   <string name="settings_remote_id_hint">Enter the Remote ID from your Music Assistant server settings</string>
   <string name="settings_remote_id_invalid">Invalid Remote ID format</string>
-  <string name="settings_saved_connections">Saved Connections</string>
   <string name="settings_scan_qr">Scan QR code</string>
   <string name="settings_sendspin_advanced_summary">buffer, custom connection, and more</string>
   <string name="settings_sendspin_advanced_title">Advanced Configuration</string>
+  <string name="settings_sendspin_enable">Enable Sendspin player</string>
+  <string name="settings_sendspin_explanation">Allows playback directly through your device.</string>
   <string name="settings_sendspin_intro">Enable to play music directly through your device.</string>
   <string name="settings_sendspin_require_encryption">Require encrypted connection</string>
   <string name="settings_sendspin_reset_defaults">Reset to defaults</string>
   <string name="settings_sendspin_save_changes">Save changes</string>
-  <string name="settings_server">Server</string>
   <string name="settings_server_base_path">Base path (optional)</string>
   <string name="settings_server_base_path_hint">If you serve the server under a sub-path.</string>
   <string name="settings_server_host">Server host</string>
   <string name="settings_server_host_invalid">Enter only the host name or the IP address, without a protocol, a port or a path.</string>
+  <string name="settings_server_options">Server options</string>
+  <string name="settings_server_volume">Volume control from the server</string>
+  <string name="settings_server_volume_hint">Music Assistant and Home Assistant can change and mute the media volume of this device. Use it for a device that stays on as a speaker, like a wall tablet</string>
   <string name="settings_share_crash_logs">Share crash logs</string>
   <string name="settings_share_logs">Share logs</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">Tap &amp; play</string>
+  <string name="settings_tap_album">Tapping an album</string>
+  <string name="settings_tap_artist">Tapping an artist</string>
+  <string name="settings_tap_explanation">These choices are saved for your user, so the web app and your other devices use them too.</string>
+  <string name="settings_tap_genre">Tapping a genre</string>
+  <string name="settings_tap_open">Open it</string>
+  <string name="settings_tap_play">Play it</string>
+  <string name="settings_tap_playlist">Tapping a playlist</string>
+  <string name="settings_tap_podcast_episode">Tapping a podcast episode</string>
+  <string name="settings_tap_radio">Tapping a radio station</string>
+  <string name="settings_tap_subtitle">Choose whether tapping an item opens or plays it</string>
+  <string name="settings_tap_track">Tapping a track</string>
   <string name="settings_use_tls">Use TLS (wss://)</string>
   <string name="settings_use_tls_wss">Use secure connection (WSS/TLS)</string>
+  <string name="settings_user_options">User options</string>
   <string name="settings_version_info">Version %1$s, Schema %2$s</string>
   <string name="settings_volume_keys_control_player">Volume buttons control the selected player</string>
   <string name="settings_volume_keys_control_player_hint">While the app is open and a player other than this device is selected, the volume buttons change the volume of that player instead of the phone.</string>
@@ -640,6 +692,7 @@
   <string name="sleep_timer_hours">%1$d hours</string>
   <string name="sleep_timer_minutes">%1$d minutes</string>
   <string name="sleep_timer_stops_in">Stops in %1$s</string>
+  <string name="sort_album">Album</string>
   <string name="sort_artist">Artist</string>
   <string name="sort_date_added">Date added</string>
   <string name="sort_date_favorited">Date favorited</string>
@@ -652,10 +705,37 @@
   <string name="sort_play_count">Play count</string>
   <string name="sort_position">Position</string>
   <string name="sort_release_date">Release date</string>
+  <string name="sort_track_number">Track number</string>
   <string name="sort_year">Year</string>
+  <string name="time_ago_just_now">Just now</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$d minute ago</item>
+    <item quantity="other">%1$d minutes ago</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">%1$d hour ago</item>
+    <item quantity="other">%1$d hours ago</item>
+  </plurals>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$d day ago</item>
+    <item quantity="other">%1$d days ago</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$d week ago</item>
+    <item quantity="other">%1$d weeks ago</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">%1$d month ago</item>
+    <item quantity="other">%1$d months ago</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">%1$d year ago</item>
+    <item quantity="other">%1$d years ago</item>
+  </plurals>
   <string name="timeline_show_duration">Show duration</string>
   <string name="timeline_show_time_left">Show time left</string>
   <string name="toast_added_to_playlist">Added to %1$s</string>
+  <string name="toast_error_add_by_url">Error adding by URL</string>
   <string name="toast_error_add_playlist">Error adding to playlist</string>
   <string name="toast_error_create_playlist">Error creating playlist</string>
   <string name="toast_error_favorite_stream_track">Could not favorite the on-air song. The server may be unable to resolve its title.</string>
@@ -670,6 +750,7 @@
   <string name="toast_playlist_file_too_large">The playlist file is too large</string>
   <string name="toast_playlist_file_unreadable">Could not read the file</string>
   <string name="toast_playlist_imported">Imported %1$s</string>
+  <string name="transcript_none">No transcript</string>
   <string name="unsupported_install_description">This server is not installed through one of the supported installation methods. Some features may not work as expected, and issues reported from it may be closed without support.</string>
   <string name="unsupported_install_link">Installation methods</string>
   <string name="unsupported_install_title">Unsupported installation</string>

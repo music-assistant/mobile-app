@@ -52,6 +52,7 @@ class LoginTest {
     fun `can logout`() {
         launchLoggedInApp(composeTestRule, serviceClient)
             .clickSettings()
+            .clickConnection()
             .logout()
     }
 }

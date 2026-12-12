@@ -34,6 +34,11 @@ enum class ItemDetailsTab(
     AUDIOBOOK_CHAPTERS(null, null),
     GENRE_ARTISTS(null, MediaType.ARTIST),
     GENRE_ALBUMS(null, MediaType.ALBUM),
+    GENRE_TRACKS(null, MediaType.TRACK),
+    GENRE_PLAYLISTS(null, MediaType.PLAYLIST),
+    GENRE_RADIOS(null, MediaType.RADIO),
+    GENRE_PODCASTS(null, MediaType.PODCAST),
+    GENRE_AUDIOBOOKS(null, MediaType.AUDIOBOOK),
     TRACK_ALBUMS(null, MediaType.ALBUM),
     TRACK_VERSIONS(null, MediaType.TRACK),
     SIMILAR_TRACKS(null, MediaType.TRACK),
@@ -47,10 +52,21 @@ fun tabsFor(item: AppMediaItem): List<ItemDetailsTab> = when (item) {
     is PodcastEpisode -> listOfNotNull(ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null })
     is Audiobook -> listOf(ItemDetailsTab.AUDIOBOOK_CHAPTERS)
     is MediaCollection -> listOf(ItemDetailsTab.COLLECTION_ITEMS)
-    is Genre -> listOf(ItemDetailsTab.GENRE_ARTISTS, ItemDetailsTab.GENRE_ALBUMS)
+    is Genre -> GENRE_TABS
     is Track -> listOf(ItemDetailsTab.TRACK_ALBUMS, ItemDetailsTab.TRACK_VERSIONS, ItemDetailsTab.SIMILAR_TRACKS)
     else -> emptyList()
 }
+
+/** The rows of `music/genres/overview`, in the order of the server. */
+val GENRE_TABS = listOf(
+    ItemDetailsTab.GENRE_ARTISTS,
+    ItemDetailsTab.GENRE_ALBUMS,
+    ItemDetailsTab.GENRE_TRACKS,
+    ItemDetailsTab.GENRE_PLAYLISTS,
+    ItemDetailsTab.GENRE_RADIOS,
+    ItemDetailsTab.GENRE_PODCASTS,
+    ItemDetailsTab.GENRE_AUDIOBOOKS,
+)
 
 /**
  * True for the item types that [ItemDetailsViewModel] loads (its `getItemById`); keep both in step.

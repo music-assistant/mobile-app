@@ -34,6 +34,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(libs.compose.ui)
+                implementation(libs.compose.components.resources)
                 implementation(libs.androidx.navigation3.material3.adaptive)
             }
         }

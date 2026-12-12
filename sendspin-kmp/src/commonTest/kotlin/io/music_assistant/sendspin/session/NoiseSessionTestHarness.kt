@@ -130,7 +130,7 @@ internal abstract class NoiseSessionTestHarness(protected val wire: WireVersion)
      */
     protected suspend fun helloAfterRehandshake(server: FakeNoiseServer, f: Fixture): String? = when (wire) {
         WireVersion.LEGACY_9 -> server.completeHelloExchange().also { assertIs<Event.Ready>(f.nextEvent()) }
-        WireVersion.SPEC_1_0 -> null
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> null
     }
 
     /** Sentinel session, then re-handshake to the Pairing PSK and a pairing activation. */

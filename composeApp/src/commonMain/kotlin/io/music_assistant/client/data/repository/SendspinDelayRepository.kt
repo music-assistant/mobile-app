@@ -7,6 +7,7 @@ import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.ServerPlayerConfig
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.utils.originChanges
 import io.music_assistant.client.utils.resultAs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -63,6 +64,8 @@ class SendspinDelayRepository(
     private val saves = Channel<Pair<String, Int>>(Channel.UNLIMITED)
 
     init {
+        // A player keeps its id on every server, so another server must load its own delays.
+        scope.launch { apiClient.sessionState.originChanges().collect { _entries.value = emptyMap() } }
         scope.launch {
             for ((playerId, target) in saves) {
                 // A later tap replaced this value; its own save follows in the channel.

@@ -30,19 +30,17 @@ import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.FileImport
 import compose.icons.tablericons.Plus
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.clearFocusOnScroll
 import io.music_assistant.client.ui.compose.common.items.AlbumSubtitle
 import io.music_assistant.client.ui.compose.common.items.CreatePlaylistDialog
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
 import io.music_assistant.client.ui.compose.common.items.PlayHandler
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.ProgressActions
-import io.music_assistant.client.ui.compose.common.items.ProvideClickActions
+import io.music_assistant.client.ui.utils.clearFocusOnScroll
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_add_playlist
 import musicassistantclient.composeapp.generated.resources.library_empty
@@ -74,7 +72,6 @@ fun ItemListContent(
     isLoadingMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     onGlobalSearch: (() -> Unit)? = null,
-    clickContext: ClickContext,
     albumSubtitle: AlbumSubtitle = AlbumSubtitle.ARTISTS,
 ) {
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
@@ -89,49 +86,47 @@ fun ItemListContent(
         )
     }
 
-    ProvideClickActions(clickContext) {
-        Box(modifier = modifier) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clearFocusOnScroll(),
-            ) {
-                // Shown in every state, so an empty or failed list still offers them.
-                PlaylistButtons(
-                    onCreate = onCreatePlaylist?.let { { showCreatePlaylistDialog = true } },
-                    onImport = onImportPlaylist,
-                )
-                // Content area
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    when (data) {
-                        is DataState.Loading -> LoadingState()
-                        is DataState.Error -> ErrorState()
-                        is DataState.NoData -> EmptyState(onGlobalSearch)
-                        is DataState.Stale,
-                        is DataState.Data,
-                            -> {
-                            val items = data.dataOrNull.orEmpty()
-                            if (items.isEmpty()) {
-                                EmptyState(onGlobalSearch)
-                            } else {
-                                val gridState = rememberLazyGridState()
-                                AdaptiveMediaGrid(
-                                    modifier = Modifier.fillMaxSize(),
-                                    items = items,
-                                    isLoadingMore = isLoadingMore,
-                                    hasMore = hasMore,
-                                    viewMode = viewMode,
-                                    onNavigateClick = onNavigateClick,
-                                    onPlayClick = onPlayClick,
-                                    onLoadMore = onLoadMore,
-                                    gridState = gridState,
-                                    playlistActions = playlistActions,
-                                    libraryActions = libraryActions,
-                                    progressActions = progressActions,
-                                    contentPadding = contentPadding,
-                                    albumSubtitle = albumSubtitle,
-                                )
-                            }
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clearFocusOnScroll(),
+        ) {
+            // Shown in every state, so an empty or failed list still offers them.
+            PlaylistButtons(
+                onCreate = onCreatePlaylist?.let { { showCreatePlaylistDialog = true } },
+                onImport = onImportPlaylist,
+            )
+            // Content area
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (data) {
+                    is DataState.Loading -> LoadingState()
+                    is DataState.Error -> ErrorState()
+                    is DataState.NoData -> EmptyState(onGlobalSearch)
+                    is DataState.Stale,
+                    is DataState.Data,
+                        -> {
+                        val items = data.dataOrNull.orEmpty()
+                        if (items.isEmpty()) {
+                            EmptyState(onGlobalSearch)
+                        } else {
+                            val gridState = rememberLazyGridState()
+                            AdaptiveMediaGrid(
+                                modifier = Modifier.fillMaxSize(),
+                                items = items,
+                                isLoadingMore = isLoadingMore,
+                                hasMore = hasMore,
+                                viewMode = viewMode,
+                                onNavigateClick = onNavigateClick,
+                                onPlayClick = onPlayClick,
+                                onLoadMore = onLoadMore,
+                                gridState = gridState,
+                                playlistActions = playlistActions,
+                                libraryActions = libraryActions,
+                                progressActions = progressActions,
+                                contentPadding = contentPadding,
+                                albumSubtitle = albumSubtitle,
+                            )
                         }
                     }
                 }

@@ -31,9 +31,14 @@ import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
 import musicassistantclient.composeapp.generated.resources.action_start_endless_mix
 import musicassistantclient.composeapp.generated.resources.cd_chapter_progress
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
+import musicassistantclient.composeapp.generated.resources.common_cancel
+import musicassistantclient.composeapp.generated.resources.common_continue
+import musicassistantclient.composeapp.generated.resources.keep_screen_on_title
 import musicassistantclient.composeapp.generated.resources.queue_clear
 import musicassistantclient.composeapp.generated.resources.queue_label_with_position
 import musicassistantclient.composeapp.generated.resources.queue_transfer
@@ -157,18 +162,25 @@ class ExpandedPlayerPage(
         return this
     }
 
+    /** waitUntil — the rows follow a queue event through the debounced player rebuild. */
     fun assertNotInQueue(title: String): ExpandedPlayerPage {
-        composeTestRule
-            .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(title)))
-            .assertDoesNotExist()
+        composeTestRule.waitUntil("queue hides '$title'") {
+            composeTestRule
+                .onAllNodes(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(title)))
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
         return this
     }
 
+    /** waitUntil — the rows come from a refetch after the queue event, which lags the event. */
     fun assertQueue(vararg titles: String): ExpandedPlayerPage {
         titles.forEach {
-            composeTestRule
-                .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
-                .assertIsDisplayed()
+            composeTestRule.waitUntil("queue shows '$it'") {
+                composeTestRule
+                    .onNode(withinTag(CollapsibleQueueSemantics.QUEUE_TAG).and(hasText(it)))
+                    .isDisplayed()
+            }
         }
 
         return this
@@ -218,6 +230,42 @@ class ExpandedPlayerPage(
                 }
         }
         return this
+    }
+
+    /** Taps the keep-screen-on badge in its [on] state. Turning on opens the warning dialog. */
+    fun clickKeepScreenOnBadge(on: Boolean): ExpandedPlayerPage {
+        assertKeepScreenOnBadge(on)
+        composeTestRule.onNodeWithContentDescription(keepScreenOnBadgeContentDescription(on)).performClick()
+        return this
+    }
+
+    fun confirmKeepScreenOn(): ExpandedPlayerPage = answerKeepScreenOnDialog(Res.string.common_continue.get())
+
+    fun cancelKeepScreenOn(): ExpandedPlayerPage = answerKeepScreenOnDialog(Res.string.common_cancel.get())
+
+    private fun answerKeepScreenOnDialog(button: String): ExpandedPlayerPage {
+        composeTestRule.onNodeWithText(Res.string.keep_screen_on_title.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(button).performClick()
+        return this
+    }
+
+    /** waitUntil — the badge flips after the dialog closes, which lags the button click. */
+    fun assertKeepScreenOnBadge(on: Boolean): ExpandedPlayerPage {
+        val description = keepScreenOnBadgeContentDescription(on)
+        composeTestRule.waitUntil("keep screen on badge '$description' is displayed") {
+            composeTestRule.onNodeWithContentDescription(description).isDisplayed()
+        }
+        return this
+    }
+
+    fun collapse() {
+        composeTestRule.onNodeWithContentDescription("Collapse").performClick()
+    }
+
+    private fun keepScreenOnBadgeContentDescription(on: Boolean): String = if (on) {
+        Res.string.cd_keep_screen_on_disable.get()
+    } else {
+        Res.string.cd_keep_screen_on_enable.get()
     }
 
     private fun getSleepTimerBadgeContentDescription(active: Boolean): String {

@@ -12,15 +12,18 @@ import io.music_assistant.client.ui.compose.ScreenSemantics
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.app_name
 import musicassistantclient.composeapp.generated.resources.settings_connect
-import musicassistantclient.composeapp.generated.resources.settings_connect_saved
+import musicassistantclient.composeapp.generated.resources.settings_connect_as
 import musicassistantclient.composeapp.generated.resources.settings_connection_method
 
 class ConnectPage(private val composeTestRule: ComposeTestRule, private val savedCredentials: Boolean = false) : Page {
     override fun assert() {
         composeTestRule.onNode(
             hasTestTag(ScreenSemantics.TITLE_TAG).and(hasText(Res.string.app_name.get())),
-        ).assertIsDisplayed()
-        composeTestRule.onNodeWithText(Res.string.settings_connection_method.get()).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
+        // The known servers come first, so the form can be below the fold.
+        composeTestRule.onNodeWithText(Res.string.settings_connection_method.get())
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     fun connect(): AuthenticatePage {
@@ -43,7 +46,8 @@ class ConnectPage(private val composeTestRule: ComposeTestRule, private val save
 
     private fun clickConnect() {
         if (savedCredentials) {
-            composeTestRule.onNodeWithText(Res.string.settings_connect_saved.get())
+            // The button names the saved user: "Connect as <name>".
+            composeTestRule.onNode(hasText(Res.string.settings_connect_as.get("").trim(), substring = true))
                 .performScrollTo()
                 .assertIsDisplayed()
                 .performClick()

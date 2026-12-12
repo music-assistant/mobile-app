@@ -6,7 +6,9 @@ import io.music_assistant.client.data.model.server.RefreshItemAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class FakeItemDetailsMainDataSource : ItemDetailsMainDataSource {
+class FakeItemDetailsMainDataSource(
+    override val selectedPlayer: PlayerData? = null,
+) : ItemDetailsMainDataSource {
     override val refreshItemAccess: StateFlow<RefreshItemAccess> =
         MutableStateFlow(RefreshItemAccess.NONE)
 
@@ -18,6 +20,4 @@ class FakeItemDetailsMainDataSource : ItemDetailsMainDataSource {
 
     override val grantedScopes: StateFlow<GrantedScopes> =
         MutableStateFlow(GrantedScopes.NONE)
-
-    override val selectedPlayer: PlayerData? = null
 }

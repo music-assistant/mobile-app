@@ -41,7 +41,7 @@ import io.music_assistant.client.data.model.client.toAbsoluteSeekSeconds
 import io.music_assistant.client.data.withPresentationChapter
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.home.QueueDisplayRow
-import io.music_assistant.client.ui.compose.home.buildDisplayRows
+import io.music_assistant.client.ui.compose.home.systemQueueRows
 import io.music_assistant.client.utils.formatDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -384,12 +384,11 @@ class SharedMediaSessionManager(
         // Queue (separate session property). Dedup on the stable id list: setQueue is an
         // expensive IPC write AA hosts react to, so unrelated emissions (volume, etc.)
         // must not churn it.
-        // Rows mirror the in-app queue: chapter rows follow the current audiobook.
+        // Rows mirror the in-app queue: chapter rows follow the current audiobook. Only the
+        // window around the current item is loaded, so the host gets that window, not the queue.
         scope.launch {
             sourcePlayerData()
-                .map { (player, _) ->
-                    player.queueItems.orEmpty().buildDisplayRows(player.queueInfo?.currentItem?.id)
-                }
+                .map { (player, _) -> player.systemQueueRows() }
                 .distinctUntilChanged { old, new -> old.map { it.key } == new.map { it.key } }
                 .collect { rows -> updateQueue(rows.toSessionQueue()) }
         }
@@ -522,9 +521,7 @@ class SharedMediaSessionManager(
 
             override fun onSkipToQueueItem(id: Long) {
                 val playerData = currentPlayer() ?: return
-                val row = playerData.queueItems.orEmpty()
-                    .buildDisplayRows(playerData.queueInfo?.currentItem?.id)
-                    .find { it.sessionId == id } ?: return
+                val row = playerData.systemQueueRows().find { it.sessionId == id } ?: return
                 dataSource.selectQueueRow(playerData, row)
             }
 

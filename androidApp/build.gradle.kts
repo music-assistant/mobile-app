@@ -22,7 +22,7 @@ android {
         applicationId = "io.music_assistant.client"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 21
+        versionCode = 22
         versionName = appVersionName
     }
     packaging {
@@ -134,6 +134,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.coil.compose)
     testImplementation(libs.robolectric)
+    testImplementation(libs.settings.multiplatform)
     testImplementation(libs.ktor.client.json)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.koin.test)

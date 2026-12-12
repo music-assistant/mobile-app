@@ -86,6 +86,21 @@ class AnswerTest {
     }
 
     @Test
+    fun listDecodeSkipsOnlyTheMalformedElement() {
+        // A player without its required id must not take the other players down with it.
+        val answer = envelope("""[{"player_id": "p1"}, {"type": "player"}, {"player_id": "p3"}]""")
+
+        assertEquals(listOf("p1", "p3"), answer.resultAsEach<ServerPlayer>()?.map { it.playerId })
+    }
+
+    @Test
+    fun listDecodeOfANonListResultIsNull() {
+        assertNull(envelopeNoResult().resultAsEach<ServerPlayer>())
+        assertNull(envelope("null").resultAsEach<ServerPlayer>())
+        assertNull(envelope("""{"player_id": "p1"}""").resultAsEach<ServerPlayer>())
+    }
+
+    @Test
     fun messageIdIsReadable() {
         val answer = envelopeNoResult()
 

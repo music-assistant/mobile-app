@@ -21,6 +21,7 @@ import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SendspinPlayer
 import io.music_assistant.sendspin.api.StopCause
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -295,11 +296,15 @@ class LocalPlayerAdapterTest {
         playingAt(currentIndex = 0, itemCount = 1, crossfadeEnabled = false)
         val data = await { adapter.localPlayerData.value?.takeIf { it.queueInfo?.crossfadeEnabled == false } }
         client.refused += APICommands.PLAYER_QUEUES_CROSSFADE
+        // The send runs on the adapter scope: without the gate, the refusal can revert the
+        // toggle before the optimistic value is read.
+        val answer = CompletableDeferred<Unit>().also { client.answerGate = it }
 
         adapter.handleLocalCommand(data, PlayerAction.ToggleCrossfade(current = false))
         assertEquals(true, adapter.localPlayerData.value?.queueInfo?.crossfadeEnabled, "optimistic")
 
         assertEquals(APICommands.PLAYER_QUEUES_CROSSFADE, client.nextSent().command)
+        answer.complete(Unit)
         val restored = await { adapter.localPlayerData.value?.queueInfo?.crossfadeEnabled?.takeUnless { it } }
         assertFalse(restored)
     }
@@ -386,12 +391,16 @@ class LocalPlayerAdapterTest {
 
         /** Commands that the server answers with an error. */
         val refused = mutableSetOf<String>()
+
+        /** While set, each answer waits for it, so a test can read the state before the answer lands. */
+        var answerGate: CompletableDeferred<Unit>? = null
         val recoveries = MutableStateFlow(0)
         val foreground = MutableSharedFlow<Unit>()
         override val foregroundEvents: Flow<Unit> = foreground
 
         override suspend fun sendRequest(request: Request): Result<Answer> {
             sent.send(request)
+            answerGate?.await()
             return Result.success(
                 Answer(
                     buildJsonObject {

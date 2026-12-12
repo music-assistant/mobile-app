@@ -53,7 +53,7 @@ internal class PairingHandler(
         val attempt = PendingAttempt(psk, serverId)
         synchronized(lock) { pending = attempt }
         logger.i { "Starting pairing-PSK attempt" }
-        if (wire == WireVersion.SPEC_1_0) {
+        if (wire.isSpec) {
             sendJson(
                 SendspinJson.encodeToString(ClientPairInitMessage(payload = ClientPairInitPayload(pairingIndex))),
             )

@@ -1,6 +1,8 @@
 package io.music_assistant.client.api
 
 import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.model.client.SortField
+import io.music_assistant.client.data.model.client.SortOption
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +24,18 @@ class PlayMediaRequestTest {
     }
 
     @Test
+    fun aPlayWithoutOptionLeavesTheQueueOptionToTheServer() {
+        val request = Request.Library.play(
+            media = listOf("library://track/7"),
+            queueOrPlayerId = "queue-1",
+            option = null,
+            endlessMixMode = false,
+        )
+
+        assertEquals(setOf("media", "radio_mode", "queue_id"), request.args?.keys)
+    }
+
+    @Test
     fun shuffleAndStartFromBeginningAreSentOnlyWhenSet() {
         val request = Request.Library.play(
             media = listOf("library://podcast_episode/7"),
@@ -34,5 +48,19 @@ class PlayMediaRequestTest {
 
         assertEquals(JsonPrimitive(true), request.args?.get("shuffle"))
         assertEquals(JsonPrimitive(true), request.args?.get("start_from_beginning"))
+    }
+
+    @Test
+    fun aSortIsSentAsSortFieldAndDirection() {
+        val request = Request.Library.play(
+            media = listOf("library://playlist/3"),
+            queueOrPlayerId = "queue-1",
+            option = QueueOption.REPLACE,
+            endlessMixMode = false,
+            sort = SortOption(SortField.ALBUM_NAME, descending = true),
+        )
+
+        assertEquals(JsonPrimitive("album_name"), request.args?.get("sort_field"))
+        assertEquals(JsonPrimitive("desc"), request.args?.get("sort_direction"))
     }
 }

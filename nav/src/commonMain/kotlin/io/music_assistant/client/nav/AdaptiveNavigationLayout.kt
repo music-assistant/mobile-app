@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberWideNavigationRailState
@@ -82,7 +84,9 @@ import compose.icons.tablericons.GripVertical
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.VerticalBarArea
 import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.ui.utils.copy
 import io.music_assistant.client.ui.utils.fadingEdges
+import io.music_assistant.client.ui.utils.menuHeightBound
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableColumn
 
@@ -180,6 +184,7 @@ private fun RailLayout(
                             editState = editState,
                         )
                     },
+                    contentPadding = WideNavigationRailDefaults.ContentPadding.copy(bottom = 0.dp),
                 ) {
                     SidebarSections(
                         sections = sections,
@@ -386,7 +391,7 @@ private fun SidebarSections(
     val reserveHandle = sections.any { it.reorderable }
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         sections.forEachIndexed { index, section ->
@@ -536,7 +541,11 @@ private fun VerticalNavigationBar(
                             onClick = { overflowOpen = true },
                         ),
                     )
-                    DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenu(
+                        modifier = Modifier.menuHeightBound(),
+                        expanded = overflowOpen,
+                        onDismissRequest = { overflowOpen = false },
+                    ) {
                         overflow.forEach { entry ->
                             DropdownMenuItem(
                                 text = { Text(entry.label) },

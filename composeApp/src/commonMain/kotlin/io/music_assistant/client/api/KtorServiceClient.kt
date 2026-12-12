@@ -651,6 +651,10 @@ class KtorServiceClient(
         }
     }
 
+    /**
+     * Ends the sign-in on this device only. `auth/logout` is not sent, because the server
+     * deletes the token with it, and the token stays saved for the Known servers list.
+     */
     override fun logout() {
         sessionHold.clear()
         if (_sessionState.value !is SessionState.Connected) return
@@ -659,12 +663,6 @@ class KtorServiceClient(
                 authProcessState = AuthProcessState.LoggedOut,
                 user = null,
             ) ?: it
-        }
-        launch {
-            try {
-                sendRequestRaw(Request.Auth.logout())
-            } catch (_: Exception) {
-            }
         }
     }
 
@@ -860,7 +858,7 @@ class KtorServiceClient(
 
     private fun savedTokenForState(state: SessionState.Connected): String? {
         // Null until `server/hello` lands: without the server id there is no token to find.
-        return state.serverInfo?.serverId?.let { settings.getTokenForServer(it) }
+        return state.serverInfo?.serverId?.let { settings.savedLogin(it)?.token }
     }
 
     override suspend fun sendRequest(request: Request): Result<Answer> {
