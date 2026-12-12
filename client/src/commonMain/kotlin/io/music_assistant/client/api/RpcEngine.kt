@@ -13,7 +13,7 @@ import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /** Distinguishes loss of the request's connection from a server error. */
-internal class ConnectionLostException(message: String) : Exception(message)
+class ConnectionLostException(message: String) : Exception(message)
 
 /** The server did not answer a request on a live connection in time. */
 internal class RequestTimeoutException(command: String, timeoutMs: Long) :

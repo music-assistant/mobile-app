@@ -8,13 +8,8 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.music_assistant.client.utils.disableHardwareBitmaps
 
-/**
- * Pixel size every artwork is decoded at on color surfaces. Comfortably above kmpalette's internal
- * ~112x112 quantization area, so the extracted palette is identical regardless of how large the
- * artwork is drawn — and large enough that the hero now-playing art stays crisp.
- */
-const val ARTWORK_DECODE_SIZE = 512
-
+// ARTWORK_DECODE_SIZE lives in :client (ArtworkDecodeSize.kt), shared with the image-proxy URL
+// building; same imageloader package, so it resolves here without an import.
 private fun artworkCacheKey(url: String) = "artwork@$ARTWORK_DECODE_SIZE:$url"
 
 /**

@@ -30,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * that broke the auth handshake on first connect; do not reintroduce.
  */
 @OptIn(ExperimentalKtorApi::class)
-class DataChannelWrapper internal constructor(
+class DataChannelWrapper(
     private val dataChannel: WebRtcDataChannel?,
     connectionEvents: SharedFlow<DataChannelEvent>?,
     receiveSource: DataChannelReceiveSource,
