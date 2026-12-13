@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -43,9 +42,6 @@ import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.night_sight_auto
-import musicassistantclient.composeapp.generated.resources.player_autoplay
-import musicassistantclient.composeapp.generated.resources.player_crossfade
-import musicassistantclient.composeapp.generated.resources.player_keep_screen_on
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -172,10 +168,6 @@ private fun KeepScreenOnBadge(tint: Color, on: Boolean, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
         )
-        Text(
-            text = stringResource(Res.string.player_keep_screen_on),
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 
@@ -194,10 +186,6 @@ private fun CrossfadeBadge(tint: Color, on: Boolean, onClick: (() -> Unit)?) {
             imageVector = CrossfadeIcon,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_crossfade),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
@@ -222,10 +210,6 @@ private fun AutoplayBadge(tint: Color, on: Boolean, repeatLocked: Boolean, onCli
             imageVector = Icons.Default.AllInclusive,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_autoplay),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
