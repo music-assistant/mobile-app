@@ -104,9 +104,6 @@ internal fun sessionTransportActions(data: MediaNotificationData): Long {
     return actions
 }
 
-// The API 33+ media card shows the first two custom actions; the pre-33 notification mirrors it.
-private const val NOTIFICATION_CUSTOM_ACTION_SLOTS = 2
-
 // Give Sendspin time to start without briefly blocking and rebuilding the car session.
 internal const val SESSION_BLOCK_DEBOUNCE_MS = 1500L
 
@@ -179,8 +176,7 @@ class SharedMediaSessionManager(
     // Below API 33 SystemUI draws only the notification's own title, text and actions
     // (it does not read them from the session), so the content carries them and changes
     // on track and play/pause changes. [trackKey] stops the StateFlow from conflating
-    // consecutive tracks that share artwork and metadata. The two notification slots
-    // stay together for long-form seeking even when the session offers a player switcher.
+    // consecutive tracks that share artwork and metadata.
     data class NotificationContent(
         val trackKey: Long?,
         val bitmap: Bitmap?,
@@ -188,7 +184,7 @@ class SharedMediaSessionManager(
         val artist: String,
         val isPlaying: Boolean,
         val customActions: List<NotificationCustomAction>,
-        val isLongFormContent: Boolean,
+        val layout: NotificationLayout,
     )
 
     // Plain values, not PlaybackStateCompat.CustomAction: that class has identity equality,
@@ -362,16 +358,15 @@ class SharedMediaSessionManager(
                     // multiPlayer only gates the "(on <player>)" artist suffix, and
                     // playerName is already null for the local player — so always pass
                     // true to keep the remote-player suffix even for a single player.
+                    val actions = notificationActions(data)
                     _notificationContent.value = NotificationContent(
                         trackKey = data.longItemId,
                         bitmap = bitmap,
                         title = titleMetadata(data),
                         artist = artistMetadata(data, multiPlayer = true),
                         isPlaying = data.isPlaying,
-                        isLongFormContent = data.isLongFormContent,
-                        customActions = sessionActions(data)
-                            .filterNot { data.isLongFormContent && it == SessionAction.SWITCH_PLAYER }
-                            .take(NOTIFICATION_CUSTOM_ACTION_SLOTS)
+                        layout = notificationLayout(actions),
+                        customActions = actions
                             .map { action ->
                                 customAction(action, data).let {
                                     NotificationCustomAction(it.action, it.name.toString(), it.icon)
