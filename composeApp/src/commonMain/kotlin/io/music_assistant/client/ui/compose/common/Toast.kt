@@ -26,7 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import kotlinx.coroutines.delay
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 enum class ToastDuration(val millis: Long) {
     SHORT(2000L),
@@ -34,7 +38,8 @@ enum class ToastDuration(val millis: Long) {
 }
 
 data class ToastData(
-    val message: String,
+    val id: String,
+    val message: DisplayString,
     val duration: ToastDuration = ToastDuration.SHORT,
 )
 
@@ -42,12 +47,31 @@ class ToastState {
     private val _currentToast = mutableStateOf<ToastData?>(null)
     val currentToast: State<ToastData?> = _currentToast
 
-    fun showToast(message: String, duration: ToastDuration = ToastDuration.SHORT) {
-        _currentToast.value = ToastData(message, duration)
+    fun showToast(message: String, duration: ToastDuration = ToastDuration.SHORT): String {
+        return showToast(message.toDisplayString(), duration)
     }
 
-    fun hideToast() {
-        _currentToast.value = null
+    /**
+     * Shows a toast and return's its ID
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    fun showToast(message: DisplayString, duration: ToastDuration): String {
+        val id = Uuid.generateV4().toString()
+        _currentToast.value = ToastData(id, message, duration)
+        return id
+    }
+
+    /**
+     * Hides the current toast or just the toast with [id] if it is non-null
+     */
+    fun hideToast(id: String? = null) {
+        if (id != null) {
+            if (_currentToast.value?.id == id) {
+                _currentToast.value = null
+            }
+        } else {
+            _currentToast.value = null
+        }
     }
 }
 
@@ -88,7 +112,7 @@ fun ToastHost(
         ) {
             currentToast?.let { toast ->
                 ToastItem(
-                    message = toast.message,
+                    message = toast.message.string(),
                     modifier = Modifier.padding(16.dp),
                 )
             }
