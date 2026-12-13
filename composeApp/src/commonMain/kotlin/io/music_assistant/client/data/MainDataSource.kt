@@ -1459,7 +1459,7 @@ class MainDataSource(
                     when (event) {
                         is PlayerAddedEvent -> {
                             playerFactory.create(event.data)
-                                .takeIf { it.isGroupable }
+                                .takeIf { it.isEnabled }
                                 ?.let { newPlayer ->
                                     _serverPlayers.update { oldState ->
                                         when (oldState) {
@@ -1512,7 +1512,7 @@ class MainDataSource(
                                     is DataState.Data -> {
                                         val players = oldState.data
                                         DataState.Data(
-                                            if (data.isGroupable) {
+                                            if (data.isEnabled) {
                                                 if (players.any { it.id == data.id }) {
                                                     players.map { if (it.id == data.id) data else it }
                                                 } else {
@@ -1732,10 +1732,10 @@ class MainDataSource(
             apiClient.sendRequest(Request.Player.all())
                 .resultAsEach<ServerPlayer>()?.let { playerFactory.createList(it) }
                 ?.let { list ->
-                    // A hidden player stays: it is in no list, but it takes part in grouping.
-                    val groupablePlayers = list.filter { it.isGroupable }
+                    // A hidden player stays: it is in no list, but a group shows it as a member.
+                    val enabledPlayers = list.filter { it.isEnabled }
                     _serverPlayers.update {
-                        DataState.Data(groupablePlayers)
+                        DataState.Data(enabledPlayers)
                     }
                     // Forward to repository: real player if found, synthetic if not. The local
                     // player is looked up in the full list: the server hides it by default, and
@@ -1870,9 +1870,9 @@ class MainDataSource(
          * server players in the saved order. The server copy of the local player is left out:
          * the adapter is its source of truth, and the server hides the phone by default. The
          * local player gets its sync parent from its own server state, so the "playing with"
-         * overlay is as stable as the state. Grouping follows the web frontend: a hidden player
-         * is in no list, but it stays a member and a candidate of the groups of the listed
-         * players ([Player.isGroupable]). A hidden phone is private, so it takes no part.
+         * overlay is as stable as the state. Only a listed player is a child candidate or offers
+         * children. A hidden player is in no list: a leader shows it only while it is a member,
+         * so that it can leave the group.
          */
         internal fun mergePlayerDataList(
             localPlayerId: String,
@@ -1908,11 +1908,9 @@ class MainDataSource(
                 if (parent != null) {
                     emptyList()
                 } else {
-                    candidates.mapNotNull {
-                    it.asChildBindFor(
-                        player,
-                    )
-                }
+                    candidates.mapNotNull { candidate ->
+                        candidate.asChildBindFor(player)?.takeIf { candidate.isListed || it.isBound }
+                    }
                 }
 
             val local = localData?.let { data ->

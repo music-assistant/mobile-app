@@ -12,10 +12,10 @@ data class Player(
     /** The player passes the user-facing visibility filters: enabled, not hidden. */
     val isListed: Boolean,
     /**
-     * The player takes part in grouping. A player that the user hides leaves the player lists
-     * only. A hidden private player belongs to one device and takes no part.
+     * The player is enabled on the server. A hidden player is enabled and not listed: a group
+     * dialog shows it only while it is a member, so that it can leave the group.
      */
-    val isGroupable: Boolean = isListed,
+    val isEnabled: Boolean = isListed,
     /** The server can currently reach the device. It drops every command while this is false. */
     val isAvailable: Boolean,
     /** The player waits for an interactive setup step. No power command can help it. */

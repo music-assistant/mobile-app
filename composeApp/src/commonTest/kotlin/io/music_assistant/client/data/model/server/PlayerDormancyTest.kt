@@ -90,11 +90,9 @@ class PlayerDormancyTest {
     }
 
     @Test
-    fun `a hidden player takes part in grouping unless it is private`() {
-        assertTrue(player("""{"player_id": "p", "hide_in_ui": true}""").isGroupable)
-        assertTrue(player("""{"player_id": "p", "private": true}""").isGroupable)
-        assertFalse(player("""{"player_id": "p", "hide_in_ui": true, "private": true}""").isGroupable)
-        assertFalse(player("""{"player_id": "p", "enabled": false}""").isGroupable)
+    fun `a hidden player stays enabled and a disabled one does not`() {
+        assertTrue(player("""{"player_id": "p", "hide_in_ui": true}""").isEnabled)
+        assertFalse(player("""{"player_id": "p", "enabled": false}""").isEnabled)
     }
 
     @Test

@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
 
 /**
  * [MainDataSource.mergePlayerDataList]: the local player comes from the adapter whether or not
- * the server lists it and carries its sync parent. It takes part in grouping, as a child
- * candidate and as a leader, only while the server lists it, like in the web frontend.
+ * the server lists it and carries its sync parent. It is a child candidate and a leader only
+ * while the server lists it. A hidden player shows only as a member of the group it is in.
  */
 class MergePlayerDataListTest {
     private val leader = player(id = "leader", name = "Kitchen").copy(
@@ -42,28 +42,21 @@ class MergePlayerDataListTest {
     }
 
     @Test
-    fun `the leader offers the listed local player as a bound child and not a hidden one`() {
-        val hidden = mergePlayerDataList(
-            localPlayerId = LOCAL_ID,
-            serverPlayers = listOf(leader),
-            sortedIds = null,
-            queues = emptyList(),
-            localData = localMember,
-            oldPlayers = emptyList(),
-        )
-        val listed = mergePlayerDataList(
-            localPlayerId = LOCAL_ID,
-            serverPlayers = listOf(leader, localMember.player),
-            sortedIds = null,
-            queues = emptyList(),
-            localData = localMember,
-            oldPlayers = emptyList(),
-        )
+    fun `the leader shows the local member as a bound child whether it is listed or hidden`() {
+        listOf(localMember.player, localMember.player.copy(isListed = false)).forEach { serverCopy ->
+            val list = mergePlayerDataList(
+                localPlayerId = LOCAL_ID,
+                serverPlayers = listOf(leader, serverCopy),
+                sortedIds = null,
+                queues = emptyList(),
+                localData = localMember,
+                oldPlayers = emptyList(),
+            )
 
-        assertTrue(hidden.single { it.playerId == "leader" }.childrenBinds.isEmpty())
-        val child = listed.single { it.playerId == "leader" }.childrenBinds.single()
-        assertEquals(LOCAL_ID, child.id)
-        assertTrue(child.isBound)
+            val child = list.single { it.playerId == "leader" }.childrenBinds.single()
+            assertEquals(LOCAL_ID, child.id)
+            assertTrue(child.isBound)
+        }
     }
 
     @Test
@@ -74,7 +67,7 @@ class MergePlayerDataListTest {
         val other = player(id = "office", name = "Office")
         val hidden = mergePlayerDataList(
             localPlayerId = LOCAL_ID,
-            serverPlayers = listOf(other),
+            serverPlayers = listOf(other, alone.player.copy(isListed = false)),
             sortedIds = null,
             queues = emptyList(),
             localData = alone,
@@ -128,12 +121,12 @@ class MergePlayerDataListTest {
     }
 
     @Test
-    fun `a hidden player is in no list and stays a member and a candidate of the groups`() {
-        val hiddenMember = player(id = "sub", name = "Sub").copy(isListed = false, isGroupable = true)
-        val hiddenCandidate = player(id = "patio", name = "Patio").copy(isListed = false, isGroupable = true)
+    fun `a hidden player is in no list and shows only as a member of a group`() {
+        val hiddenMember = player(id = "sub", name = "Sub").copy(isListed = false)
+        val hiddenOther = player(id = "patio", name = "Patio").copy(isListed = false)
         val list = mergePlayerDataList(
             localPlayerId = LOCAL_ID,
-            serverPlayers = listOf(leader.copy(groupMembers = setOf("leader", "sub")), hiddenMember, hiddenCandidate),
+            serverPlayers = listOf(leader.copy(groupMembers = setOf("leader", "sub")), hiddenMember, hiddenOther),
             sortedIds = null,
             queues = emptyList(),
             localData = null,
@@ -141,10 +134,9 @@ class MergePlayerDataListTest {
         )
 
         assertEquals(listOf("leader"), list.map { it.playerId })
-        assertEquals(
-            mapOf("patio" to false, "sub" to true),
-            list.single().childrenBinds.associate { it.id to it.isBound },
-        )
+        val child = list.single().childrenBinds.single()
+        assertEquals("sub", child.id)
+        assertTrue(child.isBound)
     }
 
     @Test

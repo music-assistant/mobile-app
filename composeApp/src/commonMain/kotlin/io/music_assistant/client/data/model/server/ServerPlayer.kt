@@ -52,8 +52,6 @@ data class ServerPlayer(
     @SerialName("display_name") val displayName: String = "",
     @SerialName("hidden") val hidden: Boolean? = null,
     @SerialName("hide_in_ui") val hideInUi: Boolean? = null,
-    /** The player belongs to one device, such as a phone or a browser. */
-    @SerialName("private") val isPrivate: Boolean? = null,
     // Nullable: distinguishes "server didn't send one" from a real value, and tolerates a
     // missing key or explicit null without failing the whole player's deserialization.
     @SerialName("icon") val icon: String? = null,
