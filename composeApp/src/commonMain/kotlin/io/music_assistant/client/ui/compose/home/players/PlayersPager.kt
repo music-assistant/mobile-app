@@ -150,7 +150,6 @@ import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.WindowClass
-import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.sendspin.api.PlayerState
@@ -166,10 +165,6 @@ import musicassistantclient.composeapp.generated.resources.bound_player_joined_t
 import musicassistantclient.composeapp.generated.resources.bound_player_part_of_group
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with_group
-import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
-import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
-import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
-import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_mute
 import musicassistantclient.composeapp.generated.resources.cd_unmute
@@ -895,22 +890,13 @@ private fun ExpandedPlayerPage(
                 repeatLocksAutoplay = repeatLocksAutoplay,
                 onToggleAutoplay = { current ->
                     playerAction(player, PlayerAction.ToggleDontStopTheMusic(current = current))
-                    if (current) {
-                        showToast(Res.string.cd_autoplay_off.toDisplayString())
-                    } else {
-                        showToast(Res.string.cd_autoplay_on.toDisplayString())
-                    }
                 },
                 onToggleCrossfade = { current ->
                     playerAction(player, PlayerAction.ToggleCrossfade(current = current))
-                    if (current) {
-                        showToast(Res.string.cd_crossfade_off.toDisplayString())
-                    } else {
-                        showToast(Res.string.cd_crossfade_on.toDisplayString())
-                    }
                 },
                 keepScreenOn = keepScreenOn,
                 onToggleKeepScreenOn = onToggleKeepScreenOn,
+                showToast = showToast,
             )
 
             AnimatedVisibility(

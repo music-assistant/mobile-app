@@ -33,6 +33,8 @@ import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.icons.CrossfadeIcon
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
@@ -81,6 +83,7 @@ fun PlayerBadgesRow(
     keepScreenOn: Boolean,
     onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    showToast: (DisplayString) -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -124,7 +127,14 @@ fun PlayerBadgesRow(
                 tint = tint,
                 on = on,
                 repeatLocked = repeatLocked && !isDynamic,
-                onClick = { onToggleAutoplay(on) }
+                onClick = {
+                    onToggleAutoplay(on)
+                    if (on) {
+                        showToast(Res.string.cd_autoplay_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_autoplay_on.toDisplayString())
+                    }
+                }
                     .takeIf { !isDynamic && !repeatLocked && hasSomethingToPlay },
             )
         }
@@ -139,6 +149,11 @@ fun PlayerBadgesRow(
                 on = crossfadeEnabled,
                 onClick = {
                     onToggleCrossfade(crossfadeEnabled)
+                    if (crossfadeEnabled) {
+                        showToast(Res.string.cd_crossfade_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_crossfade_on.toDisplayString())
+                    }
                 }.takeIf { queueInfo.currentItem != null },
             )
         }
