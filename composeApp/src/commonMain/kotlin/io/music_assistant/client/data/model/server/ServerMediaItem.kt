@@ -78,6 +78,8 @@ data class ServerMediaItem(
     @SerialName("items") val items: List<ServerMediaItem>? = null,
     // BrowseFolder only: the server browse path to descend into (distinct from `uri`).
     @SerialName("path") val path: String? = null,
+    // RecommendationFolder only: an optional line of context under the row title.
+    @SerialName("subtitle") val subtitle: String? = null,
     // AudioSource only
     @SerialName("can_play_pause") val canPlayPause: Boolean? = null,
 ) {

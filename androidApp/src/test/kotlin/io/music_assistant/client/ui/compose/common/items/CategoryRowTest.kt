@@ -74,6 +74,31 @@ class CategoryRowTest {
         composeTestRule.onNodeWithText("title").assertIsDisplayed()
     }
 
+    @Test
+    fun `shows the subtitle under the title`() {
+        val itemCategory = ItemCategory<Nothing>(
+            id = "radios",
+            title = "title".toDisplayString(),
+            subtitle = "subtitle".toDisplayString(),
+            items = listOf(radioStation("Radio 1")),
+        )
+
+        composeTestRule.setContent {
+            CategoryRow(
+                itemCategory = itemCategory,
+                onNavigateClick = {},
+                onPlayClick = { _, _ -> },
+                playlistActions = StubPlaylistActions(),
+                libraryActions = StubLibraryActions(),
+                providerIconFetcher = { _, _, _ -> },
+            )
+        }
+
+        val title = composeTestRule.onNodeWithText("title").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val subtitle = composeTestRule.onNodeWithText("subtitle").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(title.bottom <= subtitle.top, "subtitle top ${subtitle.top} is above title bottom ${title.bottom}")
+    }
+
     // 70% of this width is more than the 360 dp column cap.
     @Test
     @Config(qualifiers = "w950dp-h650dp-land")

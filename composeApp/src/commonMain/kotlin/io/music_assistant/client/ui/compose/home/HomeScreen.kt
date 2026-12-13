@@ -277,6 +277,7 @@ internal fun getCategories(
                     category = ItemCategory(
                         id = row.folder.itemId,
                         title = row.folder.displayName.toDisplayString(),
+                        subtitle = row.folder.subtitle?.toDisplayString(),
                         items = row.resolvedItems.orEmpty(),
                         lazyListKey = row.folder.lazyListKey(),
                         tag = HomeScreenSemantics.rowTag(row.folder.itemId),

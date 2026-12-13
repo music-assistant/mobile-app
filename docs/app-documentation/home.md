@@ -2,6 +2,8 @@
 
 The **Discover** page shows the rows of the **Discover** view of Music Assistant. The rows come from your Music Assistant server. The page also shows a **Shortcuts** row if you have shortcuts in the Music Assistant web app.
 
+Some rows have a subtitle from the server, for example the reason for the recommendation. The subtitle shows below the title of the row.
+
 The app has its own [Players Pager](players-pager.md) to control your Music Assistant players.
 
 ## Refreshing Discover
