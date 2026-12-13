@@ -5,9 +5,11 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.testTrack
 import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.ui.utils.toDisplayString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -20,6 +22,7 @@ class HomeScreenCategoriesTest {
     private fun folder(
         itemId: String,
         provider: String = "library",
+        subtitle: String? = null,
     ) = RecommendationFolder(
         itemId = itemId,
         provider = provider,
@@ -27,6 +30,7 @@ class HomeScreenCategoriesTest {
         uri = null,
         images = emptyMap(),
         items = null,
+        subtitle = subtitle,
     )
 
     private fun loadingRow(itemId: String, provider: String = "library") =
@@ -96,6 +100,19 @@ class HomeScreenCategoriesTest {
         )
 
         assertEquals(listOf("shortcuts", "a"), result.map { it.first.category.id })
+    }
+
+    @Test
+    fun rowSubtitleIsCarriedIntoTheCategory() {
+        val withSubtitle = RecommendationRowState(
+            folder("a", subtitle = "Because you played Blue"),
+            DataState.Data(listOf(testTrack())),
+        )
+
+        val result = categories(listOf(withSubtitle, resolvedRow("b", items = listOf(testTrack()))))
+
+        assertEquals("Because you played Blue".toDisplayString(), result[0].first.category.subtitle)
+        assertNull(result[1].first.category.subtitle)
     }
 
     @Test

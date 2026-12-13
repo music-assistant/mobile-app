@@ -20,6 +20,8 @@ data class RecommendationFolder(
     val path: String? = null,
     // The server marks a folder it can enqueue (with every playable item beneath it); off by default.
     override val isPlayable: Boolean = false,
+    // An optional line of context that the server gives a recommendation row; null for browse folders.
+    override val subtitle: String? = null,
 ) : AppMediaItem() {
     // No favorite state, so the copy is the item itself.
     override fun withFavorite(favorite: Boolean?) = this
@@ -49,10 +51,11 @@ data class RecommendationFolder(
         return other is RecommendationFolder &&
                 super.equals(other) &&
                 items == other.items &&
-                path == other.path
+                path == other.path &&
+                subtitle == other.subtitle
     }
 
     override fun hashCode(): Int {
-        return super.hashCode() + items.hashCode() + path.hashCode()
+        return super.hashCode() + items.hashCode() + path.hashCode() + subtitle.hashCode()
     }
 }

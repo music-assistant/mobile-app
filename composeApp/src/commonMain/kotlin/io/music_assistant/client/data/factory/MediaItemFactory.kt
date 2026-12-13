@@ -120,6 +120,7 @@ class MediaItemFactory(
                 items = items?.let { createList(it) },
                 path = path,
                 isPlayable = isPlayable == true,
+                subtitle = subtitle?.takeIf { it.isNotBlank() },
             )
 
             MediaType.COLLECTION -> {

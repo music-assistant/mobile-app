@@ -1,11 +1,13 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.NewPlaylist
@@ -72,6 +74,68 @@ class CategoryRowTest {
         }
 
         composeTestRule.onNodeWithText("title").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the subtitle under the title`() {
+        val itemCategory = ItemCategory<Nothing>(
+            id = "radios",
+            title = "title".toDisplayString(),
+            subtitle = "subtitle".toDisplayString(),
+            items = listOf(radioStation("Radio 1")),
+        )
+
+        composeTestRule.setContent {
+            CategoryRow(
+                itemCategory = itemCategory,
+                onNavigateClick = {},
+                onPlayClick = { _, _ -> },
+                playlistActions = StubPlaylistActions(),
+                libraryActions = StubLibraryActions(),
+                providerIconFetcher = { _, _, _ -> },
+            )
+        }
+
+        val title = composeTestRule.onNodeWithText("title").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val subtitle = composeTestRule.onNodeWithText("subtitle").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(title.bottom <= subtitle.top, "subtitle top ${subtitle.top} is above title bottom ${title.bottom}")
+    }
+
+    // At this scale the title and the subtitle are taller than the 56 dp minimum of the header.
+    @Test
+    @Config(fontScale = 2f)
+    fun `the header does not squeeze the subtitle at a large font scale`() {
+        val itemCategory = ItemCategory<Nothing>(
+            id = "radios",
+            title = "title".toDisplayString(),
+            subtitle = "subtitle".toDisplayString(),
+            items = listOf(radioStation("Radio 1")),
+        )
+
+        composeTestRule.setContent {
+            CategoryRow(
+                itemCategory = itemCategory,
+                onNavigateClick = {},
+                onPlayClick = { _, _ -> },
+                playlistActions = StubPlaylistActions(),
+                libraryActions = StubLibraryActions(),
+                providerIconFetcher = { _, _, _ -> },
+            )
+        }
+
+        val subtitleNode = composeTestRule.onNodeWithText("subtitle").assertIsDisplayed()
+        // A squeezed Text is shorter than the paragraph it lays out.
+        val layout = mutableListOf<TextLayoutResult>()
+        subtitleNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        val paragraphHeight = layout.single().multiParagraph.height
+        val nodeHeight = subtitleNode.fetchSemanticsNode().size.height
+        assertTrue(
+            nodeHeight >= paragraphHeight,
+            "the header squeezes the subtitle to $nodeHeight px of $paragraphHeight px",
+        )
+        val subtitle = subtitleNode.getUnclippedBoundsInRoot()
+        val item = composeTestRule.onNodeWithContentDescription("Radio 1").getUnclippedBoundsInRoot()
+        assertTrue(subtitle.bottom <= item.top, "subtitle bottom ${subtitle.bottom} is below the row top ${item.top}")
     }
 
     // 70% of this width is more than the 360 dp column cap.

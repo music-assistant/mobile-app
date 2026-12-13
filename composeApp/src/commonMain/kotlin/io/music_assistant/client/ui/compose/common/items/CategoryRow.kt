@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -154,6 +155,7 @@ fun <T> CategoryRow(
     val title = itemCategory.title.string()
     CategoryRow(
         title = title,
+        subtitle = itemCategory.subtitle?.string(),
         actions = {
             if (itemCategory.filter != null) {
                 FilterSelector(
@@ -190,6 +192,7 @@ fun <T> CategoryRow(
 @Composable
 fun CategoryRow(
     title: String,
+    subtitle: String? = null,
     actions: @Composable () -> Unit = {},
     onNavigateClick: (AppMediaItem) -> Unit,
     containerItem: AppMediaItem? = null,
@@ -326,7 +329,23 @@ fun CategoryRow(
         RowWithTitle(
             modifier = modifier,
             title = {
-                Text(title)
+                Column {
+                    // A title above a subtitle keeps one line, so the subtitled rows keep one header height.
+                    Text(
+                        text = title,
+                        maxLines = if (subtitle == null) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    subtitle?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             },
             actions = actions,
         ) {
@@ -383,16 +402,20 @@ private fun RowWithTitle(
     Column(modifier) {
         Row(
             modifier = Modifier
-                .height(56.dp)
+                // The header grows past 56 dp for a subtitle at a large font scale, instead of a clip.
+                .heightIn(min = 56.dp)
                 .fillMaxWidth()
-                .padding(start = 16.dp),
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProvideTextStyle(
-                value = MaterialTheme.typography.titleMedium,
-            ) {
-                title()
+            // The title yields to the actions, so a long title or subtitle ends in an ellipsis.
+            Box(Modifier.weight(1f, fill = false)) {
+                ProvideTextStyle(
+                    value = MaterialTheme.typography.titleMedium,
+                ) {
+                    title()
+                }
             }
 
             Row {
@@ -415,6 +438,8 @@ data class ItemCategory<T>(
     val id: String,
     val title: DisplayString,
     val items: List<AppMediaItem>,
+    // An optional line under the title, from the server (recommendation rows).
+    val subtitle: DisplayString? = null,
     val list: ItemList? = null,
     val filter: Filter<T>? = null,
     val lazyListKey: String = id,
