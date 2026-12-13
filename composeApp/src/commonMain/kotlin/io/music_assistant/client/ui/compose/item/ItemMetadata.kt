@@ -166,7 +166,7 @@ private fun FactText(text: String, textAlign: TextAlign, modifier: Modifier = Mo
 }
 
 /** The names of the music services that hold a library item, in the order of its mappings. */
-private fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): List<String> {
+internal fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): List<String> {
     val available = takeIf { isLibraryItem }?.providerMappings.orEmpty().filter { it.available }
     return available.filter { it.inLibrary == true }
         .ifEmpty { available.filter { it.inLibrary == null } }
