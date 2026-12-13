@@ -10,8 +10,8 @@ The project is in an early stage of development. Any help (especially from desig
 
 1. [Set up your development environment](DEV-ENVIRONMENT.md)
 2. [Find an issue](https://github.com/music-assistant/mobile-app/issues) to work on - if you've noticed something wrong or missing, please file an issue about it before creating a PR so it can be discussed
-3. Ask in the issue if you can work on it - this prevents multiple people from working on an issue at the same time
-4. Submit a PR with "Closes #<issue number>" at the top of the description
+3. Ask in the issue if you can work on it - this prevents multiple people from working on an issue at the same time and makes sure that a PR won't be rejected because the change is undesired
+4. Submit a PR with "Closes #<issue number>" at the top of the description - PRs without an issue (or by a user not assigned to an issue) will be closed
 
 ## Git workflow
 
