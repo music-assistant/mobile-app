@@ -12,14 +12,14 @@ sealed class DisplayString {
     @Composable
     abstract fun string(): String
 
-    class Raw(private val string: String) : DisplayString() {
+    data class Raw(val string: String) : DisplayString() {
         @Composable
         override fun string(): String {
             return string
         }
     }
 
-    class Resource(private val stringResource: StringResource) : DisplayString() {
+    data class Resource(val stringResource: StringResource) : DisplayString() {
         @Composable
         override fun string(): String {
             return stringResource(stringResource)

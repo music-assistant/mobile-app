@@ -83,7 +83,7 @@ fun PlayerBadgesRow(
     keepScreenOn: Boolean,
     onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    showToast: (DisplayString) -> Unit = {},
+    showToast: (DisplayString) -> Unit,
 ) {
     Row(
         modifier = modifier
