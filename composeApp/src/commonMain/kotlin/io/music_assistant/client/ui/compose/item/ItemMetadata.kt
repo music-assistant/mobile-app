@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.item
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ import musicassistantclient.composeapp.generated.resources.item_section_about_ep
 import musicassistantclient.composeapp.generated.resources.item_section_biography
 import musicassistantclient.composeapp.generated.resources.item_section_description
 import musicassistantclient.composeapp.generated.resources.item_section_review
+import musicassistantclient.composeapp.generated.resources.item_source
 import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
@@ -110,8 +112,8 @@ fun ItemFacts(
         (item as? PodcastEpisode)?.duration?.takeIf { it > 0 }?.toTotalDuration()?.localized(),
         (item as? Audiobook)?.publisher?.takeIf { it.isNotBlank() }
             ?.let { stringResource(Res.string.item_publisher, it) },
-        item.sourceNames(providerDetails),
     )
+    val sources = item.sourceNames(providerDetails)
     // The time of an audiobook gets its own line after the music services, so it never wraps between them.
     val bookTime = (item as? Audiobook)?.let { book ->
         listOfNotNull(
@@ -126,22 +128,36 @@ fun ItemFacts(
         ).takeIf { it.isNotEmpty() }
     }
     val owner = ownerLine?.localized()
-    if (facts.isEmpty() && bookTime == null && owner == null) return
+    if (facts.isEmpty() && sources.isEmpty() && bookTime == null && owner == null) return
 
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         facts.takeIf { it.isNotEmpty() }?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
+        if (sources.isNotEmpty()) {
+            var expanded by remember(item.uri, sources) { mutableStateOf(false) }
+            val multiple = sources.size > 1
+            val names = if (multiple && !expanded) sources.first() + "…" else sources.joinToString(", ")
+            FactText(
+                stringResource(Res.string.item_source, names),
+                textAlign,
+                if (multiple) {
+                    Modifier.clickable(role = Role.Button) { expanded = !expanded }.animateContentSize()
+                } else {
+                    Modifier
+                },
+            )
+        }
         bookTime?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
         owner?.let { FactText(it, textAlign) }
     }
 }
 
 @Composable
-private fun FactText(text: String, textAlign: TextAlign) {
+private fun FactText(text: String, textAlign: TextAlign, modifier: Modifier = Modifier) {
     Text(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         text = text,
         textAlign = textAlign,
         style = MaterialTheme.typography.bodyMedium,
@@ -150,13 +166,13 @@ private fun FactText(text: String, textAlign: TextAlign) {
 }
 
 /** The names of the music services that hold a library item, in the order of its mappings. */
-private fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): String? =
-    takeIf { isLibraryItem }?.providerMappings.orEmpty()
-        .filter { it.available }
+private fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): List<String> {
+    val available = takeIf { isLibraryItem }?.providerMappings.orEmpty().filter { it.available }
+    return available.filter { it.inLibrary == true }
+        .ifEmpty { available.filter { it.inLibrary == null } }
         .mapNotNull { (providerDetails(it.providerInstance) ?: providerDetails(it.providerDomain))?.name }
         .distinct()
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(", ")
+}
 
 @Composable
 private fun TotalDuration.localized(): String = when {

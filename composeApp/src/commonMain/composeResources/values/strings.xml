@@ -327,6 +327,7 @@
   <string name="item_finished">Finished</string>
   <string name="item_narrated_by">Narrated by %1$s</string>
   <string name="item_no_data">No data available</string>
+  <string name="item_source">Source: %1$s</string>
   <string name="item_publisher">Publisher: %1$s</string>
   <string name="item_section_about_episode">About this episode</string>
   <string name="item_section_biography">Biography</string>
