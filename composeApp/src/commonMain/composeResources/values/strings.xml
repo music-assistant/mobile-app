@@ -327,6 +327,14 @@
   <string name="item_finished">Finished</string>
   <string name="item_narrated_by">Narrated by %1$s</string>
   <string name="item_no_data">No data available</string>
+  <string name="item_source">Source: %1$s</string>
+  <string name="item_sources">Sources: %1$s</string>
+  <string name="item_sources_collapse">Collapse sources</string>
+  <string name="item_sources_expand">Show all sources</string>
+  <plurals name="item_sources_more">
+    <item quantity="one">%1$s +%2$d</item>
+    <item quantity="other">%1$s +%2$d</item>
+  </plurals>
   <string name="item_publisher">Publisher: %1$s</string>
   <string name="item_section_about_episode">About this episode</string>
   <string name="item_section_biography">Biography</string>
