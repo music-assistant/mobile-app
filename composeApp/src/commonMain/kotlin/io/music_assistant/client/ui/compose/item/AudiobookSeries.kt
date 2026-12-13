@@ -1,21 +1,22 @@
 package io.music_assistant.client.ui.compose.item
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -32,7 +33,6 @@ import io.music_assistant.client.data.model.client.items.MediaCollection
 import io.music_assistant.client.ui.compose.common.icons.BookshelfIcon
 import kotlinx.serialization.json.contentOrNull
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.item_part_of_series
 import musicassistantclient.composeapp.generated.resources.item_volume
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,15 +48,21 @@ internal fun AudiobookSeries(book: Audiobook, series: List<MediaCollection>, nav
         val current = books.indexOfFirst { it.itemId == book.itemId && it.provider == book.provider }
         if (current < 0) return@forEach
         key(book.itemId, collection.itemId) {
-            Row(
-                modifier = Modifier.clickable { navigate(collection) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            FilledTonalButton(
+                onClick = { navigate(collection) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = MaterialTheme.shapes.medium,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
             ) {
-                Icon(BookshelfIcon, null, Modifier.size(20.dp))
-                val title = stringResource(Res.string.item_part_of_series, collection.name)
+                Icon(BookshelfIcon, null, Modifier.size(26.dp))
                 val volume = book.volume(collection.name)?.let { stringResource(Res.string.item_volume, it) }
-                Text(listOfNotNull(title, volume).joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = listOfNotNull(collection.name, volume).joinToString(" · "),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(24.dp))
             }
             if (books.size > 1) {
                 SeriesBooks(books.filterIndexed { index, _ -> index != current }, current, collection.name, navigate)
