@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.compose.common.ToastDuration
-import io.music_assistant.client.ui.compose.common.ToastState
+import io.music_assistant.client.ui.utils.ToastDuration
+import io.music_assistant.client.ui.utils.ToastState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -60,14 +60,14 @@ fun Modifier.playerSwipeHint(
 
     LaunchedEffect(pagerState, toastState) {
         delay(HINT_START_DELAY_MS)
-        toastState.showToast(message, ToastDuration.LONG)
+        val toastId = toastState.showToast(message, ToastDuration.LONG)
         visible = true
         val swiped = withTimeoutOrNull(ToastDuration.LONG.millis) {
             snapshotFlow { pagerState.isScrollInProgress }.first { it }
         } != null
         visible = false
         // Clear only our own toast, never one that replaced it.
-        if (swiped && toastState.currentToast.value?.message == message) toastState.hideToast()
+        if (swiped) toastState.hideToast(toastId)
         delay(GLOW_FADE_MS.toLong())
         currentOnShown()
     }

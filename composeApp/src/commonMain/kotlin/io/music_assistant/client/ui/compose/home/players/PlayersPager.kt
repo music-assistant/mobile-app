@@ -118,7 +118,6 @@ import io.music_assistant.client.ui.compose.common.OverflowMenuDivider
 import io.music_assistant.client.ui.compose.common.OverflowMenuEntry
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.PlayerColors
-import io.music_assistant.client.ui.compose.common.ToastState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.common.bufferIndicatorMenuOption
@@ -146,8 +145,10 @@ import io.music_assistant.client.ui.compose.home.players.share.StopDeviceAudioIc
 import io.music_assistant.client.ui.compose.home.players.share.rememberDeviceAudioShareUi
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.inactive
+import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.ToastState
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
@@ -626,6 +627,7 @@ fun PlayersPager(
                                 waveformToggleAvailable = waveformSupported && currentTrack != null,
                                 queueDjMenu = player.queueId?.let { queueDjState?.menuFor(it) },
                                 onQueueDjSelected = queueDjViewModel::select,
+                                showToast = { toastState.showToast(it) },
                             )
                         }
                     }
@@ -749,6 +751,7 @@ private fun ExpandedPlayerPage(
     // The left edge of the pager in the window. See [pageSplitOrNull].
     pagerStart: Dp = 0.dp,
     leftPageOverride: (@Composable (Modifier) -> Unit)? = null,
+    showToast: (DisplayString) -> Unit,
 ) {
     // The queue sits beside the player whenever the window is wide (see
     // [WindowClass.isWide]); otherwise it collapses underneath it. The two panes
@@ -893,6 +896,7 @@ private fun ExpandedPlayerPage(
                 },
                 keepScreenOn = keepScreenOn,
                 onToggleKeepScreenOn = onToggleKeepScreenOn,
+                showToast = showToast,
             )
 
             AnimatedVisibility(
@@ -1486,6 +1490,7 @@ fun ExpandedPlayerPagePreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1526,6 +1531,7 @@ fun ExpandedPlayerPageMediumScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1566,6 +1572,7 @@ fun ExpandedPlayerPageExpandedScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1610,6 +1617,7 @@ fun ExpandedPlayerPageExpandedScreenPlusPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1651,6 +1659,7 @@ fun ExpandedPlayerPagePhoneLandscapePreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1691,6 +1700,7 @@ fun ExpandedPlayerPageLargeScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }

@@ -418,10 +418,7 @@
   <string name="party_settings">Party settings</string>
   <string name="party_settings_error">Could not load the party settings.</string>
   <string name="playback_speed_dialog_title">Playback speed</string>
-  <string name="player_autoplay">Autoplay</string>
-  <string name="player_crossfade">Crossfade</string>
   <string name="player_dynamic_colors">Dynamic colors</string>
-  <string name="player_keep_screen_on">Screen on</string>
   <string name="player_needs_setup">Setup required</string>
   <string name="player_power_off">Power off</string>
   <string name="player_power_on">Power on</string>

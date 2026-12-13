@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -34,6 +33,8 @@ import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.icons.CrossfadeIcon
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
@@ -43,9 +44,6 @@ import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.night_sight_auto
-import musicassistantclient.composeapp.generated.resources.player_autoplay
-import musicassistantclient.composeapp.generated.resources.player_crossfade
-import musicassistantclient.composeapp.generated.resources.player_keep_screen_on
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,6 +83,7 @@ fun PlayerBadgesRow(
     keepScreenOn: Boolean,
     onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    showToast: (DisplayString) -> Unit,
 ) {
     Row(
         modifier = modifier
@@ -128,7 +127,14 @@ fun PlayerBadgesRow(
                 tint = tint,
                 on = on,
                 repeatLocked = repeatLocked && !isDynamic,
-                onClick = { onToggleAutoplay(on) }
+                onClick = {
+                    onToggleAutoplay(on)
+                    if (on) {
+                        showToast(Res.string.cd_autoplay_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_autoplay_on.toDisplayString())
+                    }
+                }
                     .takeIf { !isDynamic && !repeatLocked && hasSomethingToPlay },
             )
         }
@@ -143,6 +149,11 @@ fun PlayerBadgesRow(
                 on = crossfadeEnabled,
                 onClick = {
                     onToggleCrossfade(crossfadeEnabled)
+                    if (crossfadeEnabled) {
+                        showToast(Res.string.cd_crossfade_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_crossfade_on.toDisplayString())
+                    }
                 }.takeIf { queueInfo.currentItem != null },
             )
         }
@@ -172,10 +183,6 @@ private fun KeepScreenOnBadge(tint: Color, on: Boolean, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
         )
-        Text(
-            text = stringResource(Res.string.player_keep_screen_on),
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 
@@ -194,10 +201,6 @@ private fun CrossfadeBadge(tint: Color, on: Boolean, onClick: (() -> Unit)?) {
             imageVector = CrossfadeIcon,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_crossfade),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
@@ -222,10 +225,6 @@ private fun AutoplayBadge(tint: Color, on: Boolean, repeatLocked: Boolean, onCli
             imageVector = Icons.Default.AllInclusive,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_autoplay),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
