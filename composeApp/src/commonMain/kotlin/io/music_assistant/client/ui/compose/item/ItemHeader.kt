@@ -186,7 +186,7 @@ fun ItemHeader(
                 modifier = Modifier.padding(top = 4.dp),
             )
             if (item is Audiobook) {
-                AudiobookSeries(item, series, navigateToItem)
+                AudiobookSeries(item, series, colors.controlTint, navigateToItem)
             }
             description?.let {
                 ItemDescriptionBlock(

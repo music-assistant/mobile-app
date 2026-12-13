@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.item
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -46,19 +49,28 @@ private fun Audiobook.volume(title: String) = source.metadata?.collections
     }
 
 @Composable
-internal fun AudiobookSeries(book: Audiobook, series: List<MediaCollection>, navigate: (AppMediaItem) -> Unit) {
+internal fun AudiobookSeries(
+    book: Audiobook,
+    series: List<MediaCollection>,
+    accentColor: Color,
+    navigate: (AppMediaItem) -> Unit,
+) {
     series.forEach { collection ->
         val books = collection.items.filterIsInstance<Audiobook>()
         val current = books.indexOfFirst { it.itemId == book.itemId && it.provider == book.provider }
         if (current < 0) return@forEach
         key(book.itemId, collection.itemId) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+                border = BorderStroke(Dp.Hairline, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { navigate(collection) }
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                        .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = if (books.size > 1) 0.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(BookshelfIcon, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(BookshelfIcon, null, Modifier.size(26.dp), tint = accentColor)
                     val volume = book.volume(collection.name)?.let { stringResource(Res.string.item_volume, it) }
                     Text(
                         text = listOfNotNull(collection.name, volume).joinToString(" · "),
@@ -67,7 +79,7 @@ internal fun AudiobookSeries(book: Audiobook, series: List<MediaCollection>, nav
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = accentColor)
                 }
                 if (books.size > 1) {
                     val others = books.filterIndexed { index, _ -> index != current }
