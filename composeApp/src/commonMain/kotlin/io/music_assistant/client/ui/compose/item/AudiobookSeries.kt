@@ -70,7 +70,8 @@ internal fun AudiobookSeries(book: Audiobook, series: List<MediaCollection>, nav
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
                 }
                 if (books.size > 1) {
-                    SeriesBooks(books.filterIndexed { index, _ -> index != current }, current, collection.name, navigate)
+                    val others = books.filterIndexed { index, _ -> index != current }
+                    SeriesBooks(others, current, collection.name, navigate)
                 }
             }
         }
