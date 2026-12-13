@@ -128,6 +128,26 @@ class MergePlayerDataListTest {
     }
 
     @Test
+    fun `a hidden player is in no list and stays a member and a candidate of the groups`() {
+        val hiddenMember = player(id = "sub", name = "Sub").copy(isListed = false, isGroupable = true)
+        val hiddenCandidate = player(id = "patio", name = "Patio").copy(isListed = false, isGroupable = true)
+        val list = mergePlayerDataList(
+            localPlayerId = LOCAL_ID,
+            serverPlayers = listOf(leader.copy(groupMembers = setOf("leader", "sub")), hiddenMember, hiddenCandidate),
+            sortedIds = null,
+            queues = emptyList(),
+            localData = null,
+            oldPlayers = emptyList(),
+        )
+
+        assertEquals(listOf("leader"), list.map { it.playerId })
+        assertEquals(
+            mapOf("patio" to false, "sub" to true),
+            list.single().childrenBinds.associate { it.id to it.isBound },
+        )
+    }
+
+    @Test
     fun `the local queue re-anchors on the tracked elapsed time only when the server has one`() {
         val tracked = requireNotNull(localMember.queueInfo).copy(elapsedTime = 42.0)
         val withTracked = mergePlayerDataList(

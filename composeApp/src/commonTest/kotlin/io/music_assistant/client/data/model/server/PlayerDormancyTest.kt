@@ -90,6 +90,14 @@ class PlayerDormancyTest {
     }
 
     @Test
+    fun `a hidden player takes part in grouping unless it is private`() {
+        assertTrue(player("""{"player_id": "p", "hide_in_ui": true}""").isGroupable)
+        assertTrue(player("""{"player_id": "p", "private": true}""").isGroupable)
+        assertFalse(player("""{"player_id": "p", "hide_in_ui": true, "private": true}""").isGroupable)
+        assertFalse(player("""{"player_id": "p", "enabled": false}""").isGroupable)
+    }
+
+    @Test
     fun `a payload without the availability field degrades to asleep rather than hidden`() {
         // `available` defaults to false. Before this change that deleted every player of a
         // server that stopped sending the field; now the worst case is a listed, sleeping one.
