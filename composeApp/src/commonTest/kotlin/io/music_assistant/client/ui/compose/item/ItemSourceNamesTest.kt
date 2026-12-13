@@ -39,6 +39,17 @@ class ItemSourceNamesTest {
     }
 
     @Test
+    fun `available sources remain visible when all accounts have removed the item`() {
+        val names = sources(
+            mapping("First", false),
+            mapping("Offline", false, available = false),
+            mapping("Second", false),
+        )
+
+        assertEquals(listOf("First", "Second"), names)
+    }
+
+    @Test
     fun `unavailable sources are excluded before choosing the fallback`() {
         val names = sources(
             mapping("Offline library", true, available = false),

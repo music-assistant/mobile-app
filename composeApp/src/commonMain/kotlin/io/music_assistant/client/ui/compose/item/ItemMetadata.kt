@@ -68,6 +68,10 @@ import musicassistantclient.composeapp.generated.resources.item_section_biograph
 import musicassistantclient.composeapp.generated.resources.item_section_description
 import musicassistantclient.composeapp.generated.resources.item_section_review
 import musicassistantclient.composeapp.generated.resources.item_source
+import musicassistantclient.composeapp.generated.resources.item_sources
+import musicassistantclient.composeapp.generated.resources.item_sources_collapse
+import musicassistantclient.composeapp.generated.resources.item_sources_expand
+import musicassistantclient.composeapp.generated.resources.item_sources_more
 import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
@@ -89,10 +93,10 @@ private const val CLAMPED_LINES = 3
 
 /**
  * The facts under the subtitle: the album type, the track count and the total playing time, the
- * playing time of a podcast episode, the publisher of an audiobook, the music services of a library
- * item, and the owner of a playlist. The playing time and the time left of an audiobook have their
- * own line. The time left comes from the stored resume position, which does not change while the
- * page is open.
+ * playing time of a podcast episode, the publisher of an audiobook and the owner of a playlist.
+ * A separate line shows the library accounts selected by [sourceNames]. Tap to see more accounts.
+ * The playing time and the time left of an audiobook have their own line. The stored resume
+ * position does not change while the page is open.
  * Nothing renders when the item has none.
  */
 @Composable
@@ -135,20 +139,7 @@ fun ItemFacts(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         facts.takeIf { it.isNotEmpty() }?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
-        if (sources.isNotEmpty()) {
-            var expanded by remember(item.uri, sources) { mutableStateOf(false) }
-            val multiple = sources.size > 1
-            val names = if (multiple && !expanded) sources.first() + "…" else sources.joinToString(", ")
-            FactText(
-                stringResource(Res.string.item_source, names),
-                textAlign,
-                if (multiple) {
-                    Modifier.clickable(role = Role.Button) { expanded = !expanded }.animateContentSize()
-                } else {
-                    Modifier
-                },
-            )
-        }
+        if (sources.isNotEmpty()) SourceLine(sources, textAlign, item.uri)
         bookTime?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
         owner?.let { FactText(it, textAlign) }
     }
@@ -165,11 +156,38 @@ private fun FactText(text: String, textAlign: TextAlign, modifier: Modifier = Mo
     )
 }
 
-/** The names of the music services that hold a library item, in the order of its mappings. */
+@Composable
+private fun SourceLine(sources: List<String>, textAlign: TextAlign, uri: String?) {
+    if (sources.size == 1) {
+        FactText(stringResource(Res.string.item_source, sources.first()), textAlign)
+        return
+    }
+
+    var expanded by remember(uri, sources) { mutableStateOf(false) }
+    val remaining = sources.size - 1
+    val names = if (expanded) {
+        sources.joinToString(", ")
+    } else {
+        pluralStringResource(Res.plurals.item_sources_more, remaining, sources.first(), remaining)
+    }
+    val action = if (expanded) Res.string.item_sources_collapse else Res.string.item_sources_expand
+    FactText(
+        stringResource(Res.string.item_sources, names),
+        textAlign,
+        Modifier.clickable(role = Role.Button, onClickLabel = stringResource(action)) { expanded = !expanded }
+            .animateContentSize(),
+    )
+}
+
+/**
+ * Prefer available accounts that hold the item in their library, then those with unknown membership.
+ * If all deny membership, keep the available sources of the item retained in the Music Assistant library.
+ */
 internal fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): List<String> {
     val available = takeIf { isLibraryItem }?.providerMappings.orEmpty().filter { it.available }
     return available.filter { it.inLibrary == true }
         .ifEmpty { available.filter { it.inLibrary == null } }
+        .ifEmpty { available }
         .mapNotNull { (providerDetails(it.providerInstance) ?: providerDetails(it.providerDomain))?.name }
         .distinct()
 }

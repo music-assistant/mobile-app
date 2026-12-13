@@ -246,8 +246,11 @@ actual class PlatformFeature {
   "More" opens a sheet. A link works in the clamped text and in the sheet, because a short text
   has no sheet. The platform `UriHandler` opens a link in the system browser. The facts line shows the album type, the track
   count and the total time (`PlayableSummary`, a client sum of the loaded tracks, none for a dynamic
-  playlist), the publisher of an audiobook, and the music services of a library item. The playing time
-  and the time left of an audiobook have their own line, after the music services. The time left
+  playlist) and the publisher of an audiobook. A separate source line lists available accounts
+  that hold the item in their library. If none are confirmed, it shows accounts with unknown
+  membership, or all available accounts if every account removed the item. Tap the first name
+  and count to expand or collapse the list. An audiobook's playing time and time left appear
+  below the sources. The time left
   (`listeningProgress`) comes from its stored
   `resume_position_ms`, or the line says "Finished". The server sends no event when the resume position
   changes, so the value does not change while the page is open. The genre chips
