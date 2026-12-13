@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -329,7 +330,7 @@ fun CategoryRow(
             modifier = modifier,
             title = {
                 Column {
-                    // The header has a fixed height, so a title above a subtitle keeps one line.
+                    // A title above a subtitle keeps one line, so the subtitled rows keep one header height.
                     Text(
                         text = title,
                         maxLines = if (subtitle == null) Int.MAX_VALUE else 1,
@@ -401,9 +402,10 @@ private fun RowWithTitle(
     Column(modifier) {
         Row(
             modifier = Modifier
-                .height(56.dp)
+                // The header grows past 56 dp for a subtitle at a large font scale, instead of a clip.
+                .heightIn(min = 56.dp)
                 .fillMaxWidth()
-                .padding(start = 16.dp),
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
