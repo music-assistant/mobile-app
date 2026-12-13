@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -26,8 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.utils.DisplayString
-import io.music_assistant.client.ui.utils.toDisplayString
 import kotlinx.coroutines.delay
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -52,7 +50,7 @@ class ToastState {
     }
 
     /**
-     * Shows a toast and return's its ID
+     * Shows a toast and returns its ID
      */
     @OptIn(ExperimentalUuidApi::class)
     fun showToast(message: DisplayString, duration: ToastDuration = ToastDuration.SHORT): String {

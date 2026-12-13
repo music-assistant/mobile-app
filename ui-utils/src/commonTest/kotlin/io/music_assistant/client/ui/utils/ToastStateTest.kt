@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import kotlin.test.Test
 import kotlin.test.assertNotNull

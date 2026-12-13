@@ -118,7 +118,6 @@ import io.music_assistant.client.ui.compose.common.OverflowMenuDivider
 import io.music_assistant.client.ui.compose.common.OverflowMenuEntry
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.PlayerColors
-import io.music_assistant.client.ui.compose.common.ToastState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.common.bufferIndicatorMenuOption
@@ -149,6 +148,7 @@ import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.ToastState
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional

@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.compose.common.ToastDuration
-import io.music_assistant.client.ui.compose.common.ToastState
+import io.music_assistant.client.ui.utils.ToastDuration
+import io.music_assistant.client.ui.utils.ToastState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull

@@ -19,11 +19,11 @@ import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.radioStreamPlayer
 import io.music_assistant.client.support.rules.createKoinTestRule
-import io.music_assistant.client.ui.compose.common.ToastHost
-import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.compose.home.players.PlayersPager
+import io.music_assistant.client.ui.utils.ToastHost
+import io.music_assistant.client.ui.utils.rememberToastState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.Dispatchers
