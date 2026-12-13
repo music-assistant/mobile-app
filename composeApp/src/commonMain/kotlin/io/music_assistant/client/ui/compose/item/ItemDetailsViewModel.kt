@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.fetchAllPages
 import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.data.ItemDetailsMainDataSource
@@ -234,9 +235,7 @@ class ItemDetailsViewModel(
                 (state.itemOrNull() as? Audiobook)?.takeIf { it.isLibraryItem }
                     ?.source?.metadata?.collections.orEmpty().map { it.title }.filter { it.isNotBlank() }.distinct()
             }.distinctUntilChanged().mapLatest { titles ->
-                titles.mapNotNull { title ->
-                    getItemById("audiobook___$title", MediaType.COLLECTION, "library") as? MediaCollection
-                }
+                titles.mapNotNull { title -> findSeries(title) }
             }.collect { series -> _state.update { it.copy(series = series) } }
         }
         // Listen to library changes; refresh the open item + its sub-lists.
@@ -289,6 +288,15 @@ class ItemDetailsViewModel(
         }
 
         loadItem()
+    }
+
+    private suspend fun findSeries(title: String): MediaCollection? {
+        // Grouped library results supply the id. Fetch the full collection for volume metadata.
+        val request = Request.Audiobook.listLibrary(search = title, collapseCollections = true)
+        val match = request.fetchAllPages { page -> mediaItemRepository.fetchMediaItems(page).getOrNull() }
+            ?.filterIsInstance<MediaCollection>()
+            ?.firstOrNull { it.name == title } ?: return null
+        return getItemById(match.itemId, MediaType.COLLECTION, match.provider) as? MediaCollection
     }
 
     private fun loadItem() {

@@ -70,15 +70,27 @@ class ItemDetailsViewModelSeriesTest {
 
     @Test
     fun loadsDistinctLibrarySeriesAndSkipsFailedLookups() = runTest {
-        val series = MediaCollection("audiobook___Saga", "library", "Saga", null, emptyMap(), emptyList())
+        val series = MediaCollection("collection-42", "library", "Saga", null, emptyMap(), emptyList())
         val titles = listOf(" ", "Unavailable", "Saga", "Saga")
         val metadata = ServerMetadata(collections = titles.map { ServerCollectionMembership(it) })
         val original = testAudiobook()
         for (provider in listOf("library", "external-provider")) {
             val source = original.source.copy(provider = provider, metadata = metadata)
             val book = original.copy(provider = provider, source = source)
+            val searches = mutableListOf<String>()
             val ids = mutableListOf<String>()
             val repository = object : MediaItemRepository by RecordingItemDetailsMediaItemRepository(book) {
+                override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> {
+                    assertEquals(APICommands.MUSIC_AUDIOBOOKS_LIBRARY_ITEMS, request.command)
+                    val args = requireNotNull(request.args)
+                    assertEquals("true", args.getValue("collapse_collections").jsonPrimitive.content)
+                    val title = args.getValue("search").jsonPrimitive.content
+                    searches += title
+                    if (title == "Unavailable") return Result.failure(IllegalStateException())
+                    val partial = series.copy(itemId = "collection-7", name = "Saga II")
+                    return Result.success(listOf(partial, series))
+                }
+
                 override suspend fun fetchMediaItem(request: Request): Result<AppMediaItem?> {
                     if (request.command != APICommands.MUSIC_AUDIOBOOKS_GET_COLLECTION) return Result.success(book)
                     val id = requireNotNull(request.args?.get("item_id")).jsonPrimitive.content
@@ -91,7 +103,8 @@ class ItemDetailsViewModelSeriesTest {
             runCurrent()
 
             val library = provider == "library"
-            assertEquals(if (library) listOf("audiobook___Unavailable", series.itemId) else emptyList(), ids)
+            assertEquals(if (library) listOf("Unavailable", "Saga") else emptyList(), searches)
+            assertEquals(if (library) listOf(series.itemId) else emptyList(), ids)
             assertEquals(if (library) listOf(series) else emptyList(), model.state.value.series)
         }
     }

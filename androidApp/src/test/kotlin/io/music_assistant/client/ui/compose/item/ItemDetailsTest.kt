@@ -492,7 +492,7 @@ class ItemDetailsTest {
         )
         val current = volume("Current", 2)
         val books = listOf(volume("First", 1), current)
-        val series = MediaCollection("audiobook___Saga", "library", "Saga", null, emptyMap(), books)
+        val series = MediaCollection("collection-42", "library", "Saga", null, emptyMap(), books)
         composeTestRule.setInspectableContent { ItemHeader(item = current, series = listOf(series)) }
 
         composeTestRule.onNodeWithText("Saga · " + Res.string.item_volume.get("2")).assertExists()
