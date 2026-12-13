@@ -31,6 +31,7 @@ class PlayerFactory(
             // can surface it explicitly once the mobile app learns about it.
             type = PlayerType.fromServer(type) ?: PlayerType.PLAYER,
             isListed = enabled && (hidden != true) && (hideInUi != true),
+            isEnabled = enabled,
             isAvailable = available,
             needsSetup = needsSetup == true,
             canSetVolume = supportedFeatures.contains(PlayerFeature.VOLUME_SET),

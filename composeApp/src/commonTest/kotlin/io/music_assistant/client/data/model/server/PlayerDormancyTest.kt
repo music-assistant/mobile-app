@@ -90,6 +90,12 @@ class PlayerDormancyTest {
     }
 
     @Test
+    fun `a hidden player stays enabled and a disabled one does not`() {
+        assertTrue(player("""{"player_id": "p", "hide_in_ui": true}""").isEnabled)
+        assertFalse(player("""{"player_id": "p", "enabled": false}""").isEnabled)
+    }
+
+    @Test
     fun `a payload without the availability field degrades to asleep rather than hidden`() {
         // `available` defaults to false. Before this change that deleted every player of a
         // server that stopped sending the field; now the worst case is a listed, sleeping one.

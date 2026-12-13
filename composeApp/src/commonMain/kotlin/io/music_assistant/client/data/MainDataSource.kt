@@ -1459,7 +1459,7 @@ class MainDataSource(
                     when (event) {
                         is PlayerAddedEvent -> {
                             playerFactory.create(event.data)
-                                .takeIf { it.isListed }
+                                .takeIf { it.isEnabled }
                                 ?.let { newPlayer ->
                                     _serverPlayers.update { oldState ->
                                         when (oldState) {
@@ -1512,11 +1512,11 @@ class MainDataSource(
                                     is DataState.Data -> {
                                         val players = oldState.data
                                         DataState.Data(
-                                            if (data.isListed) {
+                                            if (data.isEnabled) {
                                                 if (players.any { it.id == data.id }) {
                                                     players.map { if (it.id == data.id) data else it }
                                                 } else {
-                                                    players + data // Player just became visible
+                                                    players + data // Player just became known
                                                 }
                                             } else {
                                                 players.filter { it.id != data.id }
@@ -1732,9 +1732,10 @@ class MainDataSource(
             apiClient.sendRequest(Request.Player.all())
                 .resultAsEach<ServerPlayer>()?.let { playerFactory.createList(it) }
                 ?.let { list ->
-                    val visiblePlayers = list.filter { it.isListed }
+                    // A hidden player stays: it is in no list, but a group shows it as a member.
+                    val enabledPlayers = list.filter { it.isEnabled }
                     _serverPlayers.update {
-                        DataState.Data(visiblePlayers)
+                        DataState.Data(enabledPlayers)
                     }
                     // Forward to repository: real player if found, synthetic if not. The local
                     // player is looked up in the full list: the server hides it by default, and
@@ -1869,8 +1870,9 @@ class MainDataSource(
          * server players in the saved order. The server copy of the local player is left out:
          * the adapter is its source of truth, and the server hides the phone by default. The
          * local player gets its sync parent from its own server state, so the "playing with"
-         * overlay is as stable as the state. Grouping follows the web frontend: only a listed
-         * player is a child candidate or offers children, so a hidden phone takes no part.
+         * overlay is as stable as the state. Only a listed player is a child candidate or offers
+         * children. A hidden player is in no list: a leader shows it only while it is a member,
+         * so that it can leave the group.
          */
         internal fun mergePlayerDataList(
             localPlayerId: String,
@@ -1887,11 +1889,12 @@ class MainDataSource(
                     ids.indexOf(player.id).takeIf { it >= 0 } ?: Int.MAX_VALUE
                 }
             } ?: serverPlayers.sortedBy { it.name }
-            val remotePlayers = others.filter { it.id != localPlayerId }
+            val listed = others.filter { it.isListed }
+            val remotePlayers = listed.filter { it.id != localPlayerId }
             // Grouping is a command, so an unreachable player is no candidate:
             // the server would drop the set_members call for it.
             val candidates = others.filter { it.isAvailable }
-            val localListed = others.any { it.id == localPlayerId }
+            val localListed = listed.any { it.id == localPlayerId }
             fun parentOf(player: Player): PlayerData.ParentBind? =
                 (player.activeGroup ?: player.syncedTo)
                     ?.let { parentId -> remotePlayers.firstOrNull { it.id == parentId } }
@@ -1905,11 +1908,9 @@ class MainDataSource(
                 if (parent != null) {
                     emptyList()
                 } else {
-                    candidates.mapNotNull {
-                    it.asChildBindFor(
-                        player,
-                    )
-                }
+                    candidates.mapNotNull { candidate ->
+                        candidate.asChildBindFor(player)?.takeIf { candidate.isListed || it.isBound }
+                    }
                 }
 
             val local = localData?.let { data ->
