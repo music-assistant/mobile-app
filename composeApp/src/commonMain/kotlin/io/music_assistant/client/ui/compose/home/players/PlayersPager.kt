@@ -146,9 +146,11 @@ import io.music_assistant.client.ui.compose.home.players.share.StopDeviceAudioIc
 import io.music_assistant.client.ui.compose.home.players.share.rememberDeviceAudioShareUi
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.inactive
+import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.sendspin.api.PlayerState
@@ -164,6 +166,10 @@ import musicassistantclient.composeapp.generated.resources.bound_player_joined_t
 import musicassistantclient.composeapp.generated.resources.bound_player_part_of_group
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with_group
+import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
+import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
+import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
+import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_mute
 import musicassistantclient.composeapp.generated.resources.cd_unmute
@@ -626,6 +632,7 @@ fun PlayersPager(
                                 waveformToggleAvailable = waveformSupported && currentTrack != null,
                                 queueDjMenu = player.queueId?.let { queueDjState?.menuFor(it) },
                                 onQueueDjSelected = queueDjViewModel::select,
+                                showToast = { toastState.showToast(it) },
                             )
                         }
                     }
@@ -749,6 +756,7 @@ private fun ExpandedPlayerPage(
     // The left edge of the pager in the window. See [pageSplitOrNull].
     pagerStart: Dp = 0.dp,
     leftPageOverride: (@Composable (Modifier) -> Unit)? = null,
+    showToast: (DisplayString) -> Unit,
 ) {
     // The queue sits beside the player whenever the window is wide (see
     // [WindowClass.isWide]); otherwise it collapses underneath it. The two panes
@@ -887,9 +895,19 @@ private fun ExpandedPlayerPage(
                 repeatLocksAutoplay = repeatLocksAutoplay,
                 onToggleAutoplay = { current ->
                     playerAction(player, PlayerAction.ToggleDontStopTheMusic(current = current))
+                    if (current) {
+                        showToast(Res.string.cd_autoplay_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_autoplay_on.toDisplayString())
+                    }
                 },
                 onToggleCrossfade = { current ->
                     playerAction(player, PlayerAction.ToggleCrossfade(current = current))
+                    if (current) {
+                        showToast(Res.string.cd_crossfade_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_crossfade_on.toDisplayString())
+                    }
                 },
                 keepScreenOn = keepScreenOn,
                 onToggleKeepScreenOn = onToggleKeepScreenOn,
@@ -1486,6 +1504,7 @@ fun ExpandedPlayerPagePreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1526,6 +1545,7 @@ fun ExpandedPlayerPageMediumScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1566,6 +1586,7 @@ fun ExpandedPlayerPageExpandedScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1610,6 +1631,7 @@ fun ExpandedPlayerPageExpandedScreenPlusPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1651,6 +1673,7 @@ fun ExpandedPlayerPagePhoneLandscapePreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }
@@ -1691,6 +1714,7 @@ fun ExpandedPlayerPageLargeScreenPreview() {
             contentPadding = PaddingValues(),
             isCurrentPage = true,
             livePositionFlow = null,
+            showToast = {},
         )
     }
 }

@@ -55,7 +55,7 @@ class ToastState {
      * Shows a toast and return's its ID
      */
     @OptIn(ExperimentalUuidApi::class)
-    fun showToast(message: DisplayString, duration: ToastDuration): String {
+    fun showToast(message: DisplayString, duration: ToastDuration = ToastDuration.SHORT): String {
         val id = Uuid.generateV4().toString()
         _currentToast.value = ToastData(id, message, duration)
         return id
