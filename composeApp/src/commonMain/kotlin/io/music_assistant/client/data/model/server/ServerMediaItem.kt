@@ -93,6 +93,12 @@ data class ServerMediaItem(
 }
 
 @Serializable
+data class ServerCollectionMembership(
+    @SerialName("title") val title: String = "",
+    @SerialName("sequence") val sequence: JsonPrimitive? = null,
+)
+
+@Serializable
 data class ServerMetadata(
     @SerialName("description") val description: String? = null,
     @SerialName("review") val review: String? = null,
@@ -115,6 +121,7 @@ data class ServerMetadata(
     // @SerialName("languages") val languages: List<String>? = null,
     @SerialName("chapters") val chapters: List<ServerMediaItemChapter>? = null,
     @SerialName("last_refresh") val lastRefresh: Long? = null,
+    @SerialName("collections") val collections: List<ServerCollectionMembership>? = null,
 )
 
 /**

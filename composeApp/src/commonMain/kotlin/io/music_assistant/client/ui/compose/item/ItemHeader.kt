@@ -137,6 +137,7 @@ fun ItemHeader(
     playableSummary: PlayableSummary? = null,
     ownerLine: PlaylistOwnerLine? = null,
     providerDetails: (String) -> ProviderDetails? = { null },
+    series: List<MediaCollection> = emptyList(),
     description: ItemDescription? = null,
     onOpenDescription: () -> Unit = {},
 ) {
@@ -184,6 +185,9 @@ fun ItemHeader(
                 textAlign = textAlign,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            if (item is Audiobook) {
+                AudiobookSeries(item, series, navigateToItem)
+            }
             description?.let {
                 ItemDescriptionBlock(
                     description = it,

@@ -89,6 +89,7 @@ class ItemDetailsViewModel(
         val itemState: DataState<AppMediaItem>,
         val albumsState: DataState<List<Album>>,
         val playableItemsState: DataState<List<PlayableItem>>,
+        val series: List<MediaCollection> = emptyList(),
         val artistsState: DataState<List<Artist>> = DataState.Loading(),
         /** The genre overview rows after artists and albums (tracks, playlists, radio, podcasts, audiobooks). */
         val genreItemsState: DataState<List<AppMediaItem>> = DataState.NoData(),
@@ -228,6 +229,16 @@ class ItemDetailsViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     init {
+        viewModelScope.launch {
+            _state.map { state ->
+                (state.itemOrNull() as? Audiobook)?.takeIf { it.isLibraryItem }
+                    ?.source?.metadata?.collections.orEmpty().map { it.title }.filter { it.isNotBlank() }.distinct()
+            }.distinctUntilChanged().mapLatest { titles ->
+                titles.mapNotNull { title ->
+                    getItemById("audiobook___$title", MediaType.COLLECTION, "library") as? MediaCollection
+                }
+            }.collect { series -> _state.update { it.copy(series = series) } }
+        }
         // Listen to library changes; refresh the open item + its sub-lists.
         // The repository already handles the library-fallback re-keying that
         // used to live here for delete events.

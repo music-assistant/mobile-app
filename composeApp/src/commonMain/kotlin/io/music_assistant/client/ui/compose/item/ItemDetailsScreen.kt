@@ -461,6 +461,7 @@ private fun ItemContent(
                 playableSummary = state.playableSummary,
                 ownerLine = state.playlistOwnerLine,
                 providerDetails = providerDetails,
+                series = state.series,
                 description = description,
                 onOpenDescription = { showDescription = true },
             )
