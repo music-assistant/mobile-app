@@ -146,7 +146,7 @@ class SettingsRepository(
      * signs in once more; the sign-in then moves it under the user. Tests use the setter to
      * stand in for such an install.
      */
-    override fun getTokenForServer(serverId: String): String? =
+    fun getTokenForServer(serverId: String): String? =
         secrets.getStringOrNull("$TOKEN_PREFIX$serverId")?.takeIf { it.isNotBlank() }
 
     fun setTokenForServer(serverId: String, token: String?) = writeSecret("$TOKEN_PREFIX$serverId", token)
@@ -156,6 +156,8 @@ class SettingsRepository(
         _knownUsers.value[serverId].orEmpty()
             .firstNotNullOfOrNull { user -> getToken(serverId, user.userId)?.let { SavedLogin(user.userId, it) } }
             ?: getTokenForServer(serverId)?.let { SavedLogin(null, it) }
+
+    override fun savedTokenForServer(serverId: String): String? = savedLogin(serverId)?.token
 
     private fun writeSecret(key: String, value: String?) {
         if (value.isNullOrBlank()) secrets.remove(key) else secrets.putString(key, value)
