@@ -55,6 +55,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -238,9 +239,21 @@ class ItemDetailsViewModel(
             }.collect { series -> _state.update { it.copy(series = series) } }
         }
         viewModelScope.launch {
+            val pending = mutableSetOf<String>()
+            var timer: Job? = null
             mediaItemRepository.itemChanges.collect { change ->
                 val book = change.item as? Audiobook ?: return@collect
-                refreshSeries(book)
+                val affected = _state.value.series.filter { it.matchesBook(book) }
+                if (affected.isEmpty()) return@collect
+                affected.mapTo(pending) { it.itemId }
+                timer?.cancel()
+                timer = launch {
+                    delay(SERIES_REFRESH_DELAY_MS)
+                    val ids = pending.toSet()
+                    pending.clear()
+                    timer = null
+                    refreshSeries(ids)
+                }
             }
         }
         // Listen to library changes; refresh the open item + its sub-lists.
@@ -299,12 +312,13 @@ class ItemDetailsViewModel(
         mediaItemRepository.fetchMediaItem(Request.Audiobook.getCollectionByTitle(title))
             .getOrNull() as? MediaCollection
 
-    private suspend fun refreshSeries(book: Audiobook) {
+    private fun MediaCollection.matchesBook(book: Audiobook): Boolean =
+        book.source.metadata?.collections.orEmpty().any { it.title == name } ||
+                items.any { (it.provider == book.provider && it.itemId == book.itemId) || it.hasAnyMappingFrom(book) }
+
+    private suspend fun refreshSeries(ids: Set<String>) {
         for (series in _state.value.series) {
-            val containsBook = series.items.any {
-                (it.provider == book.provider && it.itemId == book.itemId) || it.hasAnyMappingFrom(book)
-            }
-            if (!containsBook) continue
+            if (series.itemId !in ids) continue
             val refreshed = getItemById(series.itemId, MediaType.COLLECTION, series.provider) as? MediaCollection
                 ?: continue
             _state.update { state ->
@@ -996,6 +1010,7 @@ class ItemDetailsViewModel(
     }
 
     companion object {
+        private const val SERIES_REFRESH_DELAY_MS = 300L
         const val SIMILAR_TRACKS_FEATURE = "similar_tracks"
         const val ARTIST_SECTION_LIMIT = 10
     }

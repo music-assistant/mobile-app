@@ -29,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -104,7 +105,24 @@ class ItemDetailsViewModelSeriesTest {
             result = series.copy(items = listOf(sibling.withPlayed(true)))
             ids.clear()
             repository.itemChanges.emit(MediaItemChange.Updated(sibling.copy(itemId = "unrelated")))
-            repository.itemChanges.emit(MediaItemChange.Updated(sibling.withPlayed(true)))
+            advanceTimeBy(301)
+            assertEquals(emptyList(), ids)
+
+            repeat(3) {
+                repository.itemChanges.emit(MediaItemChange.Updated(sibling.withPlayed(true)))
+                advanceTimeBy(150)
+                assertEquals(emptyList(), ids)
+            }
+            advanceTimeBy(150)
+            runCurrent()
+            assertEquals(listOf(series.itemId), ids)
+            assertEquals(listOf(result), model.state.value.series)
+
+            ids.clear()
+            val added = book.copy(itemId = "new-volume")
+            result = result.copy(items = result.items + added)
+            repository.itemChanges.emit(MediaItemChange.Added(added))
+            advanceTimeBy(300)
             runCurrent()
             assertEquals(listOf(series.itemId), ids)
             assertEquals(listOf(result), model.state.value.series)
