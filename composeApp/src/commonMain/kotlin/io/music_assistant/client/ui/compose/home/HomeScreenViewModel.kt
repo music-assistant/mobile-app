@@ -637,15 +637,17 @@ class HomeScreenViewModel(
     /**
      * Saves the edit of the home page to `discover.rows`: [edited] holds the row ids in the
      * edited order with their visibility. The page shows the result at once; a failed save puts
-     * the server layout back. See [withHomeRowsEdit].
+     * the server layout back, because a failed read or write can leave the preferences as they
+     * were and then `UserPreferences.discoverRows` emits nothing. See [withHomeRowsEdit].
      */
     fun saveHomeRows(edited: List<Pair<String, Boolean>>) {
         val rows = _state.value.let { homeRowCandidates(it.recommendations, it.shortcuts) }
         _state.update { it.copy(discoverRows = it.discoverRows.withHomeRowsEdit(rows, edited)) }
         viewModelScope.launch {
-            dataSource.userPreferences.editDiscoverRows { current ->
+            val saved = dataSource.userPreferences.editDiscoverRows { current ->
                 (current ?: DiscoverRows()).withHomeRowsEdit(rows, edited)
             }
+            if (!saved) _state.update { it.copy(discoverRows = dataSource.userPreferences.discoverRows.value) }
         }
     }
 

@@ -67,6 +67,14 @@ class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) 
         return this
     }
 
+    /** Flips the edit-mode visibility switch of the row with the `discover.rows` id [rowId]. */
+    fun toggleRow(rowId: String): HomePage {
+        val tag = HomeScreenSemantics.rowSwitchTag(rowId)
+        composeTestRule.onNodeWithTag(HomeScreenSemantics.LIST_TAG).performScrollToNode(hasTestTag(tag))
+        composeTestRule.onNodeWithTag(tag).performClick()
+        return this
+    }
+
     fun clickOnShortcut(item: ServerMediaItem): ItemPage {
         return clickOnMedia(
             item,

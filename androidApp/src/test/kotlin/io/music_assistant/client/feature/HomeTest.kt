@@ -12,6 +12,10 @@ import io.music_assistant.client.support.pages.assertFloatingBar
 import io.music_assistant.client.support.pages.assertMediaDisplayed
 import io.music_assistant.client.support.pages.assertMediaNotDisplayed
 import io.music_assistant.client.support.rules.createTestRuleChain
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,5 +108,49 @@ class HomeTest {
             .assertFloatingBar(showing = false)
             .saveRows()
             .assertFloatingBar(showing = true)
+    }
+
+    @Test
+    fun `hiding a row saves it to the server layout`() {
+        val album = ServerMediaItemFixtures.album()
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(album, track)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .assertMediaDisplayed(album)
+            .editRows()
+            .toggleRow(ALBUMS_ROW_ID)
+            .saveRows()
+            .assertMediaNotDisplayed(album)
+
+        composeTestRule.waitUntil("the server layout hides the albums row") {
+            serviceClient.discoverRowsHidden() == listOf(ALBUMS_ROW_ID)
+        }
+    }
+
+    @Test
+    fun `a failed save puts the server layout back`() {
+        val album = ServerMediaItemFixtures.album()
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(album, track)
+
+        val homePage = launchLoggedInApp(composeTestRule, serviceClient)
+            .assertMediaDisplayed(album)
+            .editRows()
+            .toggleRow(ALBUMS_ROW_ID)
+
+        serviceClient.setRequestErrors(true)
+        homePage.saveRows()
+        serviceClient.setRequestErrors(false)
+
+        homePage.assertMediaDisplayed(album)
+        assertNull(serviceClient.preferences["discover.rows"])
+    }
+
+    private fun FakeServiceClient.discoverRowsHidden(): List<String>? =
+        (preferences["discover.rows"] as? JsonObject)?.get("hidden")?.jsonArray?.map { it.jsonPrimitive.content }
+
+    private companion object {
+        const val ALBUMS_ROW_ID = "library://folder/recently_added_albums"
     }
 }

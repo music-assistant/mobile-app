@@ -200,6 +200,7 @@ fun HomeScreen(
                                 ) {
                                     // Keep at least one row visible: block disabling the last enabled one.
                                     Switch(
+                                        modifier = Modifier.testTag(HomeScreenSemantics.rowSwitchTag(homeRow.id)),
                                         checked = enabled,
                                         enabled = !enabled || enabledCount > 1,
                                         onCheckedChange = { newEnabled ->
@@ -377,6 +378,9 @@ class HomeScreenState(
 
 object HomeScreenSemantics {
     fun rowTag(categoryId: String): String = "Row:$categoryId"
+
+    /** The edit-mode visibility switch of the row with the `DiscoverRows` id [rowId]. */
+    fun rowSwitchTag(rowId: String): String = "RowSwitch:$rowId"
     const val SHORTCUTS_ROW_TAG = "ShortcutsRow"
     const val LIST_TAG = "List"
 }
