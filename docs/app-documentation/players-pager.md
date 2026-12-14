@@ -28,6 +28,15 @@ In the Players list, you can do these actions:
 - **Change** to a player or a group. Tap it. The list highlights the active player.
 - **Reorder** the players and the groups. Drag the **⠿ six-dot handle** on the right of a row up or down. You swipe through the players in this order.
 - **Hide** the players that are not available. Open the **⋮ (three-dot) menu** and tap **Hide unavailable**. Tap it again to show them.
+- **Show** the players that are grouped with a different player. Open the **⋮ (three-dot) menu** and tap **Show grouped players**. A check mark shows that the option is on. Tap it again to hide them.
+
+By default, a player that is grouped with a different player has no page in the pager and no row in the Players list. Use the page of the group leader to control the group. These rules apply:
+
+- The Local Player of this phone always has a page.
+- A grouped player keeps its page if its group leader has no page.
+- If the selected player joins a group, the pager goes to the group leader. The pager goes back to the player when it leaves the group.
+
+The server keeps the option for your user account. The Music Assistant web app uses the same option.
 
 ## Group Settings
 

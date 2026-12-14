@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 /**
  * Unit tests for [MainDataSource.resolveSelectedPlayerId].
  *
- * The resolver is a pure function over (visible players, user choice). It
+ * The resolver is a pure function over (visible players, user choice, its leader). It
  * must never require a write-back into the persisted user setting to reach
  * the right answer — these tests pin that property down.
  */
@@ -31,6 +31,38 @@ class SelectedPlayerResolutionTest {
             userChoice = "kitchen",
         )
         assertEquals("bathroom", result)
+    }
+
+    @Test
+    fun `falls back to the leader when the user choice plays in its group`() {
+        // The chosen player is grouped and has no page. Its group has to stay selected, so
+        // the next play does not start on the first player.
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("sendspin-local", "office", "kitchen"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("kitchen", result)
+    }
+
+    @Test
+    fun `visible user choice wins over its leader`() {
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("kitchen", "bathroom"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("bathroom", result)
+    }
+
+    @Test
+    fun `falls back to first visible when the leader is not visible either`() {
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("sendspin-local", "office"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("sendspin-local", result)
     }
 
     @Test

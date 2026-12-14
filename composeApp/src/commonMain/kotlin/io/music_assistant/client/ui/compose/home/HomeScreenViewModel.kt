@@ -21,6 +21,7 @@ import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.client.pageable
 import io.music_assistant.client.data.model.server.ServerUser
 import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
@@ -164,6 +165,16 @@ class HomeScreenViewModel(
 
     fun setChapterProgress(enabled: Boolean) {
         viewModelScope.launch { dataSource.userPreferences.setChapterProgress(enabled) }
+    }
+
+    /**
+     * Server-synced `playerSelect.showGroupedPlayers`: whether a player that is grouped with another
+     * player has a page and a row in the player list. The web frontend shares it.
+     */
+    val showGroupedPlayers: StateFlow<Boolean> get() = dataSource.userPreferences.showGroupedPlayers
+
+    fun setShowGroupedPlayers(show: Boolean) {
+        viewModelScope.launch { dataSource.userPreferences.setShowGroupedPlayers(show) }
     }
 
     /**
@@ -537,9 +548,10 @@ class HomeScreenViewModel(
             dataSource.selectedPlayerId,
             dataSource.sendspinState,
             volumeButtonService.pendingVolumes,
-        ) { playerData, selectedId, sendspinState, pendingVolumes ->
-            Triple(playerData.withPendingVolumes(pendingVolumes), selectedId, sendspinState)
-        }.collect { (playerData, selectedId, sendspinState) ->
+            showGroupedPlayers,
+        ) { playerData, selectedId, sendspinState, pendingVolumes, showGrouped ->
+            PlayersInputs(playerData.withPendingVolumes(pendingVolumes), selectedId, sendspinState, showGrouped)
+        }.collect { input ->
             // Update when in Loading or Data state
             // This allows transitioning from Loading to Data and updating existing Data
             // Don't update terminal states (Disconnected, NoAuth, NoServer)
@@ -547,17 +559,17 @@ class HomeScreenViewModel(
             if (currentState is PlayersState.Loading || currentState is PlayersState.Data) {
                 // The pager shows only players the app can act on; the player list shows all.
                 fun dataOf(all: List<PlayerData>): PlayersState.Data {
-                    val pageable = all.filter { it.player.isSelectable }
+                    val pageable = all.pageable(input.showGroupedPlayers)
                     return PlayersState.Data(
                         playerData = pageable,
-                        selectedPlayerIndex = pageable.indexOfPlayer(selectedId),
+                        selectedPlayerIndex = pageable.indexOfPlayer(input.selectedId),
                         localPlayerId = dataSource.localPlayer.value?.playerId,
-                        sendspinState = sendspinState,
+                        sendspinState = input.sendspinState,
                         allPlayerData = all,
                     )
                 }
                 _playersState.update {
-                    when (playerData) {
+                    when (val playerData = input.players) {
                         is DataState.Data -> dataOf(playerData.data)
                         // Show stale data as normal data
                         is DataState.Stale -> dataOf(playerData.data)
@@ -663,6 +675,14 @@ class HomeScreenViewModel(
             val allPlayerData: List<PlayerData> = playerData,
         ) : PlayersState()
     }
+
+    /** Combined inputs of a [PlayersState] rebuild. */
+    private data class PlayersInputs(
+        val players: DataState<List<PlayerData>>,
+        val selectedId: String?,
+        val sendspinState: PlayerState?,
+        val showGroupedPlayers: Boolean,
+    )
 
     private companion object {
         private const val BUFFER_REAL_INTERVAL = 500L
