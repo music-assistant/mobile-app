@@ -149,6 +149,21 @@ class SelectPlayerSheetTest {
     }
 
     @Test
+    fun `shows no transport button for an unavailable player`() {
+        val track = AppMediaItemFixtures.track()
+        val selected = PlayerDataFixtures.playerData()
+        val unavailable = PlayerDataFixtures.playerData(listOf(track.toQueueTrack()).toQueue()).let {
+            it.copy(player = it.player.copy(isAvailable = false))
+        }
+
+        setDialog(selected, listOf(selected, unavailable), hideUnavailable = false)
+
+        composeTestRule.onNodeWithText(track.displayName).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Play").assertDoesNotExist()
+    }
+
+    @Test
     fun `offers the grouped players option unmarked and toggles it on a tap`() {
         val player = PlayerDataFixtures.playerData()
         var toggles = 0

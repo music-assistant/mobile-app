@@ -4,7 +4,7 @@ import io.music_assistant.client.ui.compose.common.DataState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** [pageable]: the players that have a page in the pager and a row in the player list. */
+/** [pageable]: the players that have a page in the pager. */
 class PageablePlayersTest {
     private val leader = playerData("leader")
     private val synced = playerData("synced", syncedTo = "leader")

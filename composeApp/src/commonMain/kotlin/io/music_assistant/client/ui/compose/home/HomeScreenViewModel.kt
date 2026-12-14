@@ -22,6 +22,7 @@ import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.client.listable
 import io.music_assistant.client.data.model.client.pageable
 import io.music_assistant.client.data.model.server.ServerUser
 import io.music_assistant.client.data.model.server.SleepTimerMode
@@ -569,6 +570,7 @@ class HomeScreenViewModel(
                         localPlayerId = dataSource.localPlayer.value?.playerId,
                         sendspinState = input.sendspinState,
                         allPlayerData = all,
+                        playerListData = all.listable(input.showGroupedPlayers),
                     )
                 }
                 _playersState.update {
@@ -697,6 +699,8 @@ class HomeScreenViewModel(
             val sendspinState: PlayerState? = null,
             /** Every listed player, including those left out of [playerData]. */
             val allPlayerData: List<PlayerData> = playerData,
+            /** The rows of the player list: [playerData] and the players that the app cannot act on. */
+            val playerListData: List<PlayerData> = playerData,
         ) : PlayersState()
     }
 

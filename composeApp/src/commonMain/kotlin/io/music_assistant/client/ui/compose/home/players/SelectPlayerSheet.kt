@@ -468,7 +468,7 @@ private fun PlayerSelection(
                         )
                     }
 
-                    item.mainTransport().takeIf { it.enabled }?.let { main ->
+                    item.mainTransport().takeIf { it.enabled && item.player.isSelectable }?.let { main ->
                         IconButton(onClick = { onTransportAction(item, main.action) }) {
                             Icon(
                                 imageVector = main.button.icon,
