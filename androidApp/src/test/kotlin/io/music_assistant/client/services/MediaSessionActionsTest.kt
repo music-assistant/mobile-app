@@ -192,6 +192,36 @@ class MediaSessionActionsTest {
      * Mirrors the gates in [MediaNotificationData.from]: a dynamic playlist nulls both
      * queue toggles because the server does not accept them there.
      */
+    @Test
+    fun `notification centers play between both seek actions for one player`() {
+        val actions = notificationActions(data(isLongFormContent = true))
+        assertEquals(listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD), actions)
+        val layout = notificationLayout(actions)
+        val buttons = listOf("prev", "play", "next", "back", "forward")
+        assertEquals(listOf("prev", "back", "play", "forward", "next"), layout.order(buttons))
+        assertEquals(listOf(0, 2, 4), layout.compactIndices)
+    }
+
+    @Test
+    fun `notification keeps the player switcher for multiple players`() {
+        val actions = notificationActions(data(multiplePlayers = true, isLongFormContent = true))
+        assertEquals(listOf(SessionAction.SWITCH_PLAYER, SessionAction.SEEK_BACK), actions)
+        val layout = notificationLayout(actions)
+        val buttons = listOf("prev", "play", "next", "switch", "back")
+        assertEquals(buttons, layout.order(buttons))
+        assertEquals(listOf(0, 1, 2), layout.compactIndices)
+    }
+
+    @Test
+    fun `music notification retains transport and queue action order`() {
+        val actions = notificationActions(data())
+        assertEquals(listOf(SessionAction.SHUFFLE, SessionAction.FAVORITE), actions)
+        val layout = notificationLayout(actions)
+        val buttons = listOf("prev", "play", "next", "shuffle", "favorite")
+        assertEquals(buttons, layout.order(buttons))
+        assertEquals(listOf(0, 1, 2), layout.compactIndices)
+    }
+
     private fun data(
         multiplePlayers: Boolean = false,
         isDynamic: Boolean = false,

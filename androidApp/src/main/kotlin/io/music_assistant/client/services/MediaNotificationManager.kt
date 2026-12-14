@@ -58,15 +58,13 @@ class MediaNotificationManager(
             .setContentText(content?.artist)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .also { builder ->
-                val actions = content?.let { c -> strings?.let { transportActions(c, it) } }.orEmpty()
-                actions.forEach(builder::addAction)
-                builder.setStyle(
-                    androidx.media.app.NotificationCompat.MediaStyle()
-                        .setMediaSession(sessionToken)
-                        .also { style ->
-                            if (actions.isNotEmpty()) style.setShowActionsInCompactView(0, 1, 2)
-                        },
-                )
+                val style = androidx.media.app.NotificationCompat.MediaStyle().setMediaSession(sessionToken)
+                if (content != null && strings != null) {
+                    content.layout.order(transportActions(content, strings)).forEach(builder::addAction)
+                    val (previous, playPause, next) = content.layout.compactIndices
+                    style.setShowActionsInCompactView(previous, playPause, next)
+                }
+                builder.setStyle(style)
             }
             .setPriority(NotificationManager.IMPORTANCE_HIGH)
             .setOngoing(true)

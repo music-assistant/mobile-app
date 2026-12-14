@@ -55,3 +55,25 @@ internal fun MediaNotificationData.supports(action: SessionAction) = when (actio
     SessionAction.SWITCH_PLAYER -> multiplePlayers
     SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD -> isLongFormContent
 }
+
+internal fun notificationActions(data: MediaNotificationData) = sessionActions(data).take(2)
+
+enum class NotificationLayout(val compactIndices: List<Int>) {
+    STANDARD(listOf(0, 1, 2)),
+    SEEK_PAIR(listOf(0, 2, 4)),
+    ;
+
+    fun <T> order(actions: List<T>): List<T> {
+        if (this == STANDARD) return actions
+        val (previous, playPause, next) = actions
+        val (back, forward) = actions.takeLast(2)
+        return listOf(previous, back, playPause, forward, next)
+    }
+}
+
+internal fun notificationLayout(actions: List<SessionAction>): NotificationLayout =
+    if (actions == listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD)) {
+        NotificationLayout.SEEK_PAIR
+    } else {
+        NotificationLayout.STANDARD
+    }
