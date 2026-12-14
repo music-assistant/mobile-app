@@ -38,7 +38,7 @@
 - **Wear Compose** (1.7.1) - `compose-material3` (Material 3 Expressive for watches), `compose-foundation` (`TransformingLazyColumn`, rotary), `compose-navigation` (`SwipeDismissableNavHost`). Pinned against the androidx Compose artifacts (1.12.1), not Compose Multiplatform: the watch module shares no UI with the phone app.
 - **play-services-wearable** (19.0.0) - The Wearable Data Layer. The phone app (`composeApp` androidMain, `WearDataLayerLink`) puts the server and the token in a data item, and the watch (`PhoneLinkStore`) reads it. `kotlinx-coroutines-play-services` gives the watch `Task.await()`.
 - **material-color-utilities** (5.0.1) - The HCT/quantizer half of MaterialKolor, without its Compose Material3 surface. Seeds the watch's `androidx.wear.compose.material3.ColorScheme` from the cover art.
-- **Ktor** (WebSocket) - `:watchShared` holds the shared MA client data layer (`MaSession`, `MaRepository`, DTOs, models), and `:wearApp` takes its Android target, which supplies the OkHttp engine through `createWebSocketClient()`. The WebSocket sits behind the internal `WsTransport` seam, which the shared tests script without a socket.
+- **Ktor** (WebSocket) - `:watchShared` holds the watch session (`MaSession`) and repository (`MaRepository`), and `:wearApp` takes its Android target, which supplies the OkHttp engine through `createWebSocketClient()`. The WebSocket sits behind the internal `WsTransport` seam, which the shared tests script without a socket. `:watchShared` depends on `:client` for the server DTOs, `myJson` and the image-proxy URL builders (`imageloader/ServerImageUrls.kt`), so there is one wire format for the phone and the watch.
 
 ## Utilities
 - **Kermit** - Multiplatform logging

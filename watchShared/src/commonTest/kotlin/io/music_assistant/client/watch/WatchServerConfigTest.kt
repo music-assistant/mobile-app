@@ -1,6 +1,7 @@
 package io.music_assistant.client.watch
 
-import io.music_assistant.client.watch.data.ServerImageDto
+import io.music_assistant.client.data.model.server.ServerMediaItemImage
+import io.music_assistant.client.imageloader.ARTWORK_DECODE_SIZE
 import io.music_assistant.client.watch.data.WatchServerConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +34,8 @@ class WatchServerConfigTest {
 
     @Test
     fun aPubliclyReachableHttpsImageIsFetchedDirectly() {
-        val image = ServerImageDto(
+        val image = ServerMediaItemImage(
+            type = "",
             path = "https://cdn.example/cover.jpg",
             provider = "spotify",
             remotelyAccessible = true,
@@ -43,17 +45,22 @@ class WatchServerConfigTest {
 
     @Test
     fun anOpaqueProxyIdIsUsedFromSchema31() {
-        val image = ServerImageDto(path = "local/cover.jpg", provider = "filesystem", proxyId = "ab cd")
+        val image = ServerMediaItemImage(
+            type = "",
+            path = "local/cover.jpg",
+            provider = "filesystem",
+            proxyId = "ab cd",
+        )
         val url = plain.artworkUrl(image, schemaVersion = 31)
         assertEquals(
-            "http://mass.local:8095/imageproxy/ab%20cd?size=${WatchServerConfig.ARTWORK_SIZE}&checksum=",
+            "http://mass.local:8095/imageproxy/ab%20cd?size=${ARTWORK_DECODE_SIZE}&checksum=",
             url,
         )
     }
 
     @Test
     fun anOlderSchemaFallsBackToThePathAndProviderQuery() {
-        val image = ServerImageDto(path = "local/cover.jpg", provider = "filesystem", proxyId = "abcd")
+        val image = ServerMediaItemImage(type = "", path = "local/cover.jpg", provider = "filesystem", proxyId = "abcd")
         val url = plain.artworkUrl(image, schemaVersion = 30).orEmpty()
         assertTrue(url.startsWith("http://mass.local:8095/imageproxy?path="), "was $url")
         assertTrue(url.contains("provider=filesystem"), "was $url")
@@ -61,7 +68,7 @@ class WatchServerConfigTest {
 
     @Test
     fun anEmptyImagePathHasNoArtwork() {
-        assertNull(plain.artworkUrl(ServerImageDto(), schemaVersion = 31))
+        assertNull(plain.artworkUrl(ServerMediaItemImage(type = "", path = "", provider = ""), schemaVersion = 31))
     }
 
     @Test

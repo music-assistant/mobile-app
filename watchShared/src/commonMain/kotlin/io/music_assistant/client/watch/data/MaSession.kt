@@ -2,6 +2,8 @@ package io.music_assistant.client.watch.data
 
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
+import io.music_assistant.client.data.model.server.ServerInfo
+import io.music_assistant.client.utils.myJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +23,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,11 +43,19 @@ internal class ConnectionLost : Exception("connection lost")
 /** The request left the watch and nothing came back in time. */
 internal class RequestTimeout(command: String) : Exception("$command timed out")
 
+/** The client→server request envelope: one command, its args and a correlation id. */
+@Serializable
+internal data class RpcRequestDto(
+    @SerialName("command") val command: String,
+    @SerialName("args") val args: JsonObject? = null,
+    @SerialName("message_id") val messageId: String,
+)
+
 /** What the watch can tell the user about its link to the server. */
 sealed interface SessionState {
     data object Idle : SessionState
     data object Connecting : SessionState
-    data class Connected(val info: ServerInfoDto) : SessionState
+    data class Connected(val info: ServerInfo) : SessionState
 
     /** The token was rejected. Retrying cannot help, so the loop stops. */
     data class Unauthorized(val message: String) : SessionState
@@ -103,8 +115,8 @@ class MaSession internal constructor(
     val events: SharedFlow<JsonObject> = _events.asSharedFlow()
 
     /** Emits once per completed handshake, so the repository reloads its snapshots. */
-    private val _sessionReady = MutableSharedFlow<ServerInfoDto>(extraBufferCapacity = 1)
-    val sessionReady: SharedFlow<ServerInfoDto> = _sessionReady.asSharedFlow()
+    private val _sessionReady = MutableSharedFlow<ServerInfo>(extraBufferCapacity = 1)
+    val sessionReady: SharedFlow<ServerInfo> = _sessionReady.asSharedFlow()
 
     private val pending = mutableMapOf<String, CompletableDeferred<JsonObject>>()
     private val pendingLock = Mutex()
@@ -163,7 +175,7 @@ class MaSession internal constructor(
         // would leave one waiter orphaned until its 20 s timeout.
         val messageId = pendingLock.withLock { nextMessageId().also { pending[it] = waiter } }
         return try {
-            val payload = maJson.encodeToString(
+            val payload = myJson.encodeToString(
                 RpcRequestDto.serializer(),
                 RpcRequestDto(command, args, messageId),
             )
@@ -201,7 +213,7 @@ class MaSession internal constructor(
                 mine = conn
                 connection = conn
                 val info =
-                    maJson.decodeFromJsonElement(ServerInfoDto.serializer(), receiveJson(conn))
+                    myJson.decodeFromJsonElement(ServerInfo.serializer(), receiveJson(conn))
                 val authJob = launch {
                     when (val outcome = authenticate(config.token)) {
                         AuthOutcome.Granted -> {
@@ -250,7 +262,7 @@ class MaSession internal constructor(
         while (true) {
             val text = conn.receiveText()
             val parsed = try {
-                maJson.parseToJsonElement(text).jsonObject
+                myJson.parseToJsonElement(text).jsonObject
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 logger.w { "Dropping unparseable frame: ${e.message}" }
                 continue

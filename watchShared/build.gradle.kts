@@ -24,6 +24,10 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                // The shared Music Assistant client layer: the server DTOs, the JSON config and
+                // the image-proxy URL builders, so the watch speaks one wire format with the phone
+                // instead of its own slim copy. The session and the repository stay watch-specific.
+                implementation(project(":client"))
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.websockets)
                 // Not used as a WebSocket content converter — the session frames its own

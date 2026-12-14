@@ -1,6 +1,11 @@
 package io.music_assistant.client.watch.data
 
 import co.touchlab.kermit.Logger
+import io.music_assistant.client.data.model.server.PlayerState
+import io.music_assistant.client.data.model.server.ServerPlayer
+import io.music_assistant.client.data.model.server.ServerQueue
+import io.music_assistant.client.data.model.server.ServerQueueItem
+import io.music_assistant.client.utils.myJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
@@ -236,10 +241,10 @@ class MaRepository(
 
     private suspend fun loadSnapshots() {
         session.request(ApiCommands.PLAYERS_ALL)
-            .decodeList(ServerPlayerDto.serializer())
+            .decodeList(ServerPlayer.serializer())
             ?.let { dtos -> _players.value = dtos.map(::toWatchPlayer).also(::ensureSelection) }
         session.request(ApiCommands.PLAYER_QUEUES_ALL)
-            .decodeList(ServerQueueDto.serializer())
+            .decodeList(ServerQueue.serializer())
             ?.let { dtos -> _queues.value = dtos.associate { it.queueId to toWatchQueue(it) } }
         selectedPlayer.value?.queueId?.let { queueReloads.emit(it) }
     }
@@ -257,7 +262,7 @@ class MaRepository(
                 put("limit", JsonPrimitive(QUEUE_WINDOW))
                 put("offset", JsonPrimitive(offset))
             },
-        ).decodeList(ServerQueueItemDto.serializer())
+        ).decodeList(ServerQueueItem.serializer())
         // A failed load keeps whatever the screen already shows.
         _queueItems.update { state ->
             if (state.queueId != queueId) {
@@ -273,7 +278,7 @@ class MaRepository(
         val data = message["data"]
         when (type) {
             EventTypes.PLAYER_ADDED, EventTypes.PLAYER_UPDATED ->
-                data.decode(ServerPlayerDto.serializer())?.let { upsertPlayer(toWatchPlayer(it)) }
+                data.decode(ServerPlayer.serializer())?.let { upsertPlayer(toWatchPlayer(it)) }
 
             EventTypes.PLAYER_REMOVED -> {
                 // The server names the removed player in object_id; data is only the older
@@ -288,10 +293,10 @@ class MaRepository(
             }
 
             EventTypes.QUEUE_ADDED, EventTypes.QUEUE_UPDATED ->
-                data.decode(ServerQueueDto.serializer())?.let { upsertQueue(toWatchQueue(it)) }
+                data.decode(ServerQueue.serializer())?.let { upsertQueue(toWatchQueue(it)) }
 
             EventTypes.QUEUE_ITEMS_UPDATED ->
-                data.decode(ServerQueueDto.serializer())?.let { dto ->
+                data.decode(ServerQueue.serializer())?.let { dto ->
                     upsertQueue(toWatchQueue(dto))
                     if (dto.queueId == _queueItems.value.queueId) queueReloads.emit(dto.queueId)
                 }
@@ -364,9 +369,9 @@ class MaRepository(
         )
     }
 
-    private fun toWatchPlayer(dto: ServerPlayerDto): WatchPlayer {
+    private fun toWatchPlayer(dto: ServerPlayer): WatchPlayer {
         val members = dto.groupMembers.orEmpty()
-        val activeSource = dto.sourceList?.firstOrNull { it.id == dto.activeSource }
+        val activeSource = dto.sourceList.firstOrNull { it.id == dto.activeSource }
         return WatchPlayer(
             id = dto.playerId,
             name = dto.displayName.ifEmpty { dto.playerId },
@@ -374,7 +379,7 @@ class MaRepository(
             memberCount = members.size,
             isAvailable = dto.available,
             isListed = dto.enabled && dto.hidden != true && dto.hideInUi != true,
-            isPlaying = dto.state == PLAYER_STATE_PLAYING,
+            isPlaying = dto.state == PlayerState.PLAYING,
             queueId = dto.activeSource ?: dto.currentMedia?.sourceId,
             canSetVolume = members.isNotEmpty() ||
                 dto.supportedFeatures.contains(PlayerFeatures.VOLUME_SET),
@@ -391,7 +396,7 @@ class MaRepository(
         )
     }
 
-    private fun toWatchQueue(dto: ServerQueueDto): WatchQueue {
+    private fun toWatchQueue(dto: ServerQueue): WatchQueue {
         val current = dto.currentItem
         return WatchQueue(
             id = dto.queueId,
@@ -407,20 +412,20 @@ class MaRepository(
         )
     }
 
-    private fun toWatchQueueItem(dto: ServerQueueItemDto) = WatchQueueItem(
+    private fun toWatchQueueItem(dto: ServerQueueItem) = WatchQueueItem(
         id = dto.queueItemId,
         title = dto.displayTitle() ?: dto.queueItemId,
         artist = dto.displayArtist(),
         imageUrl = dto.artworkUrl(),
     )
 
-    private fun ServerQueueItemDto.displayTitle(): String? =
+    private fun ServerQueueItem.displayTitle(): String? =
         mediaItem?.name?.takeIf { it.isNotBlank() } ?: name?.takeIf { it.isNotBlank() }
 
-    private fun ServerQueueItemDto.displayArtist(): String? =
+    private fun ServerQueueItem.displayArtist(): String? =
         mediaItem?.artists?.firstOrNull()?.name?.takeIf { it.isNotBlank() }
 
-    private fun ServerQueueItemDto.artworkUrl(): String? =
+    private fun ServerQueueItem.artworkUrl(): String? =
         (image ?: mediaItem?.image)?.let { config()?.artworkUrl(it, schemaVersion) }
 
     private fun <T> Result<JsonElement?>.decodeList(serializer: KSerializer<T>): List<T>? =
@@ -428,7 +433,7 @@ class MaRepository(
 
     private fun <T> JsonElement?.decode(serializer: KSerializer<T>): T? = this?.let { element ->
         try {
-            maJson.decodeFromJsonElement(serializer, element)
+            myJson.decodeFromJsonElement(serializer, element)
         } catch (e: SerializationException) {
             logger.w(e) { "Could not decode ${element.toString().take(LOG_PREVIEW)}" }
             null
@@ -437,7 +442,6 @@ class MaRepository(
 
     private companion object {
         const val PLAYER_TYPE_GROUP = "group"
-        const val PLAYER_STATE_PLAYING = "playing"
         const val MAX_VOLUME = 100
         const val QUEUE_WINDOW = 100
         const val QUEUE_CONTEXT_BEFORE = 5

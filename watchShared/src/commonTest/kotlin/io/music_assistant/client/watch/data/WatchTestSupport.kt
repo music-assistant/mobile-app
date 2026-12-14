@@ -1,5 +1,7 @@
 package io.music_assistant.client.watch.data
 
+import io.music_assistant.client.data.model.server.ServerInfo
+import io.music_assistant.client.utils.myJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -44,7 +46,7 @@ internal class FakeConnection : WsConnection {
     }
 
     /** The next frame the client sent, parsed. */
-    suspend fun nextRequest(): JsonObject = maJson.parseToJsonElement(outgoing.receive()).jsonObject
+    suspend fun nextRequest(): JsonObject = myJson.parseToJsonElement(outgoing.receive()).jsonObject
 
     /** Reads the next request, asserts its command, and hands back a handle to answer it. */
     suspend fun expect(command: String): PendingRequest {
@@ -100,7 +102,7 @@ internal class FakePreferences(override var selectedPlayerId: String? = null) : 
 
 internal val CONFIG = WatchServerConfig(host = "host", port = 8095, isTls = false, token = "tok")
 
-internal val SERVER_INFO_DTO = ServerInfoDto(
+internal val SERVER_INFO_DTO = ServerInfo(
     serverId = "srv-1",
     name = "Test",
     serverVersion = "2.11.0",
@@ -130,7 +132,14 @@ internal fun player(
     putJsonArray("supported_features") { if (volumeFeature) add("volume_set") }
     volume?.let { put("volume_level", it) }
     queueId?.let { put("active_source", it) }
-    title?.let { putJsonObject("current_media") { put("title", it) } }
+    // The server always sends media_type with current_media, and :client's ServerPlayerMedia
+    // requires it, so a fixture that sets a title must send one too.
+    title?.let {
+        putJsonObject("current_media") {
+            put("media_type", "track")
+            put("title", it)
+        }
+    }
 }.toString()
 
 /** A `player_queues/all` entry, optionally with a current item. */
