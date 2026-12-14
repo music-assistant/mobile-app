@@ -80,6 +80,8 @@ data class ServerMediaItem(
     @SerialName("path") val path: String? = null,
     // RecommendationFolder only: an optional line of context under the row title.
     @SerialName("subtitle") val subtitle: String? = null,
+    // RecommendationFolder only: false for a row that Discover hides until the user shows it.
+    @SerialName("enabled_by_default") val enabledByDefault: Boolean? = null,
     // AudioSource only
     @SerialName("can_play_pause") val canPlayPause: Boolean? = null,
 ) {

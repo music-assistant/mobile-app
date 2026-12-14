@@ -9,6 +9,7 @@ import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.model.client.DiscoverRows
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
@@ -123,6 +124,7 @@ class HomeScreenViewModel(
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
+    private var localHomeRowsMigration: Job? = null
     private var deepLinkPlayerJob: Job? = null
     private val _deepLinkPlayFailures = Channel<DeepLinkDestination.Play>(Channel.BUFFERED)
 
@@ -263,7 +265,7 @@ class HomeScreenViewModel(
         State(
             shortcuts = DataState.Loading(),
             recommendations = DataState.Loading(),
-            homeRowsConfig = settings.homeRowsConfig.value,
+            discoverRows = dataSource.userPreferences.discoverRows.value,
         ),
     )
     val state = _state.asStateFlow()
@@ -360,8 +362,8 @@ class HomeScreenViewModel(
         }
 
         viewModelScope.launch {
-            settings.homeRowsConfig.collect { config ->
-                _state.update { it.copy(homeRowsConfig = config) }
+            dataSource.userPreferences.discoverRows.collect { layout ->
+                _state.update { it.copy(discoverRows = layout) }
             }
         }
 
@@ -410,6 +412,7 @@ class HomeScreenViewModel(
             return
         }
 
+        migrateLocalHomeRows(folders)
         // Show every row as a loading placeholder, then fetch each row's items
         // as its own job.
         setRecommendationRows(folders.map { RecommendationRowState(it, DataState.Loading()) })
@@ -644,20 +647,41 @@ class HomeScreenViewModel(
     fun onPlayersSortChanged(newSort: List<String>) = dataSource.onPlayersSortChanged(newSort)
 
     /**
-     * Persists the edited working list. Prefs for folders not currently present
-     * on the server (e.g. temporarily item-less, so absent from the working list)
-     * are carried over so their visibility/order isn't lost.
+     * Saves the edit of the home page to `discover.rows`: [edited] holds the row ids in the
+     * edited order with their visibility. The page shows the result at once; a failed save puts
+     * the server layout back, because a failed read or write can leave the preferences as they
+     * were and then `UserPreferences.discoverRows` emits nothing. See [withHomeRowsEdit].
      */
-    fun saveHomeRows(working: List<SettingsRepository.HomeRowPref>) {
-        val presentIds = working.mapTo(mutableSetOf()) { it.id }
-        val carriedOver = settings.homeRowsConfig.value.filterNot { it.id in presentIds }
-        settings.setHomeRowsConfig(working + carriedOver)
+    fun saveHomeRows(edited: List<Pair<String, Boolean>>) {
+        val rows = _state.value.let { homeRowCandidates(it.recommendations, it.shortcuts) }
+        _state.update { it.copy(discoverRows = it.discoverRows.withHomeRowsEdit(rows, edited)) }
+        viewModelScope.launch {
+            val saved = dataSource.userPreferences.editDiscoverRows { current ->
+                (current ?: DiscoverRows()).withHomeRowsEdit(rows, edited)
+            }
+            if (!saved) _state.update { it.copy(discoverRows = dataSource.userPreferences.discoverRows.value) }
+        }
+    }
+
+    /**
+     * Moves the home layout of an older app version to `discover.rows`, once, if the server has
+     * none. A layout on the server wins. The local layout goes when the server holds one.
+     */
+    private fun migrateLocalHomeRows(folders: List<RecommendationFolder>) {
+        val local = settings.localHomeRows().takeIf { it.isNotEmpty() } ?: return
+        if (localHomeRowsMigration?.isActive == true) return
+        localHomeRowsMigration = viewModelScope.launch {
+            val settled = dataSource.userPreferences.editDiscoverRows { current ->
+                migratedDiscoverRows(local, folders).takeIf { current == null }
+            }
+            if (settled) settings.clearLocalHomeRows()
+        }
     }
 
     data class State(
         val shortcuts: DataState<List<Shortcut>>,
         val recommendations: DataState<List<RecommendationRowState>>,
-        val homeRowsConfig: List<SettingsRepository.HomeRowPref> = emptyList(),
+        val discoverRows: DiscoverRows = DiscoverRows(),
     )
 
     sealed class PlayersState {

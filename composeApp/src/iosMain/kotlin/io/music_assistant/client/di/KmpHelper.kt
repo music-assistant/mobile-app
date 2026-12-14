@@ -412,7 +412,7 @@ object KmpHelper : KoinComponent {
     ) {
         launchFetch("recommendationFolders", completion) {
             mediaItemRepository.fetchRecommendationFolders().getOrNull()
-                ?.let { visibleHomeFolders(it, settingsRepository.homeRowsConfig.value) }
+                ?.let { visibleHomeFolders(it, mainDataSource.userPreferences.discoverRows.value) }
                 ?: emptyList()
         }
     }

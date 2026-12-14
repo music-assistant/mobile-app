@@ -32,7 +32,7 @@ The car tabs come from *Settings → Car → Tabs* on the phone. A change shows 
 
 The root tabs come from *Settings → Car → Tabs* (`SettingsRepository.carTabsConfig`). Android Auto and CarPlay share this setting. Supported tabs: **Home, Artists, Albums, Playlists, Podcasts, Radio, Audiobooks, AI Radio**. The AI Radio tab shows only while `MainDataSource.aiRadioAvailable` is true. Tracks and Genres are not in the car, because long lists are not safe to scroll while you drive.
 
-**Home** has one browsable folder for each home row. `visibleHomeFolders` applies the same filter, order and `homeRowsConfig` as the app. Genre items are left out of the rows.
+**Home** has one browsable folder for each home row. `visibleHomeFolders` applies the same filter, order and `discover.rows` layout as the app. Genre items are left out of the rows.
 
 Android Auto shows a maximum of four root tabs. With more than four tabs on, the host shows the first three tabs and a "More" tab that holds the rest. This is host behavior, not a bug.
 
