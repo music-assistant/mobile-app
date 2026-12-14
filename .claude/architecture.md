@@ -334,7 +334,8 @@ actual class PlatformFeature {
   `auth/me`, changes the key, and sends the whole object. One mutex orders the reads and the writes. If
   the read fails, nothing is written. A change from another client between the read and the write is
   lost. Recent searches (`search.recent`, 5 terms), search sources (`search.sources`), the click actions
-  (`click_action_<type>`) and the Discover layout (`discover.rows`) use this path.
+  (`click_action_<type>`), the Discover layout (`discover.rows`) and the grouped players option
+  (`playerSelect.showGroupedPlayers`) use this path.
 - **Discover rows**: the server stores the Discover layout of each user in the `discover.rows` preference,
   and the web frontend uses the same value. `DiscoverRows` (`data/model/client/`) is a copy of the rules
   in the frontend file `helpers/rowsConfig.ts`. The value has three lists: `hidden`, `shown` and `order`.
@@ -354,6 +355,18 @@ actual class PlatformFeature {
   `itemId`). If the server has no `discover.rows`, `HomeScreenViewModel` moves the local layout
   to the server once (`migratedDiscoverRows`). After the server holds a layout, the local setting
   is deleted. The app does not read the older web keys (`discoverRowSettings`).
+- **Player list**: `MainDataSource.playersData` holds every listed player. `List<PlayerData>.pageable`
+  (`model/client/PlayerData.kt`) gives the players that have a page in the pager and a row in the Players sheet:
+  the players that the app can act on (`Player.isSelectable`). A player that plays along with a leader in that
+  list (`Player.leaderId`) is left out, so a group shows as its leader. The local player always stays, and so
+  does a member whose leader has no page. The user preference `playerSelect.showGroupedPlayers`
+  (`UserPreferences.showGroupedPlayers`, off by default, shared with the web frontend) lists the grouped players
+  again, and the ⋮ menu of the Players sheet sets it. `MainDataSource.displayedPlayers`, the selection and
+  `HomeScreenViewModel` all use `pageable`. Do not filter `playersData`: deep links, the media session and the
+  group dialog need every player. If the choice of the user has no page, `resolveSelectedPlayerId` selects its
+  leader, and the first player only if the leader has no page either. The saved choice does not change, so the
+  selection goes back to the player when it leaves the group. A drag in the Players sheet saves the order of
+  every player (`mergeReorderedPlayers`), also of the players that the sheet leaves out.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one

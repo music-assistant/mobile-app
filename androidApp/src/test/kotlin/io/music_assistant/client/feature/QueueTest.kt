@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.UserPreferences.Companion.SHOW_GROUPED_PLAYERS
 import io.music_assistant.client.data.repository.QueueItemsStore
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
@@ -16,6 +17,7 @@ import io.music_assistant.client.support.pages.clickCurrentPlayer
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.ui.compose.home.CollapsibleQueueSemantics
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +68,8 @@ class QueueTest {
         val child = ServerPlayerFixtures.player(name = "Bedroom")
             .copy(syncedTo = leader.playerId, activeSource = leader.playerId)
         serviceClient.addPlayers(leader.copy(groupMembers = setOf(leader.playerId, child.playerId)), child)
+        // The user lists the grouped players, so the child has a page.
+        serviceClient.setPreference(SHOW_GROUPED_PLAYERS, JsonPrimitive(true))
 
         val page = launchLoggedInApp(composeTestRule, serviceClient)
             .clickCurrentPlayer(child.displayName)

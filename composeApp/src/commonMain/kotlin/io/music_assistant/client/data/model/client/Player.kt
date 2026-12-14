@@ -95,6 +95,9 @@ data class Player(
     val isGroup = type == PlayerType.GROUP
     val isGrouped = !isGroup && groupMembers?.isNotEmpty() == true
 
+    /** The id of the group player or the sync leader that this player plays along with, or null without one. */
+    val leaderId: String? get() = activeGroup ?: syncedTo
+
     /**
      * True when this player leads an ad-hoc sync group, so ungrouping it hands the
      * session to a surviving member. [PlayerType.GROUP] players are excluded: for them

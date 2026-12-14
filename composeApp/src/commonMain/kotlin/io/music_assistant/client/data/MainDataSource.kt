@@ -27,6 +27,7 @@ import io.music_assistant.client.data.model.client.items.LongFormSeekDefaults
 import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.image
+import io.music_assistant.client.data.model.client.pageable
 import io.music_assistant.client.data.model.server.AI_RADIO_DOMAIN
 import io.music_assistant.client.data.model.server.AI_RADIO_QUEUE_DJ_SCOPES
 import io.music_assistant.client.data.model.server.AI_RADIO_STATIONS_SCOPES
@@ -430,7 +431,7 @@ class MainDataSource(
     val displayedPlayers: StateFlow<List<PlayerData>> =
         playersData
             .mapNotNull { it as? DataState.Data<List<PlayerData>> }
-            .map { it.data.filter { data -> data.player.isSelectable } }
+            .combine(userPreferences.showGroupedPlayers) { state, showGrouped -> state.data.pageable(showGrouped) }
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -452,13 +453,13 @@ class MainDataSource(
         combine(
             _playersData,
             _userSelectedPlayerId,
-        ) { playersDataState, user ->
-            val visibleIds = (playersDataState as? DataState.Data)
-                ?.data?.filter { it.player.isSelectable }?.map { it.playerId }
-                .orEmpty()
+            userPreferences.showGroupedPlayers,
+        ) { playersDataState, user, showGrouped ->
+            val players = (playersDataState as? DataState.Data)?.data.orEmpty()
             resolveSelectedPlayerId(
-                visiblePlayerIds = visibleIds,
+                visiblePlayerIds = players.pageable(showGrouped).map { it.playerId },
                 userChoice = user,
+                userChoiceLeader = user?.let { players.byId(it) }?.player?.leaderId,
             )
         }.stateIn(this, SharingStarted.Eagerly, null)
 
@@ -1841,9 +1842,11 @@ class MainDataSource(
          * Resolution order:
          *  1. [userChoice] if it appears in [visiblePlayerIds] — persisted
          *     explicit pick.
-         *  2. First visible player — fallback when no user choice or when
+         *  2. [userChoiceLeader] if it appears in [visiblePlayerIds] — the
+         *     user's choice plays in a group and only its leader is visible.
+         *  3. First visible player — fallback when no user choice or when
          *     the user's choice is offline.
-         *  3. `null` when [visiblePlayerIds] is empty.
+         *  4. `null` when [visiblePlayerIds] is empty.
          */
         /**
          * True when the player may back the media session / notification.
@@ -1860,9 +1863,10 @@ class MainDataSource(
         internal fun resolveSelectedPlayerId(
             visiblePlayerIds: List<String>,
             userChoice: String?,
+            userChoiceLeader: String? = null,
         ): String? {
             if (userChoice != null && userChoice in visiblePlayerIds) return userChoice
-            return visiblePlayerIds.firstOrNull()
+            return userChoiceLeader?.takeIf { it in visiblePlayerIds } ?: visiblePlayerIds.firstOrNull()
         }
 
         /**

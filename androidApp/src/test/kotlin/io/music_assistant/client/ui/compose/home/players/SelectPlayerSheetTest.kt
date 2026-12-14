@@ -1,11 +1,17 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.PlayerData
@@ -13,11 +19,14 @@ import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
 import io.music_assistant.client.support.get
+import io.music_assistant.client.ui.compose.common.OverflowMenuSemantics
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.providers.MdiCodepoints
 import io.music_assistant.client.ui.compose.support.inScrollable
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.players_group_settings
+import musicassistantclient.composeapp.generated.resources.players_show_grouped
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -139,6 +148,65 @@ class SelectPlayerSheetTest {
         assertEquals(listOf(playing to PlayerAction.TogglePlayPause), sent)
     }
 
+    @Test
+    fun `offers the grouped players option unmarked and toggles it on a tap`() {
+        val player = PlayerDataFixtures.playerData()
+        var toggles = 0
+
+        // "Hide unavailable" is on, so the menu has a check mark that is not of this option.
+        setDialog(player, listOf(player), hideUnavailable = true, onToggleShowGroupedPlayers = { toggles++ })
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_more.get()).performClick()
+        groupedPlayersCheckMark().assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.players_show_grouped.get()).performClick()
+
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun `marks the grouped players option while it is on`() {
+        val player = PlayerDataFixtures.playerData()
+
+        setDialog(player, listOf(player), hideUnavailable = false, showGroupedPlayers = true)
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_more.get()).performClick()
+
+        groupedPlayersCheckMark().assertIsDisplayed()
+    }
+
+    @Test
+    fun `a drag keeps the place of a player that the list leaves out`() {
+        val (first, second, third) = List(3) { PlayerDataFixtures.playerData() }
+        val leftOut = PlayerDataFixtures.playerData()
+        val saved = mutableListOf<List<String>>()
+
+        setDialog(
+            selected = first,
+            players = listOf(first, second, third),
+            hideUnavailable = false,
+            playerOrder = listOf(first, leftOut, second, third).map { it.playerId },
+            onReorder = { saved += it },
+        )
+        val rowHeight = rowTop(second) - rowTop(first)
+
+        // The handle ends the row: 16 dp wide, 16 dp from the edge. Drag the third row above the second.
+        val row = composeTestRule.onNodeWithText(third.player.name)
+        row.performTouchInput { down(Offset(width - 24.dp.toPx(), centerY)) }
+        repeat(3) { row.performTouchInput { moveBy(Offset(0f, -rowHeight.toPx() * 0.5f)) } }
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(listOf(first, third, leftOut, second).map { it.playerId }), saved)
+    }
+
+    private fun rowTop(player: PlayerData) =
+        composeTestRule.onNodeWithText(player.player.name).getBoundsInRoot().top
+
+    private fun groupedPlayersCheckMark() = composeTestRule.onNode(
+        hasTestTag(OverflowMenuSemantics.TRAILING_ICON_TAG)
+            .and(hasAnySibling(hasText(Res.string.players_show_grouped.get()))),
+        useUnmergedTree = true,
+    )
+
     private fun playersWithOneUnavailable(): Triple<PlayerData, PlayerData, PlayerData> {
         val unavailable = PlayerDataFixtures.playerData().let {
             it.copy(player = it.player.copy(isAvailable = false))
@@ -150,6 +218,10 @@ class SelectPlayerSheetTest {
         selected: PlayerData,
         players: List<PlayerData>,
         hideUnavailable: Boolean,
+        playerOrder: List<String> = players.map { it.playerId },
+        showGroupedPlayers: Boolean = false,
+        onToggleShowGroupedPlayers: () -> Unit = {},
+        onReorder: (List<String>) -> Unit = {},
         onTransportAction: (PlayerData, PlayerAction) -> Unit = { _, _ -> },
     ) {
         composeTestRule.setContent {
@@ -161,7 +233,11 @@ class SelectPlayerSheetTest {
                     SelectPlayerSheet(
                         selectedPlayer = selected,
                         players = players,
+                        playerOrder = playerOrder,
+                        onReorder = onReorder,
                         hideUnavailable = hideUnavailable,
+                        showGroupedPlayers = showGroupedPlayers,
+                        onToggleShowGroupedPlayers = onToggleShowGroupedPlayers,
                         onTransportAction = onTransportAction,
                     )
                 },
