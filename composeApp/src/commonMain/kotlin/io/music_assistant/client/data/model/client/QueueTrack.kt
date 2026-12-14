@@ -20,6 +20,8 @@ data class QueueTrack(
     val audioProcessingChain: AudioProcessingChain? = null,
     /** The container the item was played from (album, playlist, folder...). */
     val origin: AppMediaItem? = null,
+    /** Autoplay added the item behind what the user picked. A move makes the item the user's. */
+    val addedByAutoplay: Boolean = false,
 )
 
 enum class QualityTier {

@@ -823,6 +823,8 @@ private fun ExpandedPlayerPage(
                         onViewport = onQueueViewport,
                         onAddToPlaylist = onAddToPlaylist,
                         livePositionFlow = livePositionFlow,
+                        repeatLocksAutoplay = repeatLocksAutoplay,
+                        onOpenItem = navigateAndClose,
                         onChapterClick = { chapter ->
                             playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
                         },
@@ -1124,6 +1126,8 @@ private fun ExpandedPlayerPage(
                             queueAction = queueAction,
                             onViewport = onQueueViewport,
                             tint = colors.controlTint,
+                            repeatLocksAutoplay = repeatLocksAutoplay,
+                            onOpenItem = navigateAndClose,
                             isCurrentPage = isCurrentPage,
                             contentPadding = contentPadding,
                             livePositionFlow = livePositionFlow,
@@ -1151,6 +1155,8 @@ private fun ExpandedPlayerPage(
                         onViewport = onQueueViewport,
                         onAddToPlaylist = onAddToPlaylist,
                         livePositionFlow = livePositionFlow,
+                        repeatLocksAutoplay = repeatLocksAutoplay,
+                        onOpenItem = navigateAndClose,
                         onChapterClick = { chapter ->
                             playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
                         },

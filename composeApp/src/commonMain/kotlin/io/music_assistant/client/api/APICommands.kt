@@ -28,6 +28,7 @@ object APICommands {
     const val PLAYER_QUEUES_ALL = "player_queues/all"
     const val PLAYER_QUEUES_ITEMS = "player_queues/items"
     const val PLAYER_QUEUES_MOVE_ITEM = "player_queues/move_item"
+    const val PLAYER_QUEUES_MOVE_ITEM_END = "player_queues/move_item_end"
     const val PLAYER_QUEUES_DELETE_ITEM = "player_queues/delete_item"
     const val PLAYER_QUEUES_CLEAR = "player_queues/clear"
     const val PLAYER_QUEUES_PLAY_INDEX = "player_queues/play_index"

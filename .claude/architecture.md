@@ -494,6 +494,20 @@ actual class PlatformFeature {
   the last item and sets `ended` (every server 2.x that the app supports). `QueueInfo.activeItemId` gives
   null for an ended queue. The queue list marks every row as played and shows "Playback finished". Use
   `activeItemId`, not `currentItem`, to find the row that plays now.
+- **Queue sections**: from schema 133, the server marks each item that Autoplay adds
+  (`QueueTrack.addedByAutoplay`). The server adds the items of the user before the Autoplay items, so the
+  Autoplay items are the tail of the queue. `autoplaySectionStart` (`QueueSections.kt`, `ui/compose/home/`)
+  finds the first Autoplay item after the current item. It counts an item only if the item before it is
+  loaded, because the queue loads in pages. The queue list shows the "Next: Autoplay" label row before
+  that item and dims each upcoming Autoplay item. An endless mix (`isDynamicPlaylist`) has no section,
+  because the server does not mark its items. A move makes an item the user's, on the server and in
+  `QueueItems.moved`. Like the web frontend, a drop has no section limit. An item of the user that the
+  user drops among the Autoplay items plays there, and it stays when Autoplay goes off, because the
+  server removes only the marked items. "Move to end" sends `player_queues/move_item_end`,
+  which puts the item before the Autoplay items. The last row says what happens when the queue ends
+  (`queueEndNote`). It reads `QueueInfo.autoplayState`, which the Autoplay badge also reads. The bar above
+  the list names the containers of the current item and of the upcoming items of the user (`origin`).
+  For an endless mix, the bar names its seeds (`QueueInfo.sources`). The car surfaces show no sections.
 - **In-list filter**: `List.clientFiltered(query)` (`model/client/QueryFilter.kt`) filters loaded
   items on the client. Derive the visible list as raw → filter → sort in one place.
 - **Announcements**: `AnnouncementRepository` (`data/announcement/`) runs both kinds in an app scope,

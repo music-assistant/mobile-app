@@ -22,6 +22,12 @@ sealed interface QueueAction {
         val to: Int,
     ) : QueueAction
 
+    /** Moves the item to the end of the user's items, in front of the Autoplay items. */
+    data class MoveToEnd(
+        val queueId: String,
+        val queueItemId: String,
+    ) : QueueAction
+
     data class Transfer(
         val sourceId: String,
         val targetId: String,

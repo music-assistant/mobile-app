@@ -41,6 +41,7 @@ data class QueueItems(
     /**
      * The item at [from] moved to [to], like the server does it: the loaded items between them
      * shift one slot towards [from]. An index that is not loaded stays not loaded after the shift.
+     * The moved item becomes the user's: like the server, the move drops its Autoplay mark.
      */
     fun moved(from: Int, to: Int): QueueItems {
         if (from == to) return this
@@ -50,7 +51,7 @@ data class QueueItems(
             loaded = buildMap {
                 loaded.forEach { (index, item) ->
                     when (index) {
-                        from -> put(to, item)
+                        from -> put(to, item.copy(addedByAutoplay = false))
                         in between -> put(index + step, item)
                         else -> put(index, item)
                     }
