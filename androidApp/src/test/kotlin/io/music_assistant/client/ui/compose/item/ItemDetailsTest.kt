@@ -26,17 +26,21 @@ import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.data.model.client.items.MediaCollection
 import io.music_assistant.client.data.model.client.items.PlaylistAccessPart
 import io.music_assistant.client.data.model.client.items.PlaylistOwnerLine
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RefreshItemAction
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.server.ServerCollectionMembership
+import io.music_assistant.client.data.model.server.ServerMetadata
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.isTab
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.ExtractedColors
 import io.music_assistant.client.ui.compose.common.ExtractedColorsSource
 import io.music_assistant.client.ui.compose.support.inScrollable
+import kotlinx.serialization.json.JsonPrimitive
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_choose_artist
 import musicassistantclient.composeapp.generated.resources.action_find_on_music_services
@@ -65,6 +69,7 @@ import musicassistantclient.composeapp.generated.resources.item_tab_similar_trac
 import musicassistantclient.composeapp.generated.resources.item_tab_versions
 import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
+import musicassistantclient.composeapp.generated.resources.item_volume
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
 import musicassistantclient.composeapp.generated.resources.playlist_access_personal
@@ -467,6 +472,34 @@ class ItemDetailsTest {
             Res.string.playlist_access_collaborative.get(),
         ).joinToString(" · ")
         composeTestRule.onNodeWithText(line).assertIsDisplayed()
+    }
+
+    @Test
+    fun `audiobook series links omit the current book and use matching volume numbers`() {
+        val original = AppMediaItemFixtures.audiobook()
+        fun volume(id: String, number: Int) = original.copy(
+            itemId = id,
+            provider = "library",
+            name = id,
+            source = original.source.copy(
+                metadata = ServerMetadata(
+                    collections = listOf(
+                        ServerCollectionMembership("Other", JsonPrimitive(9)),
+                        ServerCollectionMembership("Saga", JsonPrimitive(number)),
+                    ),
+                ),
+            ),
+        )
+        val current = volume("Current", 2)
+        val books = listOf(volume("First", 1), current)
+        val series = MediaCollection("collection-42", "library", "Saga", null, emptyMap(), books)
+        composeTestRule.setInspectableContent { ItemHeader(item = current, series = listOf(series)) }
+
+        composeTestRule.onNodeWithText("Saga · " + Res.string.item_volume.get("2")).assertExists()
+        composeTestRule.onNodeWithText("First").assertExists()
+        composeTestRule.onNodeWithText("1", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("2", useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("9", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

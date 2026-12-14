@@ -20,6 +20,20 @@ import kotlin.test.assertTrue
 class CollectionMappingTest {
     private val factory = MediaItemFactory(StubServiceClient())
 
+    @Test
+    fun `audiobook memberships retain numeric string and missing sequences`() {
+        val dto = myJson.decodeFromString<ServerMediaItem>(
+            """
+            {"item_id":"1","provider":"library","name":"One","media_type":"audiobook",
+             "metadata":{"collections":[{"title":"Saga","sequence":3.2},{"title":"Arc","sequence":"II"},{"title":"World"}]}}
+            """.trimIndent(),
+        )
+        val book = assertIs<Audiobook>(factory.create(dto))
+        val memberships = assertNotNull(book.source.metadata?.collections)
+        assertEquals(listOf("Saga", "Arc", "World"), memberships.map { it.title })
+        assertEquals(listOf("3.2", "II", null), memberships.map { it.sequence?.content })
+    }
+
     private fun book(id: String, image: Boolean) = buildString {
         append("""{"item_id":"$id","provider":"library","name":"Book $id","media_type":"audiobook"""")
         if (image) append(""","image":{"type":"thumb","path":"/img/$id.jpg","provider":"library"}""")
