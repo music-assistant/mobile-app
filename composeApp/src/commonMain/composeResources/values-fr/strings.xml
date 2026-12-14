@@ -91,6 +91,8 @@
   <string name="sendspin_failed_unauthorized">Le serveur n'a pas accepté cet appareil comme player. Reconnectez-vous.</string>
   <string name="sendspin_failed_unpaired">Le serveur a supprimé cet appareil. Réassociez-le dans les paramètres.</string>
   <string name="settings_local_network_onboarding_title_ios">Accès au réseau local</string>
+  <string name="settings_server_options">Options du serveur</string>
+  <string name="settings_user_options">Options de l'utilisateur</string>
   <string name="sleep_timer_end_of_audiobook">Fin du livre audio</string>
   <string name="sleep_timer_end_of_chapter">Fin du chapitre</string>
   <string name="sleep_timer_end_of_episode">Fin de l'épisode</string>
@@ -99,4 +101,29 @@
   <string name="sleep_timer_hours">%1$d heures</string>
   <string name="sleep_timer_minutes">%1$d minutes</string>
   <string name="sleep_timer_stops_in">Arrêt dans %1$s</string>
+  <plurals name="time_ago_days">
+    <item quantity="one">Il y a %1$d jour</item>
+    <item quantity="other">Il y a %1$d jours</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">Il y a %1$d heure</item>
+    <item quantity="other">Il y a %1$d heures</item>
+  </plurals>
+  <string name="time_ago_just_now">À l'instant</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">Il y a %1$d minute</item>
+    <item quantity="other">Il y a %1$d minutes</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">Il y a %1$d mois</item>
+    <item quantity="other">Il y a %1$d mois</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">Il y a %1$d semaine</item>
+    <item quantity="other">Il y a %1$d semaines</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">Il y a %1$d an</item>
+    <item quantity="other">Il y a %1$d ans</item>
+  </plurals>
 </resources>

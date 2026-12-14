@@ -134,6 +134,7 @@
   <string name="auth_hide_password">Hide password</string>
   <string name="auth_hide_token">Hide token</string>
   <string name="auth_loading_providers">Loading authentication providers…</string>
+  <string name="auth_logged_in_as">Logged in as %1$s</string>
   <string name="auth_login">Login</string>
   <string name="auth_logout">Logout</string>
   <string name="auth_password">Password</string>
@@ -169,6 +170,7 @@
   <string name="cd_chapter_progress">Show chapter progress</string>
   <string name="cd_close">Close</string>
   <string name="cd_collapse_sendspin_advanced">Hide advanced configuration</string>
+  <string name="cd_connection_history">Connection history</string>
   <string name="cd_crossfade_off">Crossfade off</string>
   <string name="cd_crossfade_on">Crossfade on</string>
   <string name="cd_current_player">Current player: %1$s</string>
@@ -324,10 +326,14 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
   <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Error loading item</string>
-  <string name="item_volume">Book %1$s</string>
   <string name="item_finished">Finished</string>
   <string name="item_narrated_by">Narrated by %1$s</string>
   <string name="item_no_data">No data available</string>
+  <string name="item_publisher">Publisher: %1$s</string>
+  <string name="item_section_about_episode">About this episode</string>
+  <string name="item_section_biography">Biography</string>
+  <string name="item_section_description">Description</string>
+  <string name="item_section_review">Review</string>
   <string name="item_source">Source: %1$s</string>
   <string name="item_sources">Sources: %1$s</string>
   <string name="item_sources_collapse">Collapse sources</string>
@@ -336,11 +342,6 @@
     <item quantity="one">%1$s +%2$d</item>
     <item quantity="other">%1$s +%2$d</item>
   </plurals>
-  <string name="item_publisher">Publisher: %1$s</string>
-  <string name="item_section_about_episode">About this episode</string>
-  <string name="item_section_biography">Biography</string>
-  <string name="item_section_description">Description</string>
-  <string name="item_section_review">Review</string>
   <string name="item_subtitle_ai_host">AI host</string>
   <string name="item_subtitle_audio_source">Input</string>
   <string name="item_subtitle_genre">Genre</string>
@@ -360,6 +361,7 @@
     <item quantity="one">%1$d track</item>
     <item quantity="other">%1$d tracks</item>
   </plurals>
+  <string name="item_volume">Book %1$s</string>
   <string name="keep_screen_on_body">The screen stays on while this player is open, so the device does not lock on its own and uses more battery. Anyone can then use it. The screen turns off as usual again once you close the player.</string>
   <string name="keep_screen_on_title">Keep the screen on?</string>
   <string name="kind_album">Albums</string>
@@ -427,7 +429,10 @@
   <string name="party_settings">Party settings</string>
   <string name="party_settings_error">Could not load the party settings.</string>
   <string name="playback_speed_dialog_title">Playback speed</string>
+  <string name="player_autoplay">Autoplay</string>
+  <string name="player_crossfade">Crossfade</string>
   <string name="player_dynamic_colors">Dynamic colors</string>
+  <string name="player_keep_screen_on">Screen on</string>
   <string name="player_needs_setup">Setup required</string>
   <string name="player_power_off">Power off</string>
   <string name="player_power_on">Power on</string>
@@ -502,8 +507,8 @@
   <string name="queue_end_autoplay_on">Autoplay keeps playing after your queue ends.</string>
   <string name="queue_end_autoplay_repeat_locked">Autoplay is off while repeat is on.</string>
   <string name="queue_end_endless_mix">Endless mix: more tracks are added as it plays.</string>
-  <string name="queue_endless_mix_of">Endless mix of</string>
   <string name="queue_ended">Playback finished</string>
+  <string name="queue_endless_mix_of">Endless mix of</string>
   <string name="queue_error">Error loading queue</string>
   <string name="queue_label">Queue</string>
   <string name="queue_label_with_position">Queue (%1$d/%2$d)</string>
@@ -591,9 +596,11 @@
   <string name="settings_codec_preference">Codec preference</string>
   <string name="settings_connect">Connect</string>
   <string name="settings_connect_as">Connect as %1$s</string>
+  <string name="settings_connect_saved">Connect with saved credentials</string>
   <string name="settings_connect_webrtc">Connect via WebRTC</string>
   <string name="settings_connected">Connected</string>
   <string name="settings_connected_to">Connected to %1$s:%2$d%3$s</string>
+  <string name="settings_connected_webrtc">Connected via WebRTC</string>
   <string name="settings_connecting">Connecting…</string>
   <string name="settings_connecting_remote">Connecting to remote server…</string>
   <string name="settings_connecting_to">Connecting to %1$s:%2$s…</string>
@@ -642,6 +649,7 @@
   <string name="settings_logs">Logs</string>
   <string name="settings_logs_subtitle">Logs and crash reports for diagnosing issues</string>
   <string name="settings_misc">Misc</string>
+  <string name="settings_no_saved_connections">No saved connections yet</string>
   <string name="settings_other_connections">Other connections</string>
   <string name="settings_other_servers">Other servers</string>
   <string name="settings_path">Path</string>
@@ -653,6 +661,7 @@
   <string name="settings_remote_id">Remote ID</string>
   <string name="settings_remote_id_hint">Enter the Remote ID from your Music Assistant server settings</string>
   <string name="settings_remote_id_invalid">Invalid Remote ID format</string>
+  <string name="settings_saved_connections">Saved Connections</string>
   <string name="settings_scan_qr">Scan QR code</string>
   <string name="settings_sendspin_advanced_summary">buffer, custom connection, and more</string>
   <string name="settings_sendspin_advanced_title">Advanced Configuration</string>
@@ -662,6 +671,7 @@
   <string name="settings_sendspin_require_encryption">Require encrypted connection</string>
   <string name="settings_sendspin_reset_defaults">Reset to defaults</string>
   <string name="settings_sendspin_save_changes">Save changes</string>
+  <string name="settings_server">Server</string>
   <string name="settings_server_base_path">Base path (optional)</string>
   <string name="settings_server_base_path_hint">If you serve the server under a sub-path.</string>
   <string name="settings_server_host">Server host</string>
@@ -720,26 +730,26 @@
   <string name="sort_release_date">Release date</string>
   <string name="sort_track_number">Track number</string>
   <string name="sort_year">Year</string>
-  <string name="time_ago_just_now">Just now</string>
-  <plurals name="time_ago_minutes">
-    <item quantity="one">%1$d minute ago</item>
-    <item quantity="other">%1$d minutes ago</item>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$d day ago</item>
+    <item quantity="other">%1$d days ago</item>
   </plurals>
   <plurals name="time_ago_hours">
     <item quantity="one">%1$d hour ago</item>
     <item quantity="other">%1$d hours ago</item>
   </plurals>
-  <plurals name="time_ago_days">
-    <item quantity="one">%1$d day ago</item>
-    <item quantity="other">%1$d days ago</item>
-  </plurals>
-  <plurals name="time_ago_weeks">
-    <item quantity="one">%1$d week ago</item>
-    <item quantity="other">%1$d weeks ago</item>
+  <string name="time_ago_just_now">Just now</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$d minute ago</item>
+    <item quantity="other">%1$d minutes ago</item>
   </plurals>
   <plurals name="time_ago_months">
     <item quantity="one">%1$d month ago</item>
     <item quantity="other">%1$d months ago</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$d week ago</item>
+    <item quantity="other">%1$d weeks ago</item>
   </plurals>
   <plurals name="time_ago_years">
     <item quantity="one">%1$d year ago</item>

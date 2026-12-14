@@ -29,8 +29,8 @@
   <string name="action_go_to_podcast">Ga naar podcast</string>
   <string name="action_go_to_radio">Ga naar radio</string>
   <string name="action_go_to_track">Ga naar nummer</string>
-  <string name="action_insert_next">Volgende invoegen</string>
-  <string name="action_insert_next_and_play">Volgende invoegen en afspelen</string>
+  <string name="action_insert_next">Als volgende invoegen</string>
+  <string name="action_insert_next_and_play">Als volgende invoegen en afspelen</string>
   <string name="action_lyrics">Songtekst</string>
   <string name="action_mark_played">Als afgespeeld markeren</string>
   <string name="action_mark_unplayed">Als niet afgespeeld markeren</string>
@@ -43,7 +43,7 @@
   <string name="action_play_all_shuffled">Alles geshuffeld afspelen</string>
   <string name="action_play_from_beginning">Vanaf het begin afspelen</string>
   <string name="action_play_from_here">Vanaf hier afspelen</string>
-  <string name="action_play_next">Speel als volgende af</string>
+  <string name="action_play_next">Hierna afspelen</string>
   <string name="action_play_now">Nu afspelen</string>
   <string name="action_play_playlist_from_here">Afspeellijst vanaf hier afspelen</string>
   <string name="action_play_podcast_from_here">Speel vanaf hier tot de laatste</string>
@@ -58,11 +58,15 @@
   <string name="action_share_item">Delen</string>
   <string name="action_similar_artists">Vergelijkbare artiesten</string>
   <string name="action_start_endless_mix">Start Endless Mix</string>
-  <string name="action_start_radio">Start Endless Mix</string>
+  <string name="action_start_radio">Start radio</string>
   <string name="action_stop">Stop</string>
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Verwijder favoriet</string>
   <string name="action_view_all">Bekijk alle</string>
+  <string name="add_by_url_name_label">Naam</string>
+  <string name="add_by_url_radio_title">Voeg radiostation toe via URL</string>
+  <string name="add_by_url_track_title">Voeg nummer toe via URL</string>
+  <string name="add_by_url_url_label">URL</string>
   <string name="ai_radio_dj">AI Radio DJ inschakelen</string>
   <string name="ai_radio_dj_off">Uit</string>
   <string name="ai_radio_dj_on_air">Er wordt een programma uitgezonden</string>
@@ -154,6 +158,7 @@
   <string name="bound_player_playing_with">%1$s speelt met %2$s\n(tik om te bekijken)</string>
   <string name="bound_player_playing_with_group">%1$s speelt met groep %2$s\n(tik om te bekijken)</string>
   <string name="browse_subtitle">Artiesten, Albums, Nummers &amp; meer</string>
+  <string name="cd_add_by_url">Toevoegen via URL</string>
   <string name="cd_add_playlist">Afspeellijst maken</string>
   <string name="cd_add_to_group">Voeg toe aan groep</string>
   <string name="cd_album_item">Album "%1$s" van de %2$s</string>
@@ -237,10 +242,12 @@
   <string name="codec_opus_description">gecomprimeerd, laagste bandbreedte</string>
   <string name="codec_pcm">PCM (lossless, hoge bandbreedte)</string>
   <string name="codec_pcm_description">lossless, hoge bandbreedte</string>
+  <string name="common_add">Toevoegen</string>
   <string name="common_apply">Toepassen</string>
   <string name="common_back">Terug</string>
   <string name="common_cancel">Annuleren</string>
   <string name="common_clear">Wissen</string>
+  <string name="common_continue">Doorgaan</string>
   <string name="common_create">Aanmaken</string>
   <string name="common_delete">Verwijderen</string>
   <string name="common_dismiss">Sluiten</string>
@@ -346,6 +353,8 @@
     <item quantity="one">%1$d nummer</item>
     <item quantity="other">%1$d nummers</item>
   </plurals>
+  <string name="keep_screen_on_body">Het scherm blijft aanstaan zolang deze speler geopend is, waardoor het apparaat niet vanzelf vergrendelt en meer batterij verbruikt. Iedereen kan het dan gebruiken. Zodra je de speler sluit, gaat het scherm weer zoals gewoonlijk uit.</string>
+  <string name="keep_screen_on_title">Het scherm aan laten staan?</string>
   <string name="kind_album">Albums</string>
   <string name="kind_artist">Artiesten</string>
   <string name="kind_audiobook">Luisterboeken</string>
@@ -414,6 +423,7 @@
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
   <string name="player_dynamic_colors">Dynamische kleuren</string>
+  <string name="player_keep_screen_on">Scherm aan</string>
   <string name="player_needs_setup">Installatie vereist</string>
   <string name="player_power_off">Uitzetten</string>
   <string name="player_power_on">Aanzetten</string>
@@ -432,7 +442,7 @@
   <string name="players_hide_unavailable">Niet-beschikbare verbergen</string>
   <string name="players_loading">Spelers laden…</string>
   <string name="players_none_available">Geen spelers beschikbaar</string>
-  <string name="players_nothing">Wachtrij is leeg</string>
+  <string name="players_nothing">Speelt niets af</string>
   <string name="players_remote_volume_hint">De volumeknoppen werken alleen voor de lokale speler</string>
   <string name="players_select_source">Bron selecteren</string>
   <string name="players_swipe_hint">Veeg naar links of naar rechts om tussen spelers te wisselen</string>
@@ -567,6 +577,7 @@
   <string name="settings_client_certificate_wrong_password">Onjuist wachtwoord</string>
   <string name="settings_codec_preference">Codec-voorkeur</string>
   <string name="settings_connect">Verbinden</string>
+  <string name="settings_connect_as">Verbinden als %1$s</string>
   <string name="settings_connect_saved">Verbinden met opgeslagen inloggegevens</string>
   <string name="settings_connect_webrtc">Verbinden via WebRTC</string>
   <string name="settings_connected">Verbonden</string>
@@ -581,6 +592,7 @@
   <string name="settings_connection_method">Verbindingsmethode</string>
   <string name="settings_connection_subtitle">Configureer de verbinding met de Music Assistant-server</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">Huidige server</string>
   <string name="settings_custom_sendspin">Aangepaste Sendspin-verbinding</string>
   <string name="settings_custom_sendspin_ma_sign_in">Inloggen via Music Assistant</string>
   <string name="settings_disable_local_player">Lokale speler uitschakelen</string>
@@ -591,6 +603,9 @@
   <string name="settings_error_local_network_ios">De server kon niet worden bereikt. iOS heeft toestemming nodig om toegang te krijgen tot je lokale netwerk — tik op ‘Toestaan’ als er een melding verschijnt, of schakel deze optie later in onder ‘Instellingen’ &gt; ‘Privacy en beveiliging’ &gt; ‘Lokaal netwerk’. Zorg er ook voor dat je apparaat op hetzelfde netwerk is aangesloten als de server, en probeer het vervolgens opnieuw.</string>
   <string name="settings_error_offline_ios">De server kon niet worden bereikt. Controleer of het adres correct is en of je apparaat online is en zich op hetzelfde netwerk bevindt als de server. Probeer het daarna opnieuw.</string>
   <string name="settings_exit_app">APP AFSLUITEN</string>
+  <string name="settings_forget_server">Server vergeten</string>
+  <string name="settings_forget_server_message">Wil je %1$s, de bijbehorende gebruikers en hun opgeslagen aanmeldingsgegevens van dit apparaat verwijderen?</string>
+  <string name="settings_forget_user">Gebruiker vergeten</string>
   <string name="settings_hi_res_audio">24-bits audio</string>
   <string name="settings_hi_res_audio_hint">Gebruikt 50% meer bandbreedte dan 16-bits audio</string>
   <string name="settings_hi_res_audio_lossless_only">Beschikbaar in FLAC of PCM</string>
@@ -600,6 +615,11 @@
   <string name="settings_host">Host</string>
   <string name="settings_interface">Interface</string>
   <string name="settings_interface_subtitle">De interface en het gedrag van de app beheren</string>
+  <string name="settings_known_server_connected">Verbonden</string>
+  <string name="settings_known_server_connecting">Verbinden met %1$s…</string>
+  <string name="settings_known_servers">Bekende servers</string>
+  <string name="settings_known_user_sign_in_needed">Inloggen vereist</string>
+  <string name="settings_known_user_signed_in">Ingelogd</string>
   <string name="settings_local_network_onboarding_body_ios">Wanneer je voor het eerst verbinding maakt met je server, vraagt iOS om toestemming om toegang te krijgen tot je lokale netwerk. Tik op ‘Toestaan’ — zonder deze toestemming kan de app je server niet vinden of bereiken.</string>
   <string name="settings_local_network_onboarding_title_ios">Lokale netwerktoegang</string>
   <string name="settings_local_network_prompt_ios">iOS vraagt toestemming om je lokale netwerk te gebruiken. Tik op ‘Toestaan’, want zonder deze toestemming kan de app je server niet vinden of bereiken.</string>
@@ -612,6 +632,8 @@
   <string name="settings_logs_subtitle">Logbestanden en crashrapporten voor het opsporen van problemen</string>
   <string name="settings_misc">Diversen</string>
   <string name="settings_no_saved_connections">Geen opgeslagen verbindingen</string>
+  <string name="settings_other_connections">Andere verbindingen</string>
+  <string name="settings_other_servers">Andere servers</string>
   <string name="settings_path">Pad</string>
   <string name="settings_player_name">Spelersnaam</string>
   <string name="settings_port">Poort</string>
@@ -636,23 +658,27 @@
   <string name="settings_server_base_path_hint">Als je de server via een subpad aanbiedt.</string>
   <string name="settings_server_host">Serverhost</string>
   <string name="settings_server_host_invalid">Voer alleen de hostnaam of het IP-adres in, zonder protocol, poort of pad.</string>
+  <string name="settings_server_options">Serveropties</string>
+  <string name="settings_server_volume">Volumeregeling vanaf de server</string>
+  <string name="settings_server_volume_hint">Met Music Assistant en Home Assistant kun je het mediavolume van dit apparaat aanpassen en dempen. Gebruik deze functie voor een apparaat dat als luidspreker aan blijft staan, zoals een wandtablet.</string>
   <string name="settings_share_crash_logs">Crashlogboeken delen</string>
   <string name="settings_share_logs">Logboeken delen</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
   <string name="settings_tap">Tikken &amp; afspelen</string>
-  <string name="settings_tap_album">Een album aantikken</string>
-  <string name="settings_tap_artist">Een artiest aantikken</string>
+  <string name="settings_tap_album">Op een album tikken</string>
+  <string name="settings_tap_artist">Op een artiest tikken</string>
   <string name="settings_tap_explanation">Deze instellingen worden voor jouw gebruiker opgeslagen, zodat de webapp en je andere apparaten ze ook gebruiken.</string>
-  <string name="settings_tap_genre">Een genre aantikken</string>
+  <string name="settings_tap_genre">Op een genre tikken</string>
   <string name="settings_tap_open">Open het</string>
   <string name="settings_tap_play">Speel het af</string>
-  <string name="settings_tap_playlist">Een afspeellijst aantikken</string>
-  <string name="settings_tap_podcast_episode">Een podcastaflevering aantikken</string>
-  <string name="settings_tap_radio">Een radiostation aantikken</string>
+  <string name="settings_tap_playlist">Op een afspeellijst tikken</string>
+  <string name="settings_tap_podcast_episode">Op een podcastaflevering tikken</string>
+  <string name="settings_tap_radio">Op een radiostation tikken</string>
   <string name="settings_tap_subtitle">Kies of een item wordt geopend of afgespeeld wanneer je erop tikt</string>
-  <string name="settings_tap_track">Een nummer aantikken</string>
+  <string name="settings_tap_track">Op een nummer tikken</string>
   <string name="settings_use_tls">Gebruik TLS (wss://)</string>
   <string name="settings_use_tls_wss">Gebruik beveiligde verbinding (WSS/TLS)</string>
+  <string name="settings_user_options">Gebruikersopties</string>
   <string name="settings_version_info">Versie %1$s, Schema %2$s</string>
   <string name="settings_volume_keys_control_player">De volumeknoppen bedienen de geselecteerde speler</string>
   <string name="settings_volume_keys_control_player_hint">Als de app open is en een andere speler dan dit apparaat is geselecteerd, regelen de volumeknoppen het volume van die speler in plaats van dat van de telefoon.</string>
@@ -686,9 +712,35 @@
   <string name="sort_release_date">Releasedatum</string>
   <string name="sort_track_number">Tracknummer</string>
   <string name="sort_year">Jaar</string>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$d dag geleden</item>
+    <item quantity="other">%1$d dagen geleden</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">%1$d uur geleden</item>
+    <item quantity="other">%1$d uur geleden</item>
+  </plurals>
+  <string name="time_ago_just_now">Zojuist</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$d minuut geleden</item>
+    <item quantity="other">%1$d minuten geleden</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">%1$d maand geleden</item>
+    <item quantity="other">%1$d maanden geleden</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$d week geleden</item>
+    <item quantity="other">%1$d weken geleden</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">%1$d jaar geleden</item>
+    <item quantity="other">%1$d jaar geleden</item>
+  </plurals>
   <string name="timeline_show_duration">Speelduur weergeven</string>
   <string name="timeline_show_time_left">Toon resterende tijd</string>
   <string name="toast_added_to_playlist">Toegevoegd aan %1$s</string>
+  <string name="toast_error_add_by_url">Fout bij het toevoegen via URL</string>
   <string name="toast_error_add_playlist">Fout bij toevoegen aan afspeellijst</string>
   <string name="toast_error_create_playlist">Fout bij maken afspeellijst</string>
   <string name="toast_error_favorite_stream_track">Het nummer dat op de radio is, kon niet aan je favorieten worden toegevoegd. De server kan de titel mogelijk niet herkennen.</string>
