@@ -1380,8 +1380,10 @@ private fun ChaptersTabContent(
         if (chapters.isEmpty()) {
             fullSpanItem(DETAIL_EMPTY_KEY) { CenteredText(stringResource(Res.string.library_empty)) }
         } else {
-            chapters.forEach { chapter ->
-                fullSpanItem(DETAIL_CHAPTER_KEY_PREFIX + chapter.position) {
+            // Keyed on the list index: chapter.position is server-supplied and not
+            // guaranteed unique, and duplicate keys crash the lazy grid on scroll.
+            chapters.forEachIndexed { index, chapter ->
+                fullSpanItem(chapterGridKey(index)) {
                     ChapterRow(
                         chapter = chapter,
                         isResumePoint = chapter.position == resumeChapterPosition,
@@ -1644,6 +1646,8 @@ private fun PreviewAudiobook(isRowMode: Boolean = true) {
 private fun PreviewAudiobookGrid() {
     PreviewAudiobook(isRowMode = false)
 }
+
+internal fun chapterGridKey(index: Int): String = DETAIL_CHAPTER_KEY_PREFIX + index
 
 private const val DETAIL_HERO_KEY = "detail:hero"
 private const val DETAIL_TABS_KEY = "detail:tabs"
