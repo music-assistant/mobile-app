@@ -18,7 +18,8 @@ interface SessionSettings {
     val clientCertificateAlias: StateFlow<String?>
     val deviceName: StateFlow<String>
 
-    fun getTokenForServer(serverId: String): String?
+    /** The token to try for a server: its most recent user's token, or the legacy token without a user. */
+    fun savedTokenForServer(serverId: String): String?
     fun setLastConnectionMode(mode: String)
     fun addOrUpdateHistoryEntry(entry: ConnectionHistoryEntry)
 }

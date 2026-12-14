@@ -854,7 +854,7 @@ class KtorServiceClient(
 
     private fun savedTokenForState(state: SessionState.Connected): String? {
         // Null until `server/hello` lands: without the server id there is no token to find.
-        return state.serverInfo?.serverId?.let { settings.savedLogin(it)?.token }
+        return state.serverInfo?.serverId?.let { settings.savedTokenForServer(it) }
     }
 
     override suspend fun sendRequest(request: Request): Result<Answer> {

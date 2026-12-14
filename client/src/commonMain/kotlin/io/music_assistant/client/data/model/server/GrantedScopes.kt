@@ -12,7 +12,7 @@ object Scope {
     const val CONFIG_PROVIDERS_WRITE = "config.providers.write"
 
     /** The server's wildcard scope, granted to `admin`. */
-    internal const val ALL = "*"
+    const val ALL = "*"
 }
 
 /**
