@@ -18,6 +18,7 @@ import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
 import io.music_assistant.client.data.repository.LyricsRepository
+import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
@@ -25,6 +26,7 @@ import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -70,32 +72,24 @@ class ItemDetailsViewModelSeriesTest {
 
     @Test
     fun loadsDistinctLibrarySeriesAndSkipsFailedLookups() = runTest {
-        val series = MediaCollection("collection-42", "library", "Saga", null, emptyMap(), emptyList())
+        val sibling = testAudiobook().copy(itemId = "sibling", fullyPlayed = false)
+        val series = MediaCollection("audiobook___Saga", "library", "Saga", null, emptyMap(), listOf(sibling))
         val titles = listOf(" ", "Unavailable", "Saga", "Saga")
         val metadata = ServerMetadata(collections = titles.map { ServerCollectionMembership(it) })
         val original = testAudiobook()
         for (provider in listOf("library", "external-provider")) {
             val source = original.source.copy(provider = provider, metadata = metadata)
             val book = original.copy(provider = provider, source = source)
-            val searches = mutableListOf<String>()
             val ids = mutableListOf<String>()
+            var result = series
             val repository = object : MediaItemRepository by RecordingItemDetailsMediaItemRepository(book) {
-                override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> {
-                    assertEquals(APICommands.MUSIC_AUDIOBOOKS_LIBRARY_ITEMS, request.command)
-                    val args = requireNotNull(request.args)
-                    assertEquals("true", args.getValue("collapse_collections").jsonPrimitive.content)
-                    val title = args.getValue("search").jsonPrimitive.content
-                    searches += title
-                    if (title == "Unavailable") return Result.failure(IllegalStateException())
-                    val partial = series.copy(itemId = "collection-7", name = "Saga II")
-                    return Result.success(listOf(partial, series))
-                }
+                override val itemChanges = MutableSharedFlow<MediaItemChange>()
 
                 override suspend fun fetchMediaItem(request: Request): Result<AppMediaItem?> {
                     if (request.command != APICommands.MUSIC_AUDIOBOOKS_GET_COLLECTION) return Result.success(book)
                     val id = requireNotNull(request.args?.get("item_id")).jsonPrimitive.content
                     ids += id
-                    return if (id == series.itemId) Result.success(series) else Result.failure(IllegalStateException())
+                    return if (id == series.itemId) Result.success(result) else Result.failure(IllegalStateException())
                 }
             }
 
@@ -103,9 +97,17 @@ class ItemDetailsViewModelSeriesTest {
             runCurrent()
 
             val library = provider == "library"
-            assertEquals(if (library) listOf("Unavailable", "Saga") else emptyList(), searches)
-            assertEquals(if (library) listOf(series.itemId) else emptyList(), ids)
+            assertEquals(if (library) listOf("audiobook___Unavailable", series.itemId) else emptyList(), ids)
             assertEquals(if (library) listOf(series) else emptyList(), model.state.value.series)
+            if (!library) continue
+
+            result = series.copy(items = listOf(sibling.withPlayed(true)))
+            ids.clear()
+            repository.itemChanges.emit(MediaItemChange.Updated(sibling.copy(itemId = "unrelated")))
+            repository.itemChanges.emit(MediaItemChange.Updated(sibling.withPlayed(true)))
+            runCurrent()
+            assertEquals(listOf(series.itemId), ids)
+            assertEquals(listOf(result), model.state.value.series)
         }
     }
 }

@@ -721,6 +721,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        fun getCollectionByTitle(title: String) = getCollection("audiobook___$title")
+
         fun getCollection(itemId: String) = Request(
             command = APICommands.MUSIC_AUDIOBOOKS_GET_COLLECTION,
             args = buildJsonObject {

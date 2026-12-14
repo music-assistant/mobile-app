@@ -94,7 +94,9 @@ actual class PlatformFeature {
 - **Collections**: an audiobook series is `MediaType.COLLECTION` (`MediaCollection`, books in `items`). The
   server returns series rows only when `library_items` gets `collapse_collections`. The Audiobooks top bar sets
   it with the `SeriesGrouping` toggle, which is a display setting and not a filter. `music/audiobooks/get_collection`
-  loads one series. Home rows from Audiobookshelf can also contain series. Play the series `uri` and the
+  loads one series. Audiobook details use `Request.Audiobook.getCollectionByTitle` to build the server's
+  `audiobook___<title>` ID and fetch each distinct series directly. Changes to a member book refresh its series.
+  Home rows from Audiobookshelf can also contain series. Play the series `uri` and the
   server starts the first book that is not fully played. Android Auto and CarPlay show the flat book list.
 - **Input sources**: a live input from a server plugin is `MediaType.AUDIO_SOURCE` (`AudioSource`). The server
   puts the sources that a client can start at the `music/browse` root, from server 2.9.0. Play the source `uri`
