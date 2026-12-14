@@ -333,8 +333,27 @@ actual class PlatformFeature {
   sends no change event. So write one key with `UserPreferences.update`. It gets the latest object from
   `auth/me`, changes the key, and sends the whole object. One mutex orders the reads and the writes. If
   the read fails, nothing is written. A change from another client between the read and the write is
-  lost. Recent searches (`search.recent`, 5 terms), search sources (`search.sources`) and the click actions
-  (`click_action_<type>`) use this path.
+  lost. Recent searches (`search.recent`, 5 terms), search sources (`search.sources`), the click actions
+  (`click_action_<type>`) and the Discover layout (`discover.rows`) use this path.
+- **Discover rows**: the server stores the Discover layout of each user in the `discover.rows` preference,
+  and the web frontend uses the same value. `DiscoverRows` (`data/model/client/`) is a copy of the rules
+  in the frontend file `helpers/rowsConfig.ts`. The value has three lists: `hidden`, `shown` and `order`.
+  A row id is the folder uri (`RecommendationFolder.discoverRowId`). The Shortcuts row has the id
+  `shortcuts`, and the web rows have ids such as `players`. Keep every id that the app does not know.
+  A row is visible if it is not in `hidden`. A row with `enabled_by_default` false is hidden if it is
+  not in `shown`. A new row goes after the row that comes before it in the default order. The default
+  order puts Shortcuts first, so Shortcuts is on top until the user moves it.
+
+  `arrangeHomeRows` (`ui/compose/home/HomeRowsConfig.kt`) puts the visible rows first, because the
+  edit mode moves only the visible block. "Done" sends one write (`withHomeRowsEdit`). The write
+  changes `hidden` and `shown` only for the rows that the user turned on or off. It moves only the
+  visible rows, so a web row, a hidden row and a row of an offline provider keep their slots. The
+  write applies the edit to the value that it reads from the server, so a change from the web stays.
+  The server sends no change event, so a change from the web shows on the next app foreground.
+  Older app versions kept the layout in a local setting (`home_rows_config`, keyed by folder
+  `itemId`). If the server has no `discover.rows`, `HomeScreenViewModel` moves the local layout
+  to the server once (`migratedDiscoverRows`). After the server holds a layout, the local setting
+  is deleted. The app does not read the older web keys (`discoverRowSettings`).
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one
@@ -783,7 +802,7 @@ Android foreground services integrate with Sendspin through MainDataSource:
 - Supports library browsing via `AutoLibrary`
 - Shows a Home tab that copies the app home page. The tab has one browsable item for each
   recommendation row. `visibleHomeFolders` (`ui/compose/home/HomeRowsConfig.kt`) filters and
-  orders the rows. It uses the same rules and the same `homeRowsConfig` as the app. The Shortcuts
+  orders the rows. It uses the same rules and the same `discover.rows` layout as the app. The Shortcuts
   row is not in the tab. The user turns the tab on or off in Settings → Car → Tabs.
 - All actions go through `MainDataSource.playerAction()` and `queueAction()`
 - Publishes browse-row and queue-row artwork as opaque, read-only `content://` URIs through

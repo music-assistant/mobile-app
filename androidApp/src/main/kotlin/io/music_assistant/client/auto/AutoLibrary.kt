@@ -274,7 +274,7 @@ class AutoLibrary(
         result.detach()
         scope.launch {
             val folders = loadHomeFolders()
-                ?.let { visibleHomeFolders(it, settingsRepository.homeRowsConfig.value) }
+                ?.let { visibleHomeFolders(it, mainDataSource.userPreferences.discoverRows.value) }
             result.sendResult(folders?.let(render))
         }
     }

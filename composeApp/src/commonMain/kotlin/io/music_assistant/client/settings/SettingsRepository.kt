@@ -275,39 +275,23 @@ class SettingsRepository(
         _hideUnavailablePlayers.update { hide }
     }
 
-    // Home-screen rows: visibility + user-defined order in a single ordered list.
-    // Order = display sort; enabled=false = hidden. JSON-encoded because folder
-    // ids are arbitrary server strings (may contain the delimiters a flat string
-    // encoding would rely on). Reconciliation against the live server list happens
-    // at the ViewModel/UI boundary — the repo deals with raw id/enabled pairs only.
+    // The home layout of app versions before the server stored it (`discover.rows`), in the
+    // display order, `enabled = false` for a hidden row. Read once to move it to the server.
     @Serializable
-    data class HomeRowPref(val id: String, val enabled: Boolean)
+    data class LocalHomeRow(val id: String, val enabled: Boolean)
 
-    private val _homeRowsConfig = MutableStateFlow(loadHomeRowsConfig())
-    val homeRowsConfig = _homeRowsConfig.asStateFlow()
-
-    private fun loadHomeRowsConfig(): List<HomeRowPref> {
-        settings.getStringOrNull("home_rows_config")?.let { raw ->
-            return runCatching {
-                myJson.decodeFromString<List<HomeRowPref>>(raw)
-            }.getOrDefault(emptyList())
-        }
-        // Legacy migration.
-        val legacy = settings.getStringOrNull("hidden_recommendation_folders")
-            ?.split(",")
-            ?.filter { it.isNotBlank() }
-        return legacy
-            ?.map { HomeRowPref(id = it, enabled = false) }
-            ?.also {
-                settings.putString("home_rows_config", myJson.encodeToString(it))
-                settings.remove("hidden_recommendation_folders")
-            }
+    fun localHomeRows(): List<LocalHomeRow> =
+        settings.getStringOrNull(LOCAL_HOME_ROWS_KEY)
+            ?.let { raw -> runCatching { myJson.decodeFromString<List<LocalHomeRow>>(raw) }.getOrNull() }
+            ?: settings.getStringOrNull(LEGACY_HIDDEN_FOLDERS_KEY)
+                ?.split(",")
+                ?.filter { it.isNotBlank() }
+                ?.map { LocalHomeRow(id = it, enabled = false) }
             ?: emptyList()
-    }
 
-    fun setHomeRowsConfig(config: List<HomeRowPref>) {
-        settings.putString("home_rows_config", myJson.encodeToString(config))
-        _homeRowsConfig.update { config }
+    fun clearLocalHomeRows() {
+        settings.remove(LOCAL_HOME_ROWS_KEY)
+        settings.remove(LEGACY_HIDDEN_FOLDERS_KEY)
     }
 
     // Library tabs visibility + ordering. Stored as comma-separated "NAME:0|1"
@@ -972,6 +956,8 @@ class SettingsRepository(
 
         // Keys below live in `secrets`, not in `settings`. Add a new key here
         // when it authenticates to the user's server or identifies it.
+        private const val LOCAL_HOME_ROWS_KEY = "home_rows_config"
+        private const val LEGACY_HIDDEN_FOLDERS_KEY = "hidden_recommendation_folders"
         private const val TOKEN_PREFIX = "token_"
         private const val SERVER_ID_PREFIX = "id_"
         private const val KNOWN_USERS_KEY = "known_users"

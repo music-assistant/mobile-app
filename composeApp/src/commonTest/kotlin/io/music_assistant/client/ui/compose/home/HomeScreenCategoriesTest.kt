@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.data.model.client.DiscoverRows
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
@@ -15,14 +16,15 @@ import kotlin.test.assertTrue
 /**
  * Pins the home-page row visibility rules of [getCategories]:
  * rows whose items are still loading stay visible (as placeholders), rows that
- * resolved without renderable items are hidden, duplicates collapse, and the
- * shortcuts row is appended from its own state.
+ * resolved without renderable items are hidden, duplicates collapse, the
+ * shortcuts row comes first from its own state, and a default-off row is hidden.
  */
 class HomeScreenCategoriesTest {
     private fun folder(
         itemId: String,
         provider: String = "library",
         subtitle: String? = null,
+        enabledByDefault: Boolean = true,
     ) = RecommendationFolder(
         itemId = itemId,
         provider = provider,
@@ -31,6 +33,7 @@ class HomeScreenCategoriesTest {
         images = emptyMap(),
         items = null,
         subtitle = subtitle,
+        enabledByDefault = enabledByDefault,
     )
 
     private fun loadingRow(itemId: String, provider: String = "library") =
@@ -45,13 +48,13 @@ class HomeScreenCategoriesTest {
     private fun categories(
         rows: List<RecommendationRowState>,
         shortcuts: DataState<List<Shortcut>> = DataState.NoData(),
-    ) = getCategories(DataState.Data(rows), shortcuts, homeRowsConfig = emptyList())
+    ) = getCategories(DataState.Data(rows), shortcuts, discoverRows = DiscoverRows())
 
     @Test
     fun loadingRowsStayVisibleAsPlaceholders() {
         val result = categories(listOf(loadingRow("a")))
 
-        assertEquals(listOf("a"), result.map { it.first.category.id })
+        assertEquals(listOf("library://folder/a"), result.map { it.first.category.id })
         assertTrue(result.single().first.loading)
     }
 
@@ -99,7 +102,7 @@ class HomeScreenCategoriesTest {
             shortcuts = DataState.Data(listOf(Shortcut(testTrack()))),
         )
 
-        assertEquals(listOf("shortcuts", "a"), result.map { it.first.category.id })
+        assertEquals(listOf("shortcuts", "library://folder/a"), result.map { it.first.category.id })
     }
 
     @Test
@@ -120,9 +123,29 @@ class HomeScreenCategoriesTest {
         val result = getCategories(
             recommendationsState = DataState.Loading(),
             shortcutsState = DataState.Data(listOf(Shortcut(testTrack()))),
-            homeRowsConfig = emptyList(),
+            discoverRows = DiscoverRows(),
         )
 
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun defaultOffRowIsHiddenUntilShown() {
+        val offRow = RecommendationRowState(
+            folder("off", enabledByDefault = false),
+            DataState.Data(listOf(testTrack())),
+        )
+        val rows = listOf(offRow, resolvedRow("a", items = listOf(testTrack())))
+        val shownOff = DiscoverRows(shown = listOf("library://folder/off"))
+
+        assertEquals(
+            listOf("library://folder/a" to true, "library://folder/off" to false),
+            categories(rows).map { it.first.category.id to it.second },
+        )
+        assertEquals(
+            listOf("library://folder/off" to true, "library://folder/a" to true),
+            getCategories(DataState.Data(rows), DataState.NoData(), shownOff)
+                .map { it.first.category.id to it.second },
+        )
     }
 }

@@ -79,11 +79,11 @@ class AndroidAutoPlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
-    // Hiding or reordering a row on the phone home page reorders the AA Home tab too. The rows
-    // themselves stay cached: AutoLibrary applies the config on every read.
+    // Hiding or reordering a Discover row (phone or web, synced in `discover.rows`) reorders the
+    // AA Home tab too. The rows themselves stay cached: AutoLibrary applies the layout on every read.
     private fun observeHomeRowsConfig() {
         scope.launch {
-            settingsRepository.homeRowsConfig
+            dataSource.userPreferences.discoverRows
                 .drop(1)
                 .collect { notifyChildrenChanged(MediaIds.TAB_HOME) }
         }

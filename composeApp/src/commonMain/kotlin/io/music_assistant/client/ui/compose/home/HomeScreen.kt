@@ -43,11 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
+import io.music_assistant.client.data.model.client.DiscoverRows
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.nav.ScreenState
-import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.common.CenteredProgress
 import io.music_assistant.client.ui.compose.common.CenteredText
@@ -90,9 +90,9 @@ fun HomeScreen(
     // Reconciled, enabled-first ordering. Authoritative for normal-mode display.
     val recommendationsState = homeScreenState.recommendations
     val shortcutsState = homeScreenState.shortcuts
-    val homeRowsConfig = homeScreenState.homeRowsConfig
-    val working = remember(recommendationsState, shortcutsState, homeRowsConfig) {
-        getCategories(recommendationsState, shortcutsState, homeRowsConfig)
+    val discoverRows = homeScreenState.discoverRows
+    val working = remember(recommendationsState, shortcutsState, discoverRows) {
+        getCategories(recommendationsState, shortcutsState, discoverRows)
     }
 
     // Edit-mode working copy — isolated from external (real-time) updates while editing;
@@ -121,14 +121,7 @@ fun HomeScreen(
                 onRefresh = { homeScreenViewModel.loadData() },
                 onToggleEditMode = {
                     if (editMode) {
-                        homeScreenViewModel.saveHomeRows(
-                            items.map {
-                                SettingsRepository.HomeRowPref(
-                                    it.first.category.id,
-                                    it.second,
-                                )
-                            },
-                        )
+                        homeScreenViewModel.saveHomeRows(items.map { (row, visible) -> row.id to visible })
                         editMode = false
                     } else {
                         items = working
@@ -252,6 +245,7 @@ private const val UNSUPPORTED_INSTALL_KEY = "unsupported_install_card"
 internal data class HomeRow(
     val category: ItemCategory<Nothing>,
     val loading: Boolean,
+    override val enabledByDefault: Boolean = true,
 ) : IdProvider {
     override val id: String get() = category.id
 }
@@ -261,9 +255,16 @@ internal data class HomeRow(
 internal fun getCategories(
     recommendationsState: DataState<List<RecommendationRowState>>,
     shortcutsState: DataState<List<Shortcut>>,
-    homeRowsConfig: List<SettingsRepository.HomeRowPref>,
-): List<Pair<HomeRow, Boolean>> {
-    val baseList = if (recommendationsState is DataState.Data) {
+    discoverRows: DiscoverRows,
+): List<Pair<HomeRow, Boolean>> =
+    arrangeHomeRows(homeRowCandidates(recommendationsState, shortcutsState), discoverRows)
+
+/** The rows the home page can show now, in their default order: shortcuts first, then the server order. */
+internal fun homeRowCandidates(
+    recommendationsState: DataState<List<RecommendationRowState>>,
+    shortcutsState: DataState<List<Shortcut>>,
+): List<HomeRow> {
+    return if (recommendationsState is DataState.Data) {
         val recommendations = recommendationsState.data
             // A still-loading row stays visible as a placeholder; a resolved row
             // must contain something the home page can render.
@@ -275,7 +276,7 @@ internal fun getCategories(
             .map { row ->
                 HomeRow(
                     category = ItemCategory(
-                        id = row.folder.itemId,
+                        id = row.folder.discoverRowId,
                         title = row.folder.displayName.toDisplayString(),
                         subtitle = row.folder.subtitle?.toDisplayString(),
                         items = row.resolvedItems.orEmpty(),
@@ -283,6 +284,7 @@ internal fun getCategories(
                         tag = HomeScreenSemantics.rowTag(row.folder.itemId),
                     ),
                     loading = row.items is DataState.Loading,
+                    enabledByDefault = row.folder.enabledByDefault,
                 )
             }
 
@@ -299,15 +301,13 @@ internal fun getCategories(
                 loading = false,
             )
 
-            recommendations + shortcutsRow
+            listOf(shortcutsRow) + recommendations
         } else {
             recommendations
         }
     } else {
         emptyList()
     }
-
-    return reconcileHomeRows(baseList, homeRowsConfig, onTop = SHORTCUTS_CATEGORY_ID)
 }
 
 private const val SHORTCUTS_CATEGORY_ID = "shortcuts"

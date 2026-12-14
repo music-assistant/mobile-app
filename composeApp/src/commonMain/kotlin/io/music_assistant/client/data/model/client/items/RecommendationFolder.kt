@@ -22,6 +22,8 @@ data class RecommendationFolder(
     override val isPlayable: Boolean = false,
     // An optional line of context that the server gives a recommendation row; null for browse folders.
     override val subtitle: String? = null,
+    // False for a recommendation row that Discover hides until the user shows it (`DiscoverRows`).
+    val enabledByDefault: Boolean = true,
 ) : AppMediaItem() {
     // No favorite state, so the copy is the item itself.
     override fun withFavorite(favorite: Boolean?) = this
@@ -43,6 +45,9 @@ data class RecommendationFolder(
     // navigation, so a tap on it should pop the stack rather than descend into a new level.
     val isParentLink: Boolean get() = name == PARENT_LINK_NAME
 
+    // The id of the row in `DiscoverRows`: its uri, which the server builds the same way.
+    val discoverRowId: String get() = uri ?: "$provider://folder/$itemId"
+
     private companion object {
         const val PARENT_LINK_NAME = ".."
     }
@@ -52,10 +57,12 @@ data class RecommendationFolder(
                 super.equals(other) &&
                 items == other.items &&
                 path == other.path &&
-                subtitle == other.subtitle
+                subtitle == other.subtitle &&
+                enabledByDefault == other.enabledByDefault
     }
 
     override fun hashCode(): Int {
-        return super.hashCode() + items.hashCode() + path.hashCode() + subtitle.hashCode()
+        return super.hashCode() + items.hashCode() + path.hashCode() + subtitle.hashCode() +
+            enabledByDefault.hashCode()
     }
 }

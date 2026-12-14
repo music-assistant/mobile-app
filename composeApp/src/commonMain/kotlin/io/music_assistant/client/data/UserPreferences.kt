@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.client.DiscoverRows
 import io.music_assistant.client.data.model.server.ServerUserPreferences
 import io.music_assistant.client.utils.mapState
 import io.music_assistant.client.utils.myJson
@@ -66,6 +67,10 @@ class UserPreferences(private val apiClient: ServiceClient) {
         }
     }
 
+    /** The Discover layout. The web frontend shares it. */
+    val discoverRows: StateFlow<DiscoverRows> =
+        raw.mapState { it[DiscoverRows.PREFERENCE_KEY].discoverRows() ?: DiscoverRows() }
+
     /** Fetches `auth/me`; a failed fetch keeps the current values. */
     suspend fun refresh() {
         val started = generation.load()
@@ -113,6 +118,13 @@ class UserPreferences(private val apiClient: ServiceClient) {
     suspend fun setClickAction(preference: ClickActionPreference, action: ClickAction): Boolean =
         update(preference.key) { JsonPrimitive(action.value) }
 
+    /**
+     * Sets the Discover layout to what [edit] makes of the server value, null when the server
+     * has none. [edit] runs on the value just read, so a change from the web is kept.
+     */
+    suspend fun editDiscoverRows(edit: (DiscoverRows?) -> DiscoverRows?): Boolean =
+        update(DiscoverRows.PREFERENCE_KEY) { current -> edit(current.discoverRows())?.toJson() }
+
     /** Drops cached values so the next server does not inherit them. */
     fun clear() {
         generation.addAndFetch(1)
@@ -155,6 +167,17 @@ class UserPreferences(private val apiClient: ServiceClient) {
         // object. No user (an error answer) is null, so nothing gets written over it.
         private fun Result<Answer>.preferences(): JsonObject? =
             resultAs<JsonObject>()?.let { it["preferences"] as? JsonObject ?: JsonObject(emptyMap()) }
+
+        // Like the web: a value that is not an object is no layout, a field that is not a list is empty.
+        private fun JsonElement?.discoverRows(): DiscoverRows? = (this as? JsonObject)?.let {
+            DiscoverRows(hidden = it["hidden"].strings(), shown = it["shown"].strings(), order = it["order"].strings())
+        }
+
+        // The web stores all three lists.
+        private fun DiscoverRows.toJson() = JsonObject(
+            mapOf("hidden" to hidden, "shown" to shown, "order" to order)
+                .mapValues { (_, ids) -> JsonArray(ids.map(::JsonPrimitive)) },
+        )
 
         private fun JsonElement?.strings(): List<String> =
             (this as? JsonArray).orEmpty()

@@ -121,6 +121,7 @@ class MediaItemFactory(
                 path = path,
                 isPlayable = isPlayable == true,
                 subtitle = subtitle?.takeIf { it.isNotBlank() },
+                enabledByDefault = enabledByDefault != false,
             )
 
             MediaType.COLLECTION -> {
