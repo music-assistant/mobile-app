@@ -27,8 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.client.AutoplayState
 import io.music_assistant.client.data.model.client.PlayerData
-import io.music_assistant.client.data.model.client.RepeatMode
+import io.music_assistant.client.data.model.client.autoplayState
 import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.icons.CrossfadeIcon
@@ -109,24 +110,18 @@ fun PlayerBadgesRow(
         val queueInfo = player.queueInfo
         // Null means the server has no autoplay support at all — nothing to show. Any other
         // state shows the badge, on or off, enabled or not.
-        val autoplayEnabled = queueInfo?.autoPlayEnabled
-        if (autoplayEnabled != null) {
+        queueInfo?.autoplayState(repeatLocksAutoplay)?.let { state ->
             // A dynamic queue auto-fills from its source, so autoplay is forced on and the
             // command is a no-op. `currentItem` (not the lazily-loaded `items` list the
             // overflow menu gates on) is what tells an empty queue from a loaded one — the
             // list is NoData until the user opens the queue, which would leave the badge
             // stuck disabled.
-            // From server 2.11, repeat ONE or ALL masks autoplay: the server rejects enabling it
-            // and reports it off. An older server keeps the two independent.
-            val isDynamic = queueInfo.isDynamicPlaylist
-            val repeatLocked = repeatLocksAutoplay &&
-                (queueInfo.repeatMode == RepeatMode.ONE || queueInfo.repeatMode == RepeatMode.ALL)
             val hasSomethingToPlay = queueInfo.currentItem != null
-            val on = isDynamic || (autoplayEnabled && !repeatLocked)
+            val on = state == AutoplayState.ENDLESS_MIX || state == AutoplayState.ON
             AutoplayBadge(
                 tint = tint,
                 on = on,
-                repeatLocked = repeatLocked && !isDynamic,
+                repeatLocked = state == AutoplayState.REPEAT_LOCKED,
                 onClick = {
                     onToggleAutoplay(on)
                     if (on) {
@@ -135,7 +130,7 @@ fun PlayerBadgesRow(
                         showToast(Res.string.cd_autoplay_on.toDisplayString())
                     }
                 }
-                    .takeIf { !isDynamic && !repeatLocked && hasSomethingToPlay },
+                    .takeIf { (state == AutoplayState.ON || state == AutoplayState.OFF) && hasSomethingToPlay },
             )
         }
 

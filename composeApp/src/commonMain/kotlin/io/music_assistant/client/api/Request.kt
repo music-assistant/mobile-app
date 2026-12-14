@@ -314,6 +314,18 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
+        /** Moves the item behind the user's own items, in front of the Autoplay items (every server 2.x). */
+        fun moveItemEnd(
+            queueId: String,
+            queueItemId: String,
+        ) = Request(
+            command = APICommands.PLAYER_QUEUES_MOVE_ITEM_END,
+            args = buildJsonObject {
+                put("queue_id", JsonPrimitive(queueId))
+                put("queue_item_id", JsonPrimitive(queueItemId))
+            },
+        )
+
         fun removeItem(
             queueId: String,
             queueItemId: String,

@@ -32,6 +32,8 @@ data class QueueInfo(
     val crossfadeEnabled: Boolean? = null,
     /** Server-derived: the active source is a dynamic/smart playlist (rule-generated). */
     val isDynamicPlaylist: Boolean = false,
+    /** The items (seeds) that a dynamic queue (an endless mix) plays from. */
+    val sources: List<AppMediaItem> = emptyList(),
     val playbackSpeed: Double? = null,
     /** Ambient sound overlay, or null when the server does not support the feature. */
     val overlay: QueueOverlay? = null,

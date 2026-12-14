@@ -70,6 +70,8 @@ data class ServerQueue(
     @SerialName("current_item") val currentItem: ServerQueueItem? = null,
     // @SerialName("next_item") val nextItem: QueueItem? = null,
     @SerialName("radio_source") val radioSource: List<ServerMediaItem>? = null,
+    /** The items (seeds) that a dynamic queue (an endless mix) plays from. */
+    @SerialName("sources") val sources: List<ServerMediaItem>? = null,
     // @SerialName("flow_mode") val flowMode: Boolean,
     // @SerialName("resume_pos") val resumePos: Double?
     @SerialName("extra_attributes") val extraAttributes: ServerQueueExtraAttributes? = null,

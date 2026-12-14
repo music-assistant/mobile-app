@@ -36,4 +36,39 @@ class QueueRowLayoutTest {
         assertEquals(1..2, layout.queueIndices(2..4))
         assertEquals(0..1, layout.queueIndices(0..3))
     }
+
+    @Test
+    fun `the Autoplay label comes after the chapter rows and before its first item`() {
+        val layout = QueueRowLayout(
+            itemCount = 5,
+            currentIndex = 1,
+            chapterCount = 1,
+            autoplayStart = 3,
+            hasEndNote = true,
+        )
+
+        assertEquals(8, layout.rowCount)
+        assertEquals(
+            listOf(
+                Row.Item(0),
+                Row.Item(1),
+                Row.Chapter(0),
+                Row.Item(2),
+                Row.AutoplayLabel,
+                Row.Item(3),
+                Row.Item(4),
+                Row.EndNote,
+            ),
+            (0..<8).map(layout::rowAt),
+        )
+        assertEquals(3, layout.rowOf(2))
+        assertEquals(5, layout.rowOf(3))
+        assertEquals(3..4, layout.queueIndices(4..7))
+    }
+
+    @Test
+    fun `an Autoplay start at or before the current item or past the end gives no label`() {
+        assertEquals(3, QueueRowLayout(itemCount = 3, currentIndex = 1, chapterCount = 0, autoplayStart = 1).rowCount)
+        assertEquals(3, QueueRowLayout(itemCount = 3, currentIndex = 1, chapterCount = 0, autoplayStart = 3).rowCount)
+    }
 }

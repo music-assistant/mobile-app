@@ -1437,6 +1437,15 @@ class MainDataSource(
                         }
                 }
 
+                is QueueAction.MoveToEnd -> {
+                    apiClient.sendRequest(
+                        Request.Queue.moveItemEnd(
+                            queueId = action.queueId,
+                            queueItemId = action.queueItemId,
+                        ),
+                    )
+                }
+
                 is QueueAction.Transfer -> {
                     apiClient.sendRequest(
                         Request.Queue.transfer(

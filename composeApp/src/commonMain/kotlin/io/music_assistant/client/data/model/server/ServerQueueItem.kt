@@ -16,6 +16,8 @@ data class ServerQueueItem(
     // @SerialName("index") val index: Int
     // Server 2.11 (schema 90) and newer; null for a lone track or a live stream.
     @SerialName("origin") val origin: ServerQueueItemOrigin? = null,
+    // Schema 133 and newer: Autoplay added the item behind what the user picked. Absent before.
+    @SerialName("added_by_autoplay") val addedByAutoplay: Boolean = false,
 )
 
 @Serializable

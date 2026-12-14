@@ -49,4 +49,19 @@ class QueueItemsTest {
 
         assertEquals(listOf(1, 3), items.loadedIn(0..5).map { it.index })
     }
+
+    @Test
+    fun `a moved item loses its Autoplay mark like on the server`() {
+        val marked = QueueItems.of(
+            (0..2).map {
+                AppMediaItemFixtures.track(
+                name = "t$it",
+            ).toQueueTrack("id-$it").copy(addedByAutoplay = it == 2)
+            },
+        )
+
+        val moved = marked.moved(from = 2, to = 1)
+
+        assertEquals(listOf(false, false, false), (0..2).map { moved[it]?.addedByAutoplay })
+    }
 }
