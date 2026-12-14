@@ -27,7 +27,7 @@
   <string name="action_go_to_artist">前往藝人</string>
   <string name="action_go_to_episode">前往集數</string>
   <string name="action_go_to_podcast">前往 Podcast</string>
-  <string name="action_go_to_radio">前往電台</string>
+  <string name="action_go_to_radio">前往廣播</string>
   <string name="action_go_to_track">前往曲目</string>
   <string name="action_insert_next">新增為下一首</string>
   <string name="action_insert_next_and_play">新增為下一首並播放</string>
@@ -57,12 +57,16 @@
   <string name="action_select_multiple">多選</string>
   <string name="action_share_item">共享</string>
   <string name="action_similar_artists">相似藝人</string>
-  <string name="action_start_endless_mix">開始無窮音樂</string>
-  <string name="action_start_radio">開始播放電台</string>
+  <string name="action_start_endless_mix">開始無盡音樂</string>
+  <string name="action_start_radio">開始播放廣播</string>
   <string name="action_stop">停止</string>
   <string name="action_transcript">逐字稿</string>
   <string name="action_unfavorite">移除收藏</string>
   <string name="action_view_all">檢視全部</string>
+  <string name="add_by_url_name_label">名稱</string>
+  <string name="add_by_url_radio_title">透過網址新增廣播</string>
+  <string name="add_by_url_track_title">透過網址新增曲目</string>
+  <string name="add_by_url_url_label">網址</string>
   <string name="ai_radio_dj">啟用 AI 電台 DJ</string>
   <string name="ai_radio_dj_off">關閉</string>
   <string name="ai_radio_dj_on_air">節目正在播出</string>
@@ -70,7 +74,7 @@
   <string name="ai_radio_load_failed">無法載入 AI 電台</string>
   <string name="ai_radio_no_player">必須先選播放機</string>
   <string name="ai_radio_stop">停</string>
-  <string name="ai_radio_title">AI收音機</string>
+  <string name="ai_radio_title">AI 廣播</string>
   <string name="album_disc_header">光碟 %1$d</string>
   <string name="album_disc_header_with_subtitle">%1$s - %2$s</string>
   <string name="album_type_album">專輯</string>
@@ -154,6 +158,7 @@
   <string name="bound_player_playing_with">%1$s 正與 %2$s 一起播放\n（點擊以檢視）</string>
   <string name="bound_player_playing_with_group">%1$s 正與群組 %2$s 一起播放\n（點擊以檢視）</string>
   <string name="browse_subtitle">藝人、專輯、曲目及更多</string>
+  <string name="cd_add_by_url">透過網址新增</string>
   <string name="cd_add_playlist">新增播放列表</string>
   <string name="cd_add_to_group">新增至群組</string>
   <string name="cd_album_item">來自 %2$s 的專輯 "%1$s"</string>
@@ -237,6 +242,7 @@
   <string name="codec_opus_description">壓縮，最低頻寬</string>
   <string name="codec_pcm">PCM（無損，高頻寬）</string>
   <string name="codec_pcm_description">無損、高頻寬</string>
+  <string name="common_add">新增</string>
   <string name="common_apply">套用</string>
   <string name="common_back">返回</string>
   <string name="common_cancel">取消</string>
@@ -333,7 +339,7 @@
   <string name="item_subtitle_playlist">播放列表</string>
   <string name="item_subtitle_playlist_dynamic">動態播放列表</string>
   <string name="item_subtitle_podcast">Podcast</string>
-  <string name="item_subtitle_radio">電台</string>
+  <string name="item_subtitle_radio">廣播</string>
   <string name="item_subtitle_series">系列</string>
   <string name="item_subtitle_sound">音效</string>
   <string name="item_subtitle_sound_effect">AI直播</string>
@@ -386,7 +392,7 @@
   <string name="media_type_genres">類型</string>
   <string name="media_type_playlists">播放列表</string>
   <string name="media_type_podcasts">Podcast</string>
-  <string name="media_type_radio">電台</string>
+  <string name="media_type_radio">廣播</string>
   <string name="media_type_tracks">曲目</string>
   <string name="media_unknown_artist">未知藝人</string>
   <string name="media_unknown_track">未知曲目</string>
@@ -567,6 +573,7 @@
   <string name="settings_client_certificate_wrong_password">密碼錯誤</string>
   <string name="settings_codec_preference">編解碼器偏好設定</string>
   <string name="settings_connect">連線</string>
+  <string name="settings_connect_as">以 %1$s 身分連線</string>
   <string name="settings_connect_saved">使用已儲存的憑證連線</string>
   <string name="settings_connect_webrtc">透過 WebRTC 連線</string>
   <string name="settings_connected">已連線</string>
@@ -581,6 +588,7 @@
   <string name="settings_connection_method">連線方式</string>
   <string name="settings_connection_subtitle">設定與 Music Assistant 伺服器的連線</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">目前伺服器</string>
   <string name="settings_custom_sendspin">自訂 Sendspin 連線</string>
   <string name="settings_custom_sendspin_ma_sign_in">透過 Music Assistant 登入</string>
   <string name="settings_disable_local_player">停用本地播放器</string>
@@ -591,6 +599,9 @@
   <string name="settings_error_local_network_ios">無法連線至伺服器。iOS 需要存取本地網路的權限 — 若出現提示，請點選允許，或稍後前往設定 &gt; 隱私權與安全性 &gt; 區域網路中開啟。同時請確認裝置與伺服器位於相同網路，然後再試一次。</string>
   <string name="settings_error_offline_ios">無法連線至伺服器。請確認位址是否正確，且裝置已連線並與伺服器位於同一網路，然後再試一次。</string>
   <string name="settings_exit_app">退出應用程式</string>
+  <string name="settings_forget_server">忘記伺服器</string>
+  <string name="settings_forget_server_message">要從這部裝置移除 %1$s、其使用者及已儲存的登入資訊嗎？</string>
+  <string name="settings_forget_user">忘記使用者</string>
   <string name="settings_hi_res_audio">24 位元音訊</string>
   <string name="settings_hi_res_audio_hint">比 16 位元音訊多使用 50% 的頻寬</string>
   <string name="settings_hi_res_audio_lossless_only">提供 FLAC 或 PCM 格式</string>
@@ -600,6 +611,11 @@
   <string name="settings_host">主機</string>
   <string name="settings_interface">介面</string>
   <string name="settings_interface_subtitle">管理應用程式介面與行為</string>
+  <string name="settings_known_server_connected">已連線</string>
+  <string name="settings_known_server_connecting">正在連線至 %1$s…</string>
+  <string name="settings_known_servers">已知伺服器</string>
+  <string name="settings_known_user_sign_in_needed">需要登入</string>
+  <string name="settings_known_user_signed_in">已登入</string>
   <string name="settings_local_network_onboarding_body_ios">當第一次連線到伺服器時，iOS 會要求存取區域網路的權限。請點選允許 — 否則，應用程式將無法找到或連線至伺服器。</string>
   <string name="settings_local_network_onboarding_title_ios">區域網路存取</string>
   <string name="settings_local_network_prompt_ios">iOS 要求使用本機網路的權限。請點選允許，否則應用程式將無法找到或連線至您的伺服器。</string>
@@ -612,6 +628,8 @@
   <string name="settings_logs_subtitle">用於診斷問題的日誌與當機報告</string>
   <string name="settings_misc">其他</string>
   <string name="settings_no_saved_connections">尚無已儲存的連線</string>
+  <string name="settings_other_connections">其他連線</string>
+  <string name="settings_other_servers">其他伺服器</string>
   <string name="settings_path">路徑</string>
   <string name="settings_player_name">播放器名稱</string>
   <string name="settings_port">通訊埠</string>
@@ -636,6 +654,9 @@
   <string name="settings_server_base_path_hint">如果伺服器運行在子路徑下。</string>
   <string name="settings_server_host">伺服器主機</string>
   <string name="settings_server_host_invalid">僅輸入主機名稱或 IP 位址，不需包含通訊協定、通訊埠或路徑。</string>
+  <string name="settings_server_options">伺服器選項</string>
+  <string name="settings_server_volume">從伺服器控制音量</string>
+  <string name="settings_server_volume_hint">Music Assistant 和 Home Assistant 可以變更並靜音此裝置的媒體音量。適用於作為揚聲器持續開啟的裝置，例如壁掛平板電腦。</string>
   <string name="settings_share_crash_logs">分享當機日誌</string>
   <string name="settings_share_logs">分享日誌</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
@@ -653,6 +674,7 @@
   <string name="settings_tap_track">點擊曲目</string>
   <string name="settings_use_tls">使用 TLS（wss://）</string>
   <string name="settings_use_tls_wss">使用安全連線 (WSS/TLS)</string>
+  <string name="settings_user_options">使用者選項</string>
   <string name="settings_version_info">%1$s 版、架構 %2$s</string>
   <string name="settings_volume_keys_control_player">音量按鈕控制所選播放器</string>
   <string name="settings_volume_keys_control_player_hint">當應用程式開啟且選取了非本裝置的播放器時，音量按鈕將調整該播放器的音量，而非手機的音量。</string>
@@ -686,9 +708,29 @@
   <string name="sort_release_date">發行日期</string>
   <string name="sort_track_number">曲目編號</string>
   <string name="sort_year">年份</string>
+  <plurals name="time_ago_days">
+    <item quantity="other">%1$d 天前</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="other">%1$d 小時前</item>
+  </plurals>
+  <string name="time_ago_just_now">剛剛</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="other">%1$d 分鐘前</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="other">%1$d 個月前</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="other">%1$d 週前</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="other">%1$d 年前</item>
+  </plurals>
   <string name="timeline_show_duration">顯示持續時間</string>
   <string name="timeline_show_time_left">顯示剩餘時間</string>
   <string name="toast_added_to_playlist">已新增至 %1$s</string>
+  <string name="toast_error_add_by_url">透過網址新增時發生錯誤</string>
   <string name="toast_error_add_playlist">新增至播放清單時發生錯誤</string>
   <string name="toast_error_create_playlist">新增播放列表時發生錯誤</string>
   <string name="toast_error_favorite_stream_track">無法將正在播放的歌曲加入收藏。伺服器可能無法解析其標題。</string>

@@ -63,6 +63,10 @@
   <string name="action_transcript">Transkription</string>
   <string name="action_unfavorite">Ta bort från favoriter</string>
   <string name="action_view_all">Visa alla</string>
+  <string name="add_by_url_name_label">Namn</string>
+  <string name="add_by_url_radio_title">Lägg till radiokanal via webbadress</string>
+  <string name="add_by_url_track_title">Lägg till spår via webbadress</string>
+  <string name="add_by_url_url_label">Webbadress</string>
   <string name="ai_radio_dj">Aktivera AI Radio DJ</string>
   <string name="ai_radio_dj_off">Av</string>
   <string name="ai_radio_dj_on_air">En show sänds</string>
@@ -154,6 +158,7 @@
   <string name="bound_player_playing_with">%1$s spelar med %2$s\n(tryck för att visa)</string>
   <string name="bound_player_playing_with_group">%1$s spelar med gruppen %2$s\n(tryck för att visa)</string>
   <string name="browse_subtitle">Artister, album, låtar och mer</string>
+  <string name="cd_add_by_url">Lägg till via webbadress</string>
   <string name="cd_add_playlist">Lägg till spellista</string>
   <string name="cd_add_to_group">Lägg till i grupp</string>
   <string name="cd_album_item">Albumet ”%1$s” från %2$s</string>
@@ -237,6 +242,7 @@
   <string name="codec_opus_description">komprimerad, lägsta bandbredd</string>
   <string name="codec_pcm">PCM (förlustfritt, hög bandbredd)</string>
   <string name="codec_pcm_description">förlustfri, hög bandbredd</string>
+  <string name="common_add">Lägg till</string>
   <string name="common_apply">Tillämpa</string>
   <string name="common_back">Tillbaka</string>
   <string name="common_cancel">Avbryt</string>
@@ -640,6 +646,8 @@
   <string name="settings_server_base_path_hint">Om du tillhandahåller servern under en underkatalog.</string>
   <string name="settings_server_host">Servervärd</string>
   <string name="settings_server_host_invalid">Ange endast värdnamnet eller IP-adressen, utan protokoll, port eller sökväg.</string>
+  <string name="settings_server_volume">Volymkontroll från servern</string>
+  <string name="settings_server_volume_hint">Music Assistant och Home Assistant kan ändra medievolymen på den här enheten och stänga av ljudet. Använd det här alternativet för en enhet som står på hela tiden och används som högtalare, till exempel en väggmonterad surfplatta.</string>
   <string name="settings_share_crash_logs">Dela felrapporter</string>
   <string name="settings_share_logs">Dela loggar</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
@@ -693,6 +701,7 @@
   <string name="timeline_show_duration">Visa längd</string>
   <string name="timeline_show_time_left">Visa återstående tid</string>
   <string name="toast_added_to_playlist">Tillagd till %1$s</string>
+  <string name="toast_error_add_by_url">Det gick inte att lägga till via webbadressen</string>
   <string name="toast_error_add_playlist">Fel vid tillägg till spellistan</string>
   <string name="toast_error_create_playlist">Fel vid skapandet av spellistan</string>
   <string name="toast_error_favorite_stream_track">Det gick inte att lägga till låten som spelas just nu till favoritlistan. Servern kanske inte kan identifiera titeln.</string>

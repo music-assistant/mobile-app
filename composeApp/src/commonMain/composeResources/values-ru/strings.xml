@@ -35,6 +35,7 @@
   <string name="action_mark_played">Пометить прослушанным</string>
   <string name="action_mark_unplayed">Пометить непрослушанным</string>
   <string name="action_ok">ОК</string>
+  <string name="action_open">Открыть</string>
   <string name="action_pause">Пауза</string>
   <string name="action_play">Играть</string>
   <string name="action_play_album_from_here">Играть альбом отсюда</string>
@@ -62,6 +63,10 @@
   <string name="action_transcript">Транскрипт</string>
   <string name="action_unfavorite">Убрать из избранного</string>
   <string name="action_view_all">Просмотреть все</string>
+  <string name="add_by_url_name_label">Имя</string>
+  <string name="add_by_url_radio_title">Добавление радио по адресу</string>
+  <string name="add_by_url_track_title">Добавление трека по адресу</string>
+  <string name="add_by_url_url_label">Адрес</string>
   <string name="ai_radio_dj">Включить ИИ-радио-диджея</string>
   <string name="ai_radio_dj_off">Отключен</string>
   <string name="ai_radio_dj_on_air">Шоу в эфире</string>
@@ -153,6 +158,7 @@
   <string name="bound_player_playing_with">%1$s играет с %2$s\n(нажмите для просмотра)</string>
   <string name="bound_player_playing_with_group">%1$s играет с группой %2$s\n(нажмите для просмотра)</string>
   <string name="browse_subtitle">Исполнители, альбомы, треки и прочее</string>
+  <string name="cd_add_by_url">Добавить по адресу</string>
   <string name="cd_add_playlist">Добавить плейлист</string>
   <string name="cd_add_to_group">Добавить в группу</string>
   <string name="cd_album_item">Альбом "%1$s" от %2$s</string>
@@ -236,10 +242,12 @@
   <string name="codec_opus_description">сжатый, минимальная пропускная способность</string>
   <string name="codec_pcm">PCM (без потерь, высокая пропускная способность)</string>
   <string name="codec_pcm_description">без потерь, высокая пропускная способность</string>
+  <string name="common_add">Добавить</string>
   <string name="common_apply">Применить</string>
   <string name="common_back">Назад</string>
   <string name="common_cancel">Отмена</string>
   <string name="common_clear">Очистить</string>
+  <string name="common_continue">Продолжить</string>
   <string name="common_create">Создать</string>
   <string name="common_delete">Удалить</string>
   <string name="common_dismiss">Скрыть</string>
@@ -349,6 +357,8 @@
     <item quantity="many">%1$d треков</item>
     <item quantity="other">%1$d треков</item>
   </plurals>
+  <string name="keep_screen_on_body">Экран не будет гаснуть, пока открыт плеер (устройство не блокируется и тратит больше заряда). В это время кто угодно сможет воспользоваться вашим телефоном. После закрытия плеера экран снова начнет гаснуть как обычно.</string>
+  <string name="keep_screen_on_title">Не выключать экран</string>
   <string name="kind_album">Альбомы</string>
   <string name="kind_artist">Исполнители</string>
   <string name="kind_audiobook">Аудиокниги</string>
@@ -417,6 +427,7 @@
   <string name="player_autoplay">Автовоспроизведение</string>
   <string name="player_crossfade">Кроссфейд</string>
   <string name="player_dynamic_colors">Динамические цвета</string>
+  <string name="player_keep_screen_on">Включать экран</string>
   <string name="player_needs_setup">Требуется настройка</string>
   <string name="player_power_off">Выключить</string>
   <string name="player_power_on">Включить</string>
@@ -574,6 +585,7 @@
   <string name="settings_client_certificate_wrong_password">Неверный пароль</string>
   <string name="settings_codec_preference">Настройки кодеков</string>
   <string name="settings_connect">Подключиться</string>
+  <string name="settings_connect_as">Войти как %1$s</string>
   <string name="settings_connect_saved">Подключиться с сохраненными учетными данными</string>
   <string name="settings_connect_webrtc">Подключиться через WebRTC</string>
   <string name="settings_connected">Подключен</string>
@@ -588,6 +600,7 @@
   <string name="settings_connection_method">Способ подключения</string>
   <string name="settings_connection_subtitle">Настройка подключения к серверу Music Assistant</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">Текущий сервер</string>
   <string name="settings_custom_sendspin">Своё подключение к Sendspin</string>
   <string name="settings_custom_sendspin_ma_sign_in">Войти через Music Assistant.</string>
   <string name="settings_disable_local_player">Отключить локальный плеер</string>
@@ -598,6 +611,9 @@
   <string name="settings_error_local_network_ios">Не удалось подключиться к серверу. Системе iOS требуется разрешение на доступ к вашей локальной сети — нажмите «Разрешить», если появилось соответствующее окно, или включите этот параметр позже в разделе «Настройки» &gt; «Конфиденциальность и безопасность» &gt; «Локальная сеть». Также убедитесь, что ваше устройство подключено к той же сети, что и сервер, а затем попробуйте ещё раз.</string>
   <string name="settings_error_offline_ios">Не удалось подключиться к серверу. Убедитесь, что адрес указан правильно, ваше устройство подключено к сети и находится в той же сети, что и сервер, затем повторите попытку.</string>
   <string name="settings_exit_app">ВЫЙТИ ИЗ ПРИЛОЖЕНИЯ</string>
+  <string name="settings_forget_server">Забыть сервер</string>
+  <string name="settings_forget_server_message">Удалить %1$s, его пользователей и их сохраненные данные для входа с этого устройства?</string>
+  <string name="settings_forget_user">Забыть пользователя</string>
   <string name="settings_hi_res_audio">24-битный звук</string>
   <string name="settings_hi_res_audio_hint">Использует на 50% больше полосы пропускания, чем 16-битный звук</string>
   <string name="settings_hi_res_audio_lossless_only">Доступен для форматов FLAC или PCM</string>
@@ -607,6 +623,11 @@
   <string name="settings_host">Хост</string>
   <string name="settings_interface">Внешний вид</string>
   <string name="settings_interface_subtitle">Управление внешним видом и поведением приложения</string>
+  <string name="settings_known_server_connected">Подключен</string>
+  <string name="settings_known_server_connecting">Подключение к %1$s…</string>
+  <string name="settings_known_servers">Известные серверы</string>
+  <string name="settings_known_user_sign_in_needed">Требуется вход</string>
+  <string name="settings_known_user_signed_in">Вход выполнен</string>
   <string name="settings_local_network_onboarding_body_ios">iOS запросит разрешение на доступ к вашей локальной сети при первом подключении к серверу. Нажмите «Разрешить» — без этого приложение не сможет найти ваш сервер или установить с ним соединение.</string>
   <string name="settings_local_network_onboarding_title_ios">Доступ к локальной сети</string>
   <string name="settings_local_network_prompt_ios">iOS запрашивает разрешение на использование вашей локальной сети. Нажмите «Разрешить», так как без этого приложение не сможет найти ваш сервер или подключиться к нему.</string>
@@ -619,6 +640,8 @@
   <string name="settings_logs_subtitle">Журналы и отчеты о сбоях для диагностики проблем</string>
   <string name="settings_misc">Разное</string>
   <string name="settings_no_saved_connections">Сохраненных подключений пока нет</string>
+  <string name="settings_other_connections">Другие подключения</string>
+  <string name="settings_other_servers">Другие серверы</string>
   <string name="settings_path">Путь</string>
   <string name="settings_player_name">Имя плеера</string>
   <string name="settings_port">Порт</string>
@@ -643,11 +666,27 @@
   <string name="settings_server_base_path_hint">Если сервер доступен по дополнительному пути в адресе.</string>
   <string name="settings_server_host">Хост сервера</string>
   <string name="settings_server_host_invalid">Укажите только имя хоста или IP-адрес без указания протокола, порта или пути.</string>
+  <string name="settings_server_options">Настройки сервера</string>
+  <string name="settings_server_volume">Регулировка громкости с сервера</string>
+  <string name="settings_server_volume_hint">Music Assistant и Home Assistant смогут регулировать громкость воспроизведения мультимедиа на этом устройстве, или вообще отключать звук. Используйте эту функцию для устройств, которые постоянно работают в режиме колонки. Например, для настенного планшета.</string>
   <string name="settings_share_crash_logs">Поделиться журналами сбоев</string>
   <string name="settings_share_logs">Поделиться журналами</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_tap">Нажать и играть</string>
+  <string name="settings_tap_album">Нажатие на альбом</string>
+  <string name="settings_tap_artist">Нажатие на исполнителя</string>
+  <string name="settings_tap_explanation">Эти настройки сохраняются в вашем аккаунте, поэтому веб-приложение и ваши другие устройства также будут использовать их.</string>
+  <string name="settings_tap_genre">Нажатие на жанр</string>
+  <string name="settings_tap_open">Открыть</string>
+  <string name="settings_tap_play">Запустить</string>
+  <string name="settings_tap_playlist">Нажатие на плейлист</string>
+  <string name="settings_tap_podcast_episode">Нажатие на выпуск подкаста</string>
+  <string name="settings_tap_radio">Нажатие на радиостанцию</string>
+  <string name="settings_tap_subtitle">Выберите, будет ли нажатие на элемент открывать его или воспроизводить его</string>
+  <string name="settings_tap_track">Нажатие на трек</string>
   <string name="settings_use_tls">Использовать TLS (wss://)</string>
   <string name="settings_use_tls_wss">Использовать безопасное соединение (WSS/TLS)</string>
+  <string name="settings_user_options">Настройки пользователя</string>
   <string name="settings_version_info">Версия %1$s, схема %2$s</string>
   <string name="settings_volume_keys_control_player">Кнопки громкости управляют выбранным плеером.</string>
   <string name="settings_volume_keys_control_player_hint">Когда приложение открыто и выбран другой плеер, а не это устройство, кнопки громкости будут изменять громкость выбранного плеера, а не телефона.</string>
@@ -681,9 +720,47 @@
   <string name="sort_release_date">Дата выпуска</string>
   <string name="sort_track_number">Номер трека</string>
   <string name="sort_year">Год</string>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$s день назад</item>
+    <item quantity="few">%1$s дня назад</item>
+    <item quantity="many">%1$s дней назад</item>
+    <item quantity="other">%1$s дней назад</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">%1$s час назад</item>
+    <item quantity="few">%1$s часа назад</item>
+    <item quantity="many">%1$s часов назад</item>
+    <item quantity="other">%1$s часов назад</item>
+  </plurals>
+  <string name="time_ago_just_now">Только что</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$s минуту назад</item>
+    <item quantity="few">%1$s минуты назад</item>
+    <item quantity="many">%1$s минут назад</item>
+    <item quantity="other">%1$s минут назад</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">%1$s месяц назад</item>
+    <item quantity="few">%1$s месяца назад</item>
+    <item quantity="many">%1$s месяцев назад</item>
+    <item quantity="other">%1$s месяцев назад</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$s неделю назад</item>
+    <item quantity="few">%1$s недели назад</item>
+    <item quantity="many">%1$s недель назад</item>
+    <item quantity="other">%1$s недель назад</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">%1$s год назад</item>
+    <item quantity="few">%1$s года назад</item>
+    <item quantity="many">%1$s лет назад</item>
+    <item quantity="other">%1$s лет назад</item>
+  </plurals>
   <string name="timeline_show_duration">Отображать длительность</string>
   <string name="timeline_show_time_left">Отображать оставшееся время</string>
   <string name="toast_added_to_playlist">Добавлено в %1$s</string>
+  <string name="toast_error_add_by_url">Ошибка добавления по адресу</string>
   <string name="toast_error_add_playlist">Не удалось добавить в плейлист</string>
   <string name="toast_error_create_playlist">Не удалось создать плейлист</string>
   <string name="toast_error_favorite_stream_track">Не удалось добавить песню, звучащую в эфире, в избранное. Возможно, сервер не смог определить её название.</string>
