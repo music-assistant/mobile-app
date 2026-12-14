@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SpeakerGroup
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +81,7 @@ import musicassistantclient.composeapp.generated.resources.player_unavailable
 import musicassistantclient.composeapp.generated.resources.players_group_settings
 import musicassistantclient.composeapp.generated.resources.players_hide_unavailable
 import musicassistantclient.composeapp.generated.resources.players_nothing
+import musicassistantclient.composeapp.generated.resources.players_show_grouped
 import musicassistantclient.composeapp.generated.resources.players_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -111,6 +113,8 @@ sealed interface PlayerSheetStart {
 fun SelectPlayerSheet(
     selectedPlayer: PlayerData,
     players: List<PlayerData>,
+    // Every player id in the saved order, with the players that [players] leaves out.
+    playerOrder: List<String> = players.map { it.player.id },
     onDismissRequest: () -> Unit = {},
     onMoveToPlayer: (String) -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
@@ -119,6 +123,8 @@ fun SelectPlayerSheet(
     onTransportAction: (PlayerData, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
     onToggleHideUnavailable: () -> Unit = {},
+    showGroupedPlayers: Boolean = false,
+    onToggleShowGroupedPlayers: () -> Unit = {},
     playerDelays: Map<String, PlayerDelay> = emptyMap(),
     onLoadPlayerDelays: (Collection<String>) -> Unit = {},
     onAdjustPlayerDelay: (String, Int) -> Unit = { _, _ -> },
@@ -156,6 +162,7 @@ fun SelectPlayerSheet(
             } else {
                 PlayerLayout(
                     players = players,
+                    playerOrder = playerOrder,
                     selectedPlayer = selectedPlayer,
                     onDismissRequest = onDismissRequest,
                     onMoveToPlayer = onMoveToPlayer,
@@ -164,6 +171,8 @@ fun SelectPlayerSheet(
                     onTransportAction = onTransportAction,
                     hideUnavailable = hideUnavailable,
                     onToggleHideUnavailable = onToggleHideUnavailable,
+                    showGroupedPlayers = showGroupedPlayers,
+                    onToggleShowGroupedPlayers = onToggleShowGroupedPlayers,
                 )
             }
         }
@@ -173,6 +182,7 @@ fun SelectPlayerSheet(
 @Composable
 private fun PlayerLayout(
     players: List<PlayerData>,
+    playerOrder: List<String>,
     selectedPlayer: PlayerData,
     onDismissRequest: () -> Unit,
     onMoveToPlayer: (String) -> Unit,
@@ -181,6 +191,8 @@ private fun PlayerLayout(
     onTransportAction: (PlayerData, PlayerAction) -> Unit,
     hideUnavailable: Boolean,
     onToggleHideUnavailable: () -> Unit,
+    showGroupedPlayers: Boolean,
+    onToggleShowGroupedPlayers: () -> Unit,
 ) {
     Column {
         SheetHeader(title = stringResource(Res.string.players_title), onClose = onDismissRequest) {
@@ -191,6 +203,12 @@ private fun PlayerLayout(
                         icon = Icons.Default.VisibilityOff,
                         trailingIcon = Icons.Default.Check.takeIf { hideUnavailable },
                         onClick = onToggleHideUnavailable,
+                    ),
+                    OverflowMenuOption(
+                        title = stringResource(Res.string.players_show_grouped),
+                        icon = Icons.Default.SpeakerGroup,
+                        trailingIcon = Icons.Default.Check.takeIf { showGroupedPlayers },
+                        onClick = onToggleShowGroupedPlayers,
                     ),
                 ),
             ) { onClick ->
@@ -225,7 +243,7 @@ private fun PlayerLayout(
                 onReorder = { reordered, movedId ->
                     onReorder(
                         mergeReorderedPlayers(
-                            players.map { it.player.id },
+                            playerOrder,
                             reordered,
                             movedId,
                         ),

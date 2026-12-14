@@ -358,10 +358,12 @@ fun MainNavigationRoot(
                     val leaderLeaveSupported by homeScreenViewModel.leaderLeaveSupported
                         .collectAsStateWithLifecycle()
                     val playerDelays by homeScreenViewModel.playerDelays.collectAsStateWithLifecycle()
+                    val showGroupedPlayers by homeScreenViewModel.showGroupedPlayers.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
                         selectedPlayer = selectedPlayer,
                         players = it.playerData,
+                        playerOrder = it.allPlayerData.map { playerData -> playerData.playerId },
                         onDismissRequest = { playerSheet = null },
                         onMoveToPlayer = { id: String ->
                             it.playerData.find { playerData -> playerData.player.id == id }?.player?.let { player ->
@@ -373,6 +375,10 @@ fun MainNavigationRoot(
                         onTransportAction = homeScreenViewModel::playerAction,
                         hideUnavailable = rememberHideUnavailablePlayers(),
                         onToggleHideUnavailable = rememberToggleHideUnavailablePlayers(),
+                        showGroupedPlayers = showGroupedPlayers,
+                        onToggleShowGroupedPlayers = {
+                            homeScreenViewModel.setShowGroupedPlayers(!showGroupedPlayers)
+                        },
                         playerDelays = playerDelays,
                         onLoadPlayerDelays = homeScreenViewModel::loadPlayerDelays,
                         onAdjustPlayerDelay = homeScreenViewModel::adjustPlayerDelay,

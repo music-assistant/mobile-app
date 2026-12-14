@@ -131,6 +131,35 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun `grouped players are off without the key and on for a stored true`() = runTest {
+        val client = FakePreferencesClient()
+        val preferences = UserPreferences(client).apply { refresh() }
+        assertFalse(preferences.showGroupedPlayers.value)
+
+        client.serverPreferences = buildJsonObject { put("playerSelect.showGroupedPlayers", true) }
+        preferences.refresh()
+
+        assertTrue(preferences.showGroupedPlayers.value)
+    }
+
+    @Test
+    fun `the grouped players option is saved under its key and keeps the other keys`() = runTest {
+        val client = FakePreferencesClient(buildJsonObject { put("click_action_album", "play") })
+        val preferences = UserPreferences(client)
+
+        assertTrue(preferences.setShowGroupedPlayers(true))
+
+        assertEquals(
+            buildJsonObject {
+                put("click_action_album", "play")
+                put("playerSelect.showGroupedPlayers", true)
+            },
+            client.updates.single(),
+        )
+        assertTrue(preferences.showGroupedPlayers.value)
+    }
+
+    @Test
     fun `a recent search goes first trimmed without its other spellings`() {
         assertEquals(listOf("Jazz", "rock"), withRecentSearch(listOf("rock", "jazz"), "  Jazz "))
     }
