@@ -217,6 +217,7 @@
   <string name="cd_sort_direction">Sort direction</string>
   <string name="cd_toggle_hide_played_episodes">Hide played episodes</string>
   <string name="cd_toggle_queue">Toggle Queue</string>
+  <string name="library_collection">Collection</string>
   <string name="cd_toggle_series_grouping">Group series</string>
   <string name="cd_toggle_view_mode">Toggle view mode</string>
   <string name="cd_transcript">Transcript</string>
