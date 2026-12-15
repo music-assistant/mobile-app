@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlaylistAddCircle
 import androidx.compose.material.icons.filled.PlaylistRemove
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.RestartAlt
@@ -27,6 +26,7 @@ import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.ui.compose.common.icons.AlbumIcon
 import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.icons.PlaylistIcon
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_library
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
@@ -134,7 +134,7 @@ fun ItemAction.icon(context: ClickContext?): ImageVector = when (this) {
     is ItemAction.PlayFromHere -> when (context) {
         ClickContext.ALBUM -> AlbumIcon
         ClickContext.PLAYLIST -> PlaylistIcon
-        ClickContext.PODCAST -> Icons.Default.Podcasts
+        ClickContext.PODCAST -> PodcastIcon
         else -> Icons.AutoMirrored.Filled.PlaylistPlay
     }
 

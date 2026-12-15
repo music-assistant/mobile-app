@@ -5,7 +5,6 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +17,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_album
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
@@ -77,7 +77,7 @@ fun AppMediaItem.navigationOptions(
             add(
                 OverflowMenuOption(
                     title = stringResource(Res.string.action_go_to_podcast),
-                    icon = Icons.Default.Podcasts,
+                    icon = PodcastIcon,
                     onClick = { navigateToItem(podcast) },
                 ),
             )

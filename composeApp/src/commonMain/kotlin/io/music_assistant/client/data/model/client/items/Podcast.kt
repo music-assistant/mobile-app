@@ -1,12 +1,11 @@
 package io.music_assistant.client.data.model.client.items
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Podcasts
 import io.music_assistant.client.data.model.client.ImageInfo
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.Metadata
 import io.music_assistant.client.data.model.server.ProviderMapping
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 
 data class Podcast(
     override val itemId: String,
@@ -21,5 +20,5 @@ data class Podcast(
 ) : AppMediaItem() {
     override fun withFavorite(favorite: Boolean?) = copy(favorite = favorite)
     override val mediaType: MediaType = MediaType.PODCAST
-    override val defaultIcon = Icons.Default.Podcasts
+    override val defaultIcon = PodcastIcon
 }
