@@ -477,7 +477,7 @@ private fun PlayerSelection(
                         }
                     }
 
-                    if (item.offersGrouping) {
+                    if (item.offersGrouping && item.player.isSelectable) {
                         GroupButton(player = item, onClick = { onGroupRequest(item) })
                     }
 
