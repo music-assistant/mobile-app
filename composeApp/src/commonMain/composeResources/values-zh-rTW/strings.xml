@@ -54,7 +54,6 @@
   <string name="action_remove_from_library">從資料庫移除</string>
   <string name="action_remove_from_playlist">由播放列表中移除</string>
   <string name="action_replace_next">新增下一首並取代其餘內容</string>
-  <string name="action_resume">繼續播放</string>
   <string name="action_select_multiple">多選</string>
   <string name="action_share_item">共享</string>
   <string name="action_similar_artists">相似藝人</string>
@@ -208,7 +207,6 @@
   <string name="cd_provider_icon">提供來源圖示</string>
   <string name="cd_refreshing_item">重新整理項目</string>
   <string name="cd_remove_from_group">從群組中移除</string>
-  <string name="cd_resume_now">立即繼續播放</string>
   <string name="cd_scan_qr_code">掃描 QR 碼</string>
   <string name="cd_select_codec">選擇編解碼器</string>
   <string name="cd_shuffle_off">隨機播放關閉</string>

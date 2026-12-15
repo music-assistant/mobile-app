@@ -54,7 +54,6 @@
   <string name="action_remove_from_library">Aus Bibliothek entfernen</string>
   <string name="action_remove_from_playlist">Aus Wiedergabeliste entfernen</string>
   <string name="action_replace_next">Als Nächstes abspielen, Rest ersetzen</string>
-  <string name="action_resume">Fortsetzen</string>
   <string name="action_select_multiple">Mehrere auswählen</string>
   <string name="action_share_item">Teilen</string>
   <string name="action_similar_artists">Ähnliche Künstler</string>
@@ -208,7 +207,6 @@
   <string name="cd_provider_icon">Anbieter-Icon</string>
   <string name="cd_refreshing_item">Eintrag wird aktualisiert</string>
   <string name="cd_remove_from_group">Aus Gruppe entfernen</string>
-  <string name="cd_resume_now">Jetzt fortsetzen</string>
   <string name="cd_scan_qr_code">QR-Code scannen</string>
   <string name="cd_select_codec">Audioformat auswählen</string>
   <string name="cd_shuffle_off">Zufallswiedergabe aus</string>

@@ -54,7 +54,6 @@
   <string name="action_remove_from_library">Ta bort från biblioteket</string>
   <string name="action_remove_from_playlist">Ta bort från spellista</string>
   <string name="action_replace_next">Lägg till nästa och ersätt resten</string>
-  <string name="action_resume">Fortsätt</string>
   <string name="action_select_multiple">Välj flera</string>
   <string name="action_share_item">Dela</string>
   <string name="action_similar_artists">Liknande artister</string>
@@ -208,7 +207,6 @@
   <string name="cd_provider_icon">Leverantörsikon</string>
   <string name="cd_refreshing_item">Uppdaterar objektet</string>
   <string name="cd_remove_from_group">Ta bort från grupp</string>
-  <string name="cd_resume_now">Fortsätt nu</string>
   <string name="cd_scan_qr_code">Skanna QR-koden</string>
   <string name="cd_select_codec">Välj kodek</string>
   <string name="cd_shuffle_off">Slumpmässig ordning av</string>

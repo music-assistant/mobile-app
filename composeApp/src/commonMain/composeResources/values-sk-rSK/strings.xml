@@ -31,7 +31,6 @@
   <string name="action_remove">Odstrániť</string>
   <string name="action_remove_from_library">Odstrániť z knižnice</string>
   <string name="action_remove_from_playlist">Odstrániť zo zoznamu skladieb</string>
-  <string name="action_resume">Pokračovať</string>
   <string name="action_share_item">Zdieľať</string>
   <string name="action_similar_artists">Podobní interpreti</string>
   <string name="action_start_endless_mix">Spustiť nekonečný mix</string>
@@ -142,7 +141,6 @@
   <string name="cd_provider_filter">Filter: %1$s, poskytovateľ %2$s</string>
   <string name="cd_provider_icon">Ikona poskytovateľa</string>
   <string name="cd_remove_from_group">Odstrániť zo skupiny</string>
-  <string name="cd_resume_now">Pokračovať teraz</string>
   <string name="cd_scan_qr_code">Naskenovať QR kód</string>
   <string name="cd_select_codec">Vybrať kodek</string>
   <string name="cd_sleep_timer">Časovač vypnutia je aktívny</string>

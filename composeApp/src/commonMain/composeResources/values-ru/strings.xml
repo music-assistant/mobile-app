@@ -54,7 +54,6 @@
   <string name="action_remove_from_library">Удалить из библиотеки</string>
   <string name="action_remove_from_playlist">Удалить из плейлиста</string>
   <string name="action_replace_next">Добавить следующим и заменить остальное</string>
-  <string name="action_resume">Продолжить</string>
   <string name="action_select_multiple">Выбрать несколько</string>
   <string name="action_share_item">Поделиться</string>
   <string name="action_similar_artists">Похожие исполнители</string>
@@ -208,7 +207,6 @@
   <string name="cd_provider_icon">Иконка провайдера</string>
   <string name="cd_refreshing_item">Обновление элемента</string>
   <string name="cd_remove_from_group">Удалить из группы</string>
-  <string name="cd_resume_now">Продолжить сейчас</string>
   <string name="cd_scan_qr_code">Сканировать QR-код</string>
   <string name="cd_select_codec">Выбрать кодек</string>
   <string name="cd_shuffle_off">Перемешивание отключено</string>
