@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The rows of an artist page. A singer has [albums], [singles], [appearsOn], [discography],
- * [discographySecond] and [topTracks]. An author or a narrator has [library] and [all].
+ * [discographySecond], [topTracks] and [similarArtists]. An author or a narrator has [library] and [all].
  * [visibleRows] gives the rows the page shows, from the `artist.rows` user preference that the
  * web frontend shares, and only those rows load.
  */
@@ -69,6 +69,7 @@ class ArtistDetailsViewModel(
     val albums = SourceRow(ArtistRow.ALBUMS, automatic = true)
     val singles = SourceRow(ArtistRow.SINGLES_EPS, automatic = true)
     val topTracks = SourceRow(ArtistRow.TOP_TRACKS) { items -> items.filterIsInstance<Track>() }
+    val similarArtists = SourceRow(ArtistRow.SIMILAR_ARTISTS) { items -> items.filterIsInstance<Artist>() }
     val all = SourceRow(row = null) { items -> items.filterIsInstance<Audiobook>() }
 
     private val libraryItems = itemList(mediaItemRepository)
@@ -132,6 +133,10 @@ class ArtistDetailsViewModel(
 
                 ArtistRow.DISCOGRAPHY -> discography.load(artist, row.discographyTypes(types))
                 ArtistRow.DISCOGRAPHY_SECOND -> discographySecond.load(artist, row.discographyTypes(types))
+                ArtistRow.SIMILAR_ARTISTS -> viewModelScope.launch {
+                    val providers = if (artist.isLibraryItem) loadedProviders() else emptyList()
+                    similarArtists.show(fetchArtistItemsUseCase.run(artist.similarArtistsOptions(providers)))
+                }
                 ArtistRow.AUDIOBOOKS -> audiobookType?.let { type ->
                     viewModelScope.launch {
                         val request = Request.Artist.getAudiobooks(

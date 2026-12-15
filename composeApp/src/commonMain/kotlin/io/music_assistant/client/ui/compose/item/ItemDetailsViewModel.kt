@@ -95,7 +95,6 @@ class ItemDetailsViewModel(
         /** The genre overview rows after artists and albums (tracks, playlists, radio, podcasts, audiobooks). */
         val genreItemsState: DataState<List<AppMediaItem>> = DataState.NoData(),
         /** Lazily loaded on demand from the artist overflow menu; NoData until then. */
-        val similarArtistsState: DataState<List<Artist>> = DataState.NoData(),
         val trackVersionsState: DataState<List<Track>> = DataState.NoData(),
         val radioVersionsState: DataState<List<RadioStation>> = DataState.NoData(),
         /** NoData while no provider has [SIMILAR_TRACKS_FEATURE]: then the tab is not shown. */
@@ -378,10 +377,6 @@ class ItemDetailsViewModel(
         _state.update { it.copy(lyrics = null) }
         when (item) {
             is Artist -> {
-                // Prefetch similar artists in the background so the sheet opens warm: the server's
-                // first per-artist lookup (lastfm + matching) is the slow part, so we pay it while
-                // the user browses albums/tracks rather than on the menu tap.
-                loadSimilarArtists()
                 loadGenres(item)
             }
 
@@ -745,37 +740,6 @@ class ItemDetailsViewModel(
                 DataState.Error()
             },
         )
-
-    /**
-     * Fetches similar artists for the currently loaded [Artist]. Called both as a background
-     * prefetch when the artist loads and (idempotently) when the sheet opens: loaded once — a repeat
-     * call reuses the cached result, but a prior failure is retried.
-     */
-    fun loadSimilarArtists() {
-        val artist = _state.value.itemState.dataOrNull as? Artist ?: return
-        val current = _state.value.similarArtistsState
-        if (current is DataState.Data || current is DataState.Loading) return
-
-        viewModelScope.launch {
-            _state.update { it.copy(similarArtistsState = DataState.Loading()) }
-
-            try {
-                val artists = mediaItemRepository.fetchMediaItems(
-                    Request.Artist.getSimilarArtists(
-                        itemId = artist.itemId,
-                        providerInstanceIdOrDomain = artist.provider,
-                    ),
-                ).getOrNull()
-                    ?.filterIsInstance<Artist>()
-                    ?: emptyList()
-
-                _state.update { it.copy(similarArtistsState = DataState.Data(artists)) }
-            } catch (e: Exception) {
-                Logger.e("Failed to load similar artists", e)
-                _state.update { it.copy(similarArtistsState = DataState.Error()) }
-            }
-        }
-    }
 
     fun onPlayClick(mode: PlayMode) {
         (_state.value.itemState as? DataState.Data)?.data?.let { onPlayClick(it, mode) }

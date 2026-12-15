@@ -19,6 +19,8 @@ class ArtistRowSourcesTest {
     fun `each list maps to the source value that the web stores`() {
         assertEquals("all", ItemList.ArtistLibraryTopTracks("1").rowSource)
         assertEquals("lastfm", ItemList.ArtistLibraryTopTracks("1", "lastfm").rowSource)
+        assertEquals("all", ItemList.ArtistSimilarArtists("1", "library").rowSource)
+        assertEquals("lastfm", ItemList.ArtistSimilarArtists("1", "library", "lastfm").rowSource)
         assertEquals("library", ItemList.ArtistLibrary("1").rowSource)
         assertEquals("spotify--a", albums("spotify--a", "spotify").rowSource)
         assertNull(ItemList.ArtistTracks("1").rowSource)

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -110,7 +109,6 @@ import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_podcast
 import musicassistantclient.composeapp.generated.resources.action_lyrics
 import musicassistantclient.composeapp.generated.resources.action_refresh_item
-import musicassistantclient.composeapp.generated.resources.action_similar_artists
 import musicassistantclient.composeapp.generated.resources.action_transcript
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_find_in_list
@@ -234,7 +232,6 @@ internal fun ItemTopBar(
     libraryActions: LibraryActions?,
     playlistActions: PlaylistActions?,
     navigateToItem: (AppMediaItem) -> Unit,
-    onSimilarArtistsClick: () -> Unit,
     onLyricsClick: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshAction: RefreshItemAction? = null,
@@ -318,7 +315,6 @@ internal fun ItemTopBar(
                         libraryActions = libraryActions,
                         playlistActions = playlistActions,
                         navigateToItem = navigateToItem,
-                        onSimilarArtistsClick = onSimilarArtistsClick,
                         onLyricsClick = onLyricsClick,
                         refreshAction = refreshAction,
                         refreshingItem = refreshingItem,
@@ -338,7 +334,6 @@ private fun ItemOverflow(
     libraryActions: LibraryActions?,
     playlistActions: PlaylistActions?,
     navigateToItem: (AppMediaItem) -> Unit,
-    onSimilarArtistsClick: () -> Unit,
     onLyricsClick: (() -> Unit)?,
     refreshAction: RefreshItemAction?,
     refreshingItem: Boolean,
@@ -350,19 +345,6 @@ private fun ItemOverflow(
     var showPlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showRemoveConfirmation by remember { mutableStateOf(false) }
 
-    // Artist-only, appended last: opens the similar-artists sheet rather than acting on the item,
-    // so it stays out of the shared ItemAction/car-action vocabulary.
-    val similarArtists = if (item is Artist) {
-        listOf(
-            OverflowMenuOption(
-                title = stringResource(Res.string.action_similar_artists),
-                icon = Icons.Default.Groups,
-                onClick = onSimilarArtistsClick,
-            ),
-        )
-    } else {
-        emptyList()
-    }
     val lyrics = listOfNotNull(
         onLyricsClick?.let {
             OverflowMenuOption(
@@ -425,7 +407,7 @@ private fun ItemOverflow(
         }
     }
     OverflowMenuButton(
-        options = canonical + item.navigationOptions(navigateToItem, containerItem = item) + similarArtists +
+        options = canonical + item.navigationOptions(navigateToItem, containerItem = item) +
             lyrics + refresh + export + listOfNotNull(shareLink) + copyPlayLink + dynamicColorsMenuOption(),
     ) { onClick ->
         IconButton(onClick = onClick) {

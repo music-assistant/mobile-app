@@ -8,6 +8,7 @@ import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.ui.compose.item.ItemList
 
 internal const val ARTIST_TOPTRACKS_FEATURE = "artist_toptracks"
+internal const val SIMILAR_ARTISTS_FEATURE = "similar_artists"
 
 /** One group per provider instance: an instance can hold several mappings of the same artist. */
 internal fun Artist.providerGroups(): List<List<ProviderMapping>> =
@@ -20,13 +21,28 @@ internal fun Artist.providerGroups(): List<List<ProviderMapping>> =
  */
 internal fun Artist.topTracksOptions(providers: List<ServerProviderInstance>): List<ItemList> {
     if (!isLibraryItem) return providerGroups().map { ItemList.ArtistTopTracks(it) }
+    return listOf(ItemList.ArtistLibraryTopTracks(itemId)) +
+        capableProviders(providers, ARTIST_TOPTRACKS_FEATURE).map { ItemList.ArtistLibraryTopTracks(itemId, it) }
+}
 
+/**
+ * Similar-artist sources, as the web offers them: for a library artist the merged listing
+ * first, then each provider of [capableProviders]. A provider artist only has its own provider.
+ */
+internal fun Artist.similarArtistsOptions(providers: List<ServerProviderInstance>): List<ItemList> {
+    if (!isLibraryItem) return listOf(ItemList.ArtistSimilarArtists(itemId, provider))
+    return listOf(ItemList.ArtistSimilarArtists(itemId, provider)) +
+        capableProviders(providers, SIMILAR_ARTISTS_FEATURE)
+            .map { ItemList.ArtistSimilarArtists(itemId, provider, providerFilter = it) }
+}
+
+/** Each mapped music provider and each metadata or plugin provider with [feature]. */
+private fun Artist.capableProviders(providers: List<ServerProviderInstance>, feature: String): List<String> {
     val mapped = providerMappings.orEmpty().map { it.providerInstance }.toSet()
-    val capable = providers.filter { it.available && ARTIST_TOPTRACKS_FEATURE in it.supportedFeatures }
+    val capable = providers.filter { it.available && feature in it.supportedFeatures }
     val music = capable.filter { it.type == "music" && it.instanceId in mapped }
     val discovery = capable.filter { it.type == "metadata" || it.type == "plugin" }
-    return listOf(ItemList.ArtistLibraryTopTracks(itemId)) +
-        (music + discovery).map { ItemList.ArtistLibraryTopTracks(itemId, it.instanceId) }
+    return (music + discovery).map { it.instanceId }
 }
 
 /**

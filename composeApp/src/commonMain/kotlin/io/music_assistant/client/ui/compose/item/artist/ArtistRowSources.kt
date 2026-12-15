@@ -15,12 +15,13 @@ sealed interface RowSourceChoice {
 
 /**
  * The value of this source in the `artist.rowSources` user preference, as the web stores it:
- * `all` for the merged top tracks, `library` for the library releases, else a provider instance
- * id. Null for a list that has no saved source.
+ * `all` for the merged top tracks or similar artists, `library` for the library releases, else a
+ * provider instance id. Null for a list that has no saved source.
  */
 val ItemList.rowSource: String?
     get() = when (this) {
         is ItemList.ArtistLibraryTopTracks -> providerFilter ?: ALL_SOURCE
+        is ItemList.ArtistSimilarArtists -> providerFilter ?: ALL_SOURCE
         is ItemList.ArtistLibrary -> LIBRARY_SOURCE
         is ItemList.ArtistAlbums -> providerMappings.first().providerInstance
         else -> null

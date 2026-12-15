@@ -26,6 +26,7 @@ class ItemListSortContextTest {
             SubItemContext.ARTIST_AUDIOBOOKS,
             ItemList.ArtistLibraryAudiobooks("1", ArtistType.NARRATOR).sortContext,
         )
+        assertEquals(SubItemContext.ARTIST_SIMILAR_ARTISTS, ItemList.ArtistSimilarArtists("1", "library").sortContext)
     }
 
     @Test

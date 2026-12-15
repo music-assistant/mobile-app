@@ -90,6 +90,21 @@ sealed interface ItemList {
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_DISCOGRAPHY
     }
 
+    /**
+     * Artists similar to the artist [artistId] of [provider]. For a library artist the server
+     * merges every provider that lists similar artists; [providerFilter] narrows that to one.
+     */
+    @Serializable
+    data class ArtistSimilarArtists(
+        val artistId: String,
+        val provider: String,
+        val providerFilter: String? = null,
+    ) : ItemList {
+        override val mediaType: MediaType = MediaType.ARTIST
+        override val providerDomain: String = providerFilter ?: provider
+        override val sortContext: SubItemContext get() = SubItemContext.ARTIST_SIMILAR_ARTISTS
+    }
+
     /** The audiobooks of an author or a narrator on one provider instance. */
     @Serializable
     data class ArtistAudiobooks(val providerMappings: List<ProviderMapping>, val artistType: ArtistType) : ItemList {
@@ -147,6 +162,10 @@ fun ItemList.toRequests(): List<Request> {
 
         is ItemList.ArtistDiscography -> listOf(
             Request.Artist.getDiscography(this.artistId, types.map { it.serverValue }),
+        )
+
+        is ItemList.ArtistSimilarArtists -> listOf(
+            Request.Artist.getSimilarArtists(this.artistId, this.provider, this.providerFilter),
         )
 
         is ItemList.ArtistAudiobooks -> this.providerMappings.map {

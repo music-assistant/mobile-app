@@ -569,6 +569,7 @@ class AutoLibrary(
             SubItemContext.ARTIST_APPEARS_ON,
             SubItemContext.ARTIST_DISCOGRAPHY,
             SubItemContext.ARTIST_AUDIOBOOKS,
+            SubItemContext.ARTIST_SIMILAR_ARTISTS,
             SubItemContext.COLLECTION_ITEMS,
             SubItemContext.RADIO_TRACKS,
             -> return null

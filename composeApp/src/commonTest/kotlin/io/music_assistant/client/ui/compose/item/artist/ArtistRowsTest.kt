@@ -9,6 +9,7 @@ import io.music_assistant.client.ui.compose.item.artist.ArtistRow.AUDIOBOOKS_ALL
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow.Audience
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow.DISCOGRAPHY
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow.DISCOGRAPHY_SECOND
+import io.music_assistant.client.ui.compose.item.artist.ArtistRow.SIMILAR_ARTISTS
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow.SINGLES_EPS
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow.TOP_TRACKS
 import kotlin.test.Test
@@ -20,13 +21,16 @@ class ArtistRowsTest {
 
     @Test
     fun `a library singer has every music row in the web order`() {
-        assertEquals(listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON, DISCOGRAPHY, DISCOGRAPHY_SECOND), music)
+        assertEquals(
+            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON, DISCOGRAPHY, DISCOGRAPHY_SECOND, SIMILAR_ARTISTS),
+            music,
+        )
     }
 
     @Test
     fun `a provider singer has no library-only row`() {
         assertEquals(
-            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS),
+            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, SIMILAR_ARTISTS),
             ArtistRow.available(Audience.MUSIC, isLibraryItem = false, libraryListings = true),
         )
     }
@@ -34,7 +38,7 @@ class ArtistRowsTest {
     @Test
     fun `a server without the library listings has no appears on and no discography`() {
         assertEquals(
-            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS),
+            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, SIMILAR_ARTISTS),
             ArtistRow.available(Audience.MUSIC, isLibraryItem = true, libraryListings = false),
         )
     }
@@ -64,7 +68,7 @@ class ArtistRowsTest {
             order = listOf("bio", "discography", "top_tracks", "similar_artists"),
         )
         assertEquals(
-            listOf(DISCOGRAPHY, DISCOGRAPHY_SECOND, TOP_TRACKS, SINGLES_EPS, APPEARS_ON),
+            listOf(DISCOGRAPHY, DISCOGRAPHY_SECOND, TOP_TRACKS, SINGLES_EPS, APPEARS_ON, SIMILAR_ARTISTS),
             visibleArtistRows(music, layout),
         )
     }
@@ -72,11 +76,14 @@ class ArtistRowsTest {
     @Test
     fun `the second discography row hides with the first until the user shows it`() {
         val hidden = RowsConfig(hidden = listOf("discography"))
-        assertEquals(listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON), visibleArtistRows(music, hidden))
+        assertEquals(
+            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON, SIMILAR_ARTISTS),
+            visibleArtistRows(music, hidden),
+        )
 
         val shown = hidden.copy(shown = listOf("discography_second"))
         assertEquals(
-            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON, DISCOGRAPHY_SECOND),
+            listOf(TOP_TRACKS, ALBUMS, SINGLES_EPS, APPEARS_ON, DISCOGRAPHY_SECOND, SIMILAR_ARTISTS),
             visibleArtistRows(music, shown),
         )
     }
