@@ -6,6 +6,7 @@ import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.utils.myJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -93,6 +94,28 @@ class ServerPlayerSerializationTest {
 
         assertEquals(PlayerType.PLAYER, player.type)
         assertEquals(false, player.isGroup)
+    }
+
+    @Test
+    fun toPlayerMapsTheTypesThatDoNotPlayAudio() {
+        listOf("light", "display", "visualizer", "controller", "source").forEach { type ->
+            val server = myJson.decodeFromString<ServerPlayer>("""{"player_id": "pl1", "type": "$type"}""")
+
+            val player = playerFactory.create(server)
+
+            assertEquals(type, player.type.serverValue)
+            assertFalse(player.playsAudio, type)
+        }
+    }
+
+    @Test
+    fun toPlayerMapsAnUnknownTypeToAPlayerThatPlaysAudio() {
+        val server = myJson.decodeFromString<ServerPlayer>("""{"player_id": "pl1", "type": "multi_channel"}""")
+
+        val player = playerFactory.create(server)
+
+        assertEquals(PlayerType.PLAYER, player.type)
+        assertTrue(player.playsAudio)
     }
 
     @Test

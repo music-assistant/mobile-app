@@ -370,7 +370,10 @@ actual class PlatformFeature {
   group dialog need every player. If the choice of the user has no page, `resolveSelectedPlayerId` selects its
   leader, and the first player only if the leader has no page either. The saved choice does not change, so the
   selection goes back to the player when it leaves the group. A drag in the Players sheet saves the order of
-  every player (`mergeReorderedPlayers`), also of the players that the sheet leaves out.
+  every player (`mergeReorderedPlayers`), also of the players that the sheet leaves out. A light, a screen, a
+  controller or an audio input does not play audio (`PlayerType.playsAudio`). `mergePlayerDataList` leaves it out
+  of `playersData` like a hidden player, so it is no playback target anywhere. The group dialog still offers it as
+  a member when the leader can group with it.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one
