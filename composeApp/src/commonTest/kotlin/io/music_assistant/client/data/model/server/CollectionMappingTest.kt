@@ -40,10 +40,11 @@ class CollectionMappingTest {
         append("}")
     }
 
-    private fun collection(vararg books: String) = factory.create(
+    private fun collection(vararg books: String, metadata: String? = null) = factory.create(
         myJson.decodeFromString<ServerMediaItem>(
             """{"item_id":"audiobook___The Expanse","provider":"library","name":"The Expanse",""" +
                 """"media_type":"collection","uri":"library://collection/audiobook___The Expanse",""" +
+                (metadata?.let { """"metadata":$it,""" } ?: "") +
                 """"provider_mappings":[],"items":[${books.joinToString(",")}]}""",
         ),
     )
@@ -72,5 +73,25 @@ class CollectionMappingTest {
 
         assertTrue(series.items.isEmpty())
         assertTrue(series.images.isEmpty())
+    }
+
+    @Test
+    fun `a collection maps the server's played state`() {
+        val series = assertIs<MediaCollection>(
+            collection(metadata = """{"fully_played":false,"in_progress":true}"""),
+        )
+
+        assertEquals(false, series.fullyPlayed)
+        assertEquals(true, series.inProgress)
+    }
+
+    @Test
+    fun `a collection maps as fully played when all its books are finished`() {
+        val series = assertIs<MediaCollection>(
+            collection(metadata = """{"fully_played":true,"in_progress":false}"""),
+        )
+
+        assertEquals(true, series.fullyPlayed)
+        assertEquals(false, series.inProgress)
     }
 }

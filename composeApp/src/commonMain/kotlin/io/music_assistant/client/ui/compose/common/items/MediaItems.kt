@@ -544,6 +544,7 @@ private fun RowBadges(
     fullyPlayed: Boolean? = null,
     resumePositionMs: Long? = null,
     typeIcon: ImageVector? = item.defaultIcon,
+    inProgress: Boolean? = null,
 ) {
     val badge = Modifier.size(ROW_BADGE_SIZE)
     Row(
@@ -555,7 +556,7 @@ private fun RowBadges(
         if (item.isExplicit) {
             ExplicitBadge(badge)
         }
-        ProgressBadge(fullyPlayed, resumePositionMs, badge)
+        ProgressBadge(fullyPlayed, resumePositionMs, badge, inProgress)
     }
 }
 
@@ -566,17 +567,24 @@ fun BoxScope.ProgressBadge(
     resumePositionMs: Long?,
     badgeSize: Dp = GRID_BADGE_SIZE,
     badgePadding: Dp = GRID_BADGE_PADDING,
+    inProgress: Boolean? = null,
 ) {
     ProgressBadge(
         fullyPlayed = fullyPlayed,
         resumePositionMs = resumePositionMs,
         modifier = Modifier.align(Alignment.BottomStart).padding(badgePadding).size(badgeSize),
+        inProgress = inProgress,
     )
 }
 
 /** A check for a fully played item, a clock for an item with a resume point, nothing otherwise. */
 @Composable
-private fun ProgressBadge(fullyPlayed: Boolean?, resumePositionMs: Long?, modifier: Modifier) {
+private fun ProgressBadge(
+    fullyPlayed: Boolean?,
+    resumePositionMs: Long?,
+    modifier: Modifier,
+    inProgress: Boolean? = null,
+) {
     when {
         fullyPlayed == true -> {
             Icon(
@@ -592,7 +600,7 @@ private fun ProgressBadge(fullyPlayed: Boolean?, resumePositionMs: Long?, modifi
             )
         }
 
-        resumePositionMs != null && resumePositionMs > 0 -> {
+        inProgress == true || (resumePositionMs != null && resumePositionMs > 0) -> {
             Icon(
                 modifier = modifier
                     .background(
@@ -874,7 +882,7 @@ internal fun AudiobookRowItem(
     )
 }
 
-/** A series: the cover of its first book and the type badge; it has no provider, favorite or progress. */
+/** A series: the cover of its first book, the type badge and the server's played state. */
 @Composable
 internal fun MediaCollectionGridItem(
     modifier: Modifier = Modifier,
@@ -891,6 +899,11 @@ internal fun MediaCollectionGridItem(
         Box {
             MediaArtwork(item)
             GridTypeBadge(item)
+            ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = null,
+                inProgress = item.inProgress,
+            )
         }
         Spacer(Modifier.height(4.dp))
         MediaItemLabels(
@@ -913,7 +926,14 @@ internal fun MediaCollectionRowItem(
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
         prefixContent = { MediaArtwork(item) },
-        badges = { RowBadges(item, providerIconFetcher = null) },
+        badges = {
+            RowBadges(
+                item = item,
+                providerIconFetcher = null,
+                fullyPlayed = item.fullyPlayed,
+                inProgress = item.inProgress,
+            )
+        },
         onClick = { onClick(item) },
         onLongClick = { onLongClick(item) },
     )
