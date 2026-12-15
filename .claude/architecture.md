@@ -311,7 +311,7 @@ actual class PlatformFeature {
   release types of the `artist.discographyTypes` user preference: albums and live releases by
   default. The request sends them as `album_types`, and `ItemList.select` also filters on the
   client, because an older server ignores the argument. A release that no music provider has is an
-  external `Album` (see External items). It is not playable, so the row dims it and its menu offers
+  external `Album` (see External items). It is not playable. The row shows its artwork gray at 55% opacity (`MediaArtwork` `muted`), and the labels stay readable, like the web. Its menu offers
   "Add to library" only. A tap opens the item page. An author or a narrator keeps the rows In
   library and All audiobooks.
 
