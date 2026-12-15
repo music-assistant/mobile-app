@@ -97,8 +97,8 @@ class ServerPlayerSerializationTest {
     }
 
     @Test
-    fun toPlayerMapsLightsScreensAndControllersToTypesThatDoNotPlayAudio() {
-        listOf("light", "display", "visualizer", "controller").forEach { type ->
+    fun toPlayerMapsTheTypesThatDoNotPlayAudio() {
+        listOf("light", "display", "visualizer", "controller", "source").forEach { type ->
             val server = myJson.decodeFromString<ServerPlayer>("""{"player_id": "pl1", "type": "$type"}""")
 
             val player = playerFactory.create(server)

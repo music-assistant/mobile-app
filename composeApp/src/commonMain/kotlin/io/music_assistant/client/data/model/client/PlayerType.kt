@@ -1,8 +1,8 @@
 package io.music_assistant.client.data.model.client
 
 /**
- * The type of a player on the server. A type that does not [playsAudio], such as a light or a
- * screen, only joins the group of a player that does: it is no playback target.
+ * The type of a player on the server. A type that does not [playsAudio], such as a light, a
+ * screen or an audio input, is no playback target.
  */
 enum class PlayerType(val serverValue: String, val playsAudio: Boolean = true) {
     PLAYER("player"),
@@ -12,6 +12,7 @@ enum class PlayerType(val serverValue: String, val playsAudio: Boolean = true) {
     DISPLAY("display", playsAudio = false),
     VISUALIZER("visualizer", playsAudio = false),
     CONTROLLER("controller", playsAudio = false),
+    SOURCE("source", playsAudio = false),
     ;
 
     companion object {
