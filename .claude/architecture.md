@@ -140,11 +140,13 @@ actual class PlatformFeature {
 - **Play modes**: a menu entry or a tap gives a `PlayMode` (`data/play/`), and the screen makes the `PlayRequest`
   from it. `ItemAction.toPlayMode` is the only map from a menu entry to a mode. The queue options are `play`,
   `replace`, `next`, `add` and `replace_next` (insert after the current item and drop the rest; every server 2.x
-  has it). `shuffle=true` ("Play shuffled") and `start_from_beginning` ("Play from beginning") are optional flags
-  of `play_media`. An older server ignores an unknown argument, so `PlayMediaSupport` (`data/model/server/`)
-  gates each flag on its first schema, 52 and 40, and `LocalPlayMediaSupport` carries it to the menus. Offer
-  "Play shuffled" for the containers in `canPlayShuffled` only. Offer "Play from beginning" for a podcast episode
-  with progress only, because the server resets the resume point of an episode and not of an audiobook.
+  has it). `shuffle=true` ("Play shuffled"), `start_from_beginning` ("Play from beginning") and `start_position`
+  (start a podcast episode at a chapter) are optional flags of `play_media`. An older server ignores an unknown
+  argument, so `PlayMediaSupport` (`data/model/server/`) gates each flag on its first schema, 52, 40 and 102, and
+  `LocalPlayMediaSupport` carries it to the menus. Offer "Play shuffled" for the containers in `canPlayShuffled`
+  only. Offer "Play from beginning" for a podcast episode with progress only, because the server resets the
+  resume point of an episode and not of an audiobook. Show the chapters tab of a podcast episode only while
+  `startPosition` is supported; audiobook chapter taps use `start_item`, which every server 2.x has.
   "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes tab of a podcast. The car
   bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays the container in order.
 - **Tap & play**: `TapSettings` (`data/`) decides what a tap on a list item does, like in the web app. Whether a

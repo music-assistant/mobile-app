@@ -13,6 +13,7 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.testAudiobook
 import io.music_assistant.client.data.model.client.testPodcastEpisode
+import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
@@ -23,6 +24,7 @@ import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -34,7 +36,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelChapterClickTest {
@@ -51,6 +55,7 @@ class ItemDetailsViewModelChapterClickTest {
 
     private fun TestScope.createViewModel(
         item: AppMediaItem,
+        playMediaSupport: PlayMediaSupport = PlayMediaSupport.ALL,
     ): Pair<ItemDetailsViewModel, FakeItemDetailsServiceClient> {
         val client = FakeItemDetailsServiceClient()
         val repository = RecordingItemDetailsMediaItemRepository(item)
@@ -59,6 +64,7 @@ class ItemDetailsViewModelChapterClickTest {
             playDispatcher = PlayDispatcher(client, backgroundScope),
             mainDataSource = FakeItemDetailsMainDataSource(
                 selectedPlayer = with(PlayerDataFixtures) { playerData() },
+                playMediaSupport = MutableStateFlow(playMediaSupport),
             ),
             settingsRepository = SettingsRepository(MapSettings(), MapSettings()),
             mediaItemRepository = repository,
@@ -100,6 +106,30 @@ class ItemDetailsViewModelChapterClickTest {
         val args = client.sent.last { it.command == APICommands.PLAYER_QUEUES_PLAY_MEDIA }.args!!
         assertEquals("60.0", args["start_position"]?.jsonPrimitive?.content)
         assertNull(args["start_item"])
+    }
+
+    @Test
+    fun podcastChapterTabIsHiddenAndNoStartPositionIsSentWithoutServerSupport() = runTest {
+        val episode = testPodcastEpisode().copy(
+            uri = "test://podcast_episode/id",
+            metadata = Metadata(
+                explicit = false,
+                images = emptyList(),
+                releaseDate = null,
+                chapters = chapters,
+                lyrics = null,
+                lrcLyrics = null,
+            ),
+            duration = 180.0,
+        )
+        val (viewModel, client) = createViewModel(episode, PlayMediaSupport.NONE)
+
+        assertFalse(ItemDetailsTab.AUDIOBOOK_CHAPTERS in viewModel.state.value.tabs)
+        viewModel.onChapterClick(chapters[1])
+        advanceUntilIdle()
+        runCurrent()
+
+        assertTrue(client.sent.none { it.command == APICommands.PLAYER_QUEUES_PLAY_MEDIA })
     }
 
     @Test

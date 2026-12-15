@@ -125,6 +125,8 @@ class ItemDetailsViewModel(
         val genres: List<Genre> = emptyList(),
         /** The owner line of a playlist; null for every other item and for a playlist without one. */
         val playlistOwnerLine: PlaylistOwnerLine? = null,
+        /** Whether the server understands `play_media` `start_position` for podcast chapter taps. */
+        val startPositionSupported: Boolean = true,
     ) {
         /**
          * The count and the total playing time of the loaded tracks of an album or a playlist, for
@@ -142,7 +144,7 @@ class ItemDetailsViewModel(
         /** Tabs derive purely from the loaded item, so there's nothing to store or keep in sync. */
         val tabs: List<ItemDetailsTab>
             get() = itemOrNull()?.let { item ->
-                tabsFor(item).filterNot { tab ->
+                tabsFor(item, startPositionSupported).filterNot { tab ->
                     when (tab) {
                         ItemDetailsTab.SIMILAR_TRACKS ->
                             similarTracksState is DataState.NoData
@@ -222,6 +224,7 @@ class ItemDetailsViewModel(
             itemState = DataState.Loading(),
             albumsState = DataState.Loading(),
             playableItemsState = DataState.Loading(),
+            startPositionSupported = mainDataSource.playMediaSupport.value.startPosition,
         ),
     )
     val state = _state.asStateFlow()
@@ -264,6 +267,13 @@ class ItemDetailsViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     init {
+        viewModelScope.launch {
+            mainDataSource.playMediaSupport.collect { support ->
+                _state.update { state ->
+                    state.copy(startPositionSupported = support.startPosition)
+                }
+            }
+        }
         viewModelScope.launch {
             _state.map { state ->
                 (state.itemOrNull() as? Audiobook)?.takeIf { it.isLibraryItem }
@@ -863,6 +873,7 @@ class ItemDetailsViewModel(
         }
         playDispatcher.play(
             if (item is PodcastEpisode) {
+                if (!mainDataSource.playMediaSupport.value.startPosition) return
                 // an episode plays on its own, so it starts at a position, not a chapter
                 PlayRequest(
                     queueOrPlayerId = queueId,

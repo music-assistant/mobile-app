@@ -296,7 +296,7 @@ class MainDataSource(
             .stateIn(this, SharingStarted.Eagerly, false)
 
     /** The optional `play_media` flags of the server ([playMediaSupport]). None while no session is up. */
-    val playMediaSupport: StateFlow<PlayMediaSupport> =
+    override val playMediaSupport: StateFlow<PlayMediaSupport> =
         apiClient.sessionState
             .map { playMediaSupport((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(this, SharingStarted.Eagerly, PlayMediaSupport.NONE)
