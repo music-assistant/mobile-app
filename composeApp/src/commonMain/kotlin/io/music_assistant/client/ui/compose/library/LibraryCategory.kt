@@ -3,7 +3,6 @@ package io.music_assistant.client.ui.compose.library
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -14,6 +13,7 @@ import io.music_assistant.client.ui.compose.common.icons.ArtistIcon
 import io.music_assistant.client.ui.compose.common.icons.BookAudioIcon
 import io.music_assistant.client.ui.compose.common.icons.GenreIcon
 import io.music_assistant.client.ui.compose.common.icons.PlaylistIcon
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 import io.music_assistant.client.ui.compose.common.icons.RadioIcon
 import io.music_assistant.client.ui.compose.common.icons.TrackIcon
 import musicassistantclient.composeapp.generated.resources.Res
@@ -83,7 +83,7 @@ fun LibraryCategory.icon(): ImageVector = when (this) {
     LibraryCategory.TRACKS -> TrackIcon
     LibraryCategory.PLAYLISTS -> PlaylistIcon
     LibraryCategory.AUDIOBOOKS -> BookAudioIcon
-    LibraryCategory.PODCASTS -> Icons.Default.Podcasts
+    LibraryCategory.PODCASTS -> PodcastIcon
     LibraryCategory.RADIOS -> RadioIcon
     LibraryCategory.GENRES -> GenreIcon
     LibraryCategory.BROWSE -> Icons.Outlined.Folder
