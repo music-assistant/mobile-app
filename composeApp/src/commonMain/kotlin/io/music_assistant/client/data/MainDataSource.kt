@@ -1885,7 +1885,8 @@ class MainDataSource(
          * local player gets its sync parent from its own server state, so the "playing with"
          * overlay is as stable as the state. Only a listed player is a child candidate or offers
          * children. A hidden player is in no list: a leader shows it only while it is a member,
-         * so that it can leave the group.
+         * so that it can leave the group. A player that does not play audio is in no list
+         * either, and it is a child candidate like any other player.
          */
         internal fun mergePlayerDataList(
             localPlayerId: String,
@@ -1903,7 +1904,7 @@ class MainDataSource(
                 }
             } ?: serverPlayers.sortedBy { it.name }
             val listed = others.filter { it.isListed }
-            val remotePlayers = listed.filter { it.id != localPlayerId }
+            val remotePlayers = listed.filter { it.id != localPlayerId && it.playsAudio }
             // Grouping is a command, so an unreachable player is no candidate:
             // the server would drop the set_members call for it.
             val candidates = others.filter { it.isAvailable }

@@ -5,6 +5,7 @@ import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.player
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.playerData
+import io.music_assistant.client.data.model.client.PlayerType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,7 +15,8 @@ import kotlin.test.assertTrue
 /**
  * [MainDataSource.mergePlayerDataList]: the local player comes from the adapter whether or not
  * the server lists it and carries its sync parent. It is a child candidate and a leader only
- * while the server lists it. A hidden player shows only as a member of the group it is in.
+ * while the server lists it. A hidden player shows only as a member of the group it is in. A
+ * player that does not play audio is in no list, and it is a child candidate.
  */
 class MergePlayerDataListTest {
     private val leader = player(id = "leader", name = "Kitchen").copy(
@@ -137,6 +139,26 @@ class MergePlayerDataListTest {
         val child = list.single().childrenBinds.single()
         assertEquals("sub", child.id)
         assertTrue(child.isBound)
+    }
+
+    @Test
+    fun `a player that does not play audio is in no list and joins a group like a speaker`() {
+        val lamp = player(id = "lamp", name = "Lamp", playerType = PlayerType.LIGHT)
+        val screen = player(id = "screen", name = "Screen", playerType = PlayerType.DISPLAY)
+        val list = mergePlayerDataList(
+            localPlayerId = LOCAL_ID,
+            serverPlayers = listOf(leader.copy(groupMembers = setOf("leader", "lamp")), lamp, screen),
+            sortedIds = null,
+            queues = emptyList(),
+            localData = null,
+            oldPlayers = emptyList(),
+        )
+
+        assertEquals(listOf("leader"), list.map { it.playerId })
+        assertEquals(
+            mapOf("lamp" to true, "screen" to false),
+            list.single().childrenBinds.associate { it.id to it.isBound },
+        )
     }
 
     @Test

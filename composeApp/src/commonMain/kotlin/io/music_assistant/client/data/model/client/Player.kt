@@ -92,6 +92,9 @@ data class Player(
      */
     val isSelectable: Boolean get() = isAvailable || needsSetup
 
+    /** False for a light, a screen or a controller: it is no playback target, only a group member. */
+    val playsAudio: Boolean get() = type.playsAudio
+
     val isGroup = type == PlayerType.GROUP
     val isGrouped = !isGroup && groupMembers?.isNotEmpty() == true
 
