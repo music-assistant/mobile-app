@@ -127,5 +127,6 @@ class PlayDispatcher(
         shuffle = shuffle,
         startFromBeginning = startFromBeginning,
         sort = sort,
+        startPosition = startPosition,
     )
 }

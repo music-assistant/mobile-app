@@ -479,6 +479,13 @@ class MainDataSource(
     override val selectedPlayer: PlayerData?
         get() = _selectedPlayerId.value?.let { id -> (_playersData.value as? DataState.Data)?.data?.byId(id) }
 
+    override val selectedPlayerFlow: Flow<PlayerData?> =
+        combine(playersData, selectedPlayerId) { listState, selectedId ->
+            selectedId?.let { id -> (listState as? DataState.Data)?.data?.byId(id) }
+        }
+
+    override fun observePosition(queueId: String): Flow<Double> = positionTracker.observe(queueId)
+
     // --- Canonical media-session "now playing" source ---
     // Single source of truth for what the MediaSession / notification presents,
     // consumed by the Android SharedMediaSessionManager (the sole session writer)

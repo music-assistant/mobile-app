@@ -49,7 +49,10 @@ fun tabsFor(item: AppMediaItem): List<ItemDetailsTab> = when (item) {
     is Playlist -> listOf(ItemDetailsTab.PLAYLIST_ITEMS)
     is RadioStation -> listOf(ItemDetailsTab.RADIO_TRACKS, ItemDetailsTab.RADIO_VERSIONS)
     is Podcast -> listOf(ItemDetailsTab.PODCAST_EPISODES)
-    is PodcastEpisode -> listOfNotNull(ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null })
+    is PodcastEpisode -> listOfNotNull(
+        ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null },
+        ItemDetailsTab.AUDIOBOOK_CHAPTERS.takeIf { !item.metadata?.chapters.isNullOrEmpty() },
+    )
     is Audiobook -> listOf(ItemDetailsTab.AUDIOBOOK_CHAPTERS)
     is MediaCollection -> listOf(ItemDetailsTab.COLLECTION_ITEMS)
     is Genre -> GENRE_TABS
