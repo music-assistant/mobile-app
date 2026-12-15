@@ -26,6 +26,7 @@
   <string name="action_remove">移除</string>
   <string name="action_remove_from_library">从媒体库中移除</string>
   <string name="action_remove_from_playlist">从播放列表中移除</string>
+  <string name="action_resume">继续播放</string>
   <string name="action_similar_artists">相似歌手</string>
   <string name="action_start_radio">启动电台</string>
   <string name="action_unfavorite">从收藏夹中移除</string>
@@ -87,6 +88,7 @@
   <string name="cd_playing">正在播放 %1$s</string>
   <string name="cd_provider_icon">提供程序图标</string>
   <string name="cd_remove_from_group">从组中移除</string>
+  <string name="cd_resume_now">立即继续播放</string>
   <string name="cd_scan_qr_code">扫描二维码</string>
   <string name="cd_select_codec">选择编解码器</string>
   <string name="cd_sort_direction">排序方向</string>

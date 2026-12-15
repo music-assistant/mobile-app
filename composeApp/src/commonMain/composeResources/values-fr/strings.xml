@@ -13,6 +13,7 @@
   <string name="action_go_to_podcast">Aller au podcast</string>
   <string name="action_go_to_radio">Aller à la radio</string>
   <string name="action_go_to_track">Aller au titre</string>
+  <string name="action_resume">Reprendre</string>
   <string name="action_start_endless_mix">Lancer le mix infini</string>
   <string name="ai_radio_empty">Aucune station IA pour le moment. Créez-en une dans l'application web Music Assistant.</string>
   <string name="ai_radio_load_failed">Impossible de charger les stations IA</string>
@@ -40,6 +41,7 @@
   <string name="cd_keep_screen_on_disable">Laissez l'écran s'éteindre</string>
   <string name="cd_keep_screen_on_enable">Gardez l'écran allumé</string>
   <string name="cd_leave_group">Quitter le groupe</string>
+  <string name="cd_resume_now">Reprendre maintenant</string>
   <string name="cd_shuffle_off">Lecture aléatoire désactivée</string>
   <string name="cd_shuffle_on">Lecture aléatoire activée</string>
   <string name="cd_toggle_hide_played_episodes">Masquer les épisodes écoutés</string>

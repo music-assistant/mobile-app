@@ -2,10 +2,12 @@
 <resources>
   <string name="action_customize">Customise…</string>
   <string name="action_favorite">Favourite</string>
+  <string name="action_resume">Resume</string>
   <string name="action_unfavorite">Unfavourite</string>
   <string name="auth_authorize_ha">Authorise with Home Assistant</string>
   <string name="cd_customize_tabs">Customise categories</string>
   <string name="cd_favorite">Favourite</string>
+  <string name="cd_resume_now">Resume now</string>
   <string name="filter_favorites">Favourites</string>
   <string name="library_customize">Customise</string>
   <string name="sort_date_favorited">Date favourited</string>

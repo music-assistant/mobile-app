@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Quitar de la biblioteca</string>
   <string name="action_remove_from_playlist">Quitar de la lista de reproducción</string>
   <string name="action_replace_next">Añadir la siguiente y reemplazar el resto</string>
+  <string name="action_resume">Reanudar</string>
   <string name="action_select_multiple">Seleccionar varios</string>
   <string name="action_share_item">Compartir</string>
   <string name="action_similar_artists">Artistas similares</string>
@@ -207,6 +208,7 @@
   <string name="cd_provider_icon">Proveedor de iconos</string>
   <string name="cd_refreshing_item">Actualizando el elemento</string>
   <string name="cd_remove_from_group">Eliminar del grupo</string>
+  <string name="cd_resume_now">Reanudar ahora</string>
   <string name="cd_scan_qr_code">Escanear código QR</string>
   <string name="cd_select_codec">Seleccionar códec</string>
   <string name="cd_shuffle_off">Mezcla aleatoria desactivada</string>

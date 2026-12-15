@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Verwijder uit bibliotheek</string>
   <string name="action_remove_from_playlist">Uit afspeellijst verwijderen</string>
   <string name="action_replace_next">Hierna afspelen en wachtrij vervangen</string>
+  <string name="action_resume">Hervatten</string>
   <string name="action_select_multiple">Meerdere selecteren</string>
   <string name="action_share_item">Delen</string>
   <string name="action_similar_artists">Vergelijkbare artiesten</string>
@@ -207,6 +208,7 @@
   <string name="cd_provider_icon">Providerpictogram</string>
   <string name="cd_refreshing_item">Het item vernieuwen</string>
   <string name="cd_remove_from_group">Verwijderen uit groep</string>
+  <string name="cd_resume_now">Nu hervatten</string>
   <string name="cd_scan_qr_code">Scan QR-code</string>
   <string name="cd_select_codec">Selecteer codec</string>
   <string name="cd_shuffle_off">Shuffle uitgeschakeld</string>

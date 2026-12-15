@@ -53,6 +53,7 @@
   <string name="action_remove_from_library">라이브러리에서 제거</string>
   <string name="action_remove_from_playlist">재생목록에서 제거</string>
   <string name="action_replace_next">다음에 추가하고 나머지 교체</string>
+  <string name="action_resume">이어서 재생</string>
   <string name="action_select_multiple">여러 개 선택</string>
   <string name="action_share_item">공유</string>
   <string name="action_similar_artists">비슷한 아티스트</string>
@@ -198,6 +199,7 @@
   <string name="cd_provider_icon">공급자 아이콘</string>
   <string name="cd_refreshing_item">항목 새로고침 중</string>
   <string name="cd_remove_from_group">그룹에서 제거</string>
+  <string name="cd_resume_now">지금 이어서 재생</string>
   <string name="cd_scan_qr_code">QR 코드 스캔</string>
   <string name="cd_select_codec">코덱 선택</string>
   <string name="cd_shuffle_off">셔플 꺼짐</string>
