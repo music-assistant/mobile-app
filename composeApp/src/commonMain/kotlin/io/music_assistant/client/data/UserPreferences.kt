@@ -75,6 +75,14 @@ class UserPreferences(private val apiClient: ServiceClient) {
     val showGroupedPlayers: StateFlow<Boolean> =
         raw.mapState { (it[SHOW_GROUPED_PLAYERS] as? JsonPrimitive)?.booleanOrNull == true }
 
+    /**
+     * The release types of each discography row of the artist page, by row id, as the server
+     * stores them. A value that is not a list is empty. The web frontend shares it.
+     */
+    val artistDiscographyTypes: StateFlow<Map<String, List<String>>> = raw.mapState { preferences ->
+        (preferences[ARTIST_DISCOGRAPHY_TYPES] as? JsonObject).orEmpty().mapValues { (_, types) -> types.strings() }
+    }
+
     /** The row layout under [key], empty when unset or invalid. The web frontend shares it. */
     fun rowsConfig(key: String): StateFlow<RowsConfig> = raw.mapState { it[key].rowsConfig() ?: RowsConfig() }
 
@@ -160,6 +168,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
         const val SEARCH_SOURCES = "search.sources"
         const val CHAPTER_PROGRESS = "audiobook_chapter_progress"
         const val SHOW_GROUPED_PLAYERS = "playerSelect.showGroupedPlayers"
+        const val ARTIST_DISCOGRAPHY_TYPES = "artist.discographyTypes"
         const val MAX_RECENT_SEARCHES = 5
         const val MIN_RECENT_SEARCH_LENGTH = 2
 

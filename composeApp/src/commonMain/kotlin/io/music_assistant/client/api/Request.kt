@@ -913,12 +913,14 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
 
         /**
          * The discography of a library artist as MusicBrainz knows it (server 2.11): the library
-         * albums, and an external album for each release outside the library.
+         * albums, and an external album for each release outside the library. [albumTypes] limits
+         * it to releases of those types; a server without the argument ignores it.
          */
-        fun getDiscography(libraryItemId: String) = Library.subItems(
+        fun getDiscography(libraryItemId: String, albumTypes: List<String> = emptyList()) = Library.subItems(
             APICommands.MUSIC_ARTISTS_DISCOGRAPHY,
             libraryItemId,
             ServerMediaItem.LIBRARY_PROVIDER,
+            albumTypes = albumTypes,
         )
     }
 
@@ -1256,6 +1258,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             providerInstanceIdOrDomain: String,
             limit: Int? = null,
             providerFilter: String? = null,
+            albumTypes: List<String> = emptyList(),
         ) = Request(
             command = command,
             args = buildJsonObject {
@@ -1263,6 +1266,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 put("provider_instance_id_or_domain", JsonPrimitive(providerInstanceIdOrDomain))
                 limit?.let { put("limit", JsonPrimitive(it)) }
                 providerFilter?.let { put("provider_filter", JsonPrimitive(it)) }
+                albumTypes.takeIf { it.isNotEmpty() }
+                    ?.let { types -> put("album_types", JsonArray(types.map(::JsonPrimitive))) }
             },
         )
     }

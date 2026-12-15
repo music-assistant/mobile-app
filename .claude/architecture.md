@@ -298,7 +298,7 @@ actual class PlatformFeature {
   (`PlayedFilter`, one setting for all podcasts). The app sends `fully_played=false` and filters the
   answer as well, because a 2.10 server ignores the argument.
 - **Artist rows**: `ArtistDetailsViewModel` gives a singer the rows Top tracks, Albums, Singles & EPs,
-  Appears on and Discography, like the web frontend. Albums and Singles & EPs list the same sources: the
+  Appears on and two Discography rows, like the web frontend. Albums and Singles & EPs list the same sources: the
   library first, then each provider instance. `FetchArtistItemsUseCase` fetches each source once, and
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
   An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
@@ -307,10 +307,21 @@ actual class PlatformFeature {
   newest first by album year, so a reload keeps it) — a local files library has no top-tracks listing. A provider artist gets no fallback: on server 2.10
   a provider without an artist-tracks endpoint would fetch every release's tracks. Appears on
   (`music/artists/artist_appears_on`) and Discography (`music/artists/discography`) need server 2.11
-  (`supportsArtistAppearsOnAndDiscography`) and a library artist. The discography shows all release
-  types. A release that no music provider has is an external `Album` (see External items). It is
-  not playable, so the row dims it and its menu offers "Add to library" only. A tap opens the item
-  page. An author or a narrator keeps the rows In library and All audiobooks.
+  (`supportsArtistAppearsOnAndDiscography`) and a library artist. Each discography row shows the
+  release types of the `artist.discographyTypes` user preference: albums and live releases by
+  default. The request sends them as `album_types`, and `ItemList.select` also filters on the
+  client, because an older server ignores the argument. A release that no music provider has is an
+  external `Album` (see External items). It is not playable, so the row dims it and its menu offers
+  "Add to library" only. A tap opens the item page. An author or a narrator keeps the rows In
+  library and All audiobooks.
+
+  The `artist.rows` user preference (a `RowsConfig`, shared with the web) hides and orders the rows.
+  `ArtistRow` (`ui/compose/item/artist/ArtistRows.kt`) holds the web row ids in the web default
+  order. `ArtistRow.available` gives the rows that an artist can have, and `visibleArtistRows`
+  applies the layout. The second discography row is hidden while the first is hidden, until the
+  user shows or hides it. The web rows that the app does not render (`bio`, `similar_artists`,
+  `provider_mappings`, `artwork`) keep their saved state. Only the visible rows load, and a row
+  loads when it shows the first time. A change from the web shows on the next app foreground.
 - **External items**: from server 2.11, the server lists an item that it knows only by an external
   id, such as a MusicBrainz id. The item has provider `external`, the `item_id`
   `<id type>:<id>` and no provider mappings (`AppMediaItem.isExternalItem`). A discography album

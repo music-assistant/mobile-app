@@ -3,10 +3,15 @@ package io.music_assistant.client.ui.compose.item.artist
 import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.FakeItemDetailsServiceClient
+import io.music_assistant.client.data.FakePreferencesClient
 import io.music_assistant.client.data.RecordingItemDetailsMediaItemRepository
+import io.music_assistant.client.data.UserPreferences
+import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
+import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
@@ -19,6 +24,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -42,13 +53,19 @@ class ArtistDetailsViewModelTest {
         private val rows: Map<String, List<AppMediaItem>>,
         base: MediaItemRepository,
     ) : MediaItemRepository by base {
-        val commands = mutableListOf<String>()
+        val requests = mutableListOf<Request>()
+        val commands get() = requests.map { it.command }
 
         override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> {
-            commands += request.command
+            requests += request
             return Result.success(rows[request.command].orEmpty())
         }
     }
+
+    private fun strings(vararg values: String) = JsonArray(values.map(::JsonPrimitive))
+
+    private fun albumTypes(request: Request): List<String> =
+        request.args?.get("album_types")?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
 
     private fun libraryArtist() =
         AppMediaItemFixtures.artist(itemId = "1").copy(provider = ServerMediaItem.LIBRARY_PROVIDER)
@@ -56,13 +73,18 @@ class ArtistDetailsViewModelTest {
     private fun track(name: String, year: Int?) =
         AppMediaItemFixtures.track(name = name, album = AppMediaItemFixtures.album(year = year))
 
-    private fun TestScope.viewModel(artist: Artist, repository: MediaItemRepository) =
-        ArtistDetailsViewModel(
-            artist = artist,
-            mediaItemRepository = repository,
-            providerRepository = ProviderRepository(FakeItemDetailsServiceClient(), backgroundScope),
-            schemaVersion = { 15 },
-        )
+    private suspend fun TestScope.viewModel(
+        artist: Artist,
+        repository: MediaItemRepository,
+        preferences: JsonObject = JsonObject(emptyMap()),
+        schemaVersion: Int = 15,
+    ) = ArtistDetailsViewModel(
+        artist = artist,
+        mediaItemRepository = repository,
+        providerRepository = ProviderRepository(FakeItemDetailsServiceClient(), backgroundScope),
+        userPreferences = UserPreferences(FakePreferencesClient(preferences)).apply { refresh() },
+        schemaVersion = { schemaVersion },
+    )
 
     @Test
     fun `a library artist without top tracks shows its own tracks newest first`() = runTest {
@@ -98,5 +120,55 @@ class ArtistDetailsViewModelTest {
         assertFalse(APICommands.MUSIC_ARTISTS_ARTIST_TRACKS in repository.commands)
         val state = viewModel.topTracks.section.value
         assertTrue(state !is DataState.Data || state.data.items.isEmpty())
+    }
+
+    @Test
+    fun `a row that the user hides does not load`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val repository = RowsRepository(emptyMap(), RecordingItemDetailsMediaItemRepository(artist))
+        val preferences = buildJsonObject {
+            put(RowsConfig.ARTIST_KEY, buildJsonObject { put("hidden", strings("top_tracks")) })
+        }
+
+        val viewModel = viewModel(artist, repository, preferences)
+        runCurrent()
+
+        assertFalse(ArtistRow.TOP_TRACKS in viewModel.visibleRows.value)
+        assertFalse(APICommands.MUSIC_ARTISTS_TOP_TRACKS in repository.commands)
+        assertFalse(APICommands.MUSIC_ARTISTS_ARTIST_TRACKS in repository.commands)
+        assertContains(repository.commands, APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS)
+    }
+
+    @Test
+    fun `each discography row asks for and shows its own release types`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val album = AppMediaItemFixtures.album(name = "studio").copy(albumType = AlbumType.ALBUM)
+        val live = AppMediaItemFixtures.album(name = "live").copy(albumType = AlbumType.LIVE)
+        val ep = AppMediaItemFixtures.album(name = "ep").copy(albumType = AlbumType.EP)
+        // Like a server without `album_types`, the answer holds every type.
+        val repository = RowsRepository(
+            mapOf(APICommands.MUSIC_ARTISTS_DISCOGRAPHY to listOf(album, live, ep)),
+            RecordingItemDetailsMediaItemRepository(artist),
+        )
+        val preferences = buildJsonObject {
+            put(
+                UserPreferences.ARTIST_DISCOGRAPHY_TYPES,
+                buildJsonObject { put("discography", strings("ep", "album")) },
+            )
+        }
+
+        val viewModel = viewModel(artist, repository, preferences, schemaVersion = SERVER_2_11_SCHEMA)
+        runCurrent()
+
+        val first = (viewModel.discography.section.value as DataState.Data).data
+        val second = (viewModel.discographySecond.section.value as DataState.Data).data
+        assertEquals(listOf("studio", "ep"), first.items.map { it.name })
+        assertEquals(listOf("live"), second.items.map { it.name })
+        assertEquals(
+            listOf(listOf("album", "ep"), listOf("live")),
+            repository.requests.filter { it.command == APICommands.MUSIC_ARTISTS_DISCOGRAPHY }.map(::albumTypes),
+        )
     }
 }

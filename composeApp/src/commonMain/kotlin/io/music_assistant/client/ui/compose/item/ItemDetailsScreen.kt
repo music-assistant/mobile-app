@@ -124,6 +124,7 @@ import io.music_assistant.client.ui.compose.home.players.LyricsSheet
 import io.music_assistant.client.ui.compose.home.players.LyricsSheetKind
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel.Section
+import io.music_assistant.client.ui.compose.item.artist.ArtistRow
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.fullBleed
@@ -1234,39 +1235,52 @@ private fun ArtistContent(
     // The rows leave the composition when the list scrolls, so the screen offers the top tracks here.
     val topTracks by artistDetailsViewModel.topTracks.section.collectAsStateWithLifecycle()
     SelectableItems(topTracks.dataOrNull?.items.orEmpty())
-    val rows = if (artist.isAudiobookArtist) {
-        listOf(
-            ArtistRow("library", Res.string.artist_section_in_library, artistDetailsViewModel.library),
-            ArtistRow(
-                "all",
-                Res.string.artist_section_all_audiobooks,
-                artistDetailsViewModel.all.section,
-                artistDetailsViewModel.all::select,
-            ),
-        )
-    } else {
-        listOf(
-            ArtistRow(
-                "topTracks",
+    val visibleRows by artistDetailsViewModel.visibleRows.collectAsStateWithLifecycle()
+    val rows = visibleRows.map { row ->
+        when (row) {
+            ArtistRow.TOP_TRACKS -> ArtistRowContent(
+                row,
                 Res.string.artist_section_top,
                 artistDetailsViewModel.topTracks.section,
                 artistDetailsViewModel.topTracks::select,
-            ),
-            ArtistRow(
-                "albums",
+            )
+
+            ArtistRow.ALBUMS -> ArtistRowContent(
+                row,
                 Res.string.artist_section_albums,
                 artistDetailsViewModel.albums.section,
                 artistDetailsViewModel.albums::select,
-            ),
-            ArtistRow(
-                "singles",
+            )
+
+            ArtistRow.SINGLES_EPS -> ArtistRowContent(
+                row,
                 Res.string.artist_section_singles_eps,
                 artistDetailsViewModel.singles.section,
                 artistDetailsViewModel.singles::select,
-            ),
-            ArtistRow("appearsOn", Res.string.artist_section_appears_on, artistDetailsViewModel.appearsOn),
-            ArtistRow("discography", Res.string.artist_section_discography, artistDetailsViewModel.discography),
-        )
+            )
+
+            ArtistRow.APPEARS_ON ->
+                ArtistRowContent(row, Res.string.artist_section_appears_on, artistDetailsViewModel.appearsOn)
+
+            ArtistRow.DISCOGRAPHY ->
+                ArtistRowContent(row, Res.string.artist_section_discography, artistDetailsViewModel.discography.section)
+
+            ArtistRow.DISCOGRAPHY_SECOND -> ArtistRowContent(
+                row,
+                Res.string.artist_section_discography,
+                artistDetailsViewModel.discographySecond.section,
+            )
+
+            ArtistRow.AUDIOBOOKS ->
+                ArtistRowContent(row, Res.string.artist_section_in_library, artistDetailsViewModel.library)
+
+            ArtistRow.AUDIOBOOKS_ALL -> ArtistRowContent(
+                row,
+                Res.string.artist_section_all_audiobooks,
+                artistDetailsViewModel.all.section,
+                artistDetailsViewModel.all::select,
+            )
+        }
     }
 
     NoOverscroll {
@@ -1276,13 +1290,17 @@ private fun ArtistContent(
         ) {
             item { heroSlot() }
             rows.forEach { row ->
-                item(key = row.id) {
+                item(key = row.row.key) {
                     val sectionData by row.section.collectAsStateWithLifecycle()
+                    // A discography row names the release types it shows.
+                    val types = (sectionData.dataOrNull?.itemList as? ItemList.ArtistDiscography)?.types
+                    val subtitle = types?.map { stringResource(it.stringResource()) }?.joinToString(", ")
                     SectionRow(
                         artist = artist,
                         sectionData = sectionData,
-                        id = row.id,
+                        id = row.row.key,
                         title = row.title.toDisplayString(),
+                        subtitle = subtitle?.toDisplayString(),
                         onNavigateClick = onNavigateClick,
                         onNavigateToList = onNavigateToList,
                         onFilterSelected = row.onSourceSelected,
@@ -1300,8 +1318,8 @@ private fun ArtistContent(
 }
 
 /** One row of an artist page. A row without [onSourceSelected] has no source picker. */
-private class ArtistRow(
-    val id: String,
+private class ArtistRowContent(
+    val row: ArtistRow,
     val title: StringResource,
     val section: StateFlow<DataState<Section<AppMediaItem>>>,
     val onSourceSelected: (ItemList) -> Unit = {},
@@ -1313,6 +1331,7 @@ private fun <T : AppMediaItem> SectionRow(
     sectionData: DataState<Section<T>>,
     id: String,
     title: DisplayString,
+    subtitle: DisplayString?,
     onNavigateClick: (AppMediaItem) -> Unit,
     onNavigateToList: (String, ItemList) -> Unit,
     onFilterSelected: (ItemList) -> Unit = {},
@@ -1341,6 +1360,7 @@ private fun <T : AppMediaItem> SectionRow(
                 id = id,
                 title = title,
                 items = section.items,
+                subtitle = subtitle,
                 list = section.itemList,
                 filter = if (section.providerFilter != null) {
                     ItemCategory.Filter(

@@ -55,6 +55,7 @@ data class RowsConfig(
 
     companion object {
         const val DISCOVER_KEY = "discover.rows"
+        const val ARTIST_KEY = "artist.rows"
 
         /**
          * [userOrder] without duplicates, and without unavailable ids unless [keepUnavailable],
