@@ -4,7 +4,7 @@ import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
-import io.music_assistant.client.data.model.client.DiscoverRows
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.server.ServerUserPreferences
 import io.music_assistant.client.utils.mapState
 import io.music_assistant.client.utils.myJson
@@ -69,12 +69,14 @@ class UserPreferences(private val apiClient: ServiceClient) {
     }
 
     /** The Discover layout. The web frontend shares it. */
-    val discoverRows: StateFlow<DiscoverRows> =
-        raw.mapState { it[DiscoverRows.PREFERENCE_KEY].discoverRows() ?: DiscoverRows() }
+    val discoverRows: StateFlow<RowsConfig> = rowsConfig(RowsConfig.DISCOVER_KEY)
 
     /** Whether a player that is grouped with another player is listed; off by default. The web frontend shares it. */
     val showGroupedPlayers: StateFlow<Boolean> =
         raw.mapState { (it[SHOW_GROUPED_PLAYERS] as? JsonPrimitive)?.booleanOrNull == true }
+
+    /** The row layout under [key], empty when unset or invalid. The web frontend shares it. */
+    fun rowsConfig(key: String): StateFlow<RowsConfig> = raw.mapState { it[key].rowsConfig() ?: RowsConfig() }
 
     /** Fetches `auth/me`; a failed fetch keeps the current values. */
     suspend fun refresh() {
@@ -124,11 +126,11 @@ class UserPreferences(private val apiClient: ServiceClient) {
         update(preference.key) { JsonPrimitive(action.value) }
 
     /**
-     * Sets the Discover layout to what [edit] makes of the server value, null when the server
-     * has none. [edit] runs on the value just read, so a change from the web is kept.
+     * Sets the row layout under [key] to what [edit] makes of the server value, null when the
+     * server has none. [edit] runs on the value just read, so a change from the web is kept.
      */
-    suspend fun editDiscoverRows(edit: (DiscoverRows?) -> DiscoverRows?): Boolean =
-        update(DiscoverRows.PREFERENCE_KEY) { current -> edit(current.discoverRows())?.toJson() }
+    suspend fun editRowsConfig(key: String, edit: (RowsConfig?) -> RowsConfig?): Boolean =
+        update(key) { current -> edit(current.rowsConfig())?.toJson() }
 
     /** Sets [showGroupedPlayers]. The web frontend shares the preference. */
     suspend fun setShowGroupedPlayers(show: Boolean): Boolean =
@@ -179,12 +181,12 @@ class UserPreferences(private val apiClient: ServiceClient) {
             resultAs<JsonObject>()?.let { it["preferences"] as? JsonObject ?: JsonObject(emptyMap()) }
 
         // Like the web: a value that is not an object is no layout, a field that is not a list is empty.
-        private fun JsonElement?.discoverRows(): DiscoverRows? = (this as? JsonObject)?.let {
-            DiscoverRows(hidden = it["hidden"].strings(), shown = it["shown"].strings(), order = it["order"].strings())
+        private fun JsonElement?.rowsConfig(): RowsConfig? = (this as? JsonObject)?.let {
+            RowsConfig(hidden = it["hidden"].strings(), shown = it["shown"].strings(), order = it["order"].strings())
         }
 
         // The web stores all three lists.
-        private fun DiscoverRows.toJson() = JsonObject(
+        private fun RowsConfig.toJson() = JsonObject(
             mapOf("hidden" to hidden, "shown" to shown, "order" to order)
                 .mapValues { (_, ids) -> JsonArray(ids.map(::JsonPrimitive)) },
         )

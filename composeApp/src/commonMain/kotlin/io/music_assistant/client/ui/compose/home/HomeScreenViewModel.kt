@@ -9,12 +9,12 @@ import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
-import io.music_assistant.client.data.model.client.DiscoverRows
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.client.QueueWindow
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.WaveformKey
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -24,6 +24,7 @@ import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.listable
 import io.music_assistant.client.data.model.client.pageable
+import io.music_assistant.client.data.model.client.withRowsEdit
 import io.music_assistant.client.data.model.server.ServerUser
 import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
@@ -652,14 +653,14 @@ class HomeScreenViewModel(
      * Saves the edit of the home page to `discover.rows`: [edited] holds the row ids in the
      * edited order with their visibility. The page shows the result at once; a failed save puts
      * the server layout back, because a failed read or write can leave the preferences as they
-     * were and then `UserPreferences.discoverRows` emits nothing. See [withHomeRowsEdit].
+     * were and then `UserPreferences.discoverRows` emits nothing. See [withRowsEdit].
      */
     fun saveHomeRows(edited: List<Pair<String, Boolean>>) {
         val rows = _state.value.let { homeRowCandidates(it.recommendations, it.shortcuts) }
-        _state.update { it.copy(discoverRows = it.discoverRows.withHomeRowsEdit(rows, edited)) }
+        _state.update { it.copy(discoverRows = it.discoverRows.withRowsEdit(rows, edited)) }
         viewModelScope.launch {
-            val saved = dataSource.userPreferences.editDiscoverRows { current ->
-                (current ?: DiscoverRows()).withHomeRowsEdit(rows, edited)
+            val saved = dataSource.userPreferences.editRowsConfig(RowsConfig.DISCOVER_KEY) { current ->
+                (current ?: RowsConfig()).withRowsEdit(rows, edited)
             }
             if (!saved) _state.update { it.copy(discoverRows = dataSource.userPreferences.discoverRows.value) }
         }
@@ -673,7 +674,7 @@ class HomeScreenViewModel(
         val local = settings.localHomeRows().takeIf { it.isNotEmpty() } ?: return
         if (localHomeRowsMigration?.isActive == true) return
         localHomeRowsMigration = viewModelScope.launch {
-            val settled = dataSource.userPreferences.editDiscoverRows { current ->
+            val settled = dataSource.userPreferences.editRowsConfig(RowsConfig.DISCOVER_KEY) { current ->
                 migratedDiscoverRows(local, folders).takeIf { current == null }
             }
             if (settled) settings.clearLocalHomeRows()
@@ -683,7 +684,7 @@ class HomeScreenViewModel(
     data class State(
         val shortcuts: DataState<List<Shortcut>>,
         val recommendations: DataState<List<RecommendationRowState>>,
-        val discoverRows: DiscoverRows = DiscoverRows(),
+        val discoverRows: RowsConfig = RowsConfig(),
     )
 
     sealed class PlayersState {

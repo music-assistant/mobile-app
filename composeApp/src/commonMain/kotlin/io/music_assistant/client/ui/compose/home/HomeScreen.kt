@@ -43,8 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
-import io.music_assistant.client.data.model.client.DiscoverRows
+import io.music_assistant.client.data.model.client.IdProvider
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
+import io.music_assistant.client.data.model.client.arrangeRows
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.nav.ScreenState
@@ -256,9 +258,9 @@ internal data class HomeRow(
 internal fun getCategories(
     recommendationsState: DataState<List<RecommendationRowState>>,
     shortcutsState: DataState<List<Shortcut>>,
-    discoverRows: DiscoverRows,
+    discoverRows: RowsConfig,
 ): List<Pair<HomeRow, Boolean>> =
-    arrangeHomeRows(homeRowCandidates(recommendationsState, shortcutsState), discoverRows)
+    arrangeRows(homeRowCandidates(recommendationsState, shortcutsState), discoverRows)
 
 /** The rows the home page can show now, in their default order: shortcuts first, then the server order. */
 internal fun homeRowCandidates(
@@ -379,7 +381,7 @@ class HomeScreenState(
 object HomeScreenSemantics {
     fun rowTag(categoryId: String): String = "Row:$categoryId"
 
-    /** The edit-mode visibility switch of the row with the `DiscoverRows` id [rowId]. */
+    /** The edit-mode visibility switch of the row with the `discover.rows` id [rowId]. */
     fun rowSwitchTag(rowId: String): String = "RowSwitch:$rowId"
     const val SHORTCUTS_ROW_TAG = "ShortcutsRow"
     const val LIST_TAG = "List"

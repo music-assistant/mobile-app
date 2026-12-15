@@ -22,7 +22,7 @@ data class RecommendationFolder(
     override val isPlayable: Boolean = false,
     // An optional line of context that the server gives a recommendation row; null for browse folders.
     override val subtitle: String? = null,
-    // False for a recommendation row that Discover hides until the user shows it (`DiscoverRows`).
+    // False for a recommendation row that Discover hides until the user shows it (`discover.rows`).
     val enabledByDefault: Boolean = true,
 ) : AppMediaItem() {
     // No favorite state, so the copy is the item itself.
@@ -45,7 +45,7 @@ data class RecommendationFolder(
     // navigation, so a tap on it should pop the stack rather than descend into a new level.
     val isParentLink: Boolean get() = name == PARENT_LINK_NAME
 
-    // The id of the row in `DiscoverRows`: its uri, which the server builds the same way.
+    // The id of the row in `discover.rows`: its uri, which the server builds the same way.
     val discoverRowId: String get() = uri ?: "$provider://folder/$itemId"
 
     private companion object {

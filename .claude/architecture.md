@@ -339,16 +339,17 @@ actual class PlatformFeature {
   (`click_action_<type>`), the Discover layout (`discover.rows`) and the grouped players option
   (`playerSelect.showGroupedPlayers`) use this path.
 - **Discover rows**: the server stores the Discover layout of each user in the `discover.rows` preference,
-  and the web frontend uses the same value. `DiscoverRows` (`data/model/client/`) is a copy of the rules
-  in the frontend file `helpers/rowsConfig.ts`. The value has three lists: `hidden`, `shown` and `order`.
+  and the web frontend uses the same value. `RowsConfig` (`data/model/client/`) is a copy of the rules
+  in the frontend file `helpers/rowsConfig.ts`. `UserPreferences.rowsConfig` reads a layout by its key, and
+  `editRowsConfig` writes it. The value has three lists: `hidden`, `shown` and `order`.
   A row id is the folder uri (`RecommendationFolder.discoverRowId`). The Shortcuts row has the id
   `shortcuts`, and the web rows have ids such as `players`. Keep every id that the app does not know.
   A row is visible if it is not in `hidden`. A row with `enabled_by_default` false is hidden if it is
   not in `shown`. A new row goes after the row that comes before it in the default order. The default
   order puts Shortcuts first, so Shortcuts is on top until the user moves it.
 
-  `arrangeHomeRows` (`ui/compose/home/HomeRowsConfig.kt`) puts the visible rows first, because the
-  edit mode moves only the visible block. "Done" sends one write (`withHomeRowsEdit`). The write
+  `arrangeRows` (`RowsConfig.kt`) puts the visible rows first, because the
+  edit mode moves only the visible block. "Done" sends one write (`withRowsEdit`). The write
   changes `hidden` and `shown` only for the rows that the user turned on or off. It moves only the
   visible rows, so a web row, a hidden row and a row of an offline provider keep their slots. The
   write applies the edit to the value that it reads from the server, so a change from the web stays.
