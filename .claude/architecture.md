@@ -358,10 +358,12 @@ actual class PlatformFeature {
   to the server once (`migratedDiscoverRows`). After the server holds a layout, the local setting
   is deleted. The app does not read the older web keys (`discoverRowSettings`).
 - **Player list**: `MainDataSource.playersData` holds every listed player. `List<PlayerData>.pageable`
-  (`model/client/PlayerData.kt`) gives the players that have a page in the pager and a row in the Players sheet:
-  the players that the app can act on (`Player.isSelectable`). A player that plays along with a leader in that
-  list (`Player.leaderId`) is left out, so a group shows as its leader. The local player always stays, and so
-  does a member whose leader has no page. The user preference `playerSelect.showGroupedPlayers`
+  (`model/client/PlayerData.kt`) gives the players that have a page in the pager: the players that the app can
+  act on (`Player.isSelectable`). A player that plays along with a leader in that list (`Player.leaderId`) is left
+  out, so a group shows as its leader. The local player always stays, and so does a member whose leader has no
+  page. `List<PlayerData>.listable` gives the rows of the Players sheet (`PlayersState.Data.playerListData`):
+  the same players, and also the players that the app cannot act on. The sheet shows those disabled, and its
+  "Hide unavailable" option (a local setting) hides them. The user preference `playerSelect.showGroupedPlayers`
   (`UserPreferences.showGroupedPlayers`, off by default, shared with the web frontend) lists the grouped players
   again, and the ⋮ menu of the Players sheet sets it. `MainDataSource.displayedPlayers`, the selection and
   `HomeScreenViewModel` all use `pageable`. Do not filter `playersData`: deep links, the media session and the

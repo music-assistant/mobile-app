@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_current_player
 import musicassistantclient.composeapp.generated.resources.cd_more
+import musicassistantclient.composeapp.generated.resources.players_hide_unavailable
 import musicassistantclient.composeapp.generated.resources.players_show_grouped
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -215,6 +216,26 @@ class PlayerTest {
         // The choice of the user stays, so the player is selected again when it has a page.
         toggleShowGroupedPlayers()
         waitForCurrentPlayer(member.displayName)
+    }
+
+    @Test
+    fun `lists an unavailable player until the hide unavailable option is on`() {
+        val player = ServerPlayerFixtures.player(name = "Living room")
+        val unavailable = ServerPlayerFixtures.player(name = "Bedroom").copy(available = false)
+        serviceClient.addPlayers(player, unavailable)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickCurrentPlayer(player.displayName)
+        composeTestRule.waitUntil("the unavailable player is listed") {
+            composeTestRule.onAllNodesWithText(unavailable.displayName).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_more.get()).performClick()
+        composeTestRule.onNodeWithText(Res.string.players_hide_unavailable.get()).performClick()
+
+        composeTestRule.waitUntil("the unavailable player is hidden") {
+            composeTestRule.onAllNodesWithText(unavailable.displayName).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun toggleShowGroupedPlayers() {

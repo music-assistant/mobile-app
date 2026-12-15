@@ -362,7 +362,7 @@ fun MainNavigationRoot(
 
                     SelectPlayerSheet(
                         selectedPlayer = selectedPlayer,
-                        players = it.playerData,
+                        players = it.playerListData,
                         playerOrder = it.allPlayerData.map { playerData -> playerData.playerId },
                         onDismissRequest = { playerSheet = null },
                         onMoveToPlayer = { id: String ->

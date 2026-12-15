@@ -84,14 +84,17 @@ data class PlayerData(
 
 fun List<PlayerData>.byId(id: String): PlayerData? = firstOrNull { it.playerId == id }
 
+/** The players with a page in the pager: the [listable] players that the app can act on. */
+fun List<PlayerData>.pageable(showGrouped: Boolean): List<PlayerData> =
+    listable(showGrouped).filter { it.player.isSelectable }
+
 /**
- * The players with a page in the pager and a row in the player list: those the app can act on.
- * Unless [showGrouped], a player that plays along with a leader in that list is left out, so a
+ * The players with a row in the player list, also those that the app cannot act on. Unless
+ * [showGrouped], a player that plays along with a leader the app can act on is left out, so a
  * group shows as its leader. The local player always stays.
  */
-fun List<PlayerData>.pageable(showGrouped: Boolean): List<PlayerData> {
-    val selectable = filter { it.player.isSelectable }
-    if (showGrouped) return selectable
-    val selectableIds = selectable.mapTo(mutableSetOf()) { it.playerId }
-    return selectable.filter { it.isLocal || it.player.leaderId !in selectableIds }
+fun List<PlayerData>.listable(showGrouped: Boolean): List<PlayerData> {
+    if (showGrouped) return this
+    val selectableIds = filter { it.player.isSelectable }.mapTo(mutableSetOf()) { it.playerId }
+    return filter { it.isLocal || it.player.leaderId !in selectableIds }
 }

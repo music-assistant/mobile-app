@@ -1,12 +1,14 @@
 package io.music_assistant.client.ui.compose.home.players
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -146,6 +148,23 @@ class SelectPlayerSheetTest {
         composeTestRule.onNodeWithContentDescription("Pause").performClick()
 
         assertEquals(listOf(playing to PlayerAction.TogglePlayPause), sent)
+    }
+
+    @Test
+    fun `shows no transport or group button for an unavailable player`() {
+        val track = AppMediaItemFixtures.track()
+        val selected = PlayerDataFixtures.playerData()
+        val unavailable = PlayerDataFixtures.playerData(listOf(track.toQueueTrack()).toQueue()).let {
+            it.copy(player = it.player.copy(isAvailable = false))
+        }
+
+        setDialog(selected, listOf(selected, unavailable), hideUnavailable = false)
+
+        composeTestRule.onNodeWithText(track.displayName).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        // Only the selected row keeps its group button.
+        composeTestRule.onAllNodesWithContentDescription(Res.string.players_group_settings.get()).assertCountEquals(1)
     }
 
     @Test
