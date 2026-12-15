@@ -83,6 +83,16 @@ class UserPreferences(private val apiClient: ServiceClient) {
         (preferences[ARTIST_DISCOGRAPHY_TYPES] as? JsonObject).orEmpty().mapValues { (_, types) -> types.strings() }
     }
 
+    /**
+     * The source the user chose for each row of the artist page, by row id: `all`, `library` or a
+     * provider instance id. A row without an entry follows its default. The web frontend shares it.
+     */
+    val artistRowSources: StateFlow<Map<String, String>> = raw.mapState { preferences ->
+        (preferences[ARTIST_ROW_SOURCES] as? JsonObject).orEmpty()
+            .mapNotNull { (row, source) -> (source as? JsonPrimitive)?.takeIf { it.isString }?.let { row to it.content } }
+            .toMap()
+    }
+
     /** The row layout under [key], empty when unset or invalid. The web frontend shares it. */
     fun rowsConfig(key: String): StateFlow<RowsConfig> = raw.mapState { it[key].rowsConfig() ?: RowsConfig() }
 
@@ -140,6 +150,13 @@ class UserPreferences(private val apiClient: ServiceClient) {
     suspend fun editRowsConfig(key: String, edit: (RowsConfig?) -> RowsConfig?): Boolean =
         update(key) { current -> edit(current.rowsConfig())?.toJson() }
 
+    /** Sets the source of the artist page row [row] in [artistRowSources]; null removes it, so the row follows its default. */
+    suspend fun setArtistRowSource(row: String, source: String?): Boolean =
+        update(ARTIST_ROW_SOURCES) { current ->
+            val sources = (current as? JsonObject).orEmpty()
+            JsonObject(source?.let { sources + (row to JsonPrimitive(it)) } ?: (sources - row))
+        }
+
     /** Sets [showGroupedPlayers]. The web frontend shares the preference. */
     suspend fun setShowGroupedPlayers(show: Boolean): Boolean =
         update(SHOW_GROUPED_PLAYERS) { JsonPrimitive(show) }
@@ -169,6 +186,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
         const val CHAPTER_PROGRESS = "audiobook_chapter_progress"
         const val SHOW_GROUPED_PLAYERS = "playerSelect.showGroupedPlayers"
         const val ARTIST_DISCOGRAPHY_TYPES = "artist.discographyTypes"
+        const val ARTIST_ROW_SOURCES = "artist.rowSources"
         const val MAX_RECENT_SEARCHES = 5
         const val MIN_RECENT_SEARCH_LENGTH = 2
 

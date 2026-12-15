@@ -173,7 +173,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Radio page | yes | yes | yes | n/a | n/a | Parity | `radio_versions`; finite stations expose `radio_tracks` |
 | Genre page | yes | yes | yes | no | no | Parity | One tab for each `genres/overview` row with items, 25 items each |
 | Descriptions, biography, publisher, narrators | yes | yes | no | no | no | Adjust-partial | The DTO parses the fields. No screen renders them |
-| User-customizable detail rows | no | yes | artist page, read only | n/a | n/a | Adjust-partial | Issue #1563. The artist page reads `artist.rows` and `artist.discographyTypes`. The editor is issue #1564, the row sources are open |
+| User-customizable detail rows | no | yes | artist page, no row editor | n/a | n/a | Adjust-partial | Issue #1563. The artist page reads `artist.rows` and `artist.discographyTypes`, and reads and saves `artist.rowSources`. The row editor is issue #1564 |
 | Find in list | no | no | yes | n/a | n/a | Parity | App extra |
 
 ### 4.6 Item actions

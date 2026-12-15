@@ -125,6 +125,7 @@ import io.music_assistant.client.ui.compose.home.players.LyricsSheetKind
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel.Section
 import io.music_assistant.client.ui.compose.item.artist.ArtistRow
+import io.music_assistant.client.ui.compose.item.artist.RowSourceChoice
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.fullBleed
@@ -143,6 +144,7 @@ import musicassistantclient.composeapp.generated.resources.artist_section_in_lib
 import musicassistantclient.composeapp.generated.resources.artist_section_singles_eps
 import musicassistantclient.composeapp.generated.resources.artist_section_top
 import musicassistantclient.composeapp.generated.resources.artist_source_all
+import musicassistantclient.composeapp.generated.resources.artist_source_automatic
 import musicassistantclient.composeapp.generated.resources.artist_source_library
 import musicassistantclient.composeapp.generated.resources.cd_in_progress
 import musicassistantclient.composeapp.generated.resources.cd_provider_filter
@@ -1322,7 +1324,7 @@ private class ArtistRowContent(
     val row: ArtistRow,
     val title: StringResource,
     val section: StateFlow<DataState<Section<AppMediaItem>>>,
-    val onSourceSelected: (ItemList) -> Unit = {},
+    val onSourceSelected: (RowSourceChoice) -> Unit = {},
 )
 
 @Composable
@@ -1334,7 +1336,7 @@ private fun <T : AppMediaItem> SectionRow(
     subtitle: DisplayString?,
     onNavigateClick: (AppMediaItem) -> Unit,
     onNavigateToList: (String, ItemList) -> Unit,
-    onFilterSelected: (ItemList) -> Unit = {},
+    onFilterSelected: (RowSourceChoice) -> Unit = {},
     onPlayChildClick: PlayHandler<AppMediaItem>,
     playlistActions: PlaylistActions,
     libraryActions: LibraryActions,
@@ -1349,6 +1351,12 @@ private fun <T : AppMediaItem> SectionRow(
             itemList is ItemList.ArtistLibrary -> Res.string.artist_source_library.toDisplayString()
             itemList.providerDomain == ServerMediaItem.LIBRARY_PROVIDER -> Res.string.artist_source_all.toDisplayString()
             else -> (providerDetails(itemList.providerDomain)?.name ?: itemList.providerDomain).toDisplayString()
+        }
+    }
+    val choiceName: (RowSourceChoice) -> DisplayString = { choice ->
+        when (choice) {
+            RowSourceChoice.Automatic -> Res.string.artist_source_automatic.toDisplayString()
+            is RowSourceChoice.Fixed -> sourceName(choice.itemList)
         }
     }
 
@@ -1366,7 +1374,7 @@ private fun <T : AppMediaItem> SectionRow(
                     ItemCategory.Filter(
                         label = sourceName(section.providerFilter.current),
                         options = section.providerFilter.options,
-                        labelTransform = sourceName,
+                        labelTransform = choiceName,
                         contentDescription = Res.string.cd_provider_filter,
                     )
                 } else {

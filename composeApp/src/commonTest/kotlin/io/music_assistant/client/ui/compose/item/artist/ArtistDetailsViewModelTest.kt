@@ -29,7 +29,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -62,6 +64,18 @@ class ArtistDetailsViewModelTest {
         }
     }
 
+    /** Answers the release listings by provider, so a test can tell the library and a provider apart. */
+    private class ReleasesRepository(
+        private val releases: Map<String, List<AppMediaItem>>,
+        base: MediaItemRepository,
+    ) : MediaItemRepository by base {
+        override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> = Result.success(
+            request.takeIf { it.command == APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS }
+                ?.let { releases[it.args?.get("provider_instance_id_or_domain")?.jsonPrimitive?.content] }
+                .orEmpty(),
+        )
+    }
+
     private fun strings(vararg values: String) = JsonArray(values.map(::JsonPrimitive))
 
     private fun albumTypes(request: Request): List<String> =
@@ -76,13 +90,13 @@ class ArtistDetailsViewModelTest {
     private suspend fun TestScope.viewModel(
         artist: Artist,
         repository: MediaItemRepository,
-        preferences: JsonObject = JsonObject(emptyMap()),
+        preferences: FakePreferencesClient = FakePreferencesClient(),
         schemaVersion: Int = 15,
     ) = ArtistDetailsViewModel(
         artist = artist,
         mediaItemRepository = repository,
         providerRepository = ProviderRepository(FakeItemDetailsServiceClient(), backgroundScope),
-        userPreferences = UserPreferences(FakePreferencesClient(preferences)).apply { refresh() },
+        userPreferences = UserPreferences(preferences).apply { refresh() },
         schemaVersion = { schemaVersion },
     )
 
@@ -131,7 +145,7 @@ class ArtistDetailsViewModelTest {
             put(RowsConfig.ARTIST_KEY, buildJsonObject { put("hidden", strings("top_tracks")) })
         }
 
-        val viewModel = viewModel(artist, repository, preferences)
+        val viewModel = viewModel(artist, repository, FakePreferencesClient(preferences))
         runCurrent()
 
         assertFalse(ArtistRow.TOP_TRACKS in viewModel.visibleRows.value)
@@ -159,7 +173,7 @@ class ArtistDetailsViewModelTest {
             )
         }
 
-        val viewModel = viewModel(artist, repository, preferences, schemaVersion = SERVER_2_11_SCHEMA)
+        val viewModel = viewModel(artist, repository, FakePreferencesClient(preferences), SERVER_2_11_SCHEMA)
         runCurrent()
 
         val first = (viewModel.discography.section.value as DataState.Data).data
@@ -171,4 +185,46 @@ class ArtistDetailsViewModelTest {
             repository.requests.filter { it.command == APICommands.MUSIC_ARTISTS_DISCOGRAPHY }.map(::albumTypes),
         )
     }
+
+    @Test
+    fun `a saved release source shows on load and the picker saves or clears it`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val inLibrary = AppMediaItemFixtures.album(name = "in library").copy(albumType = AlbumType.ALBUM)
+        val onProvider = AppMediaItemFixtures.album(name = "on provider").copy(albumType = AlbumType.ALBUM)
+        val providerInstance = artist.providerMappings.orEmpty().first().providerInstance
+        val repository = ReleasesRepository(
+            mapOf(ServerMediaItem.LIBRARY_PROVIDER to listOf(inLibrary), providerInstance to listOf(onProvider)),
+            RecordingItemDetailsMediaItemRepository(artist),
+        )
+        val client = FakePreferencesClient(
+            buildJsonObject {
+                put(UserPreferences.ARTIST_ROW_SOURCES, buildJsonObject { put("albums", providerInstance) })
+            },
+        )
+
+        val viewModel = viewModel(artist, repository, client)
+        runCurrent()
+
+        val loaded = (viewModel.albums.section.value as DataState.Data).data
+        assertEquals(listOf("on provider"), loaded.items.map { it.name })
+        val options = checkNotNull(loaded.providerFilter).options
+        assertEquals(RowSourceChoice.Automatic, options.first())
+
+        viewModel.albums.select(RowSourceChoice.Automatic)
+        runCurrent()
+        assertEquals(listOf("in library"), albumNames(viewModel))
+        assertEquals(JsonObject(emptyMap()), savedSources(client))
+
+        viewModel.albums.select(options.last())
+        runCurrent()
+        assertEquals(listOf("on provider"), albumNames(viewModel))
+        assertEquals(providerInstance, savedSources(client)?.get("albums")?.jsonPrimitive?.content)
+    }
+
+    private fun savedSources(client: FakePreferencesClient) =
+        client.updates.last()[UserPreferences.ARTIST_ROW_SOURCES]?.jsonObject
+
+    private fun albumNames(viewModel: ArtistDetailsViewModel) =
+        (viewModel.albums.section.value as DataState.Data).data.items.map { it.name }
 }

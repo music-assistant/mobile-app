@@ -46,7 +46,7 @@ class ArtistDetailsViewModel(
     private val artist: Artist,
     private val mediaItemRepository: MediaItemRepository,
     private val providerRepository: ProviderRepository,
-    userPreferences: UserPreferences,
+    private val userPreferences: UserPreferences,
     schemaVersion: () -> Int?,
 ) : ViewModel() {
     private val fetchArtistItemsUseCase = FetchArtistItemsUseCase(mediaItemRepository)
@@ -66,10 +66,10 @@ class ArtistDetailsViewModel(
 
     private val discographyTypes = userPreferences.artistDiscographyTypes
 
-    val albums = SourceRow()
-    val singles = SourceRow()
-    val topTracks = SourceRow { items -> items.filterIsInstance<Track>() }
-    val all = SourceRow { items -> items.filterIsInstance<Audiobook>() }
+    val albums = SourceRow(ArtistRow.ALBUMS, automatic = true)
+    val singles = SourceRow(ArtistRow.SINGLES_EPS, automatic = true)
+    val topTracks = SourceRow(ArtistRow.TOP_TRACKS) { items -> items.filterIsInstance<Track>() }
+    val all = SourceRow(row = null) { items -> items.filterIsInstance<Audiobook>() }
 
     private val libraryItems = itemList(mediaItemRepository)
     val library = fixedRow(
@@ -167,11 +167,7 @@ class ArtistDetailsViewModel(
     }
 
     private fun loadTopTracks(artist: Artist) = viewModelScope.launch {
-        val providers = if (artist.isLibraryItem) {
-            providerRepository.providers.first { it !is DataState.Loading }.dataOrNull.orEmpty()
-        } else {
-            emptyList()
-        }
+        val providers = if (artist.isLibraryItem) loadedProviders() else emptyList()
         // The web falls back to the artist's own tracks when no top-tracks source answers: a
         // local files library has no top-tracks listing. A provider artist gets no fallback,
         // because on server 2.10.x a provider without an artist-tracks endpoint would make the
@@ -220,12 +216,24 @@ class ArtistDetailsViewModel(
         }
     }
 
-    /** A row with a source picker: it shows the items of the selected [ItemList]. */
+    /**
+     * A row with a source picker: it shows the items of the selected [ItemList]. A library artist
+     * keeps the source of a [row] in the `artist.rowSources` user preference that the web shares;
+     * the saved source applies when the row loads. An [automatic] row offers
+     * [RowSourceChoice.Automatic], which removes the saved source.
+     */
     inner class SourceRow(
+        private val row: ArtistRow?,
+        private val automatic: Boolean = false,
         private val transform: (List<AppMediaItem>) -> List<AppMediaItem> = { it },
     ) {
         private val items = itemList(mediaItemRepository)
         private val providerFilter = MutableStateFlow<Section.ProviderFilter?>(null)
+
+        // The source that the row shows without a saved one: the first source with items.
+        private var defaultList: ItemList? = null
+
+        private val savedKey: String? get() = row?.key?.takeIf { artist.isLibraryItem }
 
         val section: StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
             .combine(providerFilter) { state, filter ->
@@ -236,18 +244,40 @@ class ArtistDetailsViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, DataState.Loading())
 
-        internal fun show(result: ArtistItems?) {
-            result?.let {
-                providerFilter.value = Section.ProviderFilter(it.itemList, it.options)
-                items.set(it.items, it.itemList.toRequests())
-            } ?: items.setEmpty()
+        internal suspend fun show(result: ArtistItems?) {
+            result ?: return items.setEmpty()
+            defaultList = result.itemList
+            val saved = savedKey?.let { userPreferences.artistRowSources.value[it] }
+            val chosen = saved?.let { savedSourceOption(result.options, it, loadedProviders()) }
+            val choices = result.options.map(RowSourceChoice::Fixed)
+            providerFilter.value = Section.ProviderFilter(
+                current = chosen ?: result.itemList,
+                options = if (automatic) listOf(RowSourceChoice.Automatic) + choices else choices,
+            )
+            // The fetch answered the default source only.
+            if (chosen != null && chosen != result.itemList) {
+                items.set(chosen.toRequests())
+            } else {
+                items.set(result.items, result.itemList.toRequests())
+            }
         }
 
-        fun select(itemList: ItemList) {
+        fun select(choice: RowSourceChoice) {
+            val itemList = when (choice) {
+                RowSourceChoice.Automatic -> defaultList
+                is RowSourceChoice.Fixed -> choice.itemList
+            } ?: return
+            savedKey?.let { key ->
+                val source = (choice as? RowSourceChoice.Fixed)?.itemList?.rowSource
+                viewModelScope.launch { userPreferences.setArtistRowSource(key, source) }
+            }
             providerFilter.update { it?.copy(current = itemList) }
             viewModelScope.launch { items.set(itemList.toRequests()) }
         }
     }
+
+    private suspend fun loadedProviders() =
+        providerRepository.providers.first { it !is DataState.Loading }.dataOrNull.orEmpty()
 
     data class Section<T : AppMediaItem>(
         val items: List<T>,
@@ -256,7 +286,7 @@ class ArtistDetailsViewModel(
     ) {
         data class ProviderFilter(
             val current: ItemList,
-            val options: List<ItemList>,
+            val options: List<RowSourceChoice>,
         )
     }
 }

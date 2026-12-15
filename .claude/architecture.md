@@ -322,6 +322,15 @@ actual class PlatformFeature {
   user shows or hides it. The web rows that the app does not render (`bio`, `similar_artists`,
   `provider_mappings`, `artwork`) keep their saved state. Only the visible rows load, and a row
   loads when it shows the first time. A change from the web shows on the next app foreground.
+
+  A library artist keeps the source of Top tracks, Albums and Singles & EPs in the
+  `artist.rowSources` user preference, like the web: `all` (the merged top tracks), `library`, or
+  a provider instance id (`ItemList.rowSource`). The picker lists the sources that have items, and
+  a pick saves it. Albums and Singles & EPs also offer "Automatic" (`RowSourceChoice.Automatic`),
+  which removes the saved source, so the row shows the first source with items: the library
+  first. A saved source applies when the row loads (`savedSourceOption`). An account that is gone
+  falls back to another account of the same streaming service, else to the default. A provider
+  artist saves nothing.
 - **External items**: from server 2.11, the server lists an item that it knows only by an external
   id, such as a MusicBrainz id. The item has provider `external`, the `item_id`
   `<id type>:<id>` and no provider mappings (`AppMediaItem.isExternalItem`). A discography album

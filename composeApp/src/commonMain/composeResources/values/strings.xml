@@ -126,6 +126,7 @@
   <string name="artist_section_singles_eps">Singles &amp; EPs</string>
   <string name="artist_section_top">Top tracks</string>
   <string name="artist_source_all">All</string>
+  <string name="artist_source_automatic">Automatic</string>
   <string name="artist_source_library">Library</string>
   <string name="artist_type_authors">Authors</string>
   <string name="artist_type_narrators">Narrators</string>
