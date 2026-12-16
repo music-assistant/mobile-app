@@ -58,6 +58,7 @@ class BookmarkRepositoryTest {
                 bookmarkJson("Music Assistant keeps it", 30, "files--1", storedByMa = true),
             ).joinToString(",") + "]",
             APICommands.MUSIC_SET_BOOKMARK to null,
+            APICommands.PROVIDERS_MANIFESTS to "[]",
         )
 
     private var client = FakeClient(results())

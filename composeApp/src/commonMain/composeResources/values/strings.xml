@@ -788,7 +788,9 @@
   <string name="toast_error_import_playlist">Error importing playlist</string>
   <string name="toast_error_mark_played">Error marking as played</string>
   <string name="toast_error_mark_unplayed">Error marking as unplayed</string>
+  <string name="toast_error_provider_action">Could not run the action</string>
   <string name="toast_favorited_stream_track">Added the on-air song to favorites</string>
+  <string name="toast_provider_action_completed">Action completed</string>
   <string name="toast_marked_played">Marked as played</string>
   <string name="toast_marked_unplayed">Marked as unplayed</string>
   <string name="toast_no_uri">Media item has no URI</string>

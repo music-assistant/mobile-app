@@ -12,6 +12,7 @@ import io.music_assistant.client.data.model.server.AudioFormat
 import io.music_assistant.client.data.model.server.AudioOutputDetails
 import io.music_assistant.client.data.model.server.AudioProcessingChain
 import io.music_assistant.client.data.model.server.AuthProvider
+import io.music_assistant.client.data.model.server.ConfigActionResult
 import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.MIN_SERVER_SCHEMA_VERSION
 import io.music_assistant.client.data.model.server.PlayerState
@@ -24,6 +25,7 @@ import io.music_assistant.client.data.model.server.ServerPartyConfig
 import io.music_assistant.client.data.model.server.ServerPlayer
 import io.music_assistant.client.data.model.server.ServerPlayerMedia
 import io.music_assistant.client.data.model.server.ServerProviderInstance
+import io.music_assistant.client.data.model.server.ServerProviderManifest
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
 import io.music_assistant.client.data.model.server.ServerShareItem
@@ -80,6 +82,12 @@ class FakeServiceClient : ServiceClient {
     var preferences = JsonObject(emptyMap())
         private set
     private val providers = mutableListOf<ServerProviderInstance>()
+    private val providerManifests = mutableListOf<ServerProviderManifest>()
+
+    /** The provider menu actions the app asked the server to run. */
+    val providerMenuActionRequests = mutableListOf<Request>()
+    var providerMenuActionResult: ConfigActionResult? = ConfigActionResult(message = "Action completed")
+    var failProviderMenuAction = false
 
     /** The Party plugin: the join link that guest access hands out, and the settings that a save changes. */
     var partyUrl: String? = null
@@ -141,6 +149,17 @@ class FakeServiceClient : ServiceClient {
                         result = providers,
                     ),
                 )
+            }
+
+            APICommands.PROVIDERS_MANIFESTS -> Result.success(answer(request, providerManifests))
+
+            APICommands.PROVIDERS_INVOKE_MENU_ACTION -> {
+                providerMenuActionRequests.add(request)
+                if (failProviderMenuAction) {
+                    Result.failure(IllegalStateException("refused menu action"))
+                } else {
+                    Result.success(answer(request, providerMenuActionResult))
+                }
             }
 
             APICommands.AUTH_ME -> {
@@ -985,6 +1004,10 @@ class FakeServiceClient : ServiceClient {
 
     fun addProvider(provider: ServerProviderInstance) {
         providers.add(provider)
+    }
+
+    fun addProviderManifest(manifest: ServerProviderManifest) {
+        providerManifests.add(manifest)
     }
 
     fun getState(playerId: String): PlayerState? {

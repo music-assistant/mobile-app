@@ -194,6 +194,16 @@ actual class PlatformFeature {
   Each entry is an `ItemAction.SetFavorite` and holds the state that it sets. The phone, Android Auto and Siri
   send each favorite write through `MainDataSource.setFavorite`. Compose reads `LocalDislikeSupported`,
   which `App` provides.
+- **Provider menu actions**: server 2.11 providers declare `menu_actions` in their manifest and the
+  server runs one with `providers/invoke_menu_action`. `ProviderRepository.manifests` loads
+  `providers/manifests` once per session and reloads it on `providers_updated` and
+  `community_catalog_updated`. `ProviderMenu.kt` filters each action by the item's media type, the
+  user's scope and the selected player; `ProviderMenuUi.kt` shows one submenu per available provider
+  instance in the long-press menu of a single item and runs the chosen action. A success shows the
+  provider's message (or the generic completed toast) and opens an http(s) `open_url` once. A server
+  refusal reaches the user through `ErrorMessageBus`; a transport failure shows the generic error
+  toast. Multi-item selection and unavailable non-external items stay without provider actions,
+  like the web frontend.
 - **Scopes**: `MainDataSource.grantedScopes` (`GrantedScopes`) holds the scopes of the signed-in user. The
   app reads `auth/scopes` once for each new session and finds the role of the user in the table. Gate a
   write action on a scope. Do not gate it on the role name, because server 2.11 has custom roles.

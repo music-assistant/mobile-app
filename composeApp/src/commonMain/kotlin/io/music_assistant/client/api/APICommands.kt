@@ -131,6 +131,8 @@ object APICommands {
     // MUSIC_RECOMMENDATIONS response returns rows without embedded items
     const val MUSIC_RECOMMENDATIONS_ITEMS = "music/recommendations/items"
     const val PROVIDERS = "providers"
+    const val PROVIDERS_MANIFESTS = "providers/manifests"
+    const val PROVIDERS_INVOKE_MENU_ACTION = "providers/invoke_menu_action"
     const val PROVIDERS_ICON = "providers/icon"
     const val CONFIG_PROVIDERS_SHARE_CANDIDATES = "config/providers/share_candidates"
     const val CONFIG_PROVIDERS_GET = "config/providers/get"

@@ -1,6 +1,7 @@
 package io.music_assistant.client.api
 
 import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.events.CommunityCatalogUpdatedEvent
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.GenericEvent
 import io.music_assistant.client.data.model.server.events.PlayerRemovedEvent
@@ -78,6 +79,16 @@ class EventTest {
         }"""
 
         assertTrue(parse(raw).event() is ProvidersUpdatedEvent)
+    }
+
+    @Test
+    fun decodesCommunityCatalogUpdatedWithoutItsPayload() {
+        val raw = """{
+            "event": "community_catalog_updated",
+            "object_id": null
+        }"""
+
+        assertTrue(parse(raw).event() is CommunityCatalogUpdatedEvent)
     }
 
     @Test
