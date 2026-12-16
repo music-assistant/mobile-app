@@ -45,8 +45,6 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
-import androidx.navigation3.ui.defaultPopTransitionSpec
-import androidx.navigation3.ui.defaultTransitionSpec
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.api.DeepLinkDestination
@@ -109,6 +107,9 @@ import io.music_assistant.client.ui.compose.library.LibraryListViewModel
 import io.music_assistant.client.ui.compose.library.icon
 import io.music_assistant.client.ui.compose.library.stringResource
 import io.music_assistant.client.ui.compose.nav.ConditionalBackNavDisplay
+import io.music_assistant.client.ui.compose.nav.popTransitionSpec
+import io.music_assistant.client.ui.compose.nav.predictivePopTransitionSpec
+import io.music_assistant.client.ui.compose.nav.transitionSpec
 import io.music_assistant.client.ui.compose.party.PartyInviteSheet
 import io.music_assistant.client.ui.compose.party.PartyViewModel
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
@@ -562,12 +563,13 @@ fun MainNavigationRoot(
                         ),
                         transitionSpec = tabAwareTransitionSpec(
                             tabRootKeys,
-                            defaultTransitionSpec(),
+                            transitionSpec(),
                         ),
                         popTransitionSpec = tabAwareTransitionSpec(
                             tabRootKeys,
-                            defaultPopTransitionSpec(),
+                            popTransitionSpec(),
                         ),
+                        predictivePopTransitionSpec = predictivePopTransitionSpec(),
                         onBack = {
                             multiBackStack.removeLastOrNull()
                         },
