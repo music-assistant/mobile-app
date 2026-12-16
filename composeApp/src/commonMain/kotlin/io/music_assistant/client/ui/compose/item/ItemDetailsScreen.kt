@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +37,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.ImageType
@@ -81,11 +85,13 @@ import io.music_assistant.client.data.model.client.stringResource
 import io.music_assistant.client.data.model.client.toClickContext
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.play.PlayMode
+import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.settings.PlayedFilter
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.CenteredProgress
 import io.music_assistant.client.ui.compose.common.CenteredText
 import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.ui.compose.common.EditableRow
 import io.music_assistant.client.ui.compose.common.ExtractedColors
 import io.music_assistant.client.ui.compose.common.ExtractedColorsSource
 import io.music_assistant.client.ui.compose.common.NoOverscroll
@@ -124,6 +130,11 @@ import io.music_assistant.client.ui.compose.home.players.LyricsSheet
 import io.music_assistant.client.ui.compose.home.players.LyricsSheetKind
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel
 import io.music_assistant.client.ui.compose.item.artist.ArtistDetailsViewModel.Section
+import io.music_assistant.client.ui.compose.item.artist.ArtistRow
+import io.music_assistant.client.ui.compose.item.artist.ArtistRowSemantics
+import io.music_assistant.client.ui.compose.item.artist.ArtistRowsEditBar
+import io.music_assistant.client.ui.compose.item.artist.DiscographyTypePicker
+import io.music_assistant.client.ui.compose.item.artist.RowSourceChoice
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.fullBleed
@@ -142,9 +153,11 @@ import musicassistantclient.composeapp.generated.resources.artist_section_in_lib
 import musicassistantclient.composeapp.generated.resources.artist_section_singles_eps
 import musicassistantclient.composeapp.generated.resources.artist_section_top
 import musicassistantclient.composeapp.generated.resources.artist_source_all
+import musicassistantclient.composeapp.generated.resources.artist_source_automatic
 import musicassistantclient.composeapp.generated.resources.artist_source_library
 import musicassistantclient.composeapp.generated.resources.cd_in_progress
 import musicassistantclient.composeapp.generated.resources.cd_provider_filter
+import musicassistantclient.composeapp.generated.resources.discography_types_empty
 import musicassistantclient.composeapp.generated.resources.item_error
 import musicassistantclient.composeapp.generated.resources.item_no_data
 import musicassistantclient.composeapp.generated.resources.item_tab_other_episodes
@@ -160,6 +173,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun ItemDetailsScreen(
@@ -171,6 +186,7 @@ fun ItemDetailsScreen(
     onNavigateToItem: (String, MediaType, String) -> Unit,
     onNavigateToList: (String, ItemList) -> Unit,
     contentPadding: PaddingValues,
+    onEditingRowsChanged: (Boolean) -> Unit = {},
 ) {
     val state by itemDetailsViewModel.state.collectAsStateWithLifecycle()
     val refreshAction by itemDetailsViewModel.refreshAction.collectAsStateWithLifecycle()
@@ -211,6 +227,7 @@ fun ItemDetailsScreen(
         onRefreshItem = itemDetailsViewModel::refreshItem,
         onExportPlaylist = itemDetailsViewModel::exportPlaylist,
         providerDetails = providerViewModel::getProviderDetails,
+        onEditingRowsChanged = onEditingRowsChanged,
     )
 }
 
@@ -248,6 +265,8 @@ fun ItemDetails(
     onRefreshItem: () -> Unit = {},
     onExportPlaylist: (chooserTitle: String) -> Unit = {},
     providerDetails: (String) -> ProviderDetails? = { null },
+    // Says whether the artist page edits its rows, so the caller can hide what covers them.
+    onEditingRowsChanged: (Boolean) -> Unit = {},
 ) {
     val playlistActions = object : PlaylistActions {
         override suspend fun getEditablePlaylists(): List<Playlist> {
@@ -357,6 +376,7 @@ fun ItemDetails(
                         onRefreshItem = onRefreshItem,
                         onExportPlaylist = onExportPlaylist,
                         providerDetails = providerDetails,
+                        onEditingRowsChanged = onEditingRowsChanged,
                     )
                 }
             }
@@ -409,6 +429,7 @@ private fun ItemContent(
     onRefreshItem: () -> Unit,
     onExportPlaylist: (chooserTitle: String) -> Unit,
     providerDetails: (String) -> ProviderDetails?,
+    onEditingRowsChanged: (Boolean) -> Unit,
 ) {
     // Tabs, the loading gate, and the selected tab are all derived in ItemDetailsViewModel.State.
     val tabs = state.tabs
@@ -424,6 +445,15 @@ private fun ItemContent(
     var showDescription by rememberSaveable { mutableStateOf(false) }
     val description = remember(item) { item.itemDescription() }
     val itemSelection = LocalItemSelection.current
+
+    // The screen holds the rows of an artist page, because their edit mode replaces the top bar.
+    val artistDetailsViewModel = (item as? Artist)?.let { koinViewModel<ArtistDetailsViewModel> { parametersOf(it) } }
+    val editingRows = artistDetailsViewModel?.editedRows?.collectAsStateWithLifecycle()?.value != null
+    BackHandler(enabled = editingRows) { artistDetailsViewModel?.cancelEditing() }
+    DisposableEffect(editingRows) {
+        onEditingRowsChanged(editingRows)
+        onDispose { onEditingRowsChanged(false) }
+    }
 
     // Artwork-driven header colors. Library items carry no server palette, so colors are
     // extracted locally from the thumbnail (cached by DominantColorViewModel) — same path
@@ -486,6 +516,12 @@ private fun ItemContent(
                     playlistActions = playlistActions,
                     onRemoveFromPlaylist = removeSelectedItems.takeIf { editablePlaylistId != null },
                 )
+            } ?: artistDetailsViewModel?.takeIf { editingRows }?.let { viewModel ->
+                ArtistRowsEditBar(
+                    onCancel = viewModel::cancelEditing,
+                    onReset = viewModel::resetRows,
+                    onDone = viewModel::saveEditing,
+                )
             } ?: ItemTopBar(
                 item = item,
                 colors = colors,
@@ -494,6 +530,7 @@ private fun ItemContent(
                 playlistActions = playlistActions.takeIf { item.supportsAddToPlaylist },
                 navigateToItem = onNavigateClick,
                 onSimilarArtistsClick = { showSimilarArtists = true },
+                onEditRowsClick = artistDetailsViewModel?.let { it::startEditing },
                 onLyricsClick = state.lyrics?.let { { showLyrics = true } },
                 // force_refresh is a playlist-tracks-only server argument, so no other
                 // media type gets the action.
@@ -516,9 +553,10 @@ private fun ItemContent(
             val currentTab = state.selectedTab
 
             val gridState = rememberLazyGridState()
-            if (item is Artist) {
+            if (item is Artist && artistDetailsViewModel != null) {
                 ArtistContent(
                     artist = item,
+                    artistDetailsViewModel = artistDetailsViewModel,
                     onNavigateClick = onNavigateClick,
                     onNavigateToList = onNavigateToList,
                     onPlayChildClick = onPlayChildClick,
@@ -1219,6 +1257,7 @@ private fun DiscHeader(disc: Int, subtitle: String?, controlTint: Color) {
 @Composable
 private fun ArtistContent(
     artist: Artist,
+    artistDetailsViewModel: ArtistDetailsViewModel,
     onNavigateClick: (AppMediaItem) -> Unit,
     onNavigateToList: (String, ItemList) -> Unit,
     onPlayChildClick: PlayHandler<AppMediaItem>,
@@ -1230,81 +1269,122 @@ private fun ArtistContent(
     providerDetails: (String) -> ProviderDetails?,
     controlTint: Color,
 ) {
-    val artistDetailsViewModel = koinViewModel<ArtistDetailsViewModel> { parametersOf(artist) }
     // The rows leave the composition when the list scrolls, so the screen offers the top tracks here.
     val topTracks by artistDetailsViewModel.topTracks.section.collectAsStateWithLifecycle()
     SelectableItems(topTracks.dataOrNull?.items.orEmpty())
-    val rows = if (artist.isAudiobookArtist) {
-        listOf(
-            ArtistRow("library", Res.string.artist_section_in_library, artistDetailsViewModel.library),
-            ArtistRow(
-                "all",
-                Res.string.artist_section_all_audiobooks,
-                artistDetailsViewModel.all.section,
-                artistDetailsViewModel.all::select,
-            ),
-        )
-    } else {
-        listOf(
-            ArtistRow(
-                "topTracks",
-                Res.string.artist_section_top,
-                artistDetailsViewModel.topTracks.section,
-                artistDetailsViewModel.topTracks::select,
-            ),
-            ArtistRow(
-                "albums",
-                Res.string.artist_section_albums,
-                artistDetailsViewModel.albums.section,
-                artistDetailsViewModel.albums::select,
-            ),
-            ArtistRow(
-                "singles",
-                Res.string.artist_section_singles_eps,
-                artistDetailsViewModel.singles.section,
-                artistDetailsViewModel.singles::select,
-            ),
-            ArtistRow("appearsOn", Res.string.artist_section_appears_on, artistDetailsViewModel.appearsOn),
-            ArtistRow("discography", Res.string.artist_section_discography, artistDetailsViewModel.discography),
-        )
+    val visibleRows by artistDetailsViewModel.visibleRows.collectAsStateWithLifecycle()
+    // In edit mode every row shows, each with its switch.
+    val editedRows by artistDetailsViewModel.editedRows.collectAsStateWithLifecycle()
+    val rows = editedRows ?: visibleRows.map { it to true }
+
+    val listState = rememberLazyListState()
+    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+        val row = ArtistRow.entries.firstOrNull { it.key == from.key }
+        val target = ArtistRow.entries.firstOrNull { it.key == to.key }
+        if (row != null && target != null) artistDetailsViewModel.moveRow(row, target)
     }
 
     NoOverscroll {
         LazyColumn(
             modifier = Modifier.testTag(ItemDetailsScreenSemantics.LIST_TAG),
+            state = listState,
             contentPadding = contentPadding,
         ) {
             item { heroSlot() }
-            rows.forEach { row ->
-                item(key = row.id) {
-                    val sectionData by row.section.collectAsStateWithLifecycle()
-                    SectionRow(
-                        artist = artist,
-                        sectionData = sectionData,
-                        id = row.id,
-                        title = row.title.toDisplayString(),
-                        onNavigateClick = onNavigateClick,
-                        onNavigateToList = onNavigateToList,
-                        onFilterSelected = row.onSourceSelected,
-                        onPlayChildClick = onPlayChildClick,
-                        playlistActions = playlistActions,
-                        libraryActions = libraryActions,
-                        providerIconFetcher = providerIconFetcher,
-                        providerDetails = providerDetails,
-                        viewAllColor = controlTint,
-                    )
+            rows.forEach { (row, visible) ->
+                item(key = row.key) {
+                    val content = artistRowContent(artistDetailsViewModel, row)
+                    val sectionData by content.section.collectAsStateWithLifecycle()
+                    val types = content.types?.collectAsStateWithLifecycle()?.value
+                    val sectionRow: @Composable () -> Unit = {
+                        SectionRow(
+                            artist = artist,
+                            sectionData = sectionData,
+                            id = row.key,
+                            title = content.title.toDisplayString(),
+                            onNavigateClick = onNavigateClick,
+                            onNavigateToList = onNavigateToList,
+                            onFilterSelected = content.onSourceSelected,
+                            onPlayChildClick = onPlayChildClick,
+                            playlistActions = playlistActions,
+                            libraryActions = libraryActions,
+                            providerIconFetcher = providerIconFetcher,
+                            providerDetails = providerDetails,
+                            viewAllColor = controlTint,
+                            // A discography row shows without releases, so its types can change.
+                            emptyText = Res.string.discography_types_empty.toDisplayString()
+                                .takeIf { row.isDiscography },
+                            headerActions = {
+                                types?.let {
+                                    DiscographyTypePicker(row, it) { type ->
+                                        artistDetailsViewModel.toggleDiscographyType(row, type)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    editedRows?.let {
+                        ReorderableItem(reorderableState, key = row.key) {
+                            EditableRow(
+                                visible = visible,
+                                onVisibleChange = { artistDetailsViewModel.setRowVisible(row, it) },
+                                switchTag = ArtistRowSemantics.rowSwitchTag(row),
+                            ) {
+                                // A row that has not loaded, or that shows nothing, shows its title.
+                                val shows = sectionData.dataOrNull?.let { it.items.isNotEmpty() || row.isDiscography }
+                                if (shows == true) sectionRow() else RowTitle(content.title)
+                            }
+                        }
+                    } ?: sectionRow()
                 }
             }
         }
     }
 }
 
-/** One row of an artist page. A row without [onSourceSelected] has no source picker. */
-private class ArtistRow(
-    val id: String,
+/** The row title of an artist row in edit mode, at the height of a row header. */
+@Composable
+private fun RowTitle(title: StringResource) {
+    Text(
+        text = stringResource(title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.heightIn(min = 56.dp).padding(start = 16.dp, top = 16.dp),
+    )
+}
+
+private fun artistRowContent(viewModel: ArtistDetailsViewModel, row: ArtistRow): ArtistRowContent = when (row) {
+    ArtistRow.TOP_TRACKS ->
+        ArtistRowContent(Res.string.artist_section_top, viewModel.topTracks.section, viewModel.topTracks::select)
+
+    ArtistRow.ALBUMS ->
+        ArtistRowContent(Res.string.artist_section_albums, viewModel.albums.section, viewModel.albums::select)
+
+    ArtistRow.SINGLES_EPS ->
+        ArtistRowContent(Res.string.artist_section_singles_eps, viewModel.singles.section, viewModel.singles::select)
+
+    ArtistRow.APPEARS_ON -> ArtistRowContent(Res.string.artist_section_appears_on, viewModel.appearsOn)
+    ArtistRow.DISCOGRAPHY -> viewModel.discography.let {
+        ArtistRowContent(Res.string.artist_section_discography, it.section, types = it.types)
+    }
+
+    ArtistRow.DISCOGRAPHY_SECOND -> viewModel.discographySecond.let {
+        ArtistRowContent(Res.string.artist_section_discography, it.section, types = it.types)
+    }
+
+    ArtistRow.AUDIOBOOKS -> ArtistRowContent(Res.string.artist_section_in_library, viewModel.library)
+    ArtistRow.AUDIOBOOKS_ALL ->
+        ArtistRowContent(Res.string.artist_section_all_audiobooks, viewModel.all.section, viewModel.all::select)
+}
+
+/**
+ * One row of an artist page. A row without [onSourceSelected] has no source picker, and a row
+ * without [types] has no release type picker.
+ */
+private class ArtistRowContent(
     val title: StringResource,
     val section: StateFlow<DataState<Section<AppMediaItem>>>,
-    val onSourceSelected: (ItemList) -> Unit = {},
+    val onSourceSelected: (RowSourceChoice) -> Unit = {},
+    val types: StateFlow<List<AlbumType>>? = null,
 )
 
 @Composable
@@ -1315,13 +1395,15 @@ private fun <T : AppMediaItem> SectionRow(
     title: DisplayString,
     onNavigateClick: (AppMediaItem) -> Unit,
     onNavigateToList: (String, ItemList) -> Unit,
-    onFilterSelected: (ItemList) -> Unit = {},
+    onFilterSelected: (RowSourceChoice) -> Unit = {},
     onPlayChildClick: PlayHandler<AppMediaItem>,
     playlistActions: PlaylistActions,
     libraryActions: LibraryActions,
     providerIconFetcher: ProviderIconFetcher,
     providerDetails: (String) -> ProviderDetails?,
     viewAllColor: Color,
+    emptyText: DisplayString?,
+    headerActions: @Composable () -> Unit,
 ) {
     // The library albums are one source among the providers. A library listing of another
     // type merges every provider.
@@ -1330,6 +1412,12 @@ private fun <T : AppMediaItem> SectionRow(
             itemList is ItemList.ArtistLibrary -> Res.string.artist_source_library.toDisplayString()
             itemList.providerDomain == ServerMediaItem.LIBRARY_PROVIDER -> Res.string.artist_source_all.toDisplayString()
             else -> (providerDetails(itemList.providerDomain)?.name ?: itemList.providerDomain).toDisplayString()
+        }
+    }
+    val choiceName: (RowSourceChoice) -> DisplayString = { choice ->
+        when (choice) {
+            RowSourceChoice.Automatic -> Res.string.artist_source_automatic.toDisplayString()
+            is RowSourceChoice.Fixed -> sourceName(choice.itemList)
         }
     }
 
@@ -1342,11 +1430,12 @@ private fun <T : AppMediaItem> SectionRow(
                 title = title,
                 items = section.items,
                 list = section.itemList,
+                emptyText = emptyText,
                 filter = if (section.providerFilter != null) {
                     ItemCategory.Filter(
                         label = sourceName(section.providerFilter.current),
                         options = section.providerFilter.options,
-                        labelTransform = sourceName,
+                        labelTransform = choiceName,
                         contentDescription = Res.string.cd_provider_filter,
                     )
                 } else {
@@ -1362,6 +1451,7 @@ private fun <T : AppMediaItem> SectionRow(
         libraryActions = libraryActions,
         providerIconFetcher = providerIconFetcher,
         viewAllColor = viewAllColor,
+        headerActions = headerActions,
     )
 }
 

@@ -83,6 +83,12 @@
   <string name="album_type_live">Live</string>
   <string name="album_type_single">Single</string>
   <string name="album_type_soundtrack">Soundtrack</string>
+  <string name="album_types_album">Albums</string>
+  <string name="album_types_compilation">Compilations</string>
+  <string name="album_types_ep">EPs</string>
+  <string name="album_types_live">Live</string>
+  <string name="album_types_single">Singles</string>
+  <string name="album_types_soundtrack">Soundtracks</string>
   <string name="albums_by_artist">Albums by %1$s</string>
   <string name="all_albums">All albums</string>
   <string name="all_artists">All artists</string>
@@ -117,6 +123,7 @@
   <string name="announcement_title">Play announcement</string>
   <string name="announcement_volume">Volume: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Reset to default</string>
   <string name="artist_section_albums">Albums</string>
   <string name="artist_section_all">Discography</string>
   <string name="artist_section_all_audiobooks">All audiobooks</string>
@@ -126,6 +133,7 @@
   <string name="artist_section_singles_eps">Singles &amp; EPs</string>
   <string name="artist_section_top">Top tracks</string>
   <string name="artist_source_all">All</string>
+  <string name="artist_source_automatic">Automatic</string>
   <string name="artist_source_library">Library</string>
   <string name="artist_type_authors">Authors</string>
   <string name="artist_type_narrators">Narrators</string>
@@ -176,6 +184,7 @@
   <string name="cd_current_player">Current player: %1$s</string>
   <string name="cd_customize_tabs">Customize categories</string>
   <string name="cd_delete_crash_logs">Delete crash logs</string>
+  <string name="cd_discography_types">Release types: %1$s</string>
   <string name="cd_disliked">Disliked</string>
   <string name="cd_expand_sendspin_advanced">Show advanced configuration</string>
   <string name="cd_explicit">Explicit</string>
@@ -289,6 +298,8 @@
     <item quantity="one">Remove %1$d item from this playlist?</item>
     <item quantity="other">Remove %1$d items from this playlist?</item>
   </plurals>
+  <string name="discography_types_empty">No releases of the selected types.</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">Edit rows</string>
   <string name="discover_save_rows">Save rows</string>
   <string name="discover_shortcuts">Shortcuts</string>

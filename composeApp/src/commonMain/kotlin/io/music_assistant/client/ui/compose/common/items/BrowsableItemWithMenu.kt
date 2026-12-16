@@ -411,8 +411,9 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
 
     Box(modifier = modifier) {
         // Browsable items stay navigable even when non-playable; dim + drop playback actions.
+        // An external item mutes its artwork only (MediaArtwork), so its labels stay readable.
         val contentModifier = Modifier.align(Alignment.Center)
-            .then(if (item.isPlayable) Modifier else Modifier.alpha(DISABLED_ITEM_ALPHA))
+            .then(if (item.isPlayable || item.isExternalItem) Modifier else Modifier.alpha(DISABLED_ITEM_ALPHA))
         // A browsable row is never selectable, so it ignores taps and long presses while a
         // selection of the screen is active.
         val selecting = LocalItemSelection.current?.isActive == true

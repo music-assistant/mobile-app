@@ -350,7 +350,7 @@ fun sharedModule(
         }
         factory { params ->
             val serviceClient = get<ServiceClient>()
-            ArtistDetailsViewModel(params[0], get(), get()) {
+            ArtistDetailsViewModel(params[0], get(), get(), get()) {
                 (serviceClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion
             }
         }

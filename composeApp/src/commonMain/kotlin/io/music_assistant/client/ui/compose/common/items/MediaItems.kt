@@ -34,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -146,17 +149,21 @@ internal fun MediaArtwork(item: AppMediaItem) = MediaArtwork(
     imageUrl = item.image(ImageType.THUMB)?.url,
     contentDescription = item.displayName,
     icon = item.defaultIcon,
+    muted = item.isExternalItem,
 )
 
 /**
  * The square artwork of every media item but an artist, which [ArtistImage] draws as a circle:
  * the image, or a placeholder with the type [icon]. A grid tile puts [GridBadges] over it.
+ * [muted] artwork is gray and translucent, like the web shows an external item (a release that
+ * is in no music provider): the labels around it stay readable.
  */
 @Composable
 internal fun MediaArtwork(
     imageUrl: String?,
     contentDescription: String,
     icon: ImageVector,
+    muted: Boolean = false,
 ) {
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -179,9 +186,14 @@ internal fun MediaArtwork(
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
+            alpha = if (muted) MUTED_ARTWORK_ALPHA else DefaultAlpha,
+            colorFilter = if (muted) GRAYSCALE else null,
         )
     }
 }
+
+private const val MUTED_ARTWORK_ALPHA = 0.55f
+private val GRAYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Album media item.

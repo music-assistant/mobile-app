@@ -298,7 +298,7 @@ actual class PlatformFeature {
   (`PlayedFilter`, one setting for all podcasts). The app sends `fully_played=false` and filters the
   answer as well, because a 2.10 server ignores the argument.
 - **Artist rows**: `ArtistDetailsViewModel` gives a singer the rows Top tracks, Albums, Singles & EPs,
-  Appears on and Discography, like the web frontend. Albums and Singles & EPs list the same sources: the
+  Appears on and two Discography rows, like the web frontend. Albums and Singles & EPs list the same sources: the
   library first, then each provider instance. `FetchArtistItemsUseCase` fetches each source once, and
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
   An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
@@ -307,10 +307,48 @@ actual class PlatformFeature {
   newest first by album year, so a reload keeps it) — a local files library has no top-tracks listing. A provider artist gets no fallback: on server 2.10
   a provider without an artist-tracks endpoint would fetch every release's tracks. Appears on
   (`music/artists/artist_appears_on`) and Discography (`music/artists/discography`) need server 2.11
-  (`supportsArtistAppearsOnAndDiscography`) and a library artist. The discography shows all release
-  types. A release that no music provider has is an external `Album` (see External items). It is
-  not playable, so the row dims it and its menu offers "Add to library" only. A tap opens the item
-  page. An author or a narrator keeps the rows In library and All audiobooks.
+  (`supportsArtistAppearsOnAndDiscography`) and a library artist. Each discography row shows the
+  release types of the `artist.discographyTypes` user preference: albums and live releases by
+  default. The request sends them as `album_types`, and `ItemList.select` also filters on the
+  client, because an older server ignores the argument. A release that no music provider has is an
+  external `Album` (see External items). It is not playable. The row shows its artwork gray at 55% opacity (`MediaArtwork` `muted`), and the labels stay readable, like the web. Its menu offers
+  "Add to library" only. A tap opens the item page. An author or a narrator keeps the rows In
+  library and All audiobooks.
+
+  The `artist.rows` user preference (a `RowsConfig`, shared with the web) hides and orders the rows.
+  `ArtistRow` (`ui/compose/item/artist/ArtistRows.kt`) holds the web row ids in the web default
+  order. `ArtistRow.available` gives the rows that an artist can have, and `visibleArtistRows`
+  applies the layout. The second discography row is hidden while the first is hidden, until the
+  user shows or hides it. The web rows that the app does not render (`bio`, `similar_artists`,
+  `provider_mappings`, `artwork`) keep their saved state. Similar artists stay in a sheet of the
+  ⋮ menu for every artist, because a similar-artist lookup can take long. Only the visible rows load, and a row
+  loads when it shows the first time. A change from the web shows on the next app foreground.
+
+  A library artist keeps the source of Top tracks, Albums and Singles & EPs in the
+  `artist.rowSources` user preference, like the web: `all` (the merged top tracks), `library`, or
+  a provider instance id (`ItemList.rowSource`). The picker lists the sources that have items, and
+  a pick saves it. For a library artist with a provider, Albums and Singles & EPs also offer
+  "Automatic" (`RowSourceChoice.Automatic`),
+  which removes the saved source, so the row shows the first source with items: the library
+  first. A saved source applies when the row loads (`savedSourceOption`). An account that is gone
+  falls back to another account of the same streaming service, else to the default. A provider
+  artist saves nothing.
+
+  The pencil button left of the ⋮ menu starts the edit mode of the rows, like on Discover. The
+  button is not in the menu, because the layout applies to every artist page. `EditableRow`
+  (`ui/compose/common/`) is the edit overlay of both pages: a switch and a drag handle on each
+  row. In edit mode the page shows every row of `ArtistRow.available`. A row that did not load,
+  or that has no items, shows its title only, so edit mode loads nothing. The ViewModel edits a
+  local `RowsConfig` (`editedRows`), so the second discography row follows the first one like on
+  the web. Done sends one write (`withArtistRowsEdit`), which applies the edit to the server value.
+  The close button and Back drop the edit. "Reset to default" clears `artist.rows`,
+  `artist.rowSources` and `artist.discographyTypes` in one write, like the web. The artist page
+  can hide every row, like the web. Discover keeps one row visible. Edit mode hides the floating
+  player bar (`ItemDetailsScreen` `onEditingRowsChanged`), because the bar covers the switches.
+
+  A discography row has a release type chip (`DiscographyTypePicker`), like the web. A tick saves
+  `artist.discographyTypes` at once, and the last ticked type stays. The row stays on screen with
+  no releases, so the user can change the types.
 - **External items**: from server 2.11, the server lists an item that it knows only by an external
   id, such as a MusicBrainz id. The item has provider `external`, the `item_id`
   `<id type>:<id>` and no provider mappings (`AppMediaItem.isExternalItem`). A discography album
@@ -339,16 +377,17 @@ actual class PlatformFeature {
   (`click_action_<type>`), the Discover layout (`discover.rows`) and the grouped players option
   (`playerSelect.showGroupedPlayers`) use this path.
 - **Discover rows**: the server stores the Discover layout of each user in the `discover.rows` preference,
-  and the web frontend uses the same value. `DiscoverRows` (`data/model/client/`) is a copy of the rules
-  in the frontend file `helpers/rowsConfig.ts`. The value has three lists: `hidden`, `shown` and `order`.
+  and the web frontend uses the same value. `RowsConfig` (`data/model/client/`) is a copy of the rules
+  in the frontend file `helpers/rowsConfig.ts`. `UserPreferences.rowsConfig` reads a layout by its key, and
+  `editRowsConfig` writes it. The value has three lists: `hidden`, `shown` and `order`.
   A row id is the folder uri (`RecommendationFolder.discoverRowId`). The Shortcuts row has the id
   `shortcuts`, and the web rows have ids such as `players`. Keep every id that the app does not know.
   A row is visible if it is not in `hidden`. A row with `enabled_by_default` false is hidden if it is
   not in `shown`. A new row goes after the row that comes before it in the default order. The default
   order puts Shortcuts first, so Shortcuts is on top until the user moves it.
 
-  `arrangeHomeRows` (`ui/compose/home/HomeRowsConfig.kt`) puts the visible rows first, because the
-  edit mode moves only the visible block. "Done" sends one write (`withHomeRowsEdit`). The write
+  `arrangeRows` (`RowsConfig.kt`) puts the visible rows first, because the
+  edit mode moves only the visible block. "Done" sends one write (`withRowsEdit`). The write
   changes `hidden` and `shown` only for the rows that the user turned on or off. It moves only the
   visible rows, so a web row, a hidden row and a row of an offline provider keep their slots. The
   write applies the edit to the value that it reads from the server, so a change from the web stays.

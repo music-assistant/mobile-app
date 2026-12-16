@@ -320,7 +320,8 @@ private fun <T> PlayableItemWithMenu(
     ) {
         itemComposable(
             Modifier.align(Alignment.Center)
-                .then(if (playable) Modifier else Modifier.alpha(DISABLED_ITEM_ALPHA)),
+                // An external item mutes its artwork only (MediaArtwork), so its labels stay readable.
+                .then(if (playable || item.isExternalItem) Modifier else Modifier.alpha(DISABLED_ITEM_ALPHA)),
             selectionMark?.let { mark -> { _: T -> mark.onToggle() } } ?: { onTap() },
             selectionMark?.let { { _: T -> } } ?: { openMenu() },
         )

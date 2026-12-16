@@ -3,6 +3,9 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.UserPreferences
+import io.music_assistant.client.data.model.client.AlbumType
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.support.FakeServiceClient
@@ -18,6 +21,10 @@ import io.music_assistant.client.support.pages.clickOnMedia
 import io.music_assistant.client.support.pages.enableFilter
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.ui.compose.home.HomeScreenSemantics
+import io.music_assistant.client.ui.compose.item.artist.ArtistRow
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
 import musicassistantclient.composeapp.generated.resources.artist_section_albums
@@ -32,6 +39,7 @@ import musicassistantclient.composeapp.generated.resources.artist_source_library
 import musicassistantclient.composeapp.generated.resources.artist_type_authors
 import musicassistantclient.composeapp.generated.resources.artist_type_narrators
 import musicassistantclient.composeapp.generated.resources.nav_discover
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -209,6 +217,61 @@ class ArtistTest {
             .assertMediaDisplayed(otherAlbum)
             .assertRowShown(Res.string.artist_section_discography.get(), shown = true)
             .assertMediaDisplayed(release)
+    }
+
+    @Test
+    fun `hiding a row in edit mode saves it to the server layout`() {
+        val artist = ServerMediaItemFixtures.artist()
+        val album = ServerMediaItemFixtures.album(artist = artist, albumType = "album")
+        val single = ServerMediaItemFixtures.album(artist = artist, albumType = "single")
+        serviceClient.addItems(album, single)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickOnMedia(artist, withinTag = HomeScreenSemantics.rowTag("recently_added_artists"))
+            .assertRowShown(Res.string.artist_section_singles_eps.get(), shown = true)
+            .editRows()
+            .toggleRow(ArtistRow.SINGLES_EPS)
+            .saveRows()
+            .assertRowShown(Res.string.artist_section_singles_eps.get(), shown = false)
+
+        composeTestRule.waitUntil("the server layout hides the singles row") {
+            serviceClient.artistRowsHidden() == listOf("singles_eps")
+        }
+    }
+
+    @Test
+    fun `closing edit mode drops the edit`() {
+        val artist = ServerMediaItemFixtures.artist()
+        val single = ServerMediaItemFixtures.album(artist = artist, albumType = "single")
+        serviceClient.addItems(single)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickOnMedia(artist, withinTag = HomeScreenSemantics.rowTag("recently_added_artists"))
+            .editRows()
+            .toggleRow(ArtistRow.SINGLES_EPS)
+            .cancelEditRows()
+            .assertRowShown(Res.string.artist_section_singles_eps.get(), shown = true)
+
+        composeTestRule.waitForIdle()
+        assertNull(serviceClient.preferences[RowsConfig.ARTIST_KEY])
+    }
+
+    @Test
+    fun `a discography row saves the release types that the user ticks`() {
+        serviceClient.schemaVersion = SERVER_2_11_SCHEMA
+        val artist = ServerMediaItemFixtures.artist()
+        serviceClient.addItems(artist)
+        serviceClient.addToLibrary(artist)
+        serviceClient.setDiscography(artist, ServerMediaItemFixtures.externalRelease(artist = artist))
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickOnMedia(artist, withinTag = HomeScreenSemantics.rowTag("recently_added_artists"))
+            .toggleDiscographyType(ArtistRow.DISCOGRAPHY, AlbumType.EP)
+
+        composeTestRule.waitUntil("the server holds the ticked release types") {
+            val types = serviceClient.preferences[UserPreferences.ARTIST_DISCOGRAPHY_TYPES] as? JsonObject
+            types?.get("discography")?.jsonArray?.map { it.jsonPrimitive.content } == listOf("album", "ep")
+        }
     }
 
     @Test
@@ -452,6 +515,9 @@ class ArtistTest {
             .assertMediaNotDisplayed(album1, provider = provider1.domain)
             .assertMediaDisplayed(album2, provider = provider2.domain)
     }
+
+    private fun FakeServiceClient.artistRowsHidden(): List<String>? =
+        (preferences[RowsConfig.ARTIST_KEY] as? JsonObject)?.get("hidden")?.jsonArray?.map { it.jsonPrimitive.content }
 }
 
 // Server ProviderFeature value of a provider that serves artist top tracks.

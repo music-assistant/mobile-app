@@ -93,10 +93,12 @@ fun <T, U> CategoryRow(
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
+    headerActions: @Composable () -> Unit = {},
 ) {
     if (data is DataState.Data) {
         CategoryRow(
             itemCategory = itemCategoryProvider(data.data),
+            headerActions = headerActions,
             onNavigateClick = onNavigateClick,
             containerItem = containerItem,
             onNavigateToList = onNavigateToList,
@@ -147,8 +149,10 @@ fun <T> CategoryRow(
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
+    // Shown before the filter, for a row-specific control.
+    headerActions: @Composable () -> Unit = {},
 ) {
-    if (itemCategory.items.isEmpty() && itemCategory.filter == null) {
+    if (itemCategory.items.isEmpty() && itemCategory.filter == null && itemCategory.emptyText == null) {
         return
     }
 
@@ -156,7 +160,9 @@ fun <T> CategoryRow(
     CategoryRow(
         title = title,
         subtitle = itemCategory.subtitle?.string(),
+        emptyText = itemCategory.emptyText?.string(),
         actions = {
+            headerActions()
             if (itemCategory.filter != null) {
                 FilterSelector(
                     label = itemCategory.filter.label.string(),
@@ -193,6 +199,8 @@ fun <T> CategoryRow(
 fun CategoryRow(
     title: String,
     subtitle: String? = null,
+    // Shown in place of the items when there are none.
+    emptyText: String? = null,
     actions: @Composable () -> Unit = {},
     onNavigateClick: (AppMediaItem) -> Unit,
     containerItem: AppMediaItem? = null,
@@ -349,6 +357,16 @@ fun CategoryRow(
             },
             actions = actions,
         ) {
+            emptyText?.takeIf { mediaItems.isEmpty() }?.let { text ->
+                item(contentType = "Empty") {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                }
+            }
             stackedPairs?.let { pairs ->
                 itemsIndexed(
                     items = pairs,
@@ -442,6 +460,8 @@ data class ItemCategory<T>(
     val subtitle: DisplayString? = null,
     val list: ItemList? = null,
     val filter: Filter<T>? = null,
+    // Keeps the row on screen without items, with this text in place of them.
+    val emptyText: DisplayString? = null,
     val lazyListKey: String = id,
     val tag: String? = null,
 ) {

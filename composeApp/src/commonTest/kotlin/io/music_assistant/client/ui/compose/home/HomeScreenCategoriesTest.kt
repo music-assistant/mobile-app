@@ -1,6 +1,6 @@
 package io.music_assistant.client.ui.compose.home
 
-import io.music_assistant.client.data.model.client.DiscoverRows
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
@@ -48,7 +48,7 @@ class HomeScreenCategoriesTest {
     private fun categories(
         rows: List<RecommendationRowState>,
         shortcuts: DataState<List<Shortcut>> = DataState.NoData(),
-    ) = getCategories(DataState.Data(rows), shortcuts, discoverRows = DiscoverRows())
+    ) = getCategories(DataState.Data(rows), shortcuts, discoverRows = RowsConfig())
 
     @Test
     fun loadingRowsStayVisibleAsPlaceholders() {
@@ -123,7 +123,7 @@ class HomeScreenCategoriesTest {
         val result = getCategories(
             recommendationsState = DataState.Loading(),
             shortcutsState = DataState.Data(listOf(Shortcut(testTrack()))),
-            discoverRows = DiscoverRows(),
+            discoverRows = RowsConfig(),
         )
 
         assertTrue(result.isEmpty())
@@ -136,7 +136,7 @@ class HomeScreenCategoriesTest {
             DataState.Data(listOf(testTrack())),
         )
         val rows = listOf(offRow, resolvedRow("a", items = listOf(testTrack())))
-        val shownOff = DiscoverRows(shown = listOf("library://folder/off"))
+        val shownOff = RowsConfig(shown = listOf("library://folder/off"))
 
         assertEquals(
             listOf("library://folder/a" to true, "library://folder/off" to false),

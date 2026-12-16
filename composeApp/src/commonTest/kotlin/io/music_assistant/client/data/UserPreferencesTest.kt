@@ -160,6 +160,39 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun `an artist row source is saved and removed under its row and keeps the other rows`() = runTest {
+        val client = FakePreferencesClient(
+            buildJsonObject { put("artist.rowSources", buildJsonObject { put("top_tracks", "all") }) },
+        )
+        val preferences = UserPreferences(client)
+
+        assertTrue(preferences.setArtistRowSource("albums", "library"))
+        assertEquals(mapOf("top_tracks" to "all", "albums" to "library"), preferences.artistRowSources.value)
+
+        assertTrue(preferences.setArtistRowSource("top_tracks", null))
+        assertEquals(mapOf("albums" to "library"), preferences.artistRowSources.value)
+        assertEquals(2, client.updates.size)
+    }
+
+    @Test
+    fun `an artist row source that is not a string is ignored`() = runTest {
+        val client = FakePreferencesClient(
+            buildJsonObject {
+                put(
+                    "artist.rowSources",
+                    buildJsonObject {
+                        put("albums", 1)
+                        put("singles_eps", "spotify--a")
+                    },
+                )
+            },
+        )
+        val preferences = UserPreferences(client).apply { refresh() }
+
+        assertEquals(mapOf("singles_eps" to "spotify--a"), preferences.artistRowSources.value)
+    }
+
+    @Test
     fun `a recent search goes first trimmed without its other spellings`() {
         assertEquals(listOf("Jazz", "rock"), withRecentSearch(listOf("rock", "jazz"), "  Jazz "))
     }

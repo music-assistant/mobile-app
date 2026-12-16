@@ -41,11 +41,9 @@ class FetchArtistItemsUseCaseTest {
         val artistItems = useCase.run(artist.providerGroups().map { ItemList.ArtistAlbums(it) })
         assertEquals(
             ArtistItems(
-                items = provider1Albums,
-                itemList = ItemList.ArtistAlbums(provider1),
-                options = listOf(
-                    ItemList.ArtistAlbums(provider1),
-                    ItemList.ArtistAlbums(provider2),
+                mapOf(
+                    ItemList.ArtistAlbums(provider1) to provider1Albums,
+                    ItemList.ArtistAlbums(provider2) to provider2Albums,
                 ),
             ),
             artistItems,
@@ -72,11 +70,7 @@ class FetchArtistItemsUseCaseTest {
         val useCase = FetchArtistItemsUseCase(mediaItemRepository)
         val artistItems = useCase.run(artist.providerGroups().map { ItemList.ArtistAlbums(it) })
         assertEquals(
-            ArtistItems(
-                items = provider2Albums,
-                itemList = ItemList.ArtistAlbums(provider2),
-                options = listOf(ItemList.ArtistAlbums(provider2)),
-            ),
+            ArtistItems(mapOf(ItemList.ArtistAlbums(provider2) to provider2Albums)),
             artistItems,
         )
     }
@@ -135,11 +129,7 @@ class FetchArtistItemsUseCaseTest {
 
         val expectedItemList = ItemList.ArtistAlbums(providerMappings = listOf(mapping1, mapping2))
         assertEquals(
-            ArtistItems(
-                items = mapping1Albums + mapping2Albums,
-                itemList = expectedItemList,
-                options = listOf(expectedItemList),
-            ),
+            ArtistItems(mapOf(expectedItemList to mapping1Albums + mapping2Albums)),
             artistItems,
         )
     }
@@ -176,11 +166,7 @@ class FetchArtistItemsUseCaseTest {
 
         // The items are the whole answer: the row selects its releases when it shows them.
         assertEquals(
-            ArtistItems(
-                items = listOf(libraryAlbum, librarySingle),
-                itemList = ItemList.ArtistLibrary("7"),
-                options = listOf(ItemList.ArtistLibrary("7")),
-            ),
+            ArtistItems(mapOf(ItemList.ArtistLibrary("7") to listOf(libraryAlbum, librarySingle))),
             albums,
         )
         assertEquals(
@@ -188,7 +174,7 @@ class FetchArtistItemsUseCaseTest {
                 ItemList.ArtistLibrary("7", ArtistReleases.SINGLES_EPS),
                 ItemList.ArtistAlbums(listOf(mapping), ArtistReleases.SINGLES_EPS),
             ),
-            singles?.options,
+            singles?.options?.keys?.toList(),
         )
     }
 }

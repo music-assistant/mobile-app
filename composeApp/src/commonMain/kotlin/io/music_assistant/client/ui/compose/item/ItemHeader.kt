@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -118,6 +119,7 @@ import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_refreshing_item
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.find_in_list_label
+import musicassistantclient.composeapp.generated.resources.home_edit_rows
 import musicassistantclient.composeapp.generated.resources.item_narrated_by
 import musicassistantclient.composeapp.generated.resources.refresh
 import org.jetbrains.compose.resources.stringResource
@@ -235,6 +237,8 @@ internal fun ItemTopBar(
     playlistActions: PlaylistActions?,
     navigateToItem: (AppMediaItem) -> Unit,
     onSimilarArtistsClick: () -> Unit,
+    // The artist page only: starts the edit mode of its rows, from a button left of the menu.
+    onEditRowsClick: (() -> Unit)? = null,
     onLyricsClick: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshAction: RefreshItemAction? = null,
@@ -310,6 +314,13 @@ internal fun ItemTopBar(
                     if (searchEnabled) {
                         IconButton(onClick = { onQueryChanged("") }) {
                             Icon(Icons.Default.Search, stringResource(Res.string.cd_find_in_list))
+                        }
+                    }
+
+                    // Apart from the menu, like on Discover: the layout applies to every artist page.
+                    onEditRowsClick?.let { editRows ->
+                        IconButton(onClick = editRows) {
+                            Icon(Icons.Default.Edit, stringResource(Res.string.home_edit_rows))
                         }
                     }
 

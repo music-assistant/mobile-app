@@ -29,16 +29,21 @@ class FetchArtistItemsUseCase(private val mediaItemRepository: MediaItemReposito
             val nonEmpty = sources.zip(fetched)
                 .map { (source, items) -> row(source) to items }
                 .filter { (itemList, items) -> itemList.select(items).isNotEmpty() }
-            nonEmpty.firstOrNull()?.let { (itemList, items) ->
-                ArtistItems(items, itemList, nonEmpty.map { it.first })
-            }
+            nonEmpty.takeIf { it.isNotEmpty() }?.let { ArtistItems(it.toMap()) }
         }
     }
 
-    /** [items] are all items that the requests of [itemList] answer, before [ItemList.select]. */
-    data class ArtistItems(
-        val items: List<AppMediaItem>,
-        val itemList: ItemList,
-        val options: List<ItemList>,
-    )
+    /**
+     * The [options] with items, in order, each with all items that its requests answer, before
+     * [ItemList.select]. A row that shows another option needs no second fetch. The first option
+     * is the current one: [itemList] with [items].
+     */
+    data class ArtistItems(val options: Map<ItemList, List<AppMediaItem>>) {
+        init {
+            require(options.isNotEmpty()) { "ArtistItems needs an option" }
+        }
+
+        val itemList: ItemList get() = options.keys.first()
+        val items: List<AppMediaItem> get() = options.getValue(itemList)
+    }
 }

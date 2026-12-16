@@ -4,31 +4,40 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.isTab
 import io.music_assistant.client.support.onNodeInContent
 import io.music_assistant.client.ui.compose.item.ItemDetailsScreenSemantics
+import io.music_assistant.client.ui.compose.item.artist.ArtistRow
+import io.music_assistant.client.ui.compose.item.artist.ArtistRowSemantics
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.action_refresh_item
+import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_find_in_list
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_provider_filter
 import musicassistantclient.composeapp.generated.resources.cd_toggle_hide_played_episodes
 import musicassistantclient.composeapp.generated.resources.cd_view_all
+import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.find_in_list_label
+import musicassistantclient.composeapp.generated.resources.home_edit_rows
 import musicassistantclient.composeapp.generated.resources.item_tab_versions
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.media_type_episodes
@@ -191,6 +200,38 @@ class ItemPage(
             .onNodeWithText(Res.string.find_in_list_label.get())
             .performTextInput(query)
 
+        return this
+    }
+
+    fun editRows(): ItemPage {
+        composeTestRule.onNodeWithContentDescription(Res.string.home_edit_rows.get()).performClick()
+        return this
+    }
+
+    fun saveRows(): ItemPage {
+        composeTestRule.onNodeWithContentDescription(Res.string.discover_save_rows.get()).performClick()
+        return this
+    }
+
+    fun cancelEditRows(): ItemPage {
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_close.get()).performClick()
+        return this
+    }
+
+    /** Flips the edit-mode visibility switch of the artist [row]. */
+    fun toggleRow(row: ArtistRow): ItemPage {
+        val tag = ArtistRowSemantics.rowSwitchTag(row)
+        composeTestRule.onNodeWithTag(ItemDetailsScreenSemantics.LIST_TAG).performScrollToNode(hasTestTag(tag))
+        composeTestRule.onNodeWithTag(tag).performClick()
+        return this
+    }
+
+    /** Ticks or unticks [type] in the release type picker of the discography [row]. */
+    fun toggleDiscographyType(row: ArtistRow, type: AlbumType): ItemPage {
+        val tag = ArtistRowSemantics.typePickerTag(row)
+        composeTestRule.onNodeWithTag(ItemDetailsScreenSemantics.LIST_TAG).performScrollToNode(hasTestTag(tag))
+        composeTestRule.onNodeWithTag(tag).performClick()
+        composeTestRule.onNodeWithTag(ArtistRowSemantics.typeTag(type)).performClick()
         return this
     }
 }
