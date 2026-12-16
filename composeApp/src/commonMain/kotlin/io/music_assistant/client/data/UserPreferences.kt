@@ -19,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -107,21 +108,27 @@ class UserPreferences(private val apiClient: ServiceClient) {
      * same value, writes nothing. Says whether the server holds the result. A failed fetch
      * writes nothing, because the write would replace the object with what this client has.
      */
-    suspend fun update(key: String, change: (JsonElement?) -> JsonElement?): Boolean {
+    suspend fun update(key: String, change: (JsonElement?) -> JsonElement?): Boolean =
+        updateAll(key) { current -> change(current[key])?.let { JsonObject(current + (key to it)) } }
+
+    /**
+     * Sets the whole object to what [change] makes of its current server value, for a write of
+     * more than one key. [what] names the keys in the log. The rules of [update] apply.
+     */
+    private suspend fun updateAll(what: String, change: (JsonObject) -> JsonObject?): Boolean {
         val started = generation.load()
         return mutex.withLock {
             val current = fetch() ?: return@withLock false.also {
-                log.w { "Not saving $key: preferences could not be read" }
+                log.w { "Not saving $what: preferences could not be read" }
             }
             cache(current, started)
-            val value = change(current[key])
-            if (value == null || value == current[key]) return@withLock true
-            val next = JsonObject(current + (key to value))
+            val next = change(current)
+            if (next == null || next == current) return@withLock true
             // Shown while the write is on its way; a failed write puts the server state back.
             cache(next, started)
             val saved = apiClient.sendRequest(Request.Auth.updatePreferences(next)).preferences()
             cache(saved ?: current, started)
-            (saved != null).also { if (!it) log.w { "Server did not save $key" } }
+            (saved != null).also { if (!it) log.w { "Server did not save $what" } }
         }
     }
 
@@ -155,6 +162,31 @@ class UserPreferences(private val apiClient: ServiceClient) {
         update(ARTIST_ROW_SOURCES) { current ->
             val sources = (current as? JsonObject).orEmpty()
             JsonObject(source?.let { sources + (row to JsonPrimitive(it)) } ?: (sources - row))
+        }
+
+    /**
+     * Sets the release types of the discography row [row] in [artistDiscographyTypes] to what
+     * [edit] makes of its saved types. [edit] runs on the value just read, so quick changes add up.
+     */
+    suspend fun editArtistDiscographyTypes(row: String, edit: (List<String>) -> List<String>): Boolean =
+        update(ARTIST_DISCOGRAPHY_TYPES) { current ->
+            val types = (current as? JsonObject).orEmpty()
+            JsonObject(types + (row to JsonArray(edit(types[row].strings()).map(::JsonPrimitive))))
+        }
+
+    /**
+     * Clears every artist page preference: the row layout, the row sources and the discography
+     * types, in one write, like the "Reset to default" of the web frontend.
+     */
+    suspend fun resetArtistRows(): Boolean =
+        updateAll("the artist rows") { current ->
+            JsonObject(
+                current + mapOf(
+                    RowsConfig.ARTIST_KEY to RowsConfig().toJson(),
+                    ARTIST_ROW_SOURCES to JsonObject(emptyMap()),
+                    ARTIST_DISCOGRAPHY_TYPES to JsonNull,
+                ),
+            )
         }
 
     /** Sets [showGroupedPlayers]. The web frontend shares the preference. */

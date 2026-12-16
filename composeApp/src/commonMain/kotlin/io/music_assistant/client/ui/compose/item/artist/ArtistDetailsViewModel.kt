@@ -25,6 +25,7 @@ import io.music_assistant.client.ui.compose.item.ItemDetailsViewModel.Companion.
 import io.music_assistant.client.ui.compose.item.ItemList
 import io.music_assistant.client.ui.compose.item.select
 import io.music_assistant.client.ui.compose.item.toRequests
+import io.music_assistant.client.utils.combineState
 import io.music_assistant.client.utils.mapState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,9 +64,20 @@ class ArtistDetailsViewModel(
             libraryListings = supportsArtistAppearsOnAndDiscography(schemaVersion()),
         )
 
+    // The layout of the last Done or reset, shown until the server holds it.
+    private val pending = MutableStateFlow<RowsConfig?>(null)
+    private val layout: StateFlow<RowsConfig> =
+        userPreferences.rowsConfig(RowsConfig.ARTIST_KEY).combineState(pending) { saved, done -> done ?: saved }
+
+    // The layout while the user edits the rows, null outside edit mode.
+    private val editing = MutableStateFlow<RowsConfig?>(null)
+
     /** The rows the page shows, in the user's order. */
-    val visibleRows: StateFlow<List<ArtistRow>> =
-        userPreferences.rowsConfig(RowsConfig.ARTIST_KEY).mapState { visibleArtistRows(availableRows, it) }
+    val visibleRows: StateFlow<List<ArtistRow>> = layout.mapState { visibleArtistRows(availableRows, it) }
+
+    /** In edit mode, every row the artist can have, each with its visibility, the visible rows first; else null. */
+    val editedRows: StateFlow<List<Pair<ArtistRow, Boolean>>?> =
+        editing.mapState { edited -> edited?.let { arrangeArtistRows(availableRows, it) } }
 
     private val discographyTypes = userPreferences.artistDiscographyTypes
 
@@ -111,6 +123,71 @@ class ArtistDetailsViewModel(
                     else -> {}
                 }
             }
+        }
+    }
+
+    /** Starts edit mode on the layout that the page shows. */
+    fun startEditing() {
+        editing.value = layout.value
+    }
+
+    /** Ends edit mode and drops the edit. */
+    fun cancelEditing() {
+        editing.value = null
+    }
+
+    fun setRowVisible(row: ArtistRow, visible: Boolean) {
+        editing.update { it?.withHidden(row.key, hidden = !visible) }
+    }
+
+    /** Moves the visible [row] to the slot of the visible row [target]. */
+    fun moveRow(row: ArtistRow, target: ArtistRow) {
+        editing.update { edited ->
+            edited ?: return@update null
+            val shown = arrangeArtistRows(availableRows, edited).filter { it.second }.map { it.first }
+            val from = shown.indexOf(row)
+            val to = shown.indexOf(target)
+            if (from < 0 || to < 0) return@update edited
+            val moved = shown.toMutableList().apply { add(to, removeAt(from)) }
+            edited.withOrder(moved.map { it.key }, availableRows.map { it.key }) ?: edited
+        }
+    }
+
+    /**
+     * Ends edit mode and saves the edit in one write. The write applies the edit to the server
+     * value, so a change from the web that touches other rows stays.
+     */
+    fun saveEditing() {
+        val edited = editing.value ?: return
+        editing.value = null
+        val rows = arrangeArtistRows(availableRows, edited)
+        pending.value = edited
+        viewModelScope.launch {
+            userPreferences.editRowsConfig(RowsConfig.ARTIST_KEY) { saved ->
+                (saved ?: RowsConfig()).withArtistRowsEdit(availableRows, rows)
+            }
+            pending.compareAndSet(edited, null)
+        }
+    }
+
+    /** Ends edit mode and clears the layout, the row sources and the discography types, like the web. */
+    fun resetRows() {
+        editing.value = null
+        val reset = RowsConfig()
+        pending.value = reset
+        viewModelScope.launch {
+            userPreferences.resetArtistRows()
+            pending.compareAndSet(reset, null)
+            // A loaded row keeps the source it loaded with.
+            loaded.clear()
+            load(visibleRows.value, discographyTypes.value)
+        }
+    }
+
+    /** Ticks or unticks [type] on the discography [row]; its last type stays. */
+    fun toggleDiscographyType(row: ArtistRow, type: AlbumType) {
+        viewModelScope.launch {
+            userPreferences.editArtistDiscographyTypes(row.key) { row.withDiscographyTypeToggled(it, type) }
         }
     }
 

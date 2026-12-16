@@ -4,6 +4,7 @@ import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.IdProvider
 import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.arrangeRows
+import io.music_assistant.client.data.model.client.withRowsEdit
 
 /**
  * The rows of the artist page that this client renders, in the default order of the web
@@ -38,9 +39,24 @@ enum class ArtistRow(
      * The release types of a discography row in [saved], the `artist.discographyTypes` user
      * preference by row key: the known types in the web's order, or the row default when none.
      */
-    fun discographyTypes(saved: Map<String, List<String>>): List<AlbumType> =
-        DISCOGRAPHY_TYPES.filter { it.serverValue in saved[key].orEmpty() }
-            .ifEmpty { DEFAULT_DISCOGRAPHY_TYPES[this].orEmpty() }
+    fun discographyTypes(saved: Map<String, List<String>>): List<AlbumType> = discographyTypes(saved[key].orEmpty())
+
+    /**
+     * The saved types of this discography row with [type] ticked or unticked, as the server
+     * stores them. The last ticked type stays, so a row never shows nothing, like the web.
+     */
+    fun withDiscographyTypeToggled(saved: List<String>, type: AlbumType): List<String> {
+        val types = discographyTypes(saved)
+        val toggled = when {
+            type !in types -> DISCOGRAPHY_TYPES.filter { it in types || it == type }
+            types.size == 1 -> types
+            else -> types - type
+        }
+        return toggled.map { it.serverValue }
+    }
+
+    private fun discographyTypes(saved: List<String>): List<AlbumType> =
+        DISCOGRAPHY_TYPES.filter { it.serverValue in saved }.ifEmpty { DEFAULT_DISCOGRAPHY_TYPES[this].orEmpty() }
 
     companion object {
         /** The release types a discography row can show, in the web's order. */
@@ -78,6 +94,17 @@ enum class ArtistRow(
 fun arrangeArtistRows(available: List<ArtistRow>, layout: RowsConfig): List<Pair<ArtistRow, Boolean>> =
     arrangeRows(available.map { ArtistRowEntry(it, it.hiddenWith?.key !in layout.hidden) }, layout)
         .map { (entry, visible) -> entry.row to visible }
+
+/**
+ * The layout with the result of an edit of the artist page: [edited] holds the rows in the
+ * edited order with their visibility. A row that follows a hidden row and stays hidden with it
+ * gets no entry, so it shows again with that row, like on the web.
+ */
+fun RowsConfig.withArtistRowsEdit(available: List<ArtistRow>, edited: List<Pair<ArtistRow, Boolean>>): RowsConfig {
+    val visible = edited.toMap()
+    val rows = available.map { ArtistRowEntry(it, it.hiddenWith?.let(visible::get) ?: true) }
+    return withRowsEdit(rows, edited.map { (row, shown) -> row.key to shown })
+}
 
 /** [available] in the user's order, without the rows that [layout] hides. */
 fun visibleArtistRows(available: List<ArtistRow>, layout: RowsConfig): List<ArtistRow> =

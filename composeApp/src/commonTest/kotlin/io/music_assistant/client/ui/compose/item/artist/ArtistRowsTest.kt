@@ -95,4 +95,18 @@ class ArtistRowsTest {
         )
         assertEquals(listOf(AlbumType.ALBUM), DISCOGRAPHY.discographyTypes(mapOf("discography" to listOf("unknown"))))
     }
+
+    @Test
+    fun `a ticked release type joins the saved types in the web order`() {
+        assertEquals(listOf("album", "ep"), DISCOGRAPHY.withDiscographyTypeToggled(listOf("ep"), AlbumType.ALBUM))
+        // No saved types means the row default.
+        val toggled = DISCOGRAPHY_SECOND.withDiscographyTypeToggled(emptyList(), AlbumType.ALBUM)
+        assertEquals(listOf("album", "live"), toggled)
+    }
+
+    @Test
+    fun `the last ticked release type stays`() {
+        assertEquals(listOf("album"), DISCOGRAPHY.withDiscographyTypeToggled(emptyList(), AlbumType.ALBUM))
+        assertEquals(listOf("ep"), DISCOGRAPHY.withDiscographyTypeToggled(listOf("album", "ep"), AlbumType.ALBUM))
+    }
 }

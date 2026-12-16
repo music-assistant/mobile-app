@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -221,6 +222,127 @@ class ArtistDetailsViewModelTest {
         assertEquals(listOf("on provider"), albumNames(viewModel))
         assertEquals(providerInstance, savedSources(client)?.get("albums")?.jsonPrimitive?.content)
     }
+
+    @Test
+    fun `edit mode saves the edit in one write and keeps a change from the web`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val client = FakePreferencesClient()
+        val viewModel = viewModel(artist, emptyRows(artist), client)
+        runCurrent()
+
+        viewModel.startEditing()
+        viewModel.setRowVisible(ArtistRow.TOP_TRACKS, false)
+        viewModel.moveRow(ArtistRow.SINGLES_EPS, ArtistRow.ALBUMS)
+        assertEquals(
+            listOf(ArtistRow.SINGLES_EPS to true, ArtistRow.ALBUMS to true, ArtistRow.TOP_TRACKS to false),
+            viewModel.editedRows.value,
+        )
+        // The web hides a row that this client does not render while the user edits.
+        client.serverPreferences = buildJsonObject {
+            put(RowsConfig.ARTIST_KEY, buildJsonObject { put("hidden", strings("bio")) })
+        }
+        viewModel.saveEditing()
+        runCurrent()
+
+        assertEquals(null, viewModel.editedRows.value)
+        assertEquals(1, client.updates.size)
+        assertEquals(listOf("bio", "top_tracks"), hiddenRows(client))
+        assertEquals(listOf(ArtistRow.SINGLES_EPS, ArtistRow.ALBUMS), viewModel.visibleRows.value)
+    }
+
+    @Test
+    fun `cancel drops the edit and writes nothing`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val client = FakePreferencesClient()
+        val viewModel = viewModel(artist, emptyRows(artist), client)
+        runCurrent()
+
+        viewModel.startEditing()
+        viewModel.setRowVisible(ArtistRow.TOP_TRACKS, false)
+        viewModel.cancelEditing()
+        runCurrent()
+
+        assertEquals(null, viewModel.editedRows.value)
+        assertTrue(client.updates.isEmpty())
+        assertContains(viewModel.visibleRows.value, ArtistRow.TOP_TRACKS)
+    }
+
+    @Test
+    fun `the second discography row hides with the first and gets no entry of its own`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val client = FakePreferencesClient()
+        val repository = emptyRows(artist)
+        val viewModel = viewModel(artist, repository, client, SERVER_2_11_SCHEMA)
+        runCurrent()
+
+        viewModel.startEditing()
+        viewModel.setRowVisible(ArtistRow.DISCOGRAPHY, false)
+        assertEquals(false, viewModel.editedRows.value?.toMap()?.get(ArtistRow.DISCOGRAPHY_SECOND))
+        viewModel.saveEditing()
+        runCurrent()
+
+        assertEquals(listOf("discography"), hiddenRows(client))
+        assertFalse(ArtistRow.DISCOGRAPHY_SECOND in viewModel.visibleRows.value)
+    }
+
+    @Test
+    fun `reset clears the layout the sources and the types in one write`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val client = FakePreferencesClient(
+            buildJsonObject {
+                put(RowsConfig.ARTIST_KEY, buildJsonObject { put("hidden", strings("top_tracks")) })
+                put(UserPreferences.ARTIST_ROW_SOURCES, buildJsonObject { put("albums", "library") })
+                put(UserPreferences.ARTIST_DISCOGRAPHY_TYPES, buildJsonObject { put("discography", strings("ep")) })
+                put("theme", "dark")
+            },
+        )
+        val viewModel = viewModel(artist, emptyRows(artist), client)
+        runCurrent()
+
+        viewModel.startEditing()
+        viewModel.resetRows()
+        runCurrent()
+
+        assertEquals(null, viewModel.editedRows.value)
+        assertEquals(1, client.updates.size)
+        val saved = client.updates.last()
+        assertEquals(strings(), savedRows(client)?.get("hidden"))
+        assertEquals(JsonObject(emptyMap()), saved[UserPreferences.ARTIST_ROW_SOURCES])
+        assertEquals(JsonNull, saved[UserPreferences.ARTIST_DISCOGRAPHY_TYPES])
+        assertEquals(JsonPrimitive("dark"), saved["theme"])
+        assertContains(viewModel.visibleRows.value, ArtistRow.TOP_TRACKS)
+    }
+
+    @Test
+    fun `a ticked release type is saved and the discography row loads it`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val client = FakePreferencesClient()
+        val repository = emptyRows(artist)
+        val viewModel = viewModel(artist, repository, client, SERVER_2_11_SCHEMA)
+        runCurrent()
+
+        viewModel.toggleDiscographyType(ArtistRow.DISCOGRAPHY, AlbumType.EP)
+        runCurrent()
+
+        val saved = client.updates.last()[UserPreferences.ARTIST_DISCOGRAPHY_TYPES]?.jsonObject
+        assertEquals(strings("album", "ep"), saved?.get("discography"))
+        assertEquals(
+            listOf("album", "ep"),
+            repository.requests.last { it.command == APICommands.MUSIC_ARTISTS_DISCOGRAPHY }.let(::albumTypes),
+        )
+    }
+
+    private fun emptyRows(artist: Artist) = RowsRepository(emptyMap(), RecordingItemDetailsMediaItemRepository(artist))
+
+    private fun hiddenRows(client: FakePreferencesClient) =
+        savedRows(client)?.get("hidden")?.jsonArray?.map { it.jsonPrimitive.content }
+
+    private fun savedRows(client: FakePreferencesClient) = client.updates.last()[RowsConfig.ARTIST_KEY]?.jsonObject
 
     private fun savedSources(client: FakePreferencesClient) =
         client.updates.last()[UserPreferences.ARTIST_ROW_SOURCES]?.jsonObject

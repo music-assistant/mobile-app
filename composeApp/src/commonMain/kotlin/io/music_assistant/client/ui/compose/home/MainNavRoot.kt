@@ -345,9 +345,10 @@ fun MainNavigationRoot(
         }
     }
 
-    // A root screen in edit mode hides the collapsed bar so it does not cover drag targets.
-    // An expanded player (for example from a deep link) always stays visible.
-    val rootScreenEditing = homeScreenState.value?.editMode == true
+    // A screen in edit mode hides the collapsed bar so it does not cover the switches and the
+    // drag targets. An expanded player (for example from a deep link) always stays visible.
+    var itemRowsEditing by remember { mutableStateOf(false) }
+    val screenEditing = homeScreenState.value?.editMode == true || itemRowsEditing
 
     var playerSheet by remember { mutableStateOf<PlayerSheetStart?>(null) }
     playersState.let {
@@ -496,7 +497,7 @@ fun MainNavigationRoot(
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
                         // while the content padding follows the animated height.
                         AnimatedVisibility(
-                            visible = playerExpanded || !rootScreenEditing,
+                            visible = playerExpanded || !screenEditing,
                             enter = expandVertically(expandFrom = Alignment.Top),
                             exit = shrinkVertically(shrinkTowards = Alignment.Top),
                         ) {
@@ -547,6 +548,7 @@ fun MainNavigationRoot(
                         homeScreenState,
                         searchScreenState,
                         goToSettings,
+                        onEditingRowsChanged = { itemRowsEditing = it },
                     )
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
                     ConditionalBackNavDisplay(
@@ -681,6 +683,7 @@ private fun mainNavEntryProvider(
     homeScreenState: MutableState<HomeScreenState?>,
     searchScreenState: MutableState<SearchScreenState?>,
     goToSettings: () -> Unit,
+    onEditingRowsChanged: (Boolean) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
     // Hoisted here (outlives the per-NavEntry SearchViewModel) to carry an empty-quick-search
     // escalation from the library tab to the Search tab. Set by ItemList, consumed by SearchScreen.
@@ -894,6 +897,7 @@ private fun mainNavEntryProvider(
                     multiBackStack.add(MainNav.ItemList(title, itemList))
                 },
                 contentPadding = contentPadding,
+                onEditingRowsChanged = onEditingRowsChanged,
             )
         }
 

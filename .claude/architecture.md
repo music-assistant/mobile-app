@@ -333,6 +333,22 @@ actual class PlatformFeature {
   first. A saved source applies when the row loads (`savedSourceOption`). An account that is gone
   falls back to another account of the same streaming service, else to the default. A provider
   artist saves nothing.
+
+  The pencil button left of the ⋮ menu starts the edit mode of the rows, like on Discover. The
+  button is not in the menu, because the layout applies to every artist page. `EditableRow`
+  (`ui/compose/common/`) is the edit overlay of both pages: a switch and a drag handle on each
+  row. In edit mode the page shows every row of `ArtistRow.available`. A row that did not load,
+  or that has no items, shows its title only, so edit mode loads nothing. The ViewModel edits a
+  local `RowsConfig` (`editedRows`), so the second discography row follows the first one like on
+  the web. Done sends one write (`withArtistRowsEdit`), which applies the edit to the server value.
+  The close button and Back drop the edit. "Reset to default" clears `artist.rows`,
+  `artist.rowSources` and `artist.discographyTypes` in one write, like the web. The artist page
+  can hide every row, like the web. Discover keeps one row visible. Edit mode hides the floating
+  player bar (`ItemDetailsScreen` `onEditingRowsChanged`), because the bar covers the switches.
+
+  A discography row has a release type chip (`DiscographyTypePicker`), like the web. A tick saves
+  `artist.discographyTypes` at once, and the last ticked type stays. The row stays on screen with
+  no releases, so the user can change the types.
 - **External items**: from server 2.11, the server lists an item that it knows only by an external
   id, such as a MusicBrainz id. The item has provider `external`, the `item_id`
   `<id type>:<id>` and no provider mappings (`AppMediaItem.isExternalItem`). A discography album
