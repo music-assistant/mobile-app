@@ -1,5 +1,6 @@
 package io.music_assistant.client.data.model.client
 
+import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
@@ -82,9 +83,6 @@ data class ChapterPlayback(
     }
 }
 
-/** The chapters an item shows as a chapter list, or null when it has none. */
-fun PlayableItem.chapterList(): List<Chapter>? = navigationChapters()
-
 /**
  * Return the chapter markers for this audiobook or podcast episode. A live position on the
  * selected player wins over the stored resume point; without chapters there are no markers.
@@ -93,7 +91,7 @@ fun PlayableItem.chapterPlayback(
     livePositionSec: Double? = null,
     isLivePlayback: Boolean = false,
 ): ChapterPlayback {
-    val chapters = chapterList()
+    val chapters = navigationChapters()
     if (isLivePlayback && livePositionSec != null) {
         resolveCurrentChapter(chapters, livePositionSec, duration)?.chapter?.let { active ->
             return ChapterPlayback(currentChapter = active)
@@ -118,7 +116,10 @@ fun PlayableItem.isCurrentQueueItem(player: PlayerData?): Boolean {
     val info = player?.queueInfo ?: return false
     if (info.ended) return false
     val track = info.currentItem?.track ?: return false
-    return track.mediaType == mediaType && track.itemId == itemId && track.provider == provider
+    if (track.mediaType != mediaType) return false
+    if (track.itemId == itemId && track.provider == provider) return true
+    if (uri != null && track.uri == uri) return true
+    return this is AppMediaItem && track is AppMediaItem && hasAnyMappingFrom(track)
 }
 
 /**

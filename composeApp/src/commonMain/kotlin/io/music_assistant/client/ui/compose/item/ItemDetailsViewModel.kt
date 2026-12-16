@@ -16,7 +16,6 @@ import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
-import io.music_assistant.client.data.model.client.chapterList
 import io.music_assistant.client.data.model.client.chapterPlayback
 import io.music_assistant.client.data.model.client.clientFiltered
 import io.music_assistant.client.data.model.client.clientSorted
@@ -39,6 +38,7 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.hasFiniteTracklist
 import io.music_assistant.client.data.model.client.items.ownerLine
 import io.music_assistant.client.data.model.client.items.refreshItemAction
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
@@ -126,7 +126,7 @@ class ItemDetailsViewModel(
         /** The owner line of a playlist; null for every other item and for a playlist without one. */
         val playlistOwnerLine: PlaylistOwnerLine? = null,
         /** Whether the server understands `play_media` `start_position` for podcast chapter taps. */
-        val startPositionSupported: Boolean = true,
+        val startPositionSupported: Boolean = false,
     ) {
         /**
          * The count and the total playing time of the loaded tracks of an album or a playlist, for
@@ -240,7 +240,7 @@ class ItemDetailsViewModel(
         ) { item, player -> item to player }
             .flatMapLatest { (item, player) ->
                 when {
-                    item == null || item.chapterList().isNullOrEmpty() -> flowOf(ChapterPlayback())
+                    item == null || item.navigationChapters().isNullOrEmpty() -> flowOf(ChapterPlayback())
                     item.isCurrentQueueItem(player) -> {
                         val queueKey = player?.positionKey
                         if (queueKey == null) {
@@ -873,7 +873,7 @@ class ItemDetailsViewModel(
         }
         playDispatcher.play(
             if (item is PodcastEpisode) {
-                if (!mainDataSource.playMediaSupport.value.startPosition) return
+                if (!_state.value.startPositionSupported) return
                 // an episode plays on its own, so it starts at a position, not a chapter
                 PlayRequest(
                     queueOrPlayerId = queueId,
@@ -1104,8 +1104,8 @@ private fun ItemDetailsTab.subState(
     ItemDetailsTab.GENRE_PODCASTS,
     ItemDetailsTab.GENRE_AUDIOBOOKS,
         -> state.genreItems(this)
-    ItemDetailsTab.AUDIOBOOK_CHAPTERS ->
-        DataState.Data((state.itemOrNull() as? PlayableItem)?.chapterList().orEmpty())
+    ItemDetailsTab.CHAPTERS ->
+        DataState.Data((state.itemOrNull() as? PlayableItem)?.navigationChapters().orEmpty())
 }
 
 /** The genre tabs that show also without items; see `isHiddenGenreTab`. */

@@ -124,7 +124,7 @@ class ItemDetailsViewModelChapterClickTest {
         )
         val (viewModel, client) = createViewModel(episode, PlayMediaSupport.NONE)
 
-        assertFalse(ItemDetailsTab.AUDIOBOOK_CHAPTERS in viewModel.state.value.tabs)
+        assertFalse(ItemDetailsTab.CHAPTERS in viewModel.state.value.tabs)
         viewModel.onChapterClick(chapters[1])
         advanceUntilIdle()
         runCurrent()

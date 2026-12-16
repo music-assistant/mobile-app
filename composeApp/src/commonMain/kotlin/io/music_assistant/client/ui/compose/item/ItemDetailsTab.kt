@@ -31,7 +31,7 @@ enum class ItemDetailsTab(
     /** The other episodes of the podcast of an episode; the same list and sort as [PODCAST_EPISODES]. */
     OTHER_EPISODES(SubItemContext.PODCAST_EPISODES, MediaType.TRACK),
     COLLECTION_ITEMS(SubItemContext.COLLECTION_ITEMS, MediaType.TRACK),
-    AUDIOBOOK_CHAPTERS(null, null),
+    CHAPTERS(null, null),
     GENRE_ARTISTS(null, MediaType.ARTIST),
     GENRE_ALBUMS(null, MediaType.ALBUM),
     GENRE_TRACKS(null, MediaType.TRACK),
@@ -44,18 +44,18 @@ enum class ItemDetailsTab(
     SIMILAR_TRACKS(null, MediaType.TRACK),
 }
 
-fun tabsFor(item: AppMediaItem, startPositionSupported: Boolean = true): List<ItemDetailsTab> = when (item) {
+fun tabsFor(item: AppMediaItem, startPositionSupported: Boolean = false): List<ItemDetailsTab> = when (item) {
     is Album -> listOf(ItemDetailsTab.ALBUM_TRACKS)
     is Playlist -> listOf(ItemDetailsTab.PLAYLIST_ITEMS)
     is RadioStation -> listOf(ItemDetailsTab.RADIO_TRACKS, ItemDetailsTab.RADIO_VERSIONS)
     is Podcast -> listOf(ItemDetailsTab.PODCAST_EPISODES)
     is PodcastEpisode -> listOfNotNull(
         ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null },
-        ItemDetailsTab.AUDIOBOOK_CHAPTERS.takeIf {
+        ItemDetailsTab.CHAPTERS.takeIf {
             startPositionSupported && !item.metadata?.chapters.isNullOrEmpty()
         },
     )
-    is Audiobook -> listOf(ItemDetailsTab.AUDIOBOOK_CHAPTERS)
+    is Audiobook -> listOf(ItemDetailsTab.CHAPTERS)
     is MediaCollection -> listOf(ItemDetailsTab.COLLECTION_ITEMS)
     is Genre -> GENRE_TABS
     is Track -> listOf(ItemDetailsTab.TRACK_ALBUMS, ItemDetailsTab.TRACK_VERSIONS, ItemDetailsTab.SIMILAR_TRACKS)

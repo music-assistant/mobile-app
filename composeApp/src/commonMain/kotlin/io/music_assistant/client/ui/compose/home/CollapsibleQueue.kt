@@ -71,11 +71,11 @@ import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.autoplayState
-import io.music_assistant.client.data.model.client.chapterList
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.image
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.MenuItem
@@ -289,7 +289,7 @@ fun Queue(
                     val currentIndex = info.currentIndex?.takeUnless { ended }?.takeIf { it in 0..<items.itemCount }
                     val playedBefore = if (ended) items.itemCount else currentIndex ?: -1
                     val currentChapters = remember(currentIndex, info.currentItem) {
-                        (info.currentItem?.track as? PlayableItem)?.chapterList().orEmpty().takeIf { currentIndex != null }.orEmpty()
+                        (info.currentItem?.track as? PlayableItem)?.navigationChapters().orEmpty().takeIf { currentIndex != null }.orEmpty()
                     }
                     val sectionIndex = info.sectionIndex
                     val isEndlessMix = info.isDynamicPlaylist

@@ -68,7 +68,6 @@ import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
-import io.music_assistant.client.data.model.client.chapterList
 import io.music_assistant.client.data.model.client.itemDescription
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -83,6 +82,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RefreshItemAction
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.data.model.client.stringResource
 import io.music_assistant.client.data.model.client.toClickContext
 import io.music_assistant.client.data.model.server.ServerMediaItem
@@ -397,7 +397,7 @@ fun ItemDetails(
 
 /** Tab label. Chapters have a dedicated string; every other tab borrows its media-type label. */
 private fun ItemDetailsTab.stringResource(): StringResource? = when (this) {
-    ItemDetailsTab.AUDIOBOOK_CHAPTERS -> Res.string.media_type_chapters
+    ItemDetailsTab.CHAPTERS -> Res.string.media_type_chapters
     ItemDetailsTab.PODCAST_EPISODES -> Res.string.media_type_episodes
     ItemDetailsTab.OTHER_EPISODES -> Res.string.item_tab_other_episodes
     ItemDetailsTab.COLLECTION_ITEMS -> Res.string.media_type_audiobooks
@@ -893,8 +893,8 @@ private fun TabContent(
             gridState = gridState,
         )
 
-        ItemDetailsTab.AUDIOBOOK_CHAPTERS -> ChaptersTabContent(
-            chapters = (item as? PlayableItem)?.chapterList().orEmpty(),
+        ItemDetailsTab.CHAPTERS -> ChaptersTabContent(
+            chapters = (item as? PlayableItem)?.navigationChapters().orEmpty(),
             chapterPlayback = chapterPlayback,
             onChapterClick = onChapterClick,
             contentPadding = contentPadding,

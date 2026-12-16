@@ -627,7 +627,10 @@ class ItemDetailsTest {
 
         composeTestRule.setInspectableContent {
             ItemDetails(
-                state = episodeState(episode).copy(userSelectedTab = ItemDetailsTab.AUDIOBOOK_CHAPTERS),
+                state = episodeState(episode).copy(
+                    userSelectedTab = ItemDetailsTab.CHAPTERS,
+                    startPositionSupported = true,
+                ),
                 fetchColors = NoColors,
                 chapterPlayback = ChapterPlayback(currentChapter = chapters[1]),
             )

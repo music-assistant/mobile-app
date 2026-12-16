@@ -1,5 +1,6 @@
 package io.music_assistant.client.data.model.client
 
+import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.ui.compose.common.DataState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -177,7 +178,7 @@ class ChapterProgressTest {
     fun podcastEpisodeChaptersAreListedAndResolveTheStoredResumeChapter() {
         val episode = podcastEpisodeWithChapters(resumePositionMs = 75_000)
 
-        assertEquals(chapters, episode.chapterList())
+        assertEquals(chapters, episode.navigationChapters())
         assertEquals(chapters[1], episode.resumeChapter())
     }
 
@@ -222,5 +223,37 @@ class ChapterProgressTest {
         assertFalse(other.isCurrentQueueItem(player))
         assertFalse(book.isCurrentQueueItem(null))
         assertFalse(book.isCurrentQueueItem(endedPlayer))
+    }
+
+    @Test
+    fun currentQueueItemMatchesProviderCopyThroughUriOrLibraryMapping() {
+        val mapping = ProviderMapping(
+            itemId = "provider-book",
+            providerDomain = "plex",
+            providerInstance = "plex--1",
+        )
+        val libraryBook = testAudiobook().copy(
+            itemId = "library-book",
+            provider = "library",
+            uri = "library://audiobook/library-book",
+            providerMappings = listOf(mapping),
+        )
+        val providerBook = libraryBook.copy(
+            itemId = "provider-book",
+            provider = "plex",
+            uri = "plex://audiobook/provider-book",
+        )
+        val sameUriBook = testAudiobook().copy(
+            itemId = "other-provider-book",
+            provider = "other",
+            uri = libraryBook.uri,
+        )
+        val queue = with(PlayerDataFixtures) {
+            listOf(libraryBook.toQueueTrack(id = "q")).toQueue()
+        }
+        val player = with(PlayerDataFixtures) { playerData(queue) }
+
+        assertTrue(providerBook.isCurrentQueueItem(player))
+        assertTrue(sameUriBook.isCurrentQueueItem(player))
     }
 }

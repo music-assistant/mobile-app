@@ -5,8 +5,8 @@ import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.QueueWindow
-import io.music_assistant.client.data.model.client.chapterList
 import io.music_assistant.client.data.model.client.items.PlayableItem
+import io.music_assistant.client.data.model.client.navigationChapters
 
 /**
  * A single visual row in the queue list. Either a real queue item or a
@@ -48,7 +48,7 @@ fun QueueItems.buildDisplayRows(range: IntRange, currentItemId: String?): List<Q
         buildList {
             add(QueueDisplayRow.QueueItem(queueIndex, item))
             if (item.id == currentItemId) {
-                (item.track as? PlayableItem)?.chapterList().orEmpty()
+                (item.track as? PlayableItem)?.navigationChapters().orEmpty()
                     .forEachIndexed { chapterIndex, chapter ->
                         add(
                             QueueDisplayRow.ChapterItem(

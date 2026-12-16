@@ -97,7 +97,9 @@ actual class PlatformFeature {
   loads one series. Audiobook details use `Request.Audiobook.getCollectionByTitle` to build the server's
   `audiobook___<title>` ID and fetch each distinct series directly. Changes to a member book refresh its series.
   Home rows from Audiobookshelf can also contain series. Play the series `uri` and the
-  server starts the first book that is not fully played. Android Auto and CarPlay show the flat book list.
+  server starts the first book that is not fully played. Series read `metadata.fully_played` and
+  `metadata.in_progress` and show the played or in-progress badge in lists and grids. Android Auto
+  and CarPlay show the flat book list.
 - **Input sources**: a live input from a server plugin is `MediaType.AUDIO_SOURCE` (`AudioSource`). The server
   puts the sources that a client can start at the `music/browse` root, from server 2.9.0. Play the source `uri`
   with `play_media`. A source never ends, so the long-press menu has "Play now" only. A source has no favorite
@@ -259,7 +261,10 @@ actual class PlatformFeature {
   `resume_position_ms`, or the line says "Finished". The server sends no event when the resume position
   changes, so the value does not change while the page is open. The genre chips
   come from `music/genres/genres_for_media_item`, which maps genres to library items only, so an
-  item of a music service gets none. A chip opens the genre page. A playlist shows its `owner` name.
+  item of a music service gets none. A chip opens the genre page. Chapter lists of audiobooks and
+  podcast episodes (`ItemDetailsTab.CHAPTERS`) mark the chapter playing on the selected player, or
+  the stored resume chapter when nothing plays, and the queue dims chapters before the playing one.
+  A playlist shows its `owner` name.
   From server 2.11 (`supportsPlaylistAccess`) a Music Assistant playlist shows its access record
   instead (`PlaylistAccess`, `ownerLine`): "Personal" or the owner, who sees it, and "Collaborative".
   The name of another owner comes from `config/providers/share_candidates`, which needs
