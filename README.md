@@ -8,7 +8,7 @@ The (official) Music Assistant Mobile app is a cross-platform client application
 
 Android users can [get it on Google Play](https://play.google.com/store/apps/details?id=io.music_assistant.client).
 
-iOS users can [download it on the App Store](https://apps.apple.com/us/app/music-assistant-companion-app/id679932x3687).
+iOS users can [download it on the App Store](https://apps.apple.com/app/id6799323687).
 
 ## Features
 
