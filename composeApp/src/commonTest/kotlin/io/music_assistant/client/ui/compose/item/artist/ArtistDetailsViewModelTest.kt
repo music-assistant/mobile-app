@@ -16,6 +16,7 @@ import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.ui.compose.common.DataState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -70,11 +71,31 @@ class ArtistDetailsViewModelTest {
         private val releases: Map<String, List<AppMediaItem>>,
         base: MediaItemRepository,
     ) : MediaItemRepository by base {
-        override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> = Result.success(
-            request.takeIf { it.command == APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS }
-                ?.let { releases[it.args?.get("provider_instance_id_or_domain")?.jsonPrimitive?.content] }
-                .orEmpty(),
-        )
+        val requests = mutableListOf<Request>()
+
+        override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> {
+            requests += request
+            return Result.success(
+                request.takeIf { it.command == APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS }
+                    ?.let { releases[it.args?.get("provider_instance_id_or_domain")?.jsonPrimitive?.content] }
+                    .orEmpty(),
+            )
+        }
+    }
+
+    /** Answers each discography request after the first only when [release] completes. */
+    private class SlowDiscographyRepository(
+        private val releases: List<AppMediaItem>,
+        base: MediaItemRepository,
+    ) : MediaItemRepository by base {
+        val release = CompletableDeferred<Unit>()
+        private var answered = 0
+
+        override suspend fun fetchMediaItems(request: Request): Result<List<AppMediaItem>> {
+            if (request.command != APICommands.MUSIC_ARTISTS_DISCOGRAPHY) return Result.success(emptyList())
+            if (answered++ > 0) release.await()
+            return Result.success(releases)
+        }
     }
 
     private fun strings(vararg values: String) = JsonArray(values.map(::JsonPrimitive))
@@ -209,6 +230,8 @@ class ArtistDetailsViewModelTest {
 
         val loaded = (viewModel.albums.section.value as DataState.Data).data
         assertEquals(listOf("on provider"), loaded.items.map { it.name })
+        // The saved source shows the answer of the fetch that found the sources: one request each.
+        assertEquals(2, repository.requests.count { it.command == APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS })
         val options = checkNotNull(loaded.providerFilter).options
         assertEquals(RowSourceChoice.Automatic, options.first())
 
@@ -336,6 +359,28 @@ class ArtistDetailsViewModelTest {
             repository.requests.last { it.command == APICommands.MUSIC_ARTISTS_DISCOGRAPHY }.let(::albumTypes),
         )
     }
+
+    @Test
+    fun `a discography row keeps its releases while other types load`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val artist = libraryArtist()
+        val album = AppMediaItemFixtures.album(name = "album").copy(albumType = AlbumType.ALBUM)
+        val repository = SlowDiscographyRepository(listOf(album), RecordingItemDetailsMediaItemRepository(artist))
+        val viewModel = viewModel(artist, repository, FakePreferencesClient(), SERVER_2_11_SCHEMA)
+        runCurrent()
+
+        viewModel.toggleDiscographyType(ArtistRow.DISCOGRAPHY, AlbumType.EP)
+        runCurrent()
+
+        // A Loading row drops its header, and with it the open type menu.
+        assertEquals(listOf("album"), discographyNames(viewModel))
+        repository.release.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("album"), discographyNames(viewModel))
+    }
+
+    private fun discographyNames(viewModel: ArtistDetailsViewModel) =
+        (viewModel.discography.section.value as DataState.Data).data.items.map { it.name }
 
     private fun emptyRows(artist: Artist) = RowsRepository(emptyMap(), RecordingItemDetailsMediaItemRepository(artist))
 

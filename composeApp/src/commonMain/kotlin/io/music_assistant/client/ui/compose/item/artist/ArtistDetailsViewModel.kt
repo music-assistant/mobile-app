@@ -19,6 +19,7 @@ import io.music_assistant.client.data.model.server.supportsArtistAppearsOnAndDis
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
+import io.music_assistant.client.data.repository.fetchMediaItems
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.map
 import io.music_assistant.client.ui.compose.item.ItemDetailsViewModel.Companion.ARTIST_SECTION_LIMIT
@@ -292,11 +293,20 @@ class ArtistDetailsViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, DataState.Loading())
 
+        // The row keeps its releases while other types load, so the type picker in its header
+        // stays composed and its menu stays open.
         internal fun load(artist: Artist, types: List<AlbumType>) {
             val list = ItemList.ArtistDiscography(artist.itemId, types)
-            listing.value = list
+            val requests = list.toRequests()
             loading?.cancel()
-            loading = viewModelScope.launch { items.set(list.toRequests()) }
+            loading = viewModelScope.launch {
+                mediaItemRepository.fetchMediaItems(requests)
+                    .onSuccess {
+                        listing.value = list
+                        items.set(it, requests)
+                    }
+                    .onFailure { items.setError() }
+            }
         }
     }
 
@@ -335,14 +345,10 @@ class ArtistDetailsViewModel(
         /** Shows a fetch of every source: its sources with items are the options. */
         internal suspend fun show(result: ArtistItems?) {
             result ?: return items.setEmpty()
-            val chosen = savedOption(result.options)
-            offer(result.options, default = result.itemList, current = chosen ?: result.itemList)
-            // The fetch answered the default source only.
-            if (chosen != null && chosen != result.itemList) {
-                items.set(chosen.toRequests())
-            } else {
-                items.set(result.items, result.itemList.toRequests())
-            }
+            val options = result.options.keys.toList()
+            val chosen = savedOption(options) ?: result.itemList
+            offer(options, default = result.itemList, current = chosen)
+            items.set(result.options.getValue(chosen), chosen.toRequests())
         }
 
         private fun offer(options: List<ItemList>, default: ItemList, current: ItemList) {
