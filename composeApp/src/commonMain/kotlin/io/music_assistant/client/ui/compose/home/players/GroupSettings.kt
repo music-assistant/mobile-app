@@ -142,19 +142,7 @@ fun GroupSettings(
                         icon = player.iconRes(),
                         isEnabled = true,
                         name = pivot.name,
-                        volume = if (pivot.isGroup) {
-                            pivot.groupVolume?.let { groupVolumeControl(pivot, playerAction) }
-                        } else {
-                            pivot.volumeLevel?.let {
-                                playerVolumeControl(
-                                    playerId = pivot.id,
-                                    volume = it,
-                                    isMuted = pivot.volumeMuted.takeIf { pivot.canMute },
-                                    enabled = pivot.isVolumeSliderAccessible,
-                                    playerAction = playerAction,
-                                )
-                            }
-                        },
+                        volume = pivot.volumePanel(playerAction),
                         delay = playerDelays[pivot.id],
                         onAdjustDelay = { onAdjustPlayerDelay(pivot.id, it) },
                         openPanel = openPanel?.kindFor(pivot.id),
@@ -182,13 +170,7 @@ fun GroupSettings(
                         icon = playerIconRes(bindInfo.icon, isLocal = bindInfo.id == localPlayerId),
                         isEnabled = bindInfo.isBound,
                         name = bindInfo.name,
-                        volume = playerVolumeControl(
-                            playerId = bindInfo.id,
-                            volume = bindInfo.volume,
-                            isMuted = bindInfo.isMuted,
-                            enabled = bindInfo.volumeSliderAccessible && bindInfo.volume != null,
-                            playerAction = playerAction,
-                        ).takeIf { bindInfo.isBound },
+                        volume = bindInfo.volumePanel(playerAction).takeIf { bindInfo.isBound },
                         delay = playerDelays[bindInfo.id].takeIf { bindInfo.isBound },
                         onAdjustDelay = { onAdjustPlayerDelay(bindInfo.id, it) },
                         openPanel = openPanel?.kindFor(bindInfo.id),
@@ -257,48 +239,128 @@ private data class GroupToggle(
     val onClick: () -> Unit,
 )
 
-/** The volume panel of one row. [isMuted] null hides the mute toggle. */
+/**
+ * The volume panel of one row. [isMuted] null hides the mute toggle. A player with a level shows
+ * a slider, and a player that only steps shows the step buttons, so a step-only player is
+ * controllable here like it is on its own page.
+ */
 private data class VolumeControl(
     val volume: Float?,
     val isMuted: Boolean?,
-    val enabled: Boolean,
+    val sliderEnabled: Boolean,
+    val stepEnabled: Boolean,
     val onMuteToggle: () -> Unit,
     val onVolumeSet: (Float) -> Unit,
     val onStepDown: () -> Unit,
     val onStepUp: () -> Unit,
-)
+) {
+    /** Either control sends a command, so the panel button opens. */
+    val enabled: Boolean get() = sliderEnabled || stepEnabled
+}
+
+/** The volume panel of the pivot player, or null when it has no volume control. */
+private fun Player.volumePanel(
+    playerAction: (String, PlayerAction) -> Unit,
+): VolumeControl? = when {
+    isGroup -> groupVolumeControl(this, playerAction)
+    isVolumeSliderAccessible -> playerVolumeControl(
+        playerId = id,
+        volume = volumeLevel,
+        isMuted = volumeMuted.takeIf { canMute },
+        sliderEnabled = true,
+        stepEnabled = false,
+        playerAction = playerAction,
+    )
+    // The server reports a level for a step control too, from the last known value, so the level
+    // alone does not say that the player can set one.
+    isVolumeStepOnly -> playerVolumeControl(
+        playerId = id,
+        volume = null,
+        isMuted = volumeMuted.takeIf { canMute },
+        sliderEnabled = false,
+        stepEnabled = !isPoweredOff,
+        playerAction = playerAction,
+    )
+    volumeLevel != null -> playerVolumeControl(
+        playerId = id,
+        volume = volumeLevel,
+        isMuted = volumeMuted.takeIf { canMute },
+        sliderEnabled = false,
+        stepEnabled = false,
+        playerAction = playerAction,
+    )
+    else -> null
+}
+
+/** The volume panel of a member, or null when it has no volume control. */
+private fun PlayerData.ChildBind.volumePanel(
+    playerAction: (String, PlayerAction) -> Unit,
+): VolumeControl? = when {
+    volume != null && volumeSliderAccessible -> playerVolumeControl(
+        playerId = id,
+        volume = volume,
+        isMuted = isMuted,
+        sliderEnabled = true,
+        stepEnabled = false,
+        playerAction = playerAction,
+    )
+    volumeStepAccessible -> playerVolumeControl(
+        playerId = id,
+        volume = null,
+        isMuted = isMuted,
+        sliderEnabled = false,
+        stepEnabled = true,
+        playerAction = playerAction,
+    )
+    volume != null -> playerVolumeControl(
+        playerId = id,
+        volume = volume,
+        isMuted = isMuted,
+        sliderEnabled = false,
+        stepEnabled = false,
+        playerAction = playerAction,
+    )
+    else -> null
+}
 
 private fun playerVolumeControl(
     playerId: String,
     volume: Float?,
     isMuted: Boolean?,
-    enabled: Boolean,
+    sliderEnabled: Boolean,
+    stepEnabled: Boolean,
     playerAction: (String, PlayerAction) -> Unit,
 ) = VolumeControl(
     volume = volume,
     isMuted = isMuted,
-    enabled = enabled,
+    sliderEnabled = sliderEnabled,
+    stepEnabled = stepEnabled,
     onMuteToggle = { playerAction(playerId, PlayerAction.ToggleMute(isMutedNow = isMuted == true)) },
     onVolumeSet = { level -> playerAction(playerId, PlayerAction.VolumeSet(level.toDouble())) },
     onStepDown = { playerAction(playerId, PlayerAction.VolumeDown) },
     onStepUp = { playerAction(playerId, PlayerAction.VolumeUp) },
 )
 
-/** The volume of a group player is its group volume: the group has no other. */
+/** The volume of a group player is its group volume, and a group without one has no control. */
 private fun groupVolumeControl(
     group: Player,
     playerAction: (String, PlayerAction) -> Unit,
-) = VolumeControl(
-    volume = group.groupVolume,
-    isMuted = group.groupVolumeMuted.takeIf { group.canMute },
-    enabled = group.isVolumeSliderAccessible,
-    onMuteToggle = {
-        playerAction(group.id, PlayerAction.GroupToggleMute(isMutedNow = group.groupVolumeMuted))
-    },
-    onVolumeSet = { level -> playerAction(group.id, PlayerAction.GroupVolumeSet(level.toDouble())) },
-    onStepDown = { playerAction(group.id, PlayerAction.GroupVolumeDown) },
-    onStepUp = { playerAction(group.id, PlayerAction.GroupVolumeUp) },
-)
+): VolumeControl? = group.groupVolume?.let { level ->
+    VolumeControl(
+        volume = level,
+        isMuted = group.groupVolumeMuted.takeIf { group.canMute },
+        sliderEnabled = group.isVolumeSliderAccessible,
+        stepEnabled = false,
+        onMuteToggle = {
+            playerAction(group.id, PlayerAction.GroupToggleMute(isMutedNow = group.groupVolumeMuted))
+        },
+        onVolumeSet = { value ->
+            playerAction(group.id, PlayerAction.GroupVolumeSet(value.toDouble()))
+        },
+        onStepDown = { playerAction(group.id, PlayerAction.GroupVolumeDown) },
+        onStepUp = { playerAction(group.id, PlayerAction.GroupVolumeUp) },
+    )
+}
 
 @Composable
 private fun GroupPlayerRow(
@@ -511,7 +573,6 @@ private fun DelayStepRow(
 @Composable
 private fun VolumeRow(control: VolumeControl) {
     var currentVolume by remember(control.volume) { mutableStateOf(control.volume ?: 0f) }
-    val enabled = control.enabled
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -522,8 +583,8 @@ private fun VolumeRow(control: VolumeControl) {
             Icon(
                 modifier = Modifier
                     .size(24.dp)
-                    .alphaOn(enabled)
-                    .clickable(enabled = enabled) { control.onMuteToggle() },
+                    .alphaOn(control.enabled)
+                    .clickable(enabled = control.enabled) { control.onMuteToggle() },
                 imageVector = if (isMuted) {
                     VolumeMutedIcon
                 } else {
@@ -538,45 +599,55 @@ private fun VolumeRow(control: VolumeControl) {
                 },
             )
         }
-        VolumeSliderBox(
-            modifier = Modifier.weight(1f),
-            enabled = enabled,
-            volume = { currentVolume },
-            onStepDown = control.onStepDown,
-            onStepUp = control.onStepUp,
-        ) {
-            Slider(
-                modifier = Modifier.fillMaxWidth().alphaOn(enabled),
-                value = currentVolume,
-                valueRange = 0f..100f,
-                enabled = enabled,
-                onValueChange = { currentVolume = it },
-                onValueChangeFinished = { control.onVolumeSet(currentVolume) },
-                thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = remember { MutableInteractionSource() },
-                        thumbSize = DpSize(16.dp, 16.dp),
-                        colors = SliderDefaults.colors()
-                            .copy(thumbColor = MaterialTheme.colorScheme.secondary),
-                    )
-                },
-                track = { sliderState ->
-                    SliderDefaults.Track(
-                        sliderState = sliderState,
-                        thumbTrackGapSize = 0.dp,
-                        trackInsideCornerSize = 0.dp,
-                        drawStopIndicator = null,
-                        // Square inside corners leave 0 % and 100 % with a square end.
-                        modifier = Modifier.height(4.dp).clip(CircleShape),
-                    )
-                },
+        if (control.volume == null) {
+            // A step-only player has no level to show: the buttons are its whole control.
+            VolumeStepButtons(
+                modifier = Modifier.weight(1f).height(ROW_HEIGHT),
+                tint = LocalContentColor.current,
+                onVolumeDown = control.onStepDown,
+                onVolumeUp = control.onStepUp,
+            )
+        } else {
+            VolumeSliderBox(
+                modifier = Modifier.weight(1f),
+                enabled = control.sliderEnabled,
+                volume = { currentVolume },
+                onStepDown = control.onStepDown,
+                onStepUp = control.onStepUp,
+            ) {
+                Slider(
+                    modifier = Modifier.fillMaxWidth().alphaOn(control.sliderEnabled),
+                    value = currentVolume,
+                    valueRange = 0f..100f,
+                    enabled = control.sliderEnabled,
+                    onValueChange = { currentVolume = it },
+                    onValueChangeFinished = { control.onVolumeSet(currentVolume) },
+                    thumb = {
+                        SliderDefaults.Thumb(
+                            interactionSource = remember { MutableInteractionSource() },
+                            thumbSize = DpSize(16.dp, 16.dp),
+                            colors = SliderDefaults.colors()
+                                .copy(thumbColor = MaterialTheme.colorScheme.secondary),
+                        )
+                    },
+                    track = { sliderState ->
+                        SliderDefaults.Track(
+                            sliderState = sliderState,
+                            thumbTrackGapSize = 0.dp,
+                            trackInsideCornerSize = 0.dp,
+                            drawStopIndicator = null,
+                            // Square inside corners leave 0 % and 100 % with a square end.
+                            modifier = Modifier.height(4.dp).clip(CircleShape),
+                        )
+                    },
+                )
+            }
+            VolumeValue(
+                modifier = Modifier.alphaOn(control.sliderEnabled),
+                volume = currentVolume.roundToInt(),
+                style = MaterialTheme.typography.labelMedium,
             )
         }
-        VolumeValue(
-            modifier = Modifier.alphaOn(enabled),
-            volume = currentVolume.roundToInt(),
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }
 

@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
 import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
-import io.music_assistant.client.ui.compose.common.providers.MdiIcon
 
 /**
  * Shows the player that the hardware volume keys change, because the system volume panel does
@@ -73,24 +75,18 @@ private fun RemoteVolumeCard(player: Player, up: Boolean?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (volume == null) {
-                // No level to show: the key's direction is the only feedback there is.
-                MdiIcon(
-                    name = when (up) {
-                        true -> "mdi-volume-plus"
-                        false -> "mdi-volume-minus"
-                        null -> "mdi-volume-high"
-                    },
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            } else {
-                Icon(
-                    imageVector = if (player.currentMuteState) VolumeMutedIcon else VolumeIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                // No level to show for a step-only player: the key's direction is the feedback.
+                imageVector = when {
+                    volume != null && player.currentMuteState -> VolumeMutedIcon
+                    volume != null -> VolumeIcon
+                    up == true -> Icons.Default.Add
+                    up == false -> Icons.Default.Remove
+                    else -> VolumeIcon
+                },
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
             Text(
                 text = player.name,
                 style = MaterialTheme.typography.labelLarge,

@@ -360,8 +360,13 @@ actual class PlatformFeature {
   lets a guest control every player. See `.claude/party-guest-investigation.md`.
 - **Volume keys**: on Android, an opt-in setting gives the hardware volume keys to the selected remote player
   while the app is on screen. `MainActivity.onKeyDown` asks `VolumeButtonService.onVolumeKey`, which
-  decides and gives the reason when it does not take a key, and sends the slider step commands through `RemoteVolumeTarget` (`MainDataSource`). The media session does not
-  change. See `.claude/volume-control.md`.
+  decides and gives the reason when it does not take a key, and sends the step commands through
+  `RemoteVolumeTarget` (`MainDataSource`). The keys follow `Player.isVolumeStepAccessible`: a slider, or a
+  player that only steps (`volume_step` without `volume_set`) and reports no level. A player with a settable
+  volume and no reported level refuses the keys, because the server steps from 0. The same gate shows the
+  step buttons in the expanded player, and the group sheet (`GroupSettings`) shows them for a step-only
+  pivot and member. A group needs its group volume for a step, so it shows the buttons only with a level.
+  The media session does not change. See `.claude/volume-control.md`.
 - **Play history**: the server sends `playlog_updated` to all users. Ignore an event with the
   `userid` of a different user. A null `userid` applies to all users. The home screen loads its
   rows again 1.5 s after the last event, like the web app.

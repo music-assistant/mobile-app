@@ -19,6 +19,8 @@ object PlayerDataFixtures {
         canPower: Boolean = false,
         isPowered: Boolean = true,
         canStepVolume: Boolean = false,
+        canSetVolume: Boolean = true,
+        volumeLevel: Float? = 50f,
     ): PlayerData {
         return PlayerData(
             player = player(
@@ -28,6 +30,8 @@ object PlayerDataFixtures {
                 canPower = canPower,
                 isPowered = isPowered,
                 canStepVolume = canStepVolume,
+                canSetVolume = canSetVolume,
+                volumeLevel = volumeLevel,
             ),
             queue = DataState.Data(
                 Queue(
@@ -71,6 +75,8 @@ object PlayerDataFixtures {
         canPower: Boolean = false,
         isPowered: Boolean = true,
         canStepVolume: Boolean = false,
+        canSetVolume: Boolean = true,
+        volumeLevel: Float? = 50f,
     ): Player {
         return Player(
             id = id,
@@ -81,9 +87,9 @@ object PlayerDataFixtures {
             isListed = true,
             isAvailable = true,
             needsSetup = false,
-            canSetVolume = true,
+            canSetVolume = canSetVolume,
             canStepVolume = canStepVolume,
-            volumeLevel = 50f,
+            volumeLevel = volumeLevel,
             volumeMuted = false,
             volumeControl = "native",
             canMute = true,
@@ -103,12 +109,16 @@ object PlayerDataFixtures {
         )
     }
 
-    fun bind(): ChildBind {
+    fun bind(
+        volumeStepAccessible: Boolean = false,
+        volume: Float? = null,
+    ): ChildBind {
         return ChildBind(
             id = "bind${uniqueIdGenerator.nextInt()}",
             parentId = "bind${uniqueIdGenerator.nextInt()}",
-            volume = null,
+            volume = volume,
             volumeSliderAccessible = false,
+            volumeStepAccessible = volumeStepAccessible,
             isMuted = null,
             name = "Player ${uniqueIdGenerator.nextInt()}",
             isBound = false,
