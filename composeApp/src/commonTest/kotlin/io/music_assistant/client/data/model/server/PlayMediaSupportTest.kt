@@ -27,9 +27,15 @@ class PlayMediaSupportTest {
     }
 
     @Test
-    fun theLocalSchemaSupportsBothFlags() {
+    fun startPositionNeedsSchema102() {
+        assertEquals(false, playMediaSupport(101).startPosition)
+        assertEquals(true, playMediaSupport(102).startPosition)
+    }
+
+    @Test
+    fun theLocalSchemaSupportsAllFlags() {
         assertEquals(
-            PlayMediaSupport(shuffle = true, startFromBeginning = true),
+            PlayMediaSupport(shuffle = true, startFromBeginning = true, startPosition = true),
             playMediaSupport(LOCAL_SCHEMA_VERSION),
         )
     }

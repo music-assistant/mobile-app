@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Remove from library</string>
   <string name="action_remove_from_playlist">Remove from playlist</string>
   <string name="action_replace_next">Add next and replace the rest</string>
+  <string name="action_resume">Resume</string>
   <string name="action_select_multiple">Select multiple</string>
   <string name="action_share_item">Share</string>
   <string name="action_similar_artists">Similar artists</string>
@@ -216,6 +217,7 @@
   <string name="cd_provider_icon">Provider Icon</string>
   <string name="cd_refreshing_item">Refreshing the item</string>
   <string name="cd_remove_from_group">Remove from group</string>
+  <string name="cd_resume_now">Resume now</string>
   <string name="cd_scan_qr_code">Scan QR code</string>
   <string name="cd_select_codec">Select codec</string>
   <string name="cd_shuffle_off">Shuffle off</string>

@@ -51,6 +51,19 @@ class PlayMediaRequestTest {
     }
 
     @Test
+    fun aStartPositionIsSentOnlyWhenSet() {
+        val request = Request.Library.play(
+            media = listOf("library://podcast_episode/7"),
+            queueOrPlayerId = "queue-1",
+            option = QueueOption.REPLACE,
+            endlessMixMode = false,
+            startPosition = 42.5,
+        )
+
+        assertEquals(JsonPrimitive(42.5), request.args?.get("start_position"))
+    }
+
+    @Test
     fun aSortIsSentAsSortFieldAndDirection() {
         val request = Request.Library.play(
             media = listOf("library://playlist/3"),

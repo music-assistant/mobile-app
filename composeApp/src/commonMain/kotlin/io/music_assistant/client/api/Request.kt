@@ -1114,6 +1114,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             shuffle: Boolean = false,
             startFromBeginning: Boolean = false,
             sort: SortOption? = null,
+            startPosition: Double? = null,
         ) = Request(
             command = APICommands.PLAYER_QUEUES_PLAY_MEDIA,
             args = buildJsonObject {
@@ -1122,6 +1123,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 put("radio_mode", JsonPrimitive(endlessMixMode))
                 put("queue_id", JsonPrimitive(queueOrPlayerId))
                 startItem?.let { put("start_item", JsonPrimitive(it)) }
+                startPosition?.let { put("start_position", JsonPrimitive(it)) }
                 // Absent flags keep the default of the server: an omitted `shuffle` follows the
                 // queue setting, and a server before the flag ignores an unknown argument anyway.
                 if (shuffle) put("shuffle", JsonPrimitive(true))

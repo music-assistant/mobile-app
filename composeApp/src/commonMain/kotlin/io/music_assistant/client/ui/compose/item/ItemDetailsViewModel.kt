@@ -7,6 +7,8 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.data.ItemDetailsMainDataSource
+import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.ChapterPlayback
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
@@ -14,8 +16,10 @@ import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
+import io.music_assistant.client.data.model.client.chapterPlayback
 import io.music_assistant.client.data.model.client.clientFiltered
 import io.music_assistant.client.data.model.client.clientSorted
+import io.music_assistant.client.data.model.client.isCurrentQueueItem
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
@@ -34,6 +38,7 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.hasFiniteTracklist
 import io.music_assistant.client.data.model.client.items.ownerLine
 import io.music_assistant.client.data.model.client.items.refreshItemAction
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
@@ -63,6 +68,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -118,6 +125,8 @@ class ItemDetailsViewModel(
         val genres: List<Genre> = emptyList(),
         /** The owner line of a playlist; null for every other item and for a playlist without one. */
         val playlistOwnerLine: PlaylistOwnerLine? = null,
+        /** Whether the server understands `play_media` `start_position` for podcast chapter taps. */
+        val startPositionSupported: Boolean = false,
     ) {
         /**
          * The count and the total playing time of the loaded tracks of an album or a playlist, for
@@ -135,7 +144,7 @@ class ItemDetailsViewModel(
         /** Tabs derive purely from the loaded item, so there's nothing to store or keep in sync. */
         val tabs: List<ItemDetailsTab>
             get() = itemOrNull()?.let { item ->
-                tabsFor(item).filterNot { tab ->
+                tabsFor(item, startPositionSupported).filterNot { tab ->
                     when (tab) {
                         ItemDetailsTab.SIMILAR_TRACKS ->
                             similarTracksState is DataState.NoData
@@ -215,9 +224,37 @@ class ItemDetailsViewModel(
             itemState = DataState.Loading(),
             albumsState = DataState.Loading(),
             playableItemsState = DataState.Loading(),
+            startPositionSupported = mainDataSource.playMediaSupport.value.startPosition,
         ),
     )
     val state = _state.asStateFlow()
+
+    /**
+     * Chapter markers of the open audiobook. Follows the live position while the selected player
+     * plays that book, otherwise the stored library progress.
+     */
+    val chapterPlayback: StateFlow<ChapterPlayback> =
+        combine(
+            _state.map { it.itemOrNull() as? PlayableItem }.distinctUntilChanged(),
+            mainDataSource.selectedPlayerFlow,
+        ) { item, player -> item to player }
+            .flatMapLatest { (item, player) ->
+                when {
+                    item == null || item.navigationChapters().isNullOrEmpty() -> flowOf(ChapterPlayback())
+                    item.isCurrentQueueItem(player) -> {
+                        val queueKey = player?.positionKey
+                        if (queueKey == null) {
+                            flowOf(item.chapterPlayback())
+                        } else {
+                            mainDataSource.observePosition(queueKey)
+                                .map { elapsed -> item.chapterPlayback(elapsed, isLivePlayback = true) }
+                                .distinctUntilChanged()
+                        }
+                    }
+                    else -> flowOf(item.chapterPlayback())
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChapterPlayback())
 
     /** The refresh entry of the item menu; null hides it. */
     val refreshAction: StateFlow<RefreshItemAction?> =
@@ -230,6 +267,13 @@ class ItemDetailsViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     init {
+        viewModelScope.launch {
+            mainDataSource.playMediaSupport.collect { support ->
+                _state.update { state ->
+                    state.copy(startPositionSupported = support.startPosition)
+                }
+            }
+        }
         viewModelScope.launch {
             _state.map { state ->
                 (state.itemOrNull() as? Audiobook)?.takeIf { it.isLibraryItem }
@@ -819,25 +863,33 @@ class ItemDetailsViewModel(
         _state.value.playableItemsSortOption
             ?.takeIf { trackSortMenu != null && media.uri == _state.value.itemOrNull()?.uri }
 
-    fun onChapterClick(chapterPosition: Int) {
-        (_state.value.itemState as? DataState.Data)?.data?.let { item ->
-            item.uri?.let { uri ->
-                mainDataSource.selectedPlayer?.queueOrPlayerId?.let { queueId ->
-                    Logger.withTag("Session.PlayDispatch").i {
-                        "ItemDetailsViewModel.onChapterClick: uri=$uri " +
-                                "chapter=$chapterPosition queue=$queueId"
-                    }
-                    playDispatcher.play(
-                        PlayRequest(
-                            queueOrPlayerId = queueId,
-                            media = listOf(uri),
-                            option = QueueOption.REPLACE,
-                            startItem = chapterPosition.toString(),
-                        ),
-                    )
-                }
-            }
+    fun onChapterClick(chapter: Chapter) {
+        val item = (_state.value.itemState as? DataState.Data)?.data ?: return
+        val uri = item.uri ?: return
+        val queueId = mainDataSource.selectedPlayer?.queueOrPlayerId ?: return
+        Logger.withTag("Session.PlayDispatch").i {
+            "ItemDetailsViewModel.onChapterClick: uri=$uri " +
+                    "chapter=${chapter.position} queue=$queueId"
         }
+        playDispatcher.play(
+            if (item is PodcastEpisode) {
+                if (!_state.value.startPositionSupported) return
+                // an episode plays on its own, so it starts at a position, not a chapter
+                PlayRequest(
+                    queueOrPlayerId = queueId,
+                    media = listOf(uri),
+                    option = QueueOption.REPLACE,
+                    startPosition = chapter.start,
+                )
+            } else {
+                PlayRequest(
+                    queueOrPlayerId = queueId,
+                    media = listOf(uri),
+                    option = QueueOption.REPLACE,
+                    startItem = chapter.position.toString(),
+                )
+            },
+        )
     }
 
     private var episodesLoad: Job? = null
@@ -1052,8 +1104,8 @@ private fun ItemDetailsTab.subState(
     ItemDetailsTab.GENRE_PODCASTS,
     ItemDetailsTab.GENRE_AUDIOBOOKS,
         -> state.genreItems(this)
-    ItemDetailsTab.AUDIOBOOK_CHAPTERS ->
-        DataState.Data((state.itemOrNull() as? Audiobook)?.chapters.orEmpty())
+    ItemDetailsTab.CHAPTERS ->
+        DataState.Data((state.itemOrNull() as? PlayableItem)?.navigationChapters().orEmpty())
 }
 
 /** The genre tabs that show also without items; see `isHiddenGenreTab`. */

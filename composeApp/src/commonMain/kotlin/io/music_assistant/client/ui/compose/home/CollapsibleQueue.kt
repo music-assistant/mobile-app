@@ -72,9 +72,10 @@ import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.autoplayState
 import io.music_assistant.client.data.model.client.items.AppMediaItem
-import io.music_assistant.client.data.model.client.items.Audiobook
+import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.image
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.MenuItem
@@ -288,7 +289,7 @@ fun Queue(
                     val currentIndex = info.currentIndex?.takeUnless { ended }?.takeIf { it in 0..<items.itemCount }
                     val playedBefore = if (ended) items.itemCount else currentIndex ?: -1
                     val currentChapters = remember(currentIndex, info.currentItem) {
-                        (info.currentItem?.track as? Audiobook)?.chapters.orEmpty().takeIf { currentIndex != null }.orEmpty()
+                        (info.currentItem?.track as? PlayableItem)?.navigationChapters().orEmpty().takeIf { currentIndex != null }.orEmpty()
                     }
                     val sectionIndex = info.sectionIndex
                     val isEndlessMix = info.isDynamicPlaylist
@@ -384,6 +385,7 @@ fun Queue(
                             currentChapters.activeChapter(positionState?.value ?: fallbackPosition)
                         }
                     }
+                    val activeChapterIndex = currentChapters.indexOf(active)
 
                     val reorderableLazyListState =
                         rememberReorderableLazyListState(listState) { from, to ->
@@ -494,6 +496,8 @@ fun Queue(
                                     QueueChapterRow(
                                         chapter = chapter,
                                         isActive = chapter == active,
+                                        isPlayed = activeChapterIndex >= 0 &&
+                                            row.chapterIndex < activeChapterIndex,
                                         onClick = { onChapterClick(chapter) },
                                     )
                                     return@items
@@ -749,11 +753,13 @@ fun Queue(
 private fun QueueChapterRow(
     chapter: Chapter,
     isActive: Boolean,
+    isPlayed: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (isPlayed) 0.5f else 1f)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(start = 72.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),

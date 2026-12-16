@@ -135,6 +135,8 @@ class MediaItemFactory(
                     images = resolveImageInfo(image, metadata)
                         .ifEmpty { children.firstOrNull { it.images.isNotEmpty() }?.images.orEmpty() },
                     items = children,
+                    fullyPlayed = metadata?.fullyPlayed,
+                    inProgress = metadata?.inProgress,
                 )
             }
 

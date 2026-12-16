@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.ChapterPlayback
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.NewPlaylist
@@ -80,7 +82,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RefreshItemAction
 import io.music_assistant.client.data.model.client.items.Track
-import io.music_assistant.client.data.model.client.resumeChapter
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.data.model.client.stringResource
 import io.music_assistant.client.data.model.client.toClickContext
 import io.music_assistant.client.data.model.server.ServerMediaItem
@@ -95,6 +97,7 @@ import io.music_assistant.client.ui.compose.common.EditableRow
 import io.music_assistant.client.ui.compose.common.ExtractedColors
 import io.music_assistant.client.ui.compose.common.ExtractedColorsSource
 import io.music_assistant.client.ui.compose.common.NoOverscroll
+import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.items.AlbumWithMenu
 import io.music_assistant.client.ui.compose.common.items.ArtistWithMenu
 import io.music_assistant.client.ui.compose.common.items.AudiobookWithMenu
@@ -155,7 +158,9 @@ import musicassistantclient.composeapp.generated.resources.artist_section_top
 import musicassistantclient.composeapp.generated.resources.artist_source_all
 import musicassistantclient.composeapp.generated.resources.artist_source_automatic
 import musicassistantclient.composeapp.generated.resources.artist_source_library
+import musicassistantclient.composeapp.generated.resources.cd_fully_played
 import musicassistantclient.composeapp.generated.resources.cd_in_progress
+import musicassistantclient.composeapp.generated.resources.cd_playing
 import musicassistantclient.composeapp.generated.resources.cd_provider_filter
 import musicassistantclient.composeapp.generated.resources.discography_types_empty
 import musicassistantclient.composeapp.generated.resources.item_error
@@ -190,10 +195,12 @@ fun ItemDetailsScreen(
 ) {
     val state by itemDetailsViewModel.state.collectAsStateWithLifecycle()
     val refreshAction by itemDetailsViewModel.refreshAction.collectAsStateWithLifecycle()
+    val chapterPlayback by itemDetailsViewModel.chapterPlayback.collectAsStateWithLifecycle()
 
     ItemDetails(
         contentPadding = contentPadding,
         state = state,
+        chapterPlayback = chapterPlayback,
         onBack = onBack,
         viewModeProvider = { type ->
             viewModeViewModel.viewModeFor(type).collectAsStateWithLifecycle().value
@@ -252,7 +259,7 @@ fun ItemDetails(
     onRemoveFromPlaylist: (String, List<Int>) -> Unit = { _, _ -> },
     providerIconFetcher: ProviderIconFetcher = { _, _, _ -> },
     onPlayClick: (PlayMode) -> Unit = {},
-    onChapterClick: (Int) -> Unit = {},
+    onChapterClick: (Chapter) -> Unit = {},
     onChildPlayClick: PlayHandler<AppMediaItem> = { _, _ -> },
     onPlayItems: (List<AppMediaItem>, PlayMode) -> Unit = { _, _ -> },
     onPlayableItemsSortChanged: (SubItemContext, SortOption) -> Unit = { _, _ -> },
@@ -267,6 +274,7 @@ fun ItemDetails(
     providerDetails: (String) -> ProviderDetails? = { null },
     // Says whether the artist page edits its rows, so the caller can hide what covers them.
     onEditingRowsChanged: (Boolean) -> Unit = {},
+    chapterPlayback: ChapterPlayback = ChapterPlayback(),
 ) {
     val playlistActions = object : PlaylistActions {
         override suspend fun getEditablePlaylists(): List<Playlist> {
@@ -377,6 +385,7 @@ fun ItemDetails(
                         onExportPlaylist = onExportPlaylist,
                         providerDetails = providerDetails,
                         onEditingRowsChanged = onEditingRowsChanged,
+                        chapterPlayback = chapterPlayback,
                     )
                 }
             }
@@ -388,7 +397,7 @@ fun ItemDetails(
 
 /** Tab label. Chapters have a dedicated string; every other tab borrows its media-type label. */
 private fun ItemDetailsTab.stringResource(): StringResource? = when (this) {
-    ItemDetailsTab.AUDIOBOOK_CHAPTERS -> Res.string.media_type_chapters
+    ItemDetailsTab.CHAPTERS -> Res.string.media_type_chapters
     ItemDetailsTab.PODCAST_EPISODES -> Res.string.media_type_episodes
     ItemDetailsTab.OTHER_EPISODES -> Res.string.item_tab_other_episodes
     ItemDetailsTab.COLLECTION_ITEMS -> Res.string.media_type_audiobooks
@@ -408,7 +417,7 @@ private fun ItemContent(
     onPlayItemClick: (PlayMode) -> Unit,
     onPlayChildClick: PlayHandler<AppMediaItem>,
     onPlayItems: (List<AppMediaItem>, PlayMode) -> Unit,
-    onChapterClick: (Int) -> Unit,
+    onChapterClick: (Chapter) -> Unit,
     playlistActions: PlaylistActions,
     progressActions: ProgressActions?,
     onRemoveFromPlaylist: (String, List<Int>) -> Unit,
@@ -430,6 +439,7 @@ private fun ItemContent(
     onExportPlaylist: (chooserTitle: String) -> Unit,
     providerDetails: (String) -> ProviderDetails?,
     onEditingRowsChanged: (Boolean) -> Unit,
+    chapterPlayback: ChapterPlayback,
 ) {
     // Tabs, the loading gate, and the selected tab are all derived in ItemDetailsViewModel.State.
     val tabs = state.tabs
@@ -621,6 +631,7 @@ private fun ItemContent(
                                 tabsSlot = tabsSlot,
                                 gridState = gridState,
                                 controlTint = colors.controlTint,
+                                chapterPlayback = chapterPlayback,
                             )
                         }
                     }
@@ -765,7 +776,7 @@ private fun TabContent(
     viewModeProvider: @Composable (MediaType) -> ViewMode,
     onNavigateClick: (AppMediaItem) -> Unit,
     onPlayChildClick: PlayHandler<AppMediaItem>,
-    onChapterClick: (Int) -> Unit,
+    onChapterClick: (Chapter) -> Unit,
     playlistActions: PlaylistActions,
     progressActions: ProgressActions?,
     onRemoveFromPlaylist: (String, List<Int>) -> Unit,
@@ -776,6 +787,7 @@ private fun TabContent(
     tabsSlot: @Composable () -> Unit,
     gridState: LazyGridState,
     controlTint: Color,
+    chapterPlayback: ChapterPlayback,
 ) {
     when (tab) {
         ItemDetailsTab.GENRE_ALBUMS,
@@ -881,9 +893,9 @@ private fun TabContent(
             gridState = gridState,
         )
 
-        ItemDetailsTab.AUDIOBOOK_CHAPTERS -> ChaptersTabContent(
-            chapters = (item as? Audiobook)?.chapters.orEmpty(),
-            resumeChapterPosition = (item as? Audiobook)?.resumeChapter()?.position,
+        ItemDetailsTab.CHAPTERS -> ChaptersTabContent(
+            chapters = (item as? PlayableItem)?.navigationChapters().orEmpty(),
+            chapterPlayback = chapterPlayback,
             onChapterClick = onChapterClick,
             contentPadding = contentPadding,
             heroSlot = heroSlot,
@@ -1458,8 +1470,8 @@ private fun <T : AppMediaItem> SectionRow(
 @Composable
 private fun ChaptersTabContent(
     chapters: List<Chapter>,
-    resumeChapterPosition: Int?,
-    onChapterClick: (Int) -> Unit,
+    chapterPlayback: ChapterPlayback,
+    onChapterClick: (Chapter) -> Unit,
     contentPadding: PaddingValues,
     heroSlot: @Composable () -> Unit,
     tabsSlot: @Composable () -> Unit,
@@ -1476,8 +1488,10 @@ private fun ChaptersTabContent(
                 fullSpanItem(chapterGridKey(index)) {
                     ChapterRow(
                         chapter = chapter,
-                        isResumePoint = chapter.position == resumeChapterPosition,
-                        onClick = { onChapterClick(chapter.position) },
+                        isCurrent = chapterPlayback.isCurrent(chapter),
+                        isResumePoint = chapterPlayback.isResume(chapter),
+                        isPlayed = chapterPlayback.isPlayed(chapters, index),
+                        onClick = { onChapterClick(chapter) },
                         controlTint = controlTint,
                     )
                 }
@@ -1499,10 +1513,13 @@ private fun InlineProgress() {
 @Composable
 private fun ChapterRow(
     chapter: Chapter,
+    isCurrent: Boolean,
     isResumePoint: Boolean,
+    isPlayed: Boolean,
     onClick: () -> Unit,
     controlTint: Color,
 ) {
+    val emphasized = isCurrent || isResumePoint
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1511,19 +1528,42 @@ private fun ChapterRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (isResumePoint) {
-            Icon(
-                imageVector = Icons.Default.Schedule,
-                contentDescription = stringResource(Res.string.cd_in_progress),
-                tint = controlTint,
-                modifier = Modifier.padding(end = 8.dp).size(18.dp),
-            )
+        Box(
+            modifier = Modifier.padding(end = 8.dp).size(18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                isCurrent -> Icon(
+                    imageVector = PlayIcon,
+                    contentDescription = stringResource(Res.string.cd_playing, chapter.name),
+                    tint = controlTint,
+                    modifier = Modifier.size(18.dp),
+                )
+
+                isResumePoint -> Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = stringResource(Res.string.cd_in_progress),
+                    tint = controlTint,
+                    modifier = Modifier.size(18.dp),
+                )
+
+                isPlayed -> Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(Res.string.cd_fully_played),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
         Text(
             text = chapter.name,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (isResumePoint) controlTint else Color.Unspecified,
-            fontWeight = if (isResumePoint) FontWeight.Bold else null,
+            color = when {
+                emphasized -> controlTint
+                isPlayed -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> Color.Unspecified
+            },
+            fontWeight = if (emphasized) FontWeight.Bold else null,
             modifier = Modifier.weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

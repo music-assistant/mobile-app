@@ -20,6 +20,10 @@ data class MediaCollection(
     override val uri: String?,
     override val images: Map<ImageType, ImageInfo>,
     val items: List<AppMediaItem>,
+    /** Server `metadata.fully_played`: every item of the collection was fully played. */
+    val fullyPlayed: Boolean? = null,
+    /** Server `metadata.in_progress`: some item was started or finished, but not all are finished. */
+    val inProgress: Boolean? = null,
 ) : AppMediaItem() {
     // No favorite state, so the copy is the item itself.
     override fun withFavorite(favorite: Boolean?) = this

@@ -1,5 +1,6 @@
 package io.music_assistant.client.data.model.client
 
+import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
@@ -49,6 +50,77 @@ fun Audiobook.resumeChapter(): Chapter? =
     resumePositionMs
         ?.takeIf { it > 0 && fullyPlayed != true }
         ?.let { resolveCurrentChapter(chapters, it / 1000.0, duration)?.chapter }
+
+/** The chapter stored as resume point of a podcast episode, from library data only. */
+fun PodcastEpisode.resumeChapter(): Chapter? =
+    resumePositionMs
+        ?.takeIf { it > 0 && fullyPlayed != true }
+        ?.let { resolveCurrentChapter(metadata?.chapters, it / 1000.0, duration)?.chapter }
+
+/**
+ * Chapter markers of an audiobook or podcast episode chapter list. [currentChapter] is the chapter
+ * playing on the selected player; without live playback [resumeChapter] is the stored library
+ * progress. Chapters before [boundaryChapter] count as played, [fullyPlayed] marks every chapter
+ * as played.
+ */
+data class ChapterPlayback(
+    val currentChapter: Chapter? = null,
+    val resumeChapter: Chapter? = null,
+    val fullyPlayed: Boolean = false,
+) {
+    val boundaryChapter: Chapter? get() = currentChapter ?: resumeChapter
+
+    fun isCurrent(chapter: Chapter): Boolean = currentChapter != null && chapter == currentChapter
+
+    fun isResume(chapter: Chapter): Boolean =
+        currentChapter == null && resumeChapter != null && chapter == resumeChapter
+
+    fun isPlayed(chapters: List<Chapter>, index: Int): Boolean {
+        if (fullyPlayed) return true
+        val boundary = boundaryChapter ?: return false
+        val boundaryIndex = chapters.indexOf(boundary)
+        return boundaryIndex >= 0 && index < boundaryIndex
+    }
+}
+
+/**
+ * Return the chapter markers for this audiobook or podcast episode. A live position on the
+ * selected player wins over the stored resume point; without chapters there are no markers.
+ */
+fun PlayableItem.chapterPlayback(
+    livePositionSec: Double? = null,
+    isLivePlayback: Boolean = false,
+): ChapterPlayback {
+    val chapters = navigationChapters()
+    if (isLivePlayback && livePositionSec != null) {
+        resolveCurrentChapter(chapters, livePositionSec, duration)?.chapter?.let { active ->
+            return ChapterPlayback(currentChapter = active)
+        }
+    }
+    val finished = when (this) {
+        is Audiobook -> fullyPlayed == true
+        is PodcastEpisode -> fullyPlayed == true
+        else -> false
+    }
+    if (finished) return ChapterPlayback(fullyPlayed = true)
+    val resume = when (this) {
+        is Audiobook -> resumeChapter()
+        is PodcastEpisode -> resumeChapter()
+        else -> null
+    }
+    return ChapterPlayback(resumeChapter = resume)
+}
+
+/** Whether the selected player currently has this item as its current queue item (also paused). */
+fun PlayableItem.isCurrentQueueItem(player: PlayerData?): Boolean {
+    val info = player?.queueInfo ?: return false
+    if (info.ended) return false
+    val track = info.currentItem?.track ?: return false
+    if (track.mediaType != mediaType) return false
+    if (track.itemId == itemId && track.provider == provider) return true
+    if (uri != null && track.uri == uri) return true
+    return this is AppMediaItem && track is AppMediaItem && hasAnyMappingFrom(track)
+}
 
 /**
  * Resolves the finite audiobook chapter containing [elapsedSec], or null.

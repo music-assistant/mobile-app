@@ -126,6 +126,11 @@ data class ServerMetadata(
     @SerialName("chapters") val chapters: List<ServerMediaItemChapter>? = null,
     @SerialName("last_refresh") val lastRefresh: Long? = null,
     @SerialName("collections") val collections: List<ServerCollectionMembership>? = null,
+    // Collection only: aggregated played state of the items in the collection.
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    @SerialName("fully_played") val fullyPlayed: Boolean? = null,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    @SerialName("in_progress") val inProgress: Boolean? = null,
 )
 
 /**

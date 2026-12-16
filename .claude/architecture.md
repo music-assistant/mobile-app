@@ -97,7 +97,9 @@ actual class PlatformFeature {
   loads one series. Audiobook details use `Request.Audiobook.getCollectionByTitle` to build the server's
   `audiobook___<title>` ID and fetch each distinct series directly. Changes to a member book refresh its series.
   Home rows from Audiobookshelf can also contain series. Play the series `uri` and the
-  server starts the first book that is not fully played. Android Auto and CarPlay show the flat book list.
+  server starts the first book that is not fully played. Series read `metadata.fully_played` and
+  `metadata.in_progress` and show the played or in-progress badge in lists and grids. Android Auto
+  and CarPlay show the flat book list.
 - **Input sources**: a live input from a server plugin is `MediaType.AUDIO_SOURCE` (`AudioSource`). The server
   puts the sources that a client can start at the `music/browse` root, from server 2.9.0. Play the source `uri`
   with `play_media`. A source never ends, so the long-press menu has "Play now" only. A source has no favorite
@@ -140,11 +142,13 @@ actual class PlatformFeature {
 - **Play modes**: a menu entry or a tap gives a `PlayMode` (`data/play/`), and the screen makes the `PlayRequest`
   from it. `ItemAction.toPlayMode` is the only map from a menu entry to a mode. The queue options are `play`,
   `replace`, `next`, `add` and `replace_next` (insert after the current item and drop the rest; every server 2.x
-  has it). `shuffle=true` ("Play shuffled") and `start_from_beginning` ("Play from beginning") are optional flags
-  of `play_media`. An older server ignores an unknown argument, so `PlayMediaSupport` (`data/model/server/`)
-  gates each flag on its first schema, 52 and 40, and `LocalPlayMediaSupport` carries it to the menus. Offer
-  "Play shuffled" for the containers in `canPlayShuffled` only. Offer "Play from beginning" for a podcast episode
-  with progress only, because the server resets the resume point of an episode and not of an audiobook.
+  has it). `shuffle=true` ("Play shuffled"), `start_from_beginning` ("Play from beginning") and `start_position`
+  (start a podcast episode at a chapter) are optional flags of `play_media`. An older server ignores an unknown
+  argument, so `PlayMediaSupport` (`data/model/server/`) gates each flag on its first schema, 52, 40 and 102, and
+  `LocalPlayMediaSupport` carries it to the menus. Offer "Play shuffled" for the containers in `canPlayShuffled`
+  only. Offer "Play from beginning" for a podcast episode with progress only, because the server resets the
+  resume point of an episode and not of an audiobook. Show the chapters tab of a podcast episode only while
+  `startPosition` is supported; audiobook chapter taps use `start_item`, which every server 2.x has.
   "Play from here to latest" is `PlayFromHere` in `ClickContext.PODCAST`, the episodes tab of a podcast. The car
   bulk action `PLAY_SHUFFLED` has no schema gate, so a server before the flag plays the container in order.
 - **Tap & play**: `TapSettings` (`data/`) decides what a tap on a list item does, like in the web app. Whether a
@@ -257,7 +261,10 @@ actual class PlatformFeature {
   `resume_position_ms`, or the line says "Finished". The server sends no event when the resume position
   changes, so the value does not change while the page is open. The genre chips
   come from `music/genres/genres_for_media_item`, which maps genres to library items only, so an
-  item of a music service gets none. A chip opens the genre page. A playlist shows its `owner` name.
+  item of a music service gets none. A chip opens the genre page. Chapter lists of audiobooks and
+  podcast episodes (`ItemDetailsTab.CHAPTERS`) mark the chapter playing on the selected player, or
+  the stored resume chapter when nothing plays, and the queue dims chapters before the playing one.
+  A playlist shows its `owner` name.
   From server 2.11 (`supportsPlaylistAccess`) a Music Assistant playlist shows its access record
   instead (`PlaylistAccess`, `ownerLine`): "Personal" or the owner, who sees it, and "Collaborative".
   The name of another owner comes from `config/providers/share_candidates`, which needs

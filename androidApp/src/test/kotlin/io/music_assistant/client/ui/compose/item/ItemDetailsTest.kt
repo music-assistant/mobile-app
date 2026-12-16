@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
+import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.ChapterPlayback
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.Album
@@ -53,7 +55,10 @@ import musicassistantclient.composeapp.generated.resources.action_lyrics
 import musicassistantclient.composeapp.generated.resources.action_refresh_item
 import musicassistantclient.composeapp.generated.resources.action_transcript
 import musicassistantclient.composeapp.generated.resources.album_type_ep
+import musicassistantclient.composeapp.generated.resources.cd_fully_played
+import musicassistantclient.composeapp.generated.resources.cd_in_progress
 import musicassistantclient.composeapp.generated.resources.cd_more
+import musicassistantclient.composeapp.generated.resources.cd_playing
 import musicassistantclient.composeapp.generated.resources.cd_refreshing_item
 import musicassistantclient.composeapp.generated.resources.episode_number_season
 import musicassistantclient.composeapp.generated.resources.item_description_more
@@ -242,6 +247,46 @@ class ItemDetailsTest {
             onNode(hasText(chapters[0].name)).assertIsDisplayed()
             onNode(hasText(chapters[1].name)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `audiobook chapters mark the playing chapter and already played ones`() {
+        val audiobook = AppMediaItemFixtures.audiobook(
+            chapters = listOf("Intro", "Middle", "End"),
+        )
+        val chapters = audiobook.chapters!!
+        val playback = ChapterPlayback(currentChapter = chapters[1])
+
+        composeTestRule.setInspectableContent {
+            ItemDetails(
+                state = ItemDetailsViewModel.State(
+                    itemState = DataState.Data(audiobook),
+                    albumsState = DataState.NoData(),
+                    playableItemsState = DataState.NoData(),
+                ),
+                fetchColors = NoColors,
+                chapterPlayback = playback,
+            )
+        }
+
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasText(chapters[0].name)).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithContentDescription(
+            Res.string.cd_fully_played.get(),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasText(chapters[1].name)).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithContentDescription(
+            Res.string.cd_playing.get(chapters[1].name),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.onNodeWithContentDescription(
+            Res.string.cd_in_progress.get(),
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
     }
 
     @Test
@@ -531,6 +576,80 @@ class ItemDetailsTest {
 
         item = book.copy(fullyPlayed = true)
         composeTestRule.onNodeWithText("$total · ${Res.string.item_finished.get()}").assertIsDisplayed()
+    }
+
+    @Test
+    fun `audiobook header shows the in-progress and fully played badge`() {
+        val book = AppMediaItemFixtures.audiobook()
+            .copy(fullyPlayed = false, resumePositionMs = 60_000)
+        var item by mutableStateOf(book)
+
+        composeTestRule.setInspectableContent { ItemHeader(item = item) }
+
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_in_progress.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_fully_played.get()).assertDoesNotExist()
+
+        item = book.copy(fullyPlayed = true)
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_fully_played.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_in_progress.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `episode header shows the in-progress and fully played badge`() {
+        val episode = AppMediaItemFixtures.episode()
+            .copy(fullyPlayed = false, resumePositionMs = 60_000)
+        var item by mutableStateOf(episode)
+
+        composeTestRule.setInspectableContent { ItemHeader(item = item) }
+
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_in_progress.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_fully_played.get()).assertDoesNotExist()
+
+        item = episode.copy(fullyPlayed = true)
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_fully_played.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_in_progress.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `podcast episode chapters mark the playing chapter and already played ones`() {
+        val chapters = listOf(
+            Chapter(position = 1, name = "Intro", start = 0.0, end = 60.0),
+            Chapter(position = 2, name = "Middle", start = 60.0, end = 120.0),
+            Chapter(position = 3, name = "End", start = 120.0, end = 180.0),
+        )
+        val episode = AppMediaItemFixtures.episode(
+            podcast = AppMediaItemFixtures.podcast(),
+            metadata = AppMediaItemFixtures.metadata().copy(chapters = chapters),
+            duration = 180.0,
+            fullyPlayed = false,
+            resumePositionMs = 75_000,
+        )
+
+        composeTestRule.setInspectableContent {
+            ItemDetails(
+                state = episodeState(episode).copy(
+                    userSelectedTab = ItemDetailsTab.CHAPTERS,
+                    startPositionSupported = true,
+                ),
+                fetchColors = NoColors,
+                chapterPlayback = ChapterPlayback(currentChapter = chapters[1]),
+            )
+        }
+
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasText(chapters[0].name)).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithContentDescription(
+            Res.string.cd_fully_played.get(),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasText(chapters[1].name)).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithContentDescription(
+            Res.string.cd_playing.get(chapters[1].name),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 
     @Test

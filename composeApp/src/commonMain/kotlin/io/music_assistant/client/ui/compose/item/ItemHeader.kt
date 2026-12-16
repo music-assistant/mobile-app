@@ -616,13 +616,20 @@ private fun Image(
             badgeSize = 24.dp,
             badgePadding = 8.dp,
         )
-        (item as? PodcastEpisode)?.let {
-            ProgressBadge(
-                fullyPlayed = it.fullyPlayed,
-                resumePositionMs = it.resumePositionMs,
+        when (item) {
+            is PodcastEpisode -> ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = item.resumePositionMs,
                 badgeSize = 24.dp,
                 badgePadding = 8.dp,
             )
+            is Audiobook -> ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = item.resumePositionMs,
+                badgeSize = 24.dp,
+                badgePadding = 8.dp,
+            )
+            else -> Unit
         }
     }
 }

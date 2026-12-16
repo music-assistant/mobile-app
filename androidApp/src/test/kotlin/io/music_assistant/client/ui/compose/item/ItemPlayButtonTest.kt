@@ -16,6 +16,7 @@ import musicassistantclient.composeapp.generated.resources.action_insert_next
 import musicassistantclient.composeapp.generated.resources.action_insert_next_and_play
 import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.action_play_now
+import musicassistantclient.composeapp.generated.resources.action_resume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,74 @@ class ItemPlayButtonTest {
 
         composeTestRule.onNodeWithText(Res.string.action_play.get()).performClick()
         assertEquals(PlayMode(option = null), mode)
+    }
+
+    @Test
+    fun `an audiobook with saved progress offers 'Resume'`() {
+        val item = AppMediaItemFixtures.audiobook()
+            .copy(fullyPlayed = false, resumePositionMs = 60_000)
+        var mode: PlayMode? = null
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = { mode = it })
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.action_resume.get()).performClick()
+        assertEquals(PlayMode(option = null), mode)
+    }
+
+    @Test
+    fun `a finished audiobook offers 'Play'`() {
+        val item = AppMediaItemFixtures.audiobook()
+            .copy(fullyPlayed = true, resumePositionMs = 60_000)
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = {})
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertExists()
+        composeTestRule.onNodeWithText(Res.string.action_resume.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an unplayed audiobook offers 'Play'`() {
+        val item = AppMediaItemFixtures.audiobook()
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = {})
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertExists()
+        composeTestRule.onNodeWithText(Res.string.action_resume.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a podcast episode with saved progress offers 'Resume'`() {
+        val item = AppMediaItemFixtures.episode()
+            .copy(fullyPlayed = false, resumePositionMs = 60_000)
+        var mode: PlayMode? = null
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = { mode = it })
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.action_resume.get()).performClick()
+        assertEquals(PlayMode(option = null), mode)
+    }
+
+    @Test
+    fun `a finished podcast episode offers 'Play'`() {
+        val item = AppMediaItemFixtures.episode()
+            .copy(fullyPlayed = true, resumePositionMs = 60_000)
+
+        composeTestRule.setContent {
+            ItemPlayButton(item = item, onPlayClick = {})
+        }
+
+        composeTestRule.onNodeWithText(Res.string.action_play.get()).assertExists()
+        composeTestRule.onNodeWithText(Res.string.action_resume.get()).assertDoesNotExist()
     }
 
     @Test
