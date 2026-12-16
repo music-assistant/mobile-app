@@ -90,7 +90,6 @@ class SortOptionTest {
             SubItemContext.ARTIST_ALL_ALBUMS,
             SubItemContext.ARTIST_LIBRARY_ALBUMS,
             SubItemContext.ARTIST_AUDIOBOOKS,
-            SubItemContext.ARTIST_SIMILAR_ARTISTS,
         ).forEach {
             assertEquals(SortOption(SortField.ORIGINAL), SortConfig.defaultFor(it))
             assertTrue(SortConfig.isUserSortable(it))

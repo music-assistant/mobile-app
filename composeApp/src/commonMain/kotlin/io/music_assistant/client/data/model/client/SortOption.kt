@@ -109,7 +109,6 @@ object SortConfig {
         SubItemContext.ARTIST_DISCOGRAPHY,
         -> listOf(SortField.ORIGINAL, SortField.NAME, SortField.ARTIST_NAME, SortField.YEAR)
         SubItemContext.ARTIST_AUDIOBOOKS -> listOf(SortField.ORIGINAL, SortField.NAME, SortField.DURATION)
-        SubItemContext.ARTIST_SIMILAR_ARTISTS -> listOf(SortField.ORIGINAL, SortField.NAME)
     }
 
     /**
@@ -131,7 +130,6 @@ object SortConfig {
         SubItemContext.ARTIST_APPEARS_ON,
         SubItemContext.ARTIST_DISCOGRAPHY,
         SubItemContext.ARTIST_AUDIOBOOKS,
-        SubItemContext.ARTIST_SIMILAR_ARTISTS,
         -> SortOption(SortField.ORIGINAL)
         else -> SortOption(SortField.NAME)
     }
@@ -160,9 +158,6 @@ enum class SubItemContext {
 
     // The audiobooks of an author or a narrator, in the library and on a provider.
     ARTIST_AUDIOBOOKS,
-
-    // The server orders similar artists by similarity.
-    ARTIST_SIMILAR_ARTISTS,
 }
 
 fun <T> List<T>.clientSorted(option: SortOption, context: SubItemContext? = null): List<T> {

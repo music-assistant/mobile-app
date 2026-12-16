@@ -298,8 +298,7 @@ actual class PlatformFeature {
   (`PlayedFilter`, one setting for all podcasts). The app sends `fully_played=false` and filters the
   answer as well, because a 2.10 server ignores the argument.
 - **Artist rows**: `ArtistDetailsViewModel` gives a singer the rows Top tracks, Albums, Singles & EPs,
-  Appears on, two Discography rows and Similar artists, like the web frontend. The biography stays in
-  the page header. Albums and Singles & EPs list the same sources: the
+  Appears on and two Discography rows, like the web frontend. Albums and Singles & EPs list the same sources: the
   library first, then each provider instance. `FetchArtistItemsUseCase` fetches each source once, and
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
   An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
@@ -320,19 +319,16 @@ actual class PlatformFeature {
   `ArtistRow` (`ui/compose/item/artist/ArtistRows.kt`) holds the web row ids in the web default
   order. `ArtistRow.available` gives the rows that an artist can have, and `visibleArtistRows`
   applies the layout. The second discography row is hidden while the first is hidden, until the
-  user shows or hides it. The web rows that the app does not render (`bio`, `provider_mappings`,
-  `artwork`) keep their saved state. Only the visible rows load, and a row
+  user shows or hides it. The web rows that the app does not render (`bio`, `similar_artists`,
+  `provider_mappings`, `artwork`) keep their saved state. Similar artists stay in a sheet of the
+  ⋮ menu for every artist, because a similar-artist lookup can take long. Only the visible rows load, and a row
   loads when it shows the first time. A change from the web shows on the next app foreground.
 
-  Similar artists (`music/artists/similar_artists`, 25 items) has the sources of Top tracks: for
-  a library artist the merged listing, then each mapped music provider and each metadata or plugin
-  provider with the `similar_artists` feature, through `provider_filter`. A provider artist has
-  its own provider only.
-
-  A library artist keeps the source of Top tracks, Albums, Singles & EPs and Similar artists in the
-  `artist.rowSources` user preference, like the web: `all` (a merged listing), `library`, or
+  A library artist keeps the source of Top tracks, Albums and Singles & EPs in the
+  `artist.rowSources` user preference, like the web: `all` (the merged top tracks), `library`, or
   a provider instance id (`ItemList.rowSource`). The picker lists the sources that have items, and
-  a pick saves it. Albums and Singles & EPs also offer "Automatic" (`RowSourceChoice.Automatic`),
+  a pick saves it. For a library artist with a provider, Albums and Singles & EPs also offer
+  "Automatic" (`RowSourceChoice.Automatic`),
   which removes the saved source, so the row shows the first source with items: the library
   first. A saved source applies when the row loads (`savedSourceOption`). An account that is gone
   falls back to another account of the same streaming service, else to the default. A provider

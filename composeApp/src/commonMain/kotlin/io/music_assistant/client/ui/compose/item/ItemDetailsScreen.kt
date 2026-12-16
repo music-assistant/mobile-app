@@ -35,6 +35,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -133,7 +134,6 @@ import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.toDisplayString
 import kotlinx.coroutines.flow.StateFlow
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.action_similar_artists
 import musicassistantclient.composeapp.generated.resources.album_disc_header
 import musicassistantclient.composeapp.generated.resources.album_disc_header_with_subtitle
 import musicassistantclient.composeapp.generated.resources.artist_section_albums
@@ -208,6 +208,7 @@ fun ItemDetailsScreen(
         onPlayableItemsQueryChanged = itemDetailsViewModel::onPlayableItemsQueryChanged,
         onEpisodesPlayedFilterToggled = itemDetailsViewModel::onEpisodesPlayedFilterToggled,
         onTabSelected = itemDetailsViewModel::onTabSelected,
+        onLoadSimilarArtists = itemDetailsViewModel::loadSimilarArtists,
         onRefreshPlaylist = itemDetailsViewModel::refreshPlaylistTracks,
         refreshAction = refreshAction,
         onRefreshItem = itemDetailsViewModel::refreshItem,
@@ -244,6 +245,7 @@ fun ItemDetails(
     onPlayableItemsQueryChanged: (String?) -> Unit = {},
     onEpisodesPlayedFilterToggled: () -> Unit = {},
     onTabSelected: (ItemDetailsTab) -> Unit = {},
+    onLoadSimilarArtists: () -> Unit = {},
     onRefreshPlaylist: () -> Unit = {},
     refreshAction: RefreshItemAction? = null,
     onRefreshItem: () -> Unit = {},
@@ -352,6 +354,7 @@ fun ItemDetails(
                         onEpisodesPlayedFilterToggled = onEpisodesPlayedFilterToggled,
                         contentPadding = contentPadding,
                         onTabSelected = onTabSelected,
+                        onLoadSimilarArtists = onLoadSimilarArtists,
                         onRefreshPlaylist = onRefreshPlaylist,
                         refreshAction = refreshAction,
                         onRefreshItem = onRefreshItem,
@@ -403,6 +406,7 @@ private fun ItemContent(
     onEpisodesPlayedFilterToggled: () -> Unit,
     contentPadding: PaddingValues,
     onTabSelected: (ItemDetailsTab) -> Unit,
+    onLoadSimilarArtists: () -> Unit,
     onRefreshPlaylist: () -> Unit,
     refreshAction: RefreshItemAction?,
     onRefreshItem: () -> Unit,
@@ -412,6 +416,13 @@ private fun ItemContent(
     // Tabs, the loading gate, and the selected tab are all derived in ItemDetailsViewModel.State.
     val tabs = state.tabs
 
+    // Similar-artists sheet visibility. Saveable so it survives rotation; the load is driven by the
+    // effect below rather than the click, so after process death the reopened sheet re-fetches
+    // (VM state reset to NoData) instead of showing a blank list.
+    var showSimilarArtists by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showSimilarArtists) {
+        if (showSimilarArtists) onLoadSimilarArtists()
+    }
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     var showDescription by rememberSaveable { mutableStateOf(false) }
     val description = remember(item) { item.itemDescription() }
@@ -485,6 +496,7 @@ private fun ItemContent(
                 libraryActions = libraryActions,
                 playlistActions = playlistActions.takeIf { item.supportsAddToPlaylist },
                 navigateToItem = onNavigateClick,
+                onSimilarArtistsClick = { showSimilarArtists = true },
                 onLyricsClick = state.lyrics?.let { { showLyrics = true } },
                 // force_refresh is a playlist-tracks-only server argument, so no other
                 // media type gets the action.
@@ -582,6 +594,18 @@ private fun ItemContent(
         }
     }
 
+    if (showSimilarArtists) {
+        SimilarArtistsSheet(
+            state = state.similarArtistsState,
+            viewMode = viewModeProvider(MediaType.ARTIST),
+            onNavigateClick = onNavigateClick,
+            onPlayClick = onPlayChildClick,
+            playlistActions = playlistActions,
+            libraryActions = libraryActions,
+            onDismiss = { showSimilarArtists = false },
+        )
+    }
+
     state.lyrics?.takeIf { showLyrics }?.let { lyrics ->
         LyricsSheet(
             lyrics = lyrics,
@@ -627,7 +651,6 @@ private fun TabsBar(
         SubItemContext.ARTIST_APPEARS_ON,
         SubItemContext.ARTIST_DISCOGRAPHY,
         SubItemContext.ARTIST_AUDIOBOOKS,
-        SubItemContext.ARTIST_SIMILAR_ARTISTS,
             -> playableItemsSortOption
 
         null -> null
@@ -1248,13 +1271,6 @@ private fun ArtistContent(
                 row,
                 Res.string.artist_section_discography,
                 artistDetailsViewModel.discographySecond.section,
-            )
-
-            ArtistRow.SIMILAR_ARTISTS -> ArtistRowContent(
-                row,
-                Res.string.action_similar_artists,
-                artistDetailsViewModel.similarArtists.section,
-                artistDetailsViewModel.similarArtists::select,
             )
 
             ArtistRow.AUDIOBOOKS ->

@@ -8,9 +8,8 @@ import io.music_assistant.client.data.model.client.arrangeRows
 /**
  * The rows of the artist page that this client renders, in the default order of the web
  * frontend (`components/artist/artistRows.ts`). [key] is the id in the `artist.rows` user
- * preference. The web rows that this client does not render (`bio`, `provider_mappings`,
- * `artwork`) keep their saved state, because [RowsConfig] keeps every id. The biography stays in
- * the page header.
+ * preference. The web rows that this client does not render (`bio`, `similar_artists`,
+ * `provider_mappings`, `artwork`) keep their saved state, because [RowsConfig] keeps every id.
  */
 enum class ArtistRow(
     val key: String,
@@ -26,7 +25,6 @@ enum class ArtistRow(
     APPEARS_ON("appears_on", Audience.MUSIC, libraryOnly = true),
     DISCOGRAPHY("discography", Audience.MUSIC, libraryOnly = true),
     DISCOGRAPHY_SECOND("discography_second", Audience.MUSIC, libraryOnly = true, hiddenWith = DISCOGRAPHY),
-    SIMILAR_ARTISTS("similar_artists", Audience.MUSIC),
     AUDIOBOOKS("audiobooks", Audience.AUDIOBOOK, libraryOnly = true),
     AUDIOBOOKS_ALL("audiobooks_all", Audience.AUDIOBOOK),
     ;

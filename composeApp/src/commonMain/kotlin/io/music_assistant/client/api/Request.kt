@@ -893,18 +893,15 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             providerFilter = providerFilter,
         )
 
-        /** [providerFilter] narrows the merged answer of a library artist to one provider instance. */
         fun getSimilarArtists(
             itemId: String,
             providerInstanceIdOrDomain: String,
-            providerFilter: String? = null,
-            limit: Int = 25,
+            limit: Int = 15,
         ) = Library.subItems(
             APICommands.MUSIC_ARTISTS_SIMILAR_ARTISTS,
             itemId,
             providerInstanceIdOrDomain,
             limit = limit,
-            providerFilter = providerFilter,
         )
 
         /** The albums a library artist appears on without being an album artist (server 2.11). */

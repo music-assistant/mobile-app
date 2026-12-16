@@ -21,6 +21,5 @@ fun SubItemContext.toClickContext(): ClickContext? = when (this) {
     SubItemContext.ARTIST_APPEARS_ON,
     SubItemContext.ARTIST_DISCOGRAPHY,
     SubItemContext.ARTIST_AUDIOBOOKS,
-    SubItemContext.ARTIST_SIMILAR_ARTISTS,
     -> null
 }

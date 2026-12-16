@@ -26,6 +26,7 @@ import io.music_assistant.client.ui.compose.item.ItemList
 import io.music_assistant.client.ui.compose.item.select
 import io.music_assistant.client.ui.compose.item.toRequests
 import io.music_assistant.client.utils.mapState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The rows of an artist page. A singer has [albums], [singles], [appearsOn], [discography],
- * [discographySecond], [topTracks] and [similarArtists]. An author or a narrator has [library] and [all].
+ * [discographySecond] and [topTracks]. An author or a narrator has [library] and [all].
  * [visibleRows] gives the rows the page shows, from the `artist.rows` user preference that the
  * web frontend shares, and only those rows load.
  */
@@ -47,18 +48,20 @@ class ArtistDetailsViewModel(
     private val mediaItemRepository: MediaItemRepository,
     private val providerRepository: ProviderRepository,
     private val userPreferences: UserPreferences,
-    schemaVersion: () -> Int?,
+    private val schemaVersion: () -> Int?,
 ) : ViewModel() {
     private val fetchArtistItemsUseCase = FetchArtistItemsUseCase(mediaItemRepository)
 
     // An author or a narrator has audiobooks where a singer has albums, and no top tracks.
     private val audiobookType = artist.artistType?.takeIf { artist.isAudiobookArtist }
 
-    private val availableRows = ArtistRow.available(
-        audience = if (audiobookType != null) ArtistRow.Audience.AUDIOBOOK else ArtistRow.Audience.MUSIC,
-        isLibraryItem = artist.isLibraryItem,
-        libraryListings = supportsArtistAppearsOnAndDiscography(schemaVersion()),
-    )
+    // Read on each use: the schema can arrive after the page opens.
+    private val availableRows: List<ArtistRow>
+        get() = ArtistRow.available(
+            audience = if (audiobookType != null) ArtistRow.Audience.AUDIOBOOK else ArtistRow.Audience.MUSIC,
+            isLibraryItem = artist.isLibraryItem,
+            libraryListings = supportsArtistAppearsOnAndDiscography(schemaVersion()),
+        )
 
     /** The rows the page shows, in the user's order. */
     val visibleRows: StateFlow<List<ArtistRow>> =
@@ -69,7 +72,6 @@ class ArtistDetailsViewModel(
     val albums = SourceRow(ArtistRow.ALBUMS, automatic = true)
     val singles = SourceRow(ArtistRow.SINGLES_EPS, automatic = true)
     val topTracks = SourceRow(ArtistRow.TOP_TRACKS) { items -> items.filterIsInstance<Track>() }
-    val similarArtists = SourceRow(ArtistRow.SIMILAR_ARTISTS) { items -> items.filterIsInstance<Artist>() }
     val all = SourceRow(row = null) { items -> items.filterIsInstance<Audiobook>() }
 
     private val libraryItems = itemList(mediaItemRepository)
@@ -133,10 +135,6 @@ class ArtistDetailsViewModel(
 
                 ArtistRow.DISCOGRAPHY -> discography.load(artist, row.discographyTypes(types))
                 ArtistRow.DISCOGRAPHY_SECOND -> discographySecond.load(artist, row.discographyTypes(types))
-                ArtistRow.SIMILAR_ARTISTS -> viewModelScope.launch {
-                    val providers = if (artist.isLibraryItem) loadedProviders() else emptyList()
-                    similarArtists.show(fetchArtistItemsUseCase.run(artist.similarArtistsOptions(providers)))
-                }
                 ArtistRow.AUDIOBOOKS -> audiobookType?.let { type ->
                     viewModelScope.launch {
                         val request = Request.Artist.getAudiobooks(
@@ -208,6 +206,9 @@ class ArtistDetailsViewModel(
         private val items = itemList(mediaItemRepository)
         private val listing = MutableStateFlow<ItemList.ArtistDiscography?>(null)
 
+        // A load for other types replaces the one in flight, so an old answer cannot land last.
+        private var loading: Job? = null
+
         val section: StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
             .combine(listing) { state, list ->
                 state.map { Section((list?.select(it) ?: it).take(ARTIST_SECTION_LIMIT), list) }
@@ -217,7 +218,8 @@ class ArtistDetailsViewModel(
         internal fun load(artist: Artist, types: List<AlbumType>) {
             val list = ItemList.ArtistDiscography(artist.itemId, types)
             listing.value = list
-            viewModelScope.launch { items.set(list.toRequests()) }
+            loading?.cancel()
+            loading = viewModelScope.launch { items.set(list.toRequests()) }
         }
     }
 
@@ -240,6 +242,10 @@ class ArtistDetailsViewModel(
 
         private val savedKey: String? get() = row?.key?.takeIf { artist.isLibraryItem }
 
+        // Like the web: only a library artist with a provider gets a choice between them.
+        private val offersAutomatic: Boolean
+            get() = automatic && savedKey != null && artist.providerGroups().isNotEmpty()
+
         val section: StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
             .combine(providerFilter) { state, filter ->
                 state.map {
@@ -249,16 +255,11 @@ class ArtistDetailsViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, DataState.Loading())
 
+        /** Shows a fetch of every source: its sources with items are the options. */
         internal suspend fun show(result: ArtistItems?) {
             result ?: return items.setEmpty()
-            defaultList = result.itemList
-            val saved = savedKey?.let { userPreferences.artistRowSources.value[it] }
-            val chosen = saved?.let { savedSourceOption(result.options, it, loadedProviders()) }
-            val choices = result.options.map(RowSourceChoice::Fixed)
-            providerFilter.value = Section.ProviderFilter(
-                current = chosen ?: result.itemList,
-                options = if (automatic) listOf(RowSourceChoice.Automatic) + choices else choices,
-            )
+            val chosen = savedOption(result.options)
+            offer(result.options, default = result.itemList, current = chosen ?: result.itemList)
             // The fetch answered the default source only.
             if (chosen != null && chosen != result.itemList) {
                 items.set(chosen.toRequests())
@@ -266,6 +267,19 @@ class ArtistDetailsViewModel(
                 items.set(result.items, result.itemList.toRequests())
             }
         }
+
+        private fun offer(options: List<ItemList>, default: ItemList, current: ItemList) {
+            defaultList = default
+            val choices = options.map(RowSourceChoice::Fixed)
+            providerFilter.value = Section.ProviderFilter(
+                current = current,
+                options = if (offersAutomatic) listOf(RowSourceChoice.Automatic) + choices else choices,
+            )
+        }
+
+        private suspend fun savedOption(options: List<ItemList>): ItemList? =
+            savedKey?.let { userPreferences.artistRowSources.value[it] }
+                ?.let { saved -> savedSourceOption(options, saved, ::loadedProviders) }
 
         fun select(choice: RowSourceChoice) {
             val itemList = when (choice) {
