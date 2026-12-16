@@ -8,26 +8,26 @@ import androidx.compose.animation.fadeOut
 import androidx.navigation3.scene.Scene
 import androidx.navigationevent.NavigationEvent
 
-private const val DEFAULT_TRANSITION_DURATION_MILLISECOND = 700
+private const val TRANSITION_DURATION_MILLISECOND = 500
 
 actual fun <T : Any> transitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
     ContentTransform(
-        fadeIn(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
-        fadeOut(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
+        fadeIn(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
+        fadeOut(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
     )
 }
 
 actual fun <T : Any> popTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
     ContentTransform(
-        fadeIn(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
-        fadeOut(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
+        fadeIn(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
+        fadeOut(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
     )
 }
 
 actual fun <T : Any> predictivePopTransitionSpec():
         AnimatedContentTransitionScope<Scene<T>>.(@NavigationEvent.SwipeEdge Int) -> ContentTransform = {
     ContentTransform(
-        fadeIn(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
-        fadeOut(animationSpec = tween(DEFAULT_TRANSITION_DURATION_MILLISECOND)),
+        fadeIn(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
+        fadeOut(animationSpec = tween(TRANSITION_DURATION_MILLISECOND)),
     )
 }
