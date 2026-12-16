@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.ImageType
@@ -1294,8 +1295,8 @@ private fun ArtistContent(
                 item(key = row.key) {
                     val content = artistRowContent(artistDetailsViewModel, row)
                     val sectionData by content.section.collectAsStateWithLifecycle()
+                    val types = content.types?.collectAsStateWithLifecycle()?.value
                     val sectionRow: @Composable () -> Unit = {
-                        val types = (sectionData.dataOrNull?.itemList as? ItemList.ArtistDiscography)?.types
                         SectionRow(
                             artist = artist,
                             sectionData = sectionData,
@@ -1362,20 +1363,28 @@ private fun artistRowContent(viewModel: ArtistDetailsViewModel, row: ArtistRow):
         ArtistRowContent(Res.string.artist_section_singles_eps, viewModel.singles.section, viewModel.singles::select)
 
     ArtistRow.APPEARS_ON -> ArtistRowContent(Res.string.artist_section_appears_on, viewModel.appearsOn)
-    ArtistRow.DISCOGRAPHY -> ArtistRowContent(Res.string.artist_section_discography, viewModel.discography.section)
-    ArtistRow.DISCOGRAPHY_SECOND ->
-        ArtistRowContent(Res.string.artist_section_discography, viewModel.discographySecond.section)
+    ArtistRow.DISCOGRAPHY -> viewModel.discography.let {
+        ArtistRowContent(Res.string.artist_section_discography, it.section, types = it.types)
+    }
+
+    ArtistRow.DISCOGRAPHY_SECOND -> viewModel.discographySecond.let {
+        ArtistRowContent(Res.string.artist_section_discography, it.section, types = it.types)
+    }
 
     ArtistRow.AUDIOBOOKS -> ArtistRowContent(Res.string.artist_section_in_library, viewModel.library)
     ArtistRow.AUDIOBOOKS_ALL ->
         ArtistRowContent(Res.string.artist_section_all_audiobooks, viewModel.all.section, viewModel.all::select)
 }
 
-/** One row of an artist page. A row without [onSourceSelected] has no source picker. */
+/**
+ * One row of an artist page. A row without [onSourceSelected] has no source picker, and a row
+ * without [types] has no release type picker.
+ */
 private class ArtistRowContent(
     val title: StringResource,
     val section: StateFlow<DataState<Section<AppMediaItem>>>,
     val onSourceSelected: (RowSourceChoice) -> Unit = {},
+    val types: StateFlow<List<AlbumType>>? = null,
 )
 
 @Composable

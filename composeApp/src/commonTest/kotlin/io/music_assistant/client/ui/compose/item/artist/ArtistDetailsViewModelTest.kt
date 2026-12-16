@@ -376,6 +376,8 @@ class ArtistDetailsViewModelTest {
 
         // A Loading row drops its header, and with it the open type menu.
         assertEquals(listOf("album"), discographyNames(viewModel))
+        // The picker ticks the saved types before their releases load.
+        assertEquals(listOf(AlbumType.ALBUM, AlbumType.EP), viewModel.discography.types.value)
         repository.release.complete(Unit)
         runCurrent()
         assertEquals(listOf("album"), discographyNames(viewModel))

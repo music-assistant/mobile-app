@@ -101,8 +101,8 @@ class ArtistDetailsViewModel(
     private val appearsOnItems = itemList(mediaItemRepository)
     val appearsOn = fixedRow(appearsOnItems, { artist -> ItemList.ArtistAppearsOn(artist.itemId) })
 
-    val discography = DiscographyRow()
-    val discographySecond = DiscographyRow()
+    val discography = DiscographyRow(ArtistRow.DISCOGRAPHY)
+    val discographySecond = DiscographyRow(ArtistRow.DISCOGRAPHY_SECOND)
 
     // What each loaded row was loaded with: a row loads when it shows the first time, and again
     // when that changes. The artist page reloads every row on an update of the artist.
@@ -286,7 +286,10 @@ class ArtistDetailsViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, DataState.Loading())
 
     /** A discography row: the releases of its types, which the user picks for each row. */
-    inner class DiscographyRow {
+    inner class DiscographyRow(row: ArtistRow) {
+        /** The saved types of the row. They change at once, before their releases load. */
+        val types: StateFlow<List<AlbumType>> = discographyTypes.mapState(row::discographyTypes)
+
         private val items = itemList(mediaItemRepository)
         private val listing = MutableStateFlow<ItemList.ArtistDiscography?>(null)
 
