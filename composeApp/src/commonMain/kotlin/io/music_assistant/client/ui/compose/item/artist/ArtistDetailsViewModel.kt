@@ -57,13 +57,17 @@ class ArtistDetailsViewModel(
     // An author or a narrator has audiobooks where a singer has albums, and no top tracks.
     private val audiobookType = artist.artistType?.takeIf { artist.isAudiobookArtist }
 
+    // The artist as the last update gives it: an update can make it a library artist.
+    private val current = MutableStateFlow(artist)
+
     // Read on each use: the schema can arrive after the page opens.
-    private val availableRows: List<ArtistRow>
-        get() = ArtistRow.available(
-            audience = if (audiobookType != null) ArtistRow.Audience.AUDIOBOOK else ArtistRow.Audience.MUSIC,
-            isLibraryItem = artist.isLibraryItem,
-            libraryListings = supportsArtistAppearsOnAndDiscography(schemaVersion()),
-        )
+    private val availableRows: List<ArtistRow> get() = availableRows(current.value)
+
+    private fun availableRows(artist: Artist) = ArtistRow.available(
+        audience = if (audiobookType != null) ArtistRow.Audience.AUDIOBOOK else ArtistRow.Audience.MUSIC,
+        isLibraryItem = artist.isLibraryItem,
+        libraryListings = supportsArtistAppearsOnAndDiscography(schemaVersion()),
+    )
 
     // The layout of the last Done or reset, shown until the server holds it.
     private val pending = MutableStateFlow<RowsConfig?>(null)
@@ -74,7 +78,8 @@ class ArtistDetailsViewModel(
     private val editing = MutableStateFlow<RowsConfig?>(null)
 
     /** The rows the page shows, in the user's order. */
-    val visibleRows: StateFlow<List<ArtistRow>> = layout.mapState { visibleArtistRows(availableRows, it) }
+    val visibleRows: StateFlow<List<ArtistRow>> =
+        layout.combineState(current) { saved, artist -> visibleArtistRows(availableRows(artist), saved) }
 
     /** In edit mode, every row the artist can have, each with its visibility, the visible rows first; else null. */
     val editedRows: StateFlow<List<Pair<ArtistRow, Boolean>>?> =
@@ -90,11 +95,11 @@ class ArtistDetailsViewModel(
     private val libraryItems = itemList(mediaItemRepository)
     val library = fixedRow(
         libraryItems,
-        audiobookType?.let { ItemList.ArtistLibraryAudiobooks(artist.itemId, it) },
+        { artist -> audiobookType?.let { ItemList.ArtistLibraryAudiobooks(artist.itemId, it) } },
     ) { items -> items.filterIsInstance<Audiobook>() }
 
     private val appearsOnItems = itemList(mediaItemRepository)
-    val appearsOn = fixedRow(appearsOnItems, ItemList.ArtistAppearsOn(artist.itemId))
+    val appearsOn = fixedRow(appearsOnItems, { artist -> ItemList.ArtistAppearsOn(artist.itemId) })
 
     val discography = DiscographyRow()
     val discographySecond = DiscographyRow()
@@ -102,7 +107,6 @@ class ArtistDetailsViewModel(
     // What each loaded row was loaded with: a row loads when it shows the first time, and again
     // when that changes. The artist page reloads every row on an update of the artist.
     private val loaded = mutableMapOf<ArtistRow, Any>()
-    private var current = artist
 
     init {
         viewModelScope.launch {
@@ -115,8 +119,8 @@ class ArtistDetailsViewModel(
                 when (it) {
                     is MediaItemChange.Updated -> {
                         if (artist.hasAnyMappingFrom(it.item)) {
-                            current = it.item as Artist
                             loaded.clear()
+                            current.value = it.item as Artist
                             load(visibleRows.value, discographyTypes.value)
                         }
                     }
@@ -193,7 +197,7 @@ class ArtistDetailsViewModel(
     }
 
     private fun load(rows: List<ArtistRow>, types: Map<String, List<String>>) {
-        val artist = current
+        val artist = current.value
         rows.forEach { row ->
             val key: Any = if (row.isDiscography) row.discographyTypes(types) else Unit
             if (loaded[row] == key) return@forEach
@@ -254,7 +258,7 @@ class ArtistDetailsViewModel(
         // because on server 2.10.x a provider without an artist-tracks endpoint would make the
         // server fetch the tracks of every release.
         val items = fetchArtistItemsUseCase.run(artist.topTracksOptions(providers))
-            ?: libraryTrackFallback()
+            ?: libraryTrackFallback(artist)
         topTracks.show(items)
     }
 
@@ -263,20 +267,22 @@ class ArtistDetailsViewModel(
      * empty. The newest-first order comes from ItemList.select, so reloads keep it. Null for a
      * provider artist or without tracks.
      */
-    private suspend fun libraryTrackFallback(): ArtistItems? {
+    private suspend fun libraryTrackFallback(artist: Artist): ArtistItems? {
         if (!artist.isLibraryItem) return null
         val items = fetchArtistItemsUseCase.run(listOf(ItemList.ArtistTracks(artist.itemId)))
             ?: return null
         return items
     }
 
-    /** A row without a source picker. */
+    /** A row without a source picker; its "View all" list comes from the current artist. */
     private fun fixedRow(
         items: MediaItemDataMediator,
-        itemList: ItemList?,
+        itemList: (Artist) -> ItemList?,
         transform: (List<AppMediaItem>) -> List<AppMediaItem> = { it },
     ): StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
-        .map { state -> state.map { Section(transform(it).take(ARTIST_SECTION_LIMIT), itemList) } }
+        .combine(current) { state, artist ->
+            state.map { Section(transform(it).take(ARTIST_SECTION_LIMIT), itemList(artist)) }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DataState.Loading())
 
     /** A discography row: the releases of its types, which the user picks for each row. */
@@ -327,11 +333,11 @@ class ArtistDetailsViewModel(
         // The source that the row shows without a saved one: the first source with items.
         private var defaultList: ItemList? = null
 
-        private val savedKey: String? get() = row?.key?.takeIf { artist.isLibraryItem }
+        private val savedKey: String? get() = row?.key?.takeIf { current.value.isLibraryItem }
 
         // Like the web: only a library artist with a provider gets a choice between them.
         private val offersAutomatic: Boolean
-            get() = automatic && savedKey != null && artist.providerGroups().isNotEmpty()
+            get() = automatic && savedKey != null && current.value.providerGroups().isNotEmpty()
 
         val section: StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
             .combine(providerFilter) { state, filter ->

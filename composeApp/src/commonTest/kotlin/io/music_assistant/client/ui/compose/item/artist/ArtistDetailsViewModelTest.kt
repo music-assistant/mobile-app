@@ -13,12 +13,14 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.ui.compose.common.DataState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -377,6 +379,29 @@ class ArtistDetailsViewModelTest {
         repository.release.complete(Unit)
         runCurrent()
         assertEquals(listOf("album"), discographyNames(viewModel))
+    }
+
+    @Test
+    fun `an update that makes the artist a library artist shows and loads the library rows`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val providerArtist = AppMediaItemFixtures.artist(itemId = "1")
+        val changes = MutableSharedFlow<MediaItemChange>(extraBufferCapacity = 1)
+        val rows = emptyRows(providerArtist)
+        val viewModel = viewModel(
+            providerArtist,
+            object : MediaItemRepository by rows {
+                override val itemChanges = changes
+            },
+            schemaVersion = SERVER_2_11_SCHEMA,
+        )
+        runCurrent()
+        assertFalse(ArtistRow.APPEARS_ON in viewModel.visibleRows.value)
+
+        changes.emit(MediaItemChange.Updated(libraryArtist()))
+        runCurrent()
+
+        assertContains(viewModel.visibleRows.value, ArtistRow.APPEARS_ON)
+        assertContains(rows.commands, APICommands.MUSIC_ARTISTS_ARTIST_APPEARS_ON)
     }
 
     private fun discographyNames(viewModel: ArtistDetailsViewModel) =
