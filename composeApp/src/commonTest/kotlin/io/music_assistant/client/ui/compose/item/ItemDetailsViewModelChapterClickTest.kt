@@ -13,8 +13,10 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.testAudiobook
 import io.music_assistant.client.data.model.client.testPodcastEpisode
+import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
 import io.music_assistant.client.data.repository.LyricsRepository
@@ -74,6 +76,11 @@ class ItemDetailsViewModelChapterClickTest {
             lyricsRepository = LyricsRepository(repository, client, backgroundScope),
             playlistTransfer = PlaylistTransfer(client, RecordingFileSharer()),
             librarySortRepository = LibrarySortRepository(client),
+            bookmarkRepository = BookmarkRepository(
+                client,
+                ProviderRepository(client, backgroundScope),
+                MutableStateFlow(GrantedScopes.NONE),
+            ),
             itemId = item.itemId,
             mediaType = item.mediaType,
             providerId = item.provider,

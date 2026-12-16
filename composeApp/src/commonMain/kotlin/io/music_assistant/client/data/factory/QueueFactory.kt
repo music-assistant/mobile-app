@@ -37,6 +37,7 @@ class QueueFactory(
             elapsedTime = elapsedTime,
             elapsedTimeLastUpdated = elapsedTimeLastUpdated,
             currentItem = currentItem?.let(::createTrack),
+            playbackState = state,
             radioSource = radioSource?.let { mediaItemFactory.createList(it) } ?: emptyList(),
             isDynamicPlaylist = isDynamic,
             sources = sources?.let { mediaItemFactory.createList(it) }.orEmpty(),

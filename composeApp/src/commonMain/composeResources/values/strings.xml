@@ -413,6 +413,15 @@
   <string name="media_type_artists">Artists</string>
   <string name="media_type_audiobooks">Audiobooks</string>
   <string name="media_type_chapters">Chapters</string>
+  <string name="bookmarks">Bookmarks</string>
+  <string name="chapters_and_bookmarks">Chapters &amp; bookmarks</string>
+  <string name="chapter_filter_all">All</string>
+  <string name="add_bookmark">Add bookmark</string>
+  <string name="rename_bookmark">Rename bookmark</string>
+  <string name="delete_bookmark">Delete bookmark</string>
+  <string name="delete_bookmark_confirm">Delete the bookmark "%1$s"?</string>
+  <string name="bookmark_name">Name</string>
+  <string name="play_from_position">Play from %1$s</string>
   <string name="media_type_episodes">Episodes</string>
   <string name="media_type_genres">Genres</string>
   <string name="media_type_playlists">Playlists</string>

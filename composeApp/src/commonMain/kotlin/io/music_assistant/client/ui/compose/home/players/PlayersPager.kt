@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -99,6 +100,7 @@ import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
 import io.music_assistant.client.data.model.client.PlayerSource
 import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.model.client.bookmarkTarget
 import io.music_assistant.client.data.model.client.chapterSeekSeconds
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
@@ -139,6 +141,7 @@ import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.compose.home.HorizontalPagerIndicator
 import io.music_assistant.client.ui.compose.home.OnQueueViewport
 import io.music_assistant.client.ui.compose.home.Queue
+import io.music_assistant.client.ui.compose.home.QueueBookmarks
 import io.music_assistant.client.ui.compose.home.players.share.DeviceAudioIcon
 import io.music_assistant.client.ui.compose.home.players.share.SharedDeviceInfo
 import io.music_assistant.client.ui.compose.home.players.share.StopDeviceAudioIcon
@@ -156,6 +159,7 @@ import io.music_assistant.sendspin.api.PlayerState
 import kotlinx.coroutines.flow.Flow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
+import musicassistantclient.composeapp.generated.resources.add_bookmark
 import musicassistantclient.composeapp.generated.resources.ai_radio_dj
 import musicassistantclient.composeapp.generated.resources.ai_radio_dj_off
 import musicassistantclient.composeapp.generated.resources.ambient_sound_menu_subtitle
@@ -504,6 +508,54 @@ fun PlayersPager(
                     }
                 }
 
+                // The bookmarks of the copy that plays load while the page is expanded, like the web
+                // fullscreen player: a position fits that copy only.
+                val bookmarkTarget = (currentQueueItem?.track as? AppMediaItem)?.takeIf { expanded }?.bookmarkTarget()
+                val playingBookmarks = bookmarkTarget?.let { target ->
+                    remember(target) { homeScreenViewModel.bookmarks(target) }
+                        .collectAsStateWithLifecycle(emptyList()).value
+                        .filter {
+                            it.providerInstance == currentQueueItem.provider && it.itemId == currentQueueItem.streamItemId
+                        }
+                }.orEmpty()
+                val queueBookmarks = currentQueueItem?.id?.takeIf { bookmarkTarget != null }?.let { queueItemId ->
+                    QueueBookmarks(
+                        bookmarks = playingBookmarks,
+                        onClick = {
+                            homeScreenViewModel.playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(it.start)))
+                        },
+                        onRename = {
+                            dialogRequest = PlayerDialogRequest.EditBookmark(playerId, queueItemId, it, BookmarkEdit.RENAME)
+                        },
+                        onDelete = {
+                            dialogRequest = PlayerDialogRequest.EditBookmark(playerId, queueItemId, it, BookmarkEdit.DELETE)
+                        },
+                    )
+                }
+                val canAddBookmark by homeScreenViewModel.canAddBookmark.collectAsStateWithLifecycle()
+                // A new bookmark takes the copy that streams and the position at the tap.
+                val onAddBookmark: (() -> Unit)? = currentQueueItem
+                    ?.takeIf { canAddBookmark && bookmarkTarget != null }
+                    ?.let { item ->
+                        val providerInstance = item.provider
+                        val streamItemId = item.streamItemId
+                        val positionKey = player.positionKey
+                        if (providerInstance == null || streamItemId == null || positionKey == null) return@let null
+                        val open: () -> Unit = {
+                            homeScreenViewModel.bookmarkStart(positionKey)?.let { start ->
+                                dialogRequest = PlayerDialogRequest.AddBookmark(
+                                    playerId = playerId,
+                                    queueItemId = item.id,
+                                    mediaType = item.track.mediaType,
+                                    providerInstance = providerInstance,
+                                    itemId = streamItemId,
+                                    start = start,
+                                )
+                            }
+                        }
+                        open
+                    }
+
                 val colors by playerColors.getValue(player)
 
                 Box(modifier = Modifier.wrapContentHeight()) {
@@ -576,6 +628,8 @@ fun PlayersPager(
                                 playsDeviceAudio = deviceAudio.target?.playerId == playerId,
                                 playerAction = playerAction1,
                                 onAddToPlaylist = onAddToPlaylist.takeIf { grantedScopes.canEditLibrary },
+                                onAddBookmark = onAddBookmark,
+                                queueBookmarks = queueBookmarks,
                                 onStartEndlessMix = onStartEndlessMix,
                                 onFavoriteChange = actionsViewModel::onFavoriteChange
                                     .takeIf { grantedScopes.canEditLibrary },
@@ -715,6 +769,9 @@ private fun ExpandedPlayerPage(
     playsDeviceAudio: Boolean = false,
     playerAction: (PlayerData, PlayerAction) -> Unit,
     onAddToPlaylist: ((AppMediaItem) -> Unit)? = null,
+    // Null hides "Add bookmark": the item has no bookmarks or the user cannot add one.
+    onAddBookmark: (() -> Unit)? = null,
+    queueBookmarks: QueueBookmarks? = null,
     onStartEndlessMix: ((AppMediaItem) -> Unit)? = null,
     // Null hides the heart: the user cannot edit the library.
     onFavoriteChange: ((AppMediaItem, Boolean?) -> Unit)?,
@@ -825,6 +882,7 @@ private fun ExpandedPlayerPage(
                         livePositionFlow = livePositionFlow,
                         repeatLocksAutoplay = repeatLocksAutoplay,
                         onOpenItem = navigateAndClose,
+                        bookmarks = queueBookmarks,
                         onChapterClick = { chapter ->
                             playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
                         },
@@ -875,6 +933,8 @@ private fun ExpandedPlayerPage(
                             .takeUnless { player.isLocal || playsDeviceAudio }
                             .orEmpty(),
                         onAddToPlaylist = onAddToPlaylist,
+                        // In the menu only while lyrics or a transcript take the slot.
+                        onAddBookmark = onAddBookmark.takeIf { lyricsAvailable },
                         showWaveformToggle = waveformToggleAvailable,
                         queueDjMenu = queueDjMenu,
                         onQueueDjSelected = onQueueDjSelected,
@@ -969,6 +1029,7 @@ private fun ExpandedPlayerPage(
                                 canFavoriteStream = canFavoriteStream,
                                 lyricsAvailable = lyricsAvailable,
                                 onLyricsClick = onLyricsClick,
+                                onAddBookmark = onAddBookmark,
                                 onAudioChainClick = onAudioChainClick,
                                 onPlaybackSpeedClick = onPlaybackSpeedClick,
                                 onAmbientSoundClick = onAmbientSoundButton,
@@ -1131,6 +1192,7 @@ private fun ExpandedPlayerPage(
                             isCurrentPage = isCurrentPage,
                             contentPadding = contentPadding,
                             livePositionFlow = livePositionFlow,
+                            bookmarks = queueBookmarks,
                             onChapterClick = { chapter ->
                                 playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
                             },
@@ -1157,6 +1219,7 @@ private fun ExpandedPlayerPage(
                         livePositionFlow = livePositionFlow,
                         repeatLocksAutoplay = repeatLocksAutoplay,
                         onOpenItem = navigateAndClose,
+                        bookmarks = queueBookmarks,
                         onChapterClick = { chapter ->
                             playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
                         },
@@ -1182,6 +1245,7 @@ private fun PlayerOverflowMenu(
     // The sources that the user can select; empty hides the entry.
     sourceChoices: List<PlayerSource> = emptyList(),
     onAddToPlaylist: ((AppMediaItem) -> Unit)? = null,
+    onAddBookmark: (() -> Unit)? = null,
     showWaveformToggle: Boolean = false,
     queueDjMenu: QueueDjMenu? = null,
     onQueueDjSelected: (queueId: String, hostId: String?) -> Unit = { _, _ -> },
@@ -1392,6 +1456,15 @@ private fun PlayerOverflowMenu(
     }
     val shareLink = rememberShareLinkLauncher()?.let { shareLinkMenuOption(currentTrack, it) }
     val trackActions = buildList {
+        onAddBookmark?.let {
+            add(
+                OverflowMenuOption(
+                    title = stringResource(Res.string.add_bookmark),
+                    icon = Icons.Default.BookmarkAdd,
+                    onClick = it,
+                ),
+            )
+        }
         currentTrack?.takeIf { onAddToPlaylist != null }?.let { track ->
             add(
                 OverflowMenuOption(

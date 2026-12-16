@@ -9,6 +9,8 @@ import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.model.client.Bookmark
+import io.music_assistant.client.data.model.client.BookmarkTarget
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
@@ -36,6 +38,7 @@ import io.music_assistant.client.data.model.server.supportsWaveform
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
@@ -51,6 +54,7 @@ import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
+import io.music_assistant.client.ui.compose.home.players.PlayerDialogRequest
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
@@ -86,6 +90,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
 
 val HomeScreenViewModel.PlayersState.Data.selectedPlayer: PlayerData?
@@ -123,6 +128,7 @@ class HomeScreenViewModel(
     private val sendspinDelays: SendspinDelayRepository,
     private val waveformRepository: WaveformRepository,
     private val volumeButtonService: VolumeButtonService,
+    private val bookmarkRepository: BookmarkRepository,
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
@@ -146,6 +152,32 @@ class HomeScreenViewModel(
 
     /** Live elapsed-time flow for the slider. Ticks at 500 ms only while playing + subscribed. */
     fun observePosition(queueId: String) = dataSource.positionTracker.observe(queueId)
+
+    /** The user can add a bookmark to the item that plays. See [BookmarkRepository]. */
+    val canAddBookmark: StateFlow<Boolean> =
+        bookmarkRepository.canAdd.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun bookmarks(target: BookmarkTarget): Flow<List<Bookmark>> = bookmarkRepository.observe(target)
+
+    /** The position under [positionKey] in whole seconds, like the web; null while unknown. */
+    fun bookmarkStart(positionKey: String): Double? =
+        dataSource.positionTracker.effectiveSec(positionKey)?.let(::floor)
+
+    fun addBookmark(request: PlayerDialogRequest.AddBookmark, name: String) {
+        viewModelScope.launch {
+            bookmarkRepository.set(request.mediaType, request.providerInstance, request.itemId, request.start, name)
+        }
+    }
+
+    fun renameBookmark(bookmark: Bookmark, name: String) {
+        viewModelScope.launch {
+            bookmarkRepository.set(bookmark.mediaType, bookmark.providerInstance, bookmark.itemId, bookmark.start, name)
+        }
+    }
+
+    fun deleteBookmark(bookmark: Bookmark) {
+        viewModelScope.launch { bookmarkRepository.remove(bookmark) }
+    }
 
     /** Loads the transcript of [episode] once, for the lyrics sheet. See [LyricsRepository]. */
     fun loadTranscript(episode: PodcastEpisode) = lyricsRepository.load(episode)

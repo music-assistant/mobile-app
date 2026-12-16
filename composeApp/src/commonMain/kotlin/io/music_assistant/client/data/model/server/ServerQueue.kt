@@ -66,7 +66,8 @@ data class ServerQueue(
     @SerialName("overlay_enabled") val overlayEnabled: Boolean? = null,
     @SerialName("overlay_source") val overlaySource: ServerMediaItem? = null,
     @SerialName("overlay_volume") val overlayVolume: Int? = null,
-    // @SerialName("state") val state: PlayerState,
+    /** Playback state of the queue: playing, paused or idle. Null when the server omits it. */
+    @SerialName("state") val state: PlayerState? = null,
     @SerialName("current_item") val currentItem: ServerQueueItem? = null,
     // @SerialName("next_item") val nextItem: QueueItem? = null,
     @SerialName("radio_source") val radioSource: List<ServerMediaItem>? = null,

@@ -114,13 +114,19 @@ The list on the page changes with the type of the item:
 | Playlist | The tracks. |
 | Podcast | The episodes. |
 | Podcast episode | The **Other episodes** of the podcast. |
-| Audiobook | The chapters. |
+| Audiobook | The chapters and the bookmarks. |
 | Series | The audiobooks of the series. |
 | Genre | The artists and the albums. |
 
 A tap on a track or an episode in the list follows your [Tap & play settings](app-settings.md#tap--play). Refer to [Interacting with Items](home.md#interacting-with-items). In an album or a playlist, a tap on a track plays the album or the playlist from that track. If the **Play & queue** settings of your server say so, the tap plays only the track.
 
 Long-press a track or an episode in the list to see its actions. In an album, a playlist or a podcast, the menu also contains **Play album from here**, **Play playlist from here** or **Play from here to latest**.
+
+### Bookmarks
+
+A bookmark is a saved position in an audiobook or a podcast episode. The server must be version 2.11 or later. Each bookmark shows under the chapter that holds it. If the item has chapters and bookmarks, use the chips to show **All**, the **Chapters**, or the **Bookmarks**. A podcast episode without chapters shows a **Bookmarks** tab.
+
+Tap a bookmark to play the item from that position. Use the ⋮ button of a bookmark to rename or delete it. You can rename or delete a bookmark only if you have the `library.write` scope. Some music services do not let other apps change their bookmarks. For these bookmarks, the menu shows only the play option.
 
 ### Sorting
 

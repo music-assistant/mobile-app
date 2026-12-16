@@ -475,6 +475,29 @@ actual class PlatformFeature {
   in `State.lyrics` and offers "Transcript" in the menu once it is loaded. The expanded player loads the
   transcript of the current episode and shows it behind the lyrics button. An episode whose provider reports
   `has_transcript` false is not asked. The page has no steppers and no hide-fully-played filter.
+- **Bookmarks**: from schema 102 (`supportsBookmarks`, server 2.11), a user can bookmark a position in an
+  audiobook or a podcast episode. A bookmark belongs to one user and one copy of the item. Its position fits
+  that copy only, so a bookmark plays and seeks on its own copy. `BookmarkRepository` (`data/repository/`)
+  loads `music/bookmarks` and sends `music/set_bookmark` and `music/remove_bookmark`. A set to the same start
+  renames the bookmark. The server sends `bookmarks_updated` with the uri of the copy after each change, from
+  any client. `observe` loads the list again on that event and on each new session, so a write needs no local
+  update. A server error goes to the error bus, which shows it.
+
+  The user can rename and delete a bookmark (`Bookmark.editable`) only with `library.write`, and only if Music
+  Assistant (`stored_by_music_assistant`) or a provider with the `*_bookmarks_edit` feature keeps it.
+  `chapterListRows` puts each bookmark under the last chapter that starts at or before it, like the web
+  frontend. An item with more than one copy (`chaptersFitBookmarks` false) puts all bookmarks after the
+  chapters, because another copy can have chapters of its own. On the item page, the chapters tab lists the
+  rows. An episode without chapters gets the tab for its bookmarks. `ChapterFilter` gives the chips All,
+  Chapters and Bookmarks when the item has both kinds. All shows only while the chapters fit the bookmarks.
+  A tap plays the copy of the bookmark with `start_position`.
+
+  The expanded player loads the bookmarks of the copy that streams (`QueueTrack.provider` and
+  `streamItemId`). The queue shows them among the chapter rows of the current item (`QueueRowLayout` nested
+  rows), and a tap seeks. "Add bookmark" takes the position at the tap, in whole seconds, and the name dialog
+  suggests that position. The button uses the lyrics slot right of the transport controls. If the lyrics or
+  the transcript use the slot, "Add bookmark" is in the player menu instead. The add, rename and delete dialogs go through
+  `PlayerDialogRequest`. The car surfaces and the seek bar show no bookmarks.
 - **Track lyrics**: `LyricsRepository` (`data/repository/`) provides track lyrics and episode transcripts.
   Item Details and Now Playing use the same results and pending requests.
   Use lyrics from track metadata when available. Otherwise, request lyrics from the server.

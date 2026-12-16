@@ -1,6 +1,7 @@
 package io.music_assistant.client.data.model.client
 
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.data.model.server.PlayerState
 
 data class QueueInfo(
     val id: String,
@@ -19,6 +20,8 @@ data class QueueInfo(
      */
     val elapsedTimeLastUpdated: Double?,
     val currentItem: QueueTrack?,
+    /** Playback state of the queue on the server, null when unknown. */
+    val playbackState: PlayerState? = null,
     /**
      * Legacy `radio_source`. Servers from 2.10 on always serialize this as an empty list
      * (radio mode became `sources` + `is_dynamic`), so it is NOT a usable signal — do not
