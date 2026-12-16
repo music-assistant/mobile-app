@@ -27,6 +27,7 @@ import io.music_assistant.client.data.factory.QueueFactory
 import io.music_assistant.client.data.model.server.sendspinSourceInstanceId
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.repository.AiRadioRepository
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
 import io.music_assistant.client.data.repository.LyricsRepository
@@ -281,6 +282,13 @@ fun sharedModule(
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             )
         }
+        single {                            // Bookmarks of audiobooks and episodes; item page and player
+            BookmarkRepository(
+                apiClient = get(),
+                providerRepository = get(),
+                grantedScopes = get<MainDataSource>().grantedScopes,
+            )
+        }
         single {                            // Waveforms load once for the pager pages
             WaveformRepository(
                 apiClient = get(),
@@ -343,6 +351,7 @@ fun sharedModule(
                 get(),
                 get(),
                 get(),
+                get(),
                 params[0],
                 params[1],
                 params[2],
@@ -358,7 +367,7 @@ fun sharedModule(
         factory { params -> ItemListViewModel(params[0], get(), get()) }
         factory { DspSettingsViewModel(get()) }
         factory { QueueDjViewModel(get(), get<MainDataSource>().aiRadioQueueDjAvailable) }
-        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         factory { SearchViewModel(get(), get(), get(), get(), get()) }
         factory { ProviderViewModel(get(), get()) }
     }

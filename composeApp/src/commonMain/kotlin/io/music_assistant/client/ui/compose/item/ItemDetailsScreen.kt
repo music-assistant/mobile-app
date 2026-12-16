@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -57,7 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
+import io.music_assistant.client.data.model.client.Bookmark
 import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.ChapterListRow
 import io.music_assistant.client.data.model.client.ChapterPlayback
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.MediaType
@@ -68,6 +71,7 @@ import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
+import io.music_assistant.client.data.model.client.canPlayBookmark
 import io.music_assistant.client.data.model.client.itemDescription
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -90,6 +94,8 @@ import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.settings.PlayedFilter
 import io.music_assistant.client.settings.ViewMode
+import io.music_assistant.client.ui.compose.common.BookmarkEditDialogs
+import io.music_assistant.client.ui.compose.common.BookmarkRow
 import io.music_assistant.client.ui.compose.common.CenteredProgress
 import io.music_assistant.client.ui.compose.common.CenteredText
 import io.music_assistant.client.ui.compose.common.DataState
@@ -158,10 +164,13 @@ import musicassistantclient.composeapp.generated.resources.artist_section_top
 import musicassistantclient.composeapp.generated.resources.artist_source_all
 import musicassistantclient.composeapp.generated.resources.artist_source_automatic
 import musicassistantclient.composeapp.generated.resources.artist_source_library
+import musicassistantclient.composeapp.generated.resources.bookmarks
 import musicassistantclient.composeapp.generated.resources.cd_fully_played
 import musicassistantclient.composeapp.generated.resources.cd_in_progress
 import musicassistantclient.composeapp.generated.resources.cd_playing
 import musicassistantclient.composeapp.generated.resources.cd_provider_filter
+import musicassistantclient.composeapp.generated.resources.chapter_filter_all
+import musicassistantclient.composeapp.generated.resources.chapters_and_bookmarks
 import musicassistantclient.composeapp.generated.resources.discography_types_empty
 import musicassistantclient.composeapp.generated.resources.item_error
 import musicassistantclient.composeapp.generated.resources.item_no_data
@@ -222,6 +231,7 @@ fun ItemDetailsScreen(
         providerIconFetcher = providerViewModel.providerIconFetcher(),
         onPlayClick = itemDetailsViewModel::onPlayClick,
         onChapterClick = itemDetailsViewModel::onChapterClick,
+        bookmarkActions = itemDetailsViewModel,
         onChildPlayClick = itemDetailsViewModel::onPlayClick,
         onPlayItems = actionsViewModel::onPlayItemsClick,
         onPlayableItemsSortChanged = itemDetailsViewModel::onPlayableItemsSortChanged,
@@ -260,6 +270,7 @@ fun ItemDetails(
     providerIconFetcher: ProviderIconFetcher = { _, _, _ -> },
     onPlayClick: (PlayMode) -> Unit = {},
     onChapterClick: (Chapter) -> Unit = {},
+    bookmarkActions: BookmarkListActions = BookmarkListActions.None,
     onChildPlayClick: PlayHandler<AppMediaItem> = { _, _ -> },
     onPlayItems: (List<AppMediaItem>, PlayMode) -> Unit = { _, _ -> },
     onPlayableItemsSortChanged: (SubItemContext, SortOption) -> Unit = { _, _ -> },
@@ -364,6 +375,7 @@ fun ItemDetails(
                         onPlayChildClick = onChildPlayClick,
                         onPlayItems = onPlayItems,
                         onChapterClick = onChapterClick,
+                        bookmarkActions = bookmarkActions,
                         playlistActions = playlistActions,
                         progressActions = progressActions,
                         onRemoveFromPlaylist = onRemoveFromPlaylist,
@@ -396,8 +408,12 @@ fun ItemDetails(
 }
 
 /** Tab label. Chapters have a dedicated string; every other tab borrows its media-type label. */
-private fun ItemDetailsTab.stringResource(): StringResource? = when (this) {
-    ItemDetailsTab.CHAPTERS -> Res.string.media_type_chapters
+private fun ItemDetailsTab.stringResource(chapterFilters: List<ChapterFilter>): StringResource? = when (this) {
+    ItemDetailsTab.CHAPTERS -> when {
+        chapterFilters.size > 1 -> Res.string.chapters_and_bookmarks
+        chapterFilters.singleOrNull() == ChapterFilter.BOOKMARKS -> Res.string.bookmarks
+        else -> Res.string.media_type_chapters
+    }
     ItemDetailsTab.PODCAST_EPISODES -> Res.string.media_type_episodes
     ItemDetailsTab.OTHER_EPISODES -> Res.string.item_tab_other_episodes
     ItemDetailsTab.COLLECTION_ITEMS -> Res.string.media_type_audiobooks
@@ -418,6 +434,7 @@ private fun ItemContent(
     onPlayChildClick: PlayHandler<AppMediaItem>,
     onPlayItems: (List<AppMediaItem>, PlayMode) -> Unit,
     onChapterClick: (Chapter) -> Unit,
+    bookmarkActions: BookmarkListActions,
     playlistActions: PlaylistActions,
     progressActions: ProgressActions?,
     onRemoveFromPlaylist: (String, List<Int>) -> Unit,
@@ -597,6 +614,7 @@ private fun ItemContent(
                     val tabsSlot: @Composable () -> Unit = {
                         TabsBar(
                             tabs = tabs,
+                            chapterFilters = state.chapterFilters,
                             selectedIndex = safeIndex,
                             controlTint = colors.controlTint,
                             onTabSelected = { onTabSelected(tabs[it]) },
@@ -621,6 +639,7 @@ private fun ItemContent(
                                 onNavigateClick = onNavigateClick,
                                 onPlayChildClick = onPlayChildClick,
                                 onChapterClick = onChapterClick,
+                                bookmarkActions = bookmarkActions,
                                 playlistActions = playlistActions,
                                 progressActions = progressActions,
                                 onRemoveFromPlaylist = onRemoveFromPlaylist,
@@ -669,6 +688,7 @@ private fun ItemContent(
 @Composable
 private fun TabsBar(
     tabs: List<ItemDetailsTab>,
+    chapterFilters: List<ChapterFilter>,
     selectedIndex: Int,
     controlTint: Color,
     onTabSelected: (Int) -> Unit,
@@ -732,7 +752,7 @@ private fun TabsBar(
                         onClick = { onTabSelected(i) },
                         text = {
                             Text(
-                                text = tab.stringResource()?.let { stringResource(it) }.orEmpty(),
+                                text = tab.stringResource(chapterFilters)?.let { stringResource(it) }.orEmpty(),
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 color = controlTint,
                             )
@@ -777,6 +797,7 @@ private fun TabContent(
     onNavigateClick: (AppMediaItem) -> Unit,
     onPlayChildClick: PlayHandler<AppMediaItem>,
     onChapterClick: (Chapter) -> Unit,
+    bookmarkActions: BookmarkListActions,
     playlistActions: PlaylistActions,
     progressActions: ProgressActions?,
     onRemoveFromPlaylist: (String, List<Int>) -> Unit,
@@ -894,9 +915,14 @@ private fun TabContent(
         )
 
         ItemDetailsTab.CHAPTERS -> ChaptersTabContent(
+            item = item,
             chapters = (item as? PlayableItem)?.navigationChapters().orEmpty(),
+            rows = state.chapterRows,
+            chapterFilters = state.chapterFilters,
+            chapterFilter = state.chapterFilter,
             chapterPlayback = chapterPlayback,
             onChapterClick = onChapterClick,
+            bookmarkActions = bookmarkActions,
             contentPadding = contentPadding,
             heroSlot = heroSlot,
             tabsSlot = tabsSlot,
@@ -1469,33 +1495,95 @@ private fun <T : AppMediaItem> SectionRow(
 
 @Composable
 private fun ChaptersTabContent(
+    item: AppMediaItem,
     chapters: List<Chapter>,
+    rows: List<ChapterListRow>,
+    chapterFilters: List<ChapterFilter>,
+    chapterFilter: ChapterFilter,
     chapterPlayback: ChapterPlayback,
     onChapterClick: (Chapter) -> Unit,
+    bookmarkActions: BookmarkListActions,
     contentPadding: PaddingValues,
     heroSlot: @Composable () -> Unit,
     tabsSlot: @Composable () -> Unit,
     gridState: LazyGridState,
     controlTint: Color,
 ) {
+    var renaming by remember { mutableStateOf<Bookmark?>(null) }
+    var deleting by remember { mutableStateOf<Bookmark?>(null) }
     DetailGrid(contentPadding, heroSlot, tabsSlot, gridState) {
-        if (chapters.isEmpty()) {
+        if (chapterFilters.size > 1) {
+            fullSpanItem(CHAPTER_FILTERS_KEY) {
+                ChapterFilterRow(chapterFilters, chapterFilter, bookmarkActions::onChapterFilterSelected)
+            }
+        }
+        if (rows.isEmpty()) {
             fullSpanItem(DETAIL_EMPTY_KEY) { CenteredText(stringResource(Res.string.library_empty)) }
         } else {
-            // Keyed on the list index: chapter.position is server-supplied and not
-            // guaranteed unique, and duplicate keys crash the lazy grid on scroll.
-            chapters.forEachIndexed { index, chapter ->
-                fullSpanItem(chapterGridKey(index)) {
-                    ChapterRow(
-                        chapter = chapter,
-                        isCurrent = chapterPlayback.isCurrent(chapter),
-                        isResumePoint = chapterPlayback.isResume(chapter),
-                        isPlayed = chapterPlayback.isPlayed(chapters, index),
-                        onClick = { onChapterClick(chapter) },
-                        controlTint = controlTint,
-                    )
+            rows.forEach { row ->
+                fullSpanItem(chapterListGridKey(row)) {
+                    when (row) {
+                        is ChapterListRow.ChapterRow -> ChapterRow(
+                            chapter = row.chapter,
+                            isCurrent = chapterPlayback.isCurrent(row.chapter),
+                            isResumePoint = chapterPlayback.isResume(row.chapter),
+                            isPlayed = chapterPlayback.isPlayed(chapters, row.index),
+                            onClick = { onChapterClick(row.chapter) },
+                            controlTint = controlTint,
+                        )
+
+                        is ChapterListRow.BookmarkRow -> BookmarkRow(
+                            bookmark = row.bookmark,
+                            enabled = item.canPlayBookmark(row.bookmark),
+                            tint = controlTint,
+                            onClick = { bookmarkActions.onBookmarkClick(row.bookmark) },
+                            onRename = { renaming = row.bookmark },
+                            onDelete = { deleting = row.bookmark },
+                            modifier = Modifier.padding(start = 42.dp, end = 4.dp),
+                        )
+                    }
                 }
             }
+        }
+    }
+    BookmarkEditDialogs(
+        renaming = renaming,
+        deleting = deleting,
+        onRename = bookmarkActions::renameBookmark,
+        onDelete = bookmarkActions::deleteBookmark,
+        onDismiss = {
+            renaming = null
+            deleting = null
+        },
+    )
+}
+
+@Composable
+private fun ChapterFilterRow(
+    filters: List<ChapterFilter>,
+    selected: ChapterFilter,
+    onSelect: (ChapterFilter) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        filters.forEach { filter ->
+            FilterChip(
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (filter) {
+                                ChapterFilter.ALL -> Res.string.chapter_filter_all
+                                ChapterFilter.CHAPTERS -> Res.string.media_type_chapters
+                                ChapterFilter.BOOKMARKS -> Res.string.bookmarks
+                            },
+                        ),
+                    )
+                },
+            )
         }
     }
 }
@@ -1779,9 +1867,17 @@ private fun PreviewAudiobookGrid() {
 
 internal fun chapterGridKey(index: Int): String = DETAIL_CHAPTER_KEY_PREFIX + index
 
+/** A chapter keeps [chapterGridKey]; a bookmark is unique by its copy and its start. */
+private fun chapterListGridKey(row: ChapterListRow): String = when (row) {
+    is ChapterListRow.ChapterRow -> chapterGridKey(row.index)
+    is ChapterListRow.BookmarkRow -> DETAIL_BOOKMARK_KEY_PREFIX + row.bookmark.key
+}
+
 private const val DETAIL_HERO_KEY = "detail:hero"
 private const val DETAIL_TABS_KEY = "detail:tabs"
 private const val DETAIL_ERROR_KEY = "detail:error"
 private const val DETAIL_EMPTY_KEY = "detail:empty"
 private const val DETAIL_LOADING_KEY = "detail:loading"
 private const val DETAIL_CHAPTER_KEY_PREFIX = "detail:chapter:"
+private const val DETAIL_BOOKMARK_KEY_PREFIX = "detail:bookmark:"
+private const val CHAPTER_FILTERS_KEY = "detail:chapter_filters"

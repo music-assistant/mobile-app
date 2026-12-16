@@ -12,9 +12,11 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.items.MediaCollection
 import io.music_assistant.client.data.model.client.testAudiobook
+import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.ServerCollectionMembership
 import io.music_assistant.client.data.model.server.ServerMetadata
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
 import io.music_assistant.client.data.repository.LyricsRepository
@@ -27,6 +29,7 @@ import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -65,6 +68,11 @@ class ItemDetailsViewModelSeriesTest {
             lyricsRepository = LyricsRepository(repository, apiClient, backgroundScope),
             playlistTransfer = PlaylistTransfer(apiClient, RecordingFileSharer()),
             librarySortRepository = LibrarySortRepository(apiClient),
+            bookmarkRepository = BookmarkRepository(
+                apiClient,
+                ProviderRepository(apiClient, backgroundScope),
+                MutableStateFlow(GrantedScopes.NONE),
+            ),
             itemId = book.itemId,
             mediaType = MediaType.AUDIOBOOK,
             providerId = book.provider,

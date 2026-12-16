@@ -151,6 +151,12 @@ When the queue plays to its end, the queue shows all items as played and shows *
 
 For audiobooks, the progress bar shows the time and the chapter markers. The queue shows the **chapter list** instead of the tracks. Tap a chapter to go to it.
 
+### Bookmarks
+
+An audiobook or a podcast episode can have bookmarks. The server must be version 2.11 or later. The queue shows the bookmarks of the playing item under the chapter that holds each bookmark. Tap a bookmark to go to its position.
+
+Tap the **bookmark button** on the right of the player controls to add a bookmark at the current position. If the episode has a transcript, the transcript button uses that place, and **Add bookmark** is in the ⋮ menu. The name starts as the position, and you can change it. Use the ⋮ button of a bookmark to rename or delete it.
+
 ## Three-Dot Menu (⋮)
 
 The ⋮ menu in the expanded view shows the options that apply to the player and to the current item.
@@ -169,6 +175,7 @@ The ⋮ menu in the expanded view shows the options that apply to the player and
 | **Dynamic colors** | Turns on or off the player colors that come from the artwork. |
 | **Show buffer indicator** | Shows the buffered audio on the progress bar. Shows only for the Local Player. |
 | **Show waveform** | Shows the waveform of the track on the progress bar. Shows only for a track, and only on a server that supports waveforms. |
+| **Add bookmark** | Adds a bookmark at the current position of a podcast episode. Shows only if the transcript button uses the place of the bookmark button. Refer to [Bookmarks](#bookmarks). Needs the `library.write` scope. |
 | **Add to playlist** | Adds the current track to a playlist. Needs the `library.write` scope. |
 | **Copy play link** | Copies a link that plays the current item on this player. Refer to [Copy a Play Link](deep-links.md#copy-a-play-link). |
 | **Go to album**, **Go to artist**, **Go to podcast** | Opens the album, the artist or the podcast of the current item. |

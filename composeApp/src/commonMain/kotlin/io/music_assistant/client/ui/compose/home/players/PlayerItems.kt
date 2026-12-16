@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -101,6 +102,7 @@ import kotlinx.coroutines.flow.Flow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
+import musicassistantclient.composeapp.generated.resources.add_bookmark
 import musicassistantclient.composeapp.generated.resources.cd_ambient_sound_on
 import musicassistantclient.composeapp.generated.resources.cd_chapter_progress
 import musicassistantclient.composeapp.generated.resources.cd_favorite
@@ -342,6 +344,8 @@ fun FullPlayerItem(
     bufferedAheadSecFlow: Flow<Double>? = null,
     lyricsAvailable: Boolean = false,
     onLyricsClick: () -> Unit = {},
+    // Takes the lyrics slot while the item has no lyrics or transcript; null leaves it empty.
+    onAddBookmark: (() -> Unit)? = null,
     // The quality pill and the speed pill only ask for their dialog; the dialogs themselves
     // live outside the pager so a page change cannot tear them down mid-gesture.
     onAudioChainClick: () -> Unit = {},
@@ -912,8 +916,8 @@ fun FullPlayerItem(
                 tint = controlTint,
                 chapterProgressEnabled = chapterProgressEnabled,
             )
-            // Mirrors the heart slot: lyrics button when available, else a spacer
-            // so the transport controls stay centered.
+            // Mirrors the heart slot: lyrics button when available, else "Add bookmark", else a
+            // spacer so the transport controls stay centered.
             if (lyricsAvailable) {
                 IconButton(
                     modifier = Modifier.size(favoriteSlot),
@@ -928,6 +932,17 @@ fun FullPlayerItem(
                                 Res.string.cd_lyrics
                             },
                         ),
+                        tint = colors.controlTint,
+                    )
+                }
+            } else if (onAddBookmark != null) {
+                IconButton(
+                    modifier = Modifier.size(favoriteSlot),
+                    onClick = onAddBookmark,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.BookmarkAdd,
+                        contentDescription = stringResource(Res.string.add_bookmark),
                         tint = colors.controlTint,
                     )
                 }

@@ -1425,6 +1425,46 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         fun config() = Request(command = APICommands.PARTY_CONFIG)
     }
 
+    /** Bookmarks of the user on audiobooks and podcast episodes. Server 2.11 (`supportsBookmarks`). */
+    data object Bookmark {
+        /** The bookmarks of every copy of the item that the user can see. */
+        fun list(mediaType: MediaType, itemId: String, providerInstanceIdOrDomain: String) = Request(
+            command = APICommands.MUSIC_BOOKMARKS,
+            args = buildJsonObject {
+                put("media_type", JsonPrimitive(mediaType.serverValue))
+                put("item_id", JsonPrimitive(itemId))
+                put("provider_instance_id_or_domain", JsonPrimitive(providerInstanceIdOrDomain))
+            },
+        )
+
+        /** Adds a bookmark at [start] seconds on the copy, or renames the one there. */
+        fun set(mediaType: MediaType, providerInstanceId: String, providerItemId: String, start: Double, name: String) =
+            Request(
+                command = APICommands.MUSIC_SET_BOOKMARK,
+                args = buildJsonObject {
+                    putBookmarkCopy(mediaType, providerInstanceId, providerItemId, start)
+                    put("name", JsonPrimitive(name))
+                },
+            )
+
+        fun remove(mediaType: MediaType, providerInstanceId: String, providerItemId: String, start: Double) = Request(
+            command = APICommands.MUSIC_REMOVE_BOOKMARK,
+            args = buildJsonObject { putBookmarkCopy(mediaType, providerInstanceId, providerItemId, start) },
+        )
+
+        private fun JsonObjectBuilder.putBookmarkCopy(
+            mediaType: MediaType,
+            providerInstanceId: String,
+            providerItemId: String,
+            start: Double,
+        ) {
+            put("media_type", JsonPrimitive(mediaType.serverValue))
+            put("provider_instance_id", JsonPrimitive(providerInstanceId))
+            put("provider_item_id", JsonPrimitive(providerItemId))
+            put("start", JsonPrimitive(start))
+        }
+    }
+
     data object Builtin {
         fun addRadio(url: String, name: String) = addByUrl(APICommands.BUILTIN_ADD_RADIO, url, name)
 

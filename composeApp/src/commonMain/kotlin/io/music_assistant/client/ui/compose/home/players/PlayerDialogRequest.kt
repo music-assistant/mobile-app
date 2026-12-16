@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.data.model.client.Bookmark
+import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Track
@@ -59,7 +61,27 @@ sealed interface PlayerDialogRequest {
         override val playerId: String,
         val item: AppMediaItem,
     ) : PlayerDialogRequest
+
+    /** The name of a new bookmark at [start] seconds on the copy that plays in [queueItemId]. */
+    data class AddBookmark(
+        override val playerId: String,
+        val queueItemId: String,
+        val mediaType: MediaType,
+        val providerInstance: String,
+        val itemId: String,
+        val start: Double,
+    ) : PlayerDialogRequest
+
+    /** Rename or delete a bookmark of the item that plays in [queueItemId]. */
+    data class EditBookmark(
+        override val playerId: String,
+        val queueItemId: String,
+        val bookmark: Bookmark,
+        val edit: BookmarkEdit,
+    ) : PlayerDialogRequest
 }
+
+enum class BookmarkEdit { RENAME, DELETE }
 
 /**
  * True while the thing this dialog describes still exists on [player].
@@ -83,6 +105,10 @@ fun PlayerDialogRequest.hasAnchor(player: PlayerData): Boolean = when (this) {
             ?: false
 
     is PlayerDialogRequest.AmbientSound -> player.queueInfo?.overlay != null
+
+    is PlayerDialogRequest.AddBookmark -> player.queueInfo?.currentItem?.id == queueItemId
+
+    is PlayerDialogRequest.EditBookmark -> player.queueInfo?.currentItem?.id == queueItemId
 
     else -> true
 }

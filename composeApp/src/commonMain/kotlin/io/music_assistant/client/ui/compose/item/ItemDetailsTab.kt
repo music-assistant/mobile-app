@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.item
 
+import io.music_assistant.client.data.model.client.Bookmark
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.items.Album
@@ -44,7 +45,12 @@ enum class ItemDetailsTab(
     SIMILAR_TRACKS(null, MediaType.TRACK),
 }
 
-fun tabsFor(item: AppMediaItem, startPositionSupported: Boolean = false): List<ItemDetailsTab> = when (item) {
+/** [hasBookmarks] shows the chapters tab of an episode without chapters, for its bookmarks. */
+fun tabsFor(
+    item: AppMediaItem,
+    startPositionSupported: Boolean = false,
+    hasBookmarks: Boolean = false,
+): List<ItemDetailsTab> = when (item) {
     is Album -> listOf(ItemDetailsTab.ALBUM_TRACKS)
     is Playlist -> listOf(ItemDetailsTab.PLAYLIST_ITEMS)
     is RadioStation -> listOf(ItemDetailsTab.RADIO_TRACKS, ItemDetailsTab.RADIO_VERSIONS)
@@ -52,7 +58,7 @@ fun tabsFor(item: AppMediaItem, startPositionSupported: Boolean = false): List<I
     is PodcastEpisode -> listOfNotNull(
         ItemDetailsTab.OTHER_EPISODES.takeIf { item.podcast != null },
         ItemDetailsTab.CHAPTERS.takeIf {
-            startPositionSupported && !item.metadata?.chapters.isNullOrEmpty()
+            hasBookmarks || (startPositionSupported && !item.metadata?.chapters.isNullOrEmpty())
         },
     )
     is Audiobook -> listOf(ItemDetailsTab.CHAPTERS)
@@ -91,3 +97,33 @@ private val ITEM_DETAILS_TYPES = setOf(
     MediaType.GENRE,
     MediaType.COLLECTION,
 )
+
+/** The bookmark actions of the chapters tab; [ItemDetailsViewModel] implements them. */
+interface BookmarkListActions {
+    fun onBookmarkClick(bookmark: Bookmark)
+    fun renameBookmark(bookmark: Bookmark, name: String)
+    fun deleteBookmark(bookmark: Bookmark)
+    fun onChapterFilterSelected(filter: ChapterFilter)
+
+    /** For previews and tests: does nothing. */
+    object None : BookmarkListActions {
+        override fun onBookmarkClick(bookmark: Bookmark) = Unit
+        override fun renameBookmark(bookmark: Bookmark, name: String) = Unit
+        override fun deleteBookmark(bookmark: Bookmark) = Unit
+        override fun onChapterFilterSelected(filter: ChapterFilter) = Unit
+    }
+}
+
+/** What the chapters tab lists, like the web frontend: both, the chapters only, or the bookmarks only. */
+enum class ChapterFilter { ALL, CHAPTERS, BOOKMARKS }
+
+/**
+ * The filters of a chapter list. [ChapterFilter.ALL] only while the chapters fit the bookmarks
+ * ([chaptersFit]): a bookmark of another copy would land under the wrong chapter.
+ */
+fun chapterFilters(hasChapters: Boolean, hasBookmarks: Boolean, chaptersFit: Boolean): List<ChapterFilter> = when {
+    hasChapters && hasBookmarks ->
+        listOfNotNull(ChapterFilter.ALL.takeIf { chaptersFit }, ChapterFilter.CHAPTERS, ChapterFilter.BOOKMARKS)
+    hasBookmarks -> listOf(ChapterFilter.BOOKMARKS)
+    else -> listOf(ChapterFilter.CHAPTERS)
+}

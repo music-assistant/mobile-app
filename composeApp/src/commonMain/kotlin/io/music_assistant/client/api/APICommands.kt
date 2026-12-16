@@ -66,6 +66,11 @@ object APICommands {
     const val MUSIC_AUDIOBOOKS_LIBRARY_ITEMS = "music/audiobooks/library_items"
     const val MUSIC_AUDIOBOOKS_GET_COLLECTION = "music/audiobooks/get_collection"
 
+    // Bookmark commands (audiobooks and podcast episodes)
+    const val MUSIC_BOOKMARKS = "music/bookmarks"
+    const val MUSIC_SET_BOOKMARK = "music/set_bookmark"
+    const val MUSIC_REMOVE_BOOKMARK = "music/remove_bookmark"
+
     // Genre commands
     const val MUSIC_GENRES_LIBRARY_ITEMS = "music/genres/library_items"
     const val MUSIC_GENRES_OVERVIEW = "music/genres/overview"

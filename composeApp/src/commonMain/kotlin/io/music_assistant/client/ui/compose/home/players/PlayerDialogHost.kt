@@ -17,8 +17,11 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.data.model.client.sleepTimerEndModes
 import io.music_assistant.client.data.repository.QueueOverlayRepository
+import io.music_assistant.client.ui.compose.common.BookmarkEditDialogs
+import io.music_assistant.client.ui.compose.common.BookmarkNameDialog
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.ui.compose.common.bookmarkPosition
 import io.music_assistant.client.ui.compose.common.items.AddToPlaylistDialog
 import io.music_assistant.client.ui.compose.common.items.ChooseArtistDialog
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
@@ -28,6 +31,9 @@ import io.music_assistant.client.ui.compose.home.players.share.DeviceAudioShareD
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.utils.DeviceChrome
 import kotlinx.coroutines.flow.Flow
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.add_bookmark
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
@@ -165,6 +171,21 @@ fun PlayerDialogHost(
                 onDismiss = onDismiss,
             )
         }
+
+        is PlayerDialogRequest.AddBookmark -> BookmarkNameDialog(
+            title = stringResource(Res.string.add_bookmark),
+            initialName = bookmarkPosition(request.start),
+            onSave = { homeScreenViewModel.addBookmark(request, it) },
+            onDismiss = onDismiss,
+        )
+
+        is PlayerDialogRequest.EditBookmark -> BookmarkEditDialogs(
+            renaming = request.bookmark.takeIf { request.edit == BookmarkEdit.RENAME },
+            deleting = request.bookmark.takeIf { request.edit == BookmarkEdit.DELETE },
+            onRename = homeScreenViewModel::renameBookmark,
+            onDelete = homeScreenViewModel::deleteBookmark,
+            onDismiss = onDismiss,
+        )
     }
 }
 
