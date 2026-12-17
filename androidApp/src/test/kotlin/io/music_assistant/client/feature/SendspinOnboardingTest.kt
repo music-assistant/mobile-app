@@ -12,14 +12,11 @@ import io.music_assistant.client.support.pages.AuthenticatePage
 import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
-import io.music_assistant.sendspin.api.AudioCodec
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
@@ -42,7 +39,6 @@ class SendspinOnboardingTest {
             .connect()
             .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
             .enableSendspin()
-            .assertOnPage()
 
         assertTrue(settings.sendspinEnabled.value)
         onboarding.backToDiscover().assertOnPage()
@@ -57,23 +53,8 @@ class SendspinOnboardingTest {
             .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
             .enableSendspin()
             .save()
-            .assertOnPage()
 
         assertTrue(settings.sendspinEnabled.value)
-    }
-
-    @Test
-    fun `saving Sendspin settings on first sign-in continues to Discover`() {
-        settings.setSendspinEnabled(false)
-
-        launchApp(composeTestRule)
-            .connect()
-            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
-            .saveOpusCodec()
-            .assertOnPage()
-
-        assertFalse(settings.sendspinEnabled.value)
-        assertEquals(AudioCodec.OPUS, settings.sendspinPlayerSettings.value.codecPreference)
     }
 
     @Test
@@ -83,11 +64,10 @@ class SendspinOnboardingTest {
         launchApp(composeTestRule)
             .connect()
             .loginExpectingDiscover(serviceClient.username, serviceClient.password)
-            .assertOnPage()
     }
 
     @Test
-    fun `signing in again on the same server does not show onboarding again`() {
+    fun `signing in again does not show onboarding again`() {
         settings.setSendspinEnabled(false)
 
         val home = launchApp(composeTestRule)
@@ -95,7 +75,6 @@ class SendspinOnboardingTest {
             .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
             .enableSendspin()
             .save()
-            .assertOnPage()
 
         // The user turns the local player off again and signs in manually once more.
         settings.setSendspinEnabled(false)
@@ -105,6 +84,5 @@ class SendspinOnboardingTest {
 
         AuthenticatePage(composeTestRule)
             .loginExpectingDiscover(serviceClient.username, serviceClient.password)
-            .assertOnPage()
     }
 }

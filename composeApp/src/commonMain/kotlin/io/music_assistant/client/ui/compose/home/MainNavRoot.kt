@@ -163,6 +163,7 @@ import kotlin.uuid.Uuid
 
 @Composable
 fun MainNavigationRoot(
+    goToSettings: () -> Unit,
     homeScreenViewModel: HomeScreenViewModel = koinViewModel(),
     actionsViewModel: ActionsViewModel = koinViewModel(),
     viewModeViewModel: ViewModeViewModel = koinViewModel(),
@@ -171,7 +172,6 @@ fun MainNavigationRoot(
     queueDjViewModel: QueueDjViewModel = koinViewModel(),
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
-    goToSettings: () -> Unit,
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -566,6 +566,7 @@ fun MainNavigationRoot(
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
+
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
                     CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
                         ConditionalBackNavDisplay(

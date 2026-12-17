@@ -27,12 +27,10 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsNavRoot(
     onBack: () -> Unit,
     startAtSendspin: Boolean = false,
-    onSendspinOnboardingDone: (() -> Unit)? = null,
 ) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
-    val onboarding = startAtSendspin && onSendspinOnboardingDone != null
 
     val backStack = key(startAtSendspin) {
         AppSettingsNav.rememberBackStack(
@@ -71,8 +69,8 @@ fun SettingsNavRoot(
             SendspinSettingsScreen(
                 contentPadding = contentPadding,
                 sendspinSettingsViewModel = sendspinSettingsViewModel,
-                saveAlwaysEnabled = onboarding,
-                onSaved = if (onboarding) onSendspinOnboardingDone else null,
+                saveAlwaysEnabled = startAtSendspin,
+                onSaved = if (startAtSendspin) onBack else null,
             )
         }
 
