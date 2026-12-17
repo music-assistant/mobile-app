@@ -148,6 +148,8 @@ class WebRTCConnectionManager(
      */
     suspend fun openDataChannel(label: String): DataChannelWrapper? {
         val pc = peerConnection ?: return null
+        // A reopen follows a lost channel, so record the path at that moment.
+        scope.launch { pc.logStats("channel-open label=${safeChannelLabel(label)}") }
         val channel = pc.createDataChannel(label = label, ordered = true)
         val opened = withTimeoutOrNull(CHANNEL_OPEN_TIMEOUT_MS) {
             channel.state.first { it == DataChannelState.Open }
@@ -632,6 +634,7 @@ class WebRTCConnectionManager(
         // it cancels, and a cancelled teardown leaves the peer, the channels and signaling open.
         withContext(NonCancellable) {
             diagnostics.event("cleanup started managerState=${_connectionState.value::class.simpleName}")
+            peerConnection?.logStats("teardown")
             signalingMessageListenerJob?.cancel()
             signalingMessageListenerJob = null
 

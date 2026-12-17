@@ -216,7 +216,7 @@ class LocalPlayerEndpointsTest {
     }
 
     @Test
-    fun aLostReopenedChannelRebuildsThePeer() = runTest {
+    fun aReopenedChannelThatNeverConnectedRebuildsThePeer() = runTest {
         val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
         client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
         runCurrent()
@@ -228,6 +228,23 @@ class LocalPlayerEndpointsTest {
         endpoint.openChannel()
         assertEquals(listOf("sendspin"), client.openedLabels, "a connected peer can still stall every channel")
         assertEquals(1, client.renegotiations)
+    }
+
+    @Test
+    fun aRestartAfterAConnectedReopenReopensAgain() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        // A codec change, a buffer change or a device audio share restarts the connection each time.
+        repeat(3) {
+            client.reopened = openChannel()
+            endpoint.openChannel()
+            endpoints.onPlayerConnected()
+        }
+        assertEquals(3, client.openedLabels.size)
+        assertEquals(0, client.renegotiations, "a routine restart must not interrupt the MA session")
     }
 
     @Test
@@ -245,6 +262,9 @@ class LocalPlayerEndpointsTest {
         assertEquals(1, client.renegotiations, "a server that never connects must not drop the session in a loop")
 
         endpoints.onPlayerConnected()
+        client.reopened = openChannel()
+        endpoint.openChannel()
+        assertEquals(1, client.renegotiations, "the channel the player connected on reopens")
         endpoint.openChannel()
         assertEquals(2, client.renegotiations)
     }
