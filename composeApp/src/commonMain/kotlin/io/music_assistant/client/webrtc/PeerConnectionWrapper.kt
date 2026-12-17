@@ -15,13 +15,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -66,6 +71,9 @@ class PeerConnectionWrapper(
 
     private val _connectionState = MutableStateFlow(PeerConnectionStateValue.NEW)
     val connectionState: StateFlow<PeerConnectionStateValue> = _connectionState.asStateFlow()
+
+    private val statsMutex = Mutex()
+    private var lastPairSample: PairSample? = null
 
     suspend fun initialize(iceServers: List<IceServer>) {
         logger.i { "Initializing peer connection with ${iceServers.size} ICE servers" }
@@ -135,6 +143,15 @@ class PeerConnectionWrapper(
             eventScope.launch {
                 pc.iceConnectionState.collect { diagnostics.event("ICE connection state=$it") }
             }
+            // The peer can stay connected while its path degrades; sample the path while it is up.
+            eventScope.launch {
+                _connectionState.collectLatest { state ->
+                    while (state == PeerConnectionStateValue.CONNECTED) {
+                        delay(STATS_INTERVAL_MILLIS)
+                        logStats("periodic")
+                    }
+                }
+            }
             eventScope.launch {
                 pc.iceGatheringState.collect { diagnostics.event("ICE gathering state=$it") }
             }
@@ -193,6 +210,31 @@ class PeerConnectionWrapper(
         return DataChannelWrapper(ch, pc.dataChannelEvents, diagnostics)
     }
 
+    /** Logs one summary of the selected candidate pair ([summarizeStats]); never throws. */
+    suspend fun logStats(reason: String) {
+        val pc = peerConnection ?: return
+        val stats = try {
+            withTimeoutOrNull(STATS_TIMEOUT_MILLIS) { pc.getStatistics() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            diagnostics.failure("stats reason=$reason failed", e)
+            return
+        } ?: run {
+            diagnostics.event("stats reason=$reason timed out")
+            return
+        }
+        statsMutex.withLock {
+            val summary = summarizeStats(stats, lastPairSample)
+                ?: run {
+                    diagnostics.event("stats reason=$reason no selected pair")
+                    return
+                }
+            lastPairSample = summary.sample
+            diagnostics.event("stats reason=$reason ${summary.line}")
+        }
+    }
+
     fun close() {
         diagnostics.event("peer local close requested state=${_connectionState.value}")
         eventScope.cancel()
@@ -201,6 +243,9 @@ class PeerConnectionWrapper(
         locallyCreatedChannels.clear()
     }
 }
+
+private const val STATS_INTERVAL_MILLIS = 60_000L
+private const val STATS_TIMEOUT_MILLIS = 1_000L
 
 private fun WebRtc.ConnectionState.toCommon(): PeerConnectionStateValue = when (this) {
     WebRtc.ConnectionState.NEW -> PeerConnectionStateValue.NEW
