@@ -589,6 +589,7 @@ fun MainNavigationRoot(
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
+
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
                     CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
                         ConditionalBackNavDisplay(
