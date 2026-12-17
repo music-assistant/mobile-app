@@ -216,6 +216,40 @@ class LocalPlayerEndpointsTest {
     }
 
     @Test
+    fun aLostReopenedChannelRebuildsThePeer() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        client.reopened = openChannel()
+        endpoint.openChannel()
+
+        client.reopened = openChannel()
+        endpoint.openChannel()
+        assertEquals(listOf("sendspin"), client.openedLabels, "a connected peer can still stall every channel")
+        assertEquals(1, client.renegotiations)
+    }
+
+    @Test
+    fun aPeerRebuildWaitsForThePlayerToConnectAgain() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        repeat(4) {
+            client.reopened = openChannel()
+            endpoint.openChannel()
+        }
+        // Reopen, rebuild, then the rebuilt peer's channel is spent and only reopens follow.
+        assertEquals(3, client.openedLabels.size)
+        assertEquals(1, client.renegotiations, "a server that never connects must not drop the session in a loop")
+
+        endpoints.onPlayerConnected()
+        endpoint.openChannel()
+        assertEquals(2, client.renegotiations)
+    }
+
+    @Test
     fun aProvenSessionYieldsTheProxiedWebSocketEndpoint() = runTest {
         val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
         client.sessionState.value = authenticated

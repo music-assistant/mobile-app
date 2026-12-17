@@ -217,6 +217,8 @@ class LocalPlayerAdapter(
         launch { apiClient.foregroundEvents.collect { player.checkConnection() } }
         val formatAtStart = settings.sendspinPlayerSettings.value.streamFormat()
         launch { restartStreamOnFormatChange(formatAtStart) }
+        // A connection proves the peer again, so a later lost channel may rebuild it.
+        launch { player.state.filterIsInstance<PlayerState.Connected>().collect { endpoints.onPlayerConnected() } }
         launch {
             // The server addresses the local player by the module's identity; keep the
             // persisted mirror in sync so other screens address the right player.

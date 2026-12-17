@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 
 /**
  * Derives the Sendspin [Endpoint] from the MA session. The endpoint follows the
@@ -129,20 +130,45 @@ class LocalPlayerEndpoints(
     // --- WebRTC: one single-use channel per connection attempt ---
 
     private var usedChannel: DataChannelWrapper? = null
+    private var usedChannelSource = ChannelSource.NEGOTIATED
+
+    /** The peer keeps its negotiated channel after a reopen, and its close can hang on a weak link. */
+    private var spentNegotiatedChannel: DataChannelWrapper? = null
+
+    /** Spent by a peer rebuild after a lost reopened channel, given back when the player connects. */
+    @Volatile
+    private var rebuildAllowed = true
+
+    /**
+     * The player connected on the current channel. A peer that stays connected can still lose
+     * its throughput, and every channel reopened on it then stalls too; this lets the
+     * next lost reopened channel rebuild the peer again.
+     */
+    fun onPlayerConnected() {
+        rebuildAllowed = true
+    }
 
     /**
      * The negotiated channel if no attempt used it yet, else a new channel on the live peer,
      * else a renegotiated peer connection. Only the last one interrupts the MA session.
+     * A lost reopened channel renegotiates instead of reopening again, once until the player
+     * connects, so a server that never connects does not interrupt the session in a loop.
      */
     private suspend fun openFreshChannel(): SendspinTransport {
-        val fresh = unusedNegotiatedChannel() ?: reopenedChannel() ?: renegotiatedChannel()
+        val rebuild = usedChannelSource == ChannelSource.REOPENED && rebuildAllowed
+        var source = ChannelSource.NEGOTIATED
+        val fresh = unusedNegotiatedChannel()
+            ?: (if (rebuild) null else reopenedChannel()?.also { source = ChannelSource.REOPENED })
+            ?: renegotiatedChannel(rebuild)
         withTimeout(CHANNEL_TIMEOUT_MILLIS) { fresh.state.first { it == DataChannelState.Open } }
         usedChannel = fresh
+        usedChannelSource = source
+        if (source == ChannelSource.NEGOTIATED) spentNegotiatedChannel = fresh
         return DataChannelTransport(fresh)
     }
 
     private fun unusedNegotiatedChannel(): DataChannelWrapper? = apiClient.webrtcSendspinChannel
-        ?.takeIf { it !== usedChannel && it.state.value != DataChannelState.Closed }
+        ?.takeIf { it !== spentNegotiatedChannel && it.state.value != DataChannelState.Closed }
 
     /**
      * A new channel on the live peer, signalled in-band. The server bridges one `sendspin`
@@ -160,9 +186,14 @@ class LocalPlayerEndpoints(
             ?.also { log.i { "Sendspin data channel reopened on the live peer" } }
     }
 
-    private suspend fun renegotiatedChannel(): DataChannelWrapper {
+    private suspend fun renegotiatedChannel(rebuild: Boolean): DataChannelWrapper {
         val current = apiClient.webrtcSendspinChannel
-        log.i { "Sendspin data channel spent; renegotiating WebRTC" }
+        if (rebuild) {
+            rebuildAllowed = false
+            log.i { "Reopened Sendspin data channel lost; rebuilding the WebRTC peer" }
+        } else {
+            log.i { "Sendspin data channel spent; renegotiating WebRTC" }
+        }
         apiClient.forceWebRTCReconnect()
         withTimeout(CHANNEL_TIMEOUT_MILLIS) {
             apiClient.sessionState.first {
@@ -171,6 +202,8 @@ class LocalPlayerEndpoints(
         }
         return checkNotNull(apiClient.webrtcSendspinChannel)
     }
+
+    private enum class ChannelSource { NEGOTIATED, REOPENED }
 
     private companion object {
         const val CHANNEL_TIMEOUT_MILLIS = 30_000L

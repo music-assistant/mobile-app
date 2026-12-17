@@ -72,6 +72,12 @@ It works on Android and iOS. The server needs no open port.
      because the server accepts one `sendspin` channel for each peer.
   3. On an older server, or if the new channel does not open, a renegotiation
      (`SessionEvent.ForceWebRTCReconnect`). This interrupts the MA session.
+  4. After a reopened channel is lost, the next attempt renegotiates instead of step 2. A peer can stay
+     connected and still lose its throughput, and then each channel on it stalls. The app does this
+     rebuild once. It does it again only after the player connects (`onPlayerConnected`). So a server
+     that never connects does not interrupt the MA session in a loop.
+- The peer keeps its negotiated channel after a reopen. A close on a weak link can hang, so the app
+  remembers the spent negotiated channel and never uses it again.
 - See the Sendspin section of `.claude/architecture.md` for the player side.
 
 ## Rules
