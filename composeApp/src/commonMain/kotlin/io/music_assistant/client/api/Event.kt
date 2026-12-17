@@ -6,6 +6,7 @@ package io.music_assistant.client.api
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.events.BookmarksUpdatedEvent
+import io.music_assistant.client.data.model.server.events.CommunityCatalogUpdatedEvent
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.FavoriteUpdatedEvent
@@ -64,6 +65,7 @@ data class Event(
             EventType.PLAYER_UPDATED -> myJson.decodeFromJsonElement<PlayerUpdatedEvent>(json)
             EventType.PLAYLOG_UPDATED -> myJson.decodeFromJsonElement<PlaylogUpdatedEvent>(json)
             EventType.PROVIDER_EVENT -> myJson.decodeFromJsonElement<ProviderEvent>(json)
+            EventType.COMMUNITY_CATALOG_UPDATED -> myJson.decodeFromJsonElement<CommunityCatalogUpdatedEvent>(json)
             EventType.PROVIDERS_UPDATED -> myJson.decodeFromJsonElement<ProvidersUpdatedEvent>(json)
             EventType.QUEUE_ADDED -> myJson.decodeFromJsonElement<QueueAddedEvent>(json)
             EventType.QUEUE_ITEMS_UPDATED -> myJson.decodeFromJsonElement<QueueItemsUpdatedEvent>(json)

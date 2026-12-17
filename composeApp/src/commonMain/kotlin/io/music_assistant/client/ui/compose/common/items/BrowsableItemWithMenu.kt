@@ -464,6 +464,7 @@ private fun <T : AppMediaItem> BrowsableItemWithMenu(
                 }
             }
             navOptions.forEach { it.MenuItem(onClose = { expandedItemId = null }) }
+            ProviderMenuItems(item) { expandedItemId = null }
         }
 
         if (showPlaylistDialog && playlistActions != null) {

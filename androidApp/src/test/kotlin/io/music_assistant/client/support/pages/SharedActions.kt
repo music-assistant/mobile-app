@@ -67,8 +67,14 @@ fun ComposePage.clickOnMedia(
 }
 
 fun <T : ComposePage> T.clickItemOption(serverMediaItem: ServerMediaItem, action: String): T {
-    composeTestRule.onNode(mediaItemMatcher(serverMediaItem)).performTouchInput { longClick() }
+    longClickItem(serverMediaItem)
     composeTestRule.onNodeWithText(action).performClick()
+    return this
+}
+
+/** Long-clicks [serverMediaItem] to open its context menu. */
+fun <T : ComposePage> T.longClickItem(serverMediaItem: ServerMediaItem): T {
+    composeTestRule.onNode(mediaItemMatcher(serverMediaItem)).performTouchInput { longClick() }
     return this
 }
 

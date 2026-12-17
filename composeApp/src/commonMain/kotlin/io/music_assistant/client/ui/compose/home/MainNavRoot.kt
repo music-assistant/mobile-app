@@ -22,6 +22,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -75,6 +76,8 @@ import io.music_assistant.client.nav.Section
 import io.music_assistant.client.nav.createNavigationItem
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
+import io.music_assistant.client.ui.compose.common.items.LocalProviderMenuActions
+import io.music_assistant.client.ui.compose.common.items.rememberProviderMenuActions
 import io.music_assistant.client.ui.compose.common.providers.providerIconFetcher
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.home.players.DspSettingsViewModel
@@ -174,6 +177,7 @@ fun MainNavigationRoot(
     val errorBus: ErrorMessageBus = koinInject()
     val deepLinkBus: DeepLinkBus = koinInject()
     val volumeButtonService: VolumeButtonService = koinInject()
+    val providerMenuActions = rememberProviderMenuActions(toastState)
 
     // Surface server-side RPC errors as toasts on top of whichever screen is active.
     // (Per-screen ToastHosts handle ActionsViewModel toasts.)
@@ -552,31 +556,33 @@ fun MainNavigationRoot(
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
-                    ConditionalBackNavDisplay(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                        entries = rememberDecoratedNavEntries(
-                            entryDecorators = listOf(
-                                rememberSaveableStateHolderNavEntryDecorator(),
-                                rememberViewModelStoreNavEntryDecorator(),
+                    CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
+                        ConditionalBackNavDisplay(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                            entries = rememberDecoratedNavEntries(
+                                entryDecorators = listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                ),
+                                entries = multiBackStack.toEntries(entryProvider),
                             ),
-                            entries = multiBackStack.toEntries(entryProvider),
-                        ),
-                        transitionSpec = tabAwareTransitionSpec(
-                            tabRootKeys,
-                            transitionSpec(),
-                        ),
-                        popTransitionSpec = tabAwareTransitionSpec(
-                            tabRootKeys,
-                            popTransitionSpec(),
-                        ),
-                        predictivePopTransitionSpec = predictivePopTransitionSpec(),
-                        onBack = {
-                            multiBackStack.removeLastOrNull()
-                        },
-                        backEnabled = !playerExpanded && !drawerOpen,
-                    )
+                            transitionSpec = tabAwareTransitionSpec(
+                                tabRootKeys,
+                                transitionSpec(),
+                            ),
+                            popTransitionSpec = tabAwareTransitionSpec(
+                                tabRootKeys,
+                                popTransitionSpec(),
+                            ),
+                            predictivePopTransitionSpec = predictivePopTransitionSpec(),
+                            onBack = {
+                                multiBackStack.removeLastOrNull()
+                            },
+                            backEnabled = !playerExpanded && !drawerOpen,
+                        )
+                    }
                 }
             },
         )

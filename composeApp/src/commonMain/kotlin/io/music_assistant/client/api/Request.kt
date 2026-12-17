@@ -625,6 +625,28 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object Provider {
         fun all() = Request(command = APICommands.PROVIDERS)
 
+        /** All provider manifests, including their `menu_actions`. Needs `providers.read`. */
+        fun manifests() = Request(command = APICommands.PROVIDERS_MANIFESTS)
+
+        /**
+         * Runs a menu action a provider instance declares for a media item. [playerId] is passed
+         * for an action that requires a player, and is null for any other.
+         */
+        fun invokeMenuAction(
+            instanceId: String,
+            actionId: String,
+            uri: String,
+            playerId: String? = null,
+        ) = Request(
+            command = APICommands.PROVIDERS_INVOKE_MENU_ACTION,
+            args = buildJsonObject {
+                put("instance_id", JsonPrimitive(instanceId))
+                put("action_id", JsonPrimitive(actionId))
+                put("uri", JsonPrimitive(uri))
+                if (playerId != null) put("player_id", JsonPrimitive(playerId))
+            },
+        )
+
         /** The users a playlist can be shared with, the caller included. Server 2.11. */
         fun shareCandidates() = Request(command = APICommands.CONFIG_PROVIDERS_SHARE_CANDIDATES)
 

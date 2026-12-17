@@ -365,6 +365,7 @@ private fun <T> PlayableItemWithMenu(
                 }
             }
             navOptions.forEach { it.MenuItem(onClose = { expandedItemId = null }) }
+            ProviderMenuItems(item) { expandedItemId = null }
         }
 
         if (showPlaylistDialog && playlistActions != null) {

@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
@@ -209,6 +210,7 @@ class QueueSharingTest {
                         ServerProviderInstance("ytmusic--other", "Other YouTube Music", "ytmusic", "music"),
                     ),
                 )
+                APICommands.PROVIDERS_MANIFESTS -> JsonArray(emptyList())
                 APICommands.PROVIDERS_ICON -> myJson.encodeToJsonElement(null as String?)
                 "share/item" -> {
                     requests.add(request)
