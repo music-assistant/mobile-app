@@ -30,6 +30,7 @@ import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.TestViewModels
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelTrackSortTest {
+    private val viewModels = TestViewModels()
+
     private companion object {
         const val SERVER_2_10_SCHEMA = 65
 
@@ -82,6 +85,7 @@ class ItemDetailsViewModelTrackSortTest {
 
     @AfterTest
     fun tearDown() {
+        viewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -120,6 +124,7 @@ class ItemDetailsViewModelTrackSortTest {
             mediaType = MediaType.PLAYLIST,
             providerId = playlist.provider,
         )
+        viewModels.add(viewModel)
         settle()
         return Setup(viewModel, client, repository, settings)
     }
