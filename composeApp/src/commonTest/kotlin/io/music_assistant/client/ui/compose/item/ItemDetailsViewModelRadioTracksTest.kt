@@ -18,6 +18,7 @@ import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.TestViewModels
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,8 +36,11 @@ import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelRadioTracksTest {
+    private val viewModels = TestViewModels()
+
     @AfterTest
     fun tearDown() {
+        viewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -67,7 +71,7 @@ class ItemDetailsViewModelRadioTracksTest {
             itemId = station.itemId,
             mediaType = MediaType.RADIO,
             providerId = station.provider,
-        )
+        ).also { viewModels.add(it) }
     }
 
     private fun radioTrackRequests(

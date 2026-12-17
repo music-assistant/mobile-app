@@ -248,14 +248,15 @@ fun <T : ComposePage> T.assertPlayer(
     name: String,
     playing: Boolean = false,
     item: String? = null,
+    timeoutMillis: Long = 1_000,
 ): T {
-    composeTestRule.waitUntil("current player is '$name'") {
+    composeTestRule.waitUntil("current player is '$name'", timeoutMillis) {
         composeTestRule
             .onNodeWithContentDescription(Res.string.cd_current_player.get().format(name))
             .isDisplayed()
     }
 
-    composeTestRule.waitUntil(if (playing) "Pause is displayed" else "Play is displayed") {
+    composeTestRule.waitUntil(if (playing) "Pause is displayed" else "Play is displayed", timeoutMillis) {
         if (playing) {
             composeTestRule.onNodeWithContentDescription(Res.string.action_pause.get())
                 .isDisplayed()
@@ -266,13 +267,13 @@ fun <T : ComposePage> T.assertPlayer(
 
     // waitUntil — the track-name flow update can lag the play action.
     if (item != null) {
-        composeTestRule.waitUntil("player plays '$item'") {
+        composeTestRule.waitUntil("player plays '$item'", timeoutMillis) {
             composeTestRule
                 .onNodeWithContentDescription(Res.string.cd_playing.get().format(item))
                 .isDisplayed()
         }
     } else {
-        composeTestRule.waitUntil("player shows nothing playing") {
+        composeTestRule.waitUntil("player shows nothing playing", timeoutMillis) {
             composeTestRule
                 .onNodeWithContentDescription(Res.string.players_nothing.get())
                 .isDisplayed()

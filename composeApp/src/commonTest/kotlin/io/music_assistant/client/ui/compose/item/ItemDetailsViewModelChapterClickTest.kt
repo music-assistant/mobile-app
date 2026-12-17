@@ -23,6 +23,7 @@ import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.TestViewModels
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +45,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelChapterClickTest {
+    private val viewModels = TestViewModels()
+
     private val chapters = listOf(
         Chapter(position = 1, name = "Intro", start = 0.0, end = 60.0),
         Chapter(position = 2, name = "Middle", start = 60.0, end = 120.0),
@@ -52,6 +55,7 @@ class ItemDetailsViewModelChapterClickTest {
 
     @AfterTest
     fun tearDown() {
+        viewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -85,6 +89,7 @@ class ItemDetailsViewModelChapterClickTest {
             mediaType = item.mediaType,
             providerId = item.provider,
         )
+        viewModels.add(viewModel)
         advanceUntilIdle()
         runCurrent()
         return viewModel to client

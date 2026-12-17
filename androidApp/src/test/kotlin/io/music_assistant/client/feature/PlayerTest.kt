@@ -148,7 +148,9 @@ class PlayerTest {
         serviceClient.playOnServer(player, track2)
         serviceClient.setReconnecting(false)
 
-        page.assertPlayer(player.displayName, playing = true, item = track2.name)
+        // The track shows only after re-auth, a re-fetch of players and queues and the
+        // player debounce, which takes more than the default second on a slow runner.
+        page.assertPlayer(player.displayName, playing = true, item = track2.name, timeoutMillis = 5_000)
     }
 
     @Test
