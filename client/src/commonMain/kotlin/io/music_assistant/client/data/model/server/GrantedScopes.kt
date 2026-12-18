@@ -12,7 +12,7 @@ object Scope {
     const val CONFIG_PROVIDERS_WRITE = "config.providers.write"
 
     /** The server's wildcard scope, granted to `admin`. */
-    const val ALL = "*"
+    internal const val ALL = "*"
 }
 
 /**
@@ -46,6 +46,9 @@ data class GrantedScopes(private val scopes: Set<String>) {
     companion object {
         /** Nothing granted: the state before `auth/scopes` answers, and after it fails. */
         val NONE = GrantedScopes(emptySet())
+
+        /** The admin wildcard: the server grants every scope. */
+        val FULL_ACCESS = GrantedScopes(setOf(Scope.ALL))
 
         fun of(roleScopes: Map<String, List<String>>, role: String?): GrantedScopes =
             roleScopes[role]?.let { GrantedScopes(it.toSet()) } ?: NONE

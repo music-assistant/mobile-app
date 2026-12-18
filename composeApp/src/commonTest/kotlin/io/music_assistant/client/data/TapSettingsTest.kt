@@ -67,7 +67,7 @@ class TapSettingsTest {
         assertEquals(
             PlayActions(albumTrackPlaysFromHere = true, playlistTrackPlaysFromHere = false),
             // The admin wildcard grants the scope too.
-            refused.fetchPlayActions(GrantedScopes(setOf(Scope.ALL))),
+            refused.fetchPlayActions(GrantedScopes.FULL_ACCESS),
         )
         assertEquals(
             PlayActions(albumTrackPlaysFromHere = false, playlistTrackPlaysFromHere = true),
@@ -101,7 +101,7 @@ class TapSettingsTest {
         assertEquals(emptySet(), settings.playOnTap)
         ClickActionPreference.entries.forEach { assertEquals(false, settings.playsOnTap(it.mediaType)) }
         // The admin wildcard grants the scope.
-        val admin = TapSettings.of(everythingPlays, GrantedScopes(setOf(Scope.ALL)), PlayActions())
+        val admin = TapSettings.of(everythingPlays, GrantedScopes.FULL_ACCESS, PlayActions())
         assertTrue(admin.playOnTap.isNotEmpty())
     }
 
