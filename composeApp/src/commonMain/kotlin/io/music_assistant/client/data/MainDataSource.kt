@@ -13,6 +13,8 @@ import io.music_assistant.client.data.factory.QueueFactory
 import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.PlayerFilter
+import io.music_assistant.client.data.model.client.PlayerListOptions
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
 import io.music_assistant.client.data.model.client.QueueItems
@@ -425,13 +427,26 @@ class MainDataSource(
     }
 
     /**
+     * What the player lists leave out: the grouped players, unless the user lists them, and the
+     * players outside the `player_filter` of the user, unless the user shows them.
+     */
+    val playerListOptions: StateFlow<PlayerListOptions> =
+        combine(
+            userPreferences.showGroupedPlayers,
+            userPreferences.playerFilter,
+            settings.showFilteredPlayers,
+        ) { showGrouped, filterIds, showFiltered ->
+            PlayerListOptions(showGrouped, PlayerFilter(filterIds.takeUnless { showFiltered }.orEmpty()))
+        }.stateIn(this, SharingStarted.Eagerly, PlayerListOptions())
+
+    /**
      * The players the pager shows. An unreachable player is only listed dimmed: its stale queue
      * or "playing" state must not keep the media service, the notification or the Wi-Fi lock.
      */
     val displayedPlayers: StateFlow<List<PlayerData>> =
         playersData
             .mapNotNull { it as? DataState.Data<List<PlayerData>> }
-            .combine(userPreferences.showGroupedPlayers) { state, showGrouped -> state.data.pageable(showGrouped) }
+            .combine(playerListOptions) { state, options -> state.data.pageable(options) }
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -453,11 +468,11 @@ class MainDataSource(
         combine(
             _playersData,
             _userSelectedPlayerId,
-            userPreferences.showGroupedPlayers,
-        ) { playersDataState, user, showGrouped ->
+            playerListOptions,
+        ) { playersDataState, user, options ->
             val players = (playersDataState as? DataState.Data)?.data.orEmpty()
             resolveSelectedPlayerId(
-                visiblePlayerIds = players.pageable(showGrouped).map { it.playerId },
+                visiblePlayerIds = players.pageable(options).map { it.playerId },
                 userChoice = user,
                 userChoiceLeader = user?.let { players.byId(it) }?.player?.leaderId,
             )
@@ -489,10 +504,11 @@ class MainDataSource(
     // --- Canonical media-session "now playing" source ---
     // Single source of truth for what the MediaSession / notification presents,
     // consumed by the Android SharedMediaSessionManager (the sole session writer)
-    // and its transport callback. See [isSessionEligible] for who qualifies.
+    // and its transport callback. See [isSessionEligible] for who qualifies. Built from the
+    // pager players, because [selectPlayer] resolves against them: a player without a page
+    // (grouped, or outside the player filter) would send the switch back to the first page.
     private val sessionPlayers: StateFlow<List<PlayerData>> =
-        playersData
-            .mapNotNull { (it as? DataState.Data)?.data }
+        displayedPlayers
             .map { list -> list.filter(::isSessionEligible) }
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 

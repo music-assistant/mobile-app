@@ -346,8 +346,9 @@ fun PlayersPager(
         }.conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
+        val showsPagerIndicator = playerDataList.size > 1
         Column(modifier = modifier) {
-            if (playerDataList.size > 1) {
+            if (showsPagerIndicator) {
                 // Over the player's own page, not over the queue beside it.
                 val split = pageSplitOrNull(
                     lyricsOpen = dialogRequest is PlayerDialogRequest.Lyrics,
@@ -368,7 +369,7 @@ fun PlayersPager(
                 modifier = Modifier
                     .ignoreDragsFromBottomGestureZone()
                     .playerSwipeHint(
-                        enabled = expanded && playerDataList.size > 1 && !swipeHintShown,
+                        enabled = expanded && showsPagerIndicator && !swipeHintShown,
                         pagerState = playerPagerState,
                         toastState = toastState,
                         onShown = homeScreenViewModel::onPlayerSwipeHintShown,
@@ -593,6 +594,7 @@ fun PlayersPager(
                         if (!expanded) {
                             CollapsedPlayerPage(
                                 isWideScreen = isWideScreen,
+                                belowPagerIndicator = showsPagerIndicator,
                                 player = player,
                                 colors = colors,
                                 sendspinState = state.sendspinState,
@@ -1505,6 +1507,9 @@ private fun PlayerOverflowMenu(
 @Composable
 private fun CollapsedPlayerPage(
     isWideScreen: Boolean,
+    // The page indicator fills the space above the row. Without it, the row gets the same space
+    // above as below, so it stays centered in the bar.
+    belowPagerIndicator: Boolean,
     player: PlayerData,
     colors: PlayerColors,
     sendspinState: PlayerState?,
@@ -1518,7 +1523,7 @@ private fun CollapsedPlayerPage(
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
     CompactPlayerItem(
-        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        modifier = Modifier.padding(top = if (belowPagerIndicator) 8.dp else 16.dp, bottom = 16.dp),
         item = player,
         artworkIcon = DeviceAudioIcon.takeIf { playsDeviceAudio },
         colors = colors,

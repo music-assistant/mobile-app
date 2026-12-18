@@ -421,8 +421,17 @@ actual class PlatformFeature {
   the same players, and also the players that the app cannot act on. The sheet shows those disabled, and its
   "Hide unavailable" option (a local setting) hides them. The user preference `playerSelect.showGroupedPlayers`
   (`UserPreferences.showGroupedPlayers`, off by default, shared with the web frontend) lists the grouped players
-  again, and the ⋮ menu of the Players sheet sets it. `MainDataSource.displayedPlayers`, the selection and
-  `HomeScreenViewModel` all use `pageable`. Do not filter `playersData`: deep links, the media session and the
+  again, and the ⋮ menu of the Players sheet sets it. The `player_filter` of the user (`UserPreferences.playerFilter`,
+  read from `auth/me`) also applies (`PlayerFilter`). The server filters the players for a user without full access.
+  It sends every player to an admin, so the app filters them like the web frontend. A filter id can name a player
+  id or one of its `legacy_ids`. The local player always stays. If the filter admits no player that the app can act
+  on, `listable` ignores the filter. Without that, the pager is empty, and the Players sheet with the option below
+  needs a selected player. The local setting "Show filtered players"
+  (`SettingsRepository.showFilteredPlayers`) turns the filter off. The ⋮ menu shows it only for a user with a filter
+  and full access (`GrantedScopes.hasFullAccess`), because the server sends no other user a player outside the filter. `MainDataSource.playerListOptions` holds the grouped option and the filter. `MainDataSource.displayedPlayers`,
+  the selection and `HomeScreenViewModel` all use `pageable` with these options. The media session players
+  (`sessionPlayers`) come from `displayedPlayers` too, because the "switch player" action of the notification
+  selects a player, and a player without a page sends the selection back to the first page. Do not filter `playersData`: deep links, the media session and the
   group dialog need every player. If the choice of the user has no page, `resolveSelectedPlayerId` selects its
   leader, and the first player only if the leader has no page either. The saved choice does not change, so the
   selection goes back to the player when it leaves the group. A drag in the Players sheet saves the order of

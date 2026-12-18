@@ -1,7 +1,6 @@
 package io.music_assistant.client.data
 
 import co.touchlab.kermit.Logger
-import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.RowsConfig
@@ -44,6 +43,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
     private val generation = AtomicInt(0)
 
     private val raw = MutableStateFlow(JsonObject(emptyMap()))
+    private val _playerFilter = MutableStateFlow(emptySet<String>())
     private val _preferences = MutableStateFlow(ServerUserPreferences())
 
     /** Reactive view of the whole preference set. */
@@ -97,10 +97,17 @@ class UserPreferences(private val apiClient: ServiceClient) {
     /** The row layout under [key], empty when unset or invalid. The web frontend shares it. */
     fun rowsConfig(key: String): StateFlow<RowsConfig> = raw.mapState { it[key].rowsConfig() ?: RowsConfig() }
 
+    /**
+     * The `player_filter` of the user: the ids of the players to list, empty for all. The server
+     * applies it for a user without full access; for an admin it is a list filter only, like in
+     * the web frontend. It is a user field, not a preference, and nothing here writes it.
+     */
+    val playerFilter: StateFlow<Set<String>> = _playerFilter
+
     /** Fetches `auth/me`; a failed fetch keeps the current values. */
     suspend fun refresh() {
         val started = generation.load()
-        mutex.withLock { fetch()?.let { cache(it, started) } }
+        mutex.withLock { fetch(started)?.let { cache(it, started) } }
     }
 
     /**
@@ -118,7 +125,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
     private suspend fun updateAll(what: String, change: (JsonObject) -> JsonObject?): Boolean {
         val started = generation.load()
         return mutex.withLock {
-            val current = fetch() ?: return@withLock false.also {
+            val current = fetch(started) ?: return@withLock false.also {
                 log.w { "Not saving $what: preferences could not be read" }
             }
             cache(current, started)
@@ -126,7 +133,9 @@ class UserPreferences(private val apiClient: ServiceClient) {
             if (next == null || next == current) return@withLock true
             // Shown while the write is on its way; a failed write puts the server state back.
             cache(next, started)
-            val saved = apiClient.sendRequest(Request.Auth.updatePreferences(next)).preferences()
+            val saved = apiClient.sendRequest(Request.Auth.updatePreferences(next))
+                .resultAs<JsonObject>()
+                ?.preferences()
             cache(saved ?: current, started)
             (saved != null).also { if (!it) log.w { "Server did not save $what" } }
         }
@@ -197,10 +206,15 @@ class UserPreferences(private val apiClient: ServiceClient) {
     fun clear() {
         generation.addAndFetch(1)
         raw.value = JsonObject(emptyMap())
+        _playerFilter.value = emptySet()
         _preferences.value = ServerUserPreferences()
     }
 
-    private suspend fun fetch(): JsonObject? = apiClient.sendRequest(Request.Auth.me()).preferences()
+    private suspend fun fetch(started: Int): JsonObject? =
+        apiClient.sendRequest(Request.Auth.me()).resultAs<JsonObject>()?.let { user ->
+            if (generation.load() == started) _playerFilter.value = user["player_filter"].strings().toSet()
+            user.preferences()
+        }
 
     private fun cache(preferences: JsonObject, started: Int) {
         if (generation.load() != started) return
@@ -236,8 +250,7 @@ class UserPreferences(private val apiClient: ServiceClient) {
 
         // A user answer always holds a preference object; a user without one has an empty
         // object. No user (an error answer) is null, so nothing gets written over it.
-        private fun Result<Answer>.preferences(): JsonObject? =
-            resultAs<JsonObject>()?.let { it["preferences"] as? JsonObject ?: JsonObject(emptyMap()) }
+        private fun JsonObject.preferences(): JsonObject = this["preferences"] as? JsonObject ?: JsonObject(emptyMap())
 
         // Like the web: a value that is not an object is no layout, a field that is not a list is empty.
         private fun JsonElement?.rowsConfig(): RowsConfig? = (this as? JsonObject)?.let {

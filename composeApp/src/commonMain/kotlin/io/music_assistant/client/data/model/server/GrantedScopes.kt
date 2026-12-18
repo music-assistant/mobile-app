@@ -34,6 +34,12 @@ data class GrantedScopes(private val scopes: Set<String>) {
     /** Player settings, DSP included. */
     val canConfigurePlayers: Boolean get() = has(Scope.CONFIG_PLAYERS_WRITE)
 
+    /**
+     * The wildcard scope. The server applies the `player_filter` of a user only without it, so
+     * only such a user gets players outside the filter, and the app filters them on the client.
+     */
+    val hasFullAccess: Boolean get() = Scope.ALL in scopes
+
     /** Playing items and changing queues. */
     val canControlQueues: Boolean get() = has(Scope.QUEUES_CONTROL)
 

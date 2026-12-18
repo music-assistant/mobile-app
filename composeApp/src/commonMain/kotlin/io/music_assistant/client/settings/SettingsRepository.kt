@@ -275,6 +275,18 @@ class SettingsRepository(
         _hideUnavailablePlayers.update { hide }
     }
 
+    private val _showFilteredPlayers = MutableStateFlow(
+        settings.getBoolean("show_filtered_players", false),
+    )
+
+    /** List the players that the `player_filter` of the user leaves out; off by default. */
+    val showFilteredPlayers = _showFilteredPlayers.asStateFlow()
+
+    fun setShowFilteredPlayers(show: Boolean) {
+        settings.putBoolean("show_filtered_players", show)
+        _showFilteredPlayers.update { show }
+    }
+
     // The home layout of app versions before the server stored it (`discover.rows`), in the
     // display order, `enabled = false` for a hidden row. Read once to move it to the server.
     @Serializable
