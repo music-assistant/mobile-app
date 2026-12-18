@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -21,8 +22,32 @@ kotlin {
         withHostTest {}
     }
 
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget ->
+        // The iOS tests link in ktor-client-webrtc, whose cinterop references the native
+        // WebRTC.framework, so the test executable needs the framework slice on its search
+        // path to link and a copy beside the binary so the simulator can load it at launch.
+        // Mirrors the block in composeApp/build.gradle.kts.
+        val webRtcSlice = if (iosTarget.name == "iosSimulatorArm64") {
+            "ios-arm64_x86_64-simulator"
+        } else {
+            "ios-arm64"
+        }
+        iosTarget.binaries.withType<TestExecutable>().configureEach {
+            linkerOpts("-F${project.rootDir}/iosApp/Frameworks/WebRTC.xcframework/$webRtcSlice")
+        }
+
+        val copyWebRtcForTests = tasks.register<Copy>("copyWebRtcFor${iosTarget.name.replaceFirstChar { it.uppercase() }}Tests") {
+            description = "Copies the WebRTC framework slice for ${iosTarget.name} into the test build dir so the simulator can load it."
+            from("${project.rootDir}/iosApp/Frameworks/WebRTC.xcframework/$webRtcSlice/WebRTC.framework")
+            into(layout.buildDirectory.dir("bin/${iosTarget.name}/debugTest/Frameworks/WebRTC.framework"))
+        }
+        tasks.matching { it.name == "${iosTarget.name}Test" }.configureEach {
+            dependsOn(copyWebRtcForTests)
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
