@@ -429,7 +429,9 @@ actual class PlatformFeature {
   needs a selected player. The local setting "Show filtered players"
   (`SettingsRepository.showFilteredPlayers`) turns the filter off. The ⋮ menu shows it only for a user with a filter
   and full access (`GrantedScopes.hasFullAccess`), because the server sends no other user a player outside the filter. `MainDataSource.playerListOptions` holds the grouped option and the filter. `MainDataSource.displayedPlayers`,
-  the selection and `HomeScreenViewModel` all use `pageable` with these options. Do not filter `playersData`: deep links, the media session and the
+  the selection and `HomeScreenViewModel` all use `pageable` with these options. The media session players
+  (`sessionPlayers`) come from `displayedPlayers` too, because the "switch player" action of the notification
+  selects a player, and a player without a page sends the selection back to the first page. Do not filter `playersData`: deep links, the media session and the
   group dialog need every player. If the choice of the user has no page, `resolveSelectedPlayerId` selects its
   leader, and the first player only if the leader has no page either. The saved choice does not change, so the
   selection goes back to the player when it leaves the group. A drag in the Players sheet saves the order of

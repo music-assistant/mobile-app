@@ -504,10 +504,11 @@ class MainDataSource(
     // --- Canonical media-session "now playing" source ---
     // Single source of truth for what the MediaSession / notification presents,
     // consumed by the Android SharedMediaSessionManager (the sole session writer)
-    // and its transport callback. See [isSessionEligible] for who qualifies.
+    // and its transport callback. See [isSessionEligible] for who qualifies. Built from the
+    // pager players, because [selectPlayer] resolves against them: a player without a page
+    // (grouped, or outside the player filter) would send the switch back to the first page.
     private val sessionPlayers: StateFlow<List<PlayerData>> =
-        playersData
-            .mapNotNull { (it as? DataState.Data)?.data }
+        displayedPlayers
             .map { list -> list.filter(::isSessionEligible) }
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
