@@ -1,7 +1,6 @@
 package io.music_assistant.client.utils
 
 import android.os.SystemClock
-import io.music_assistant.sendspin.android.ElapsedRealtimeClock
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -24,8 +23,11 @@ private const val NANOS_PER_MICRO = 1_000L
 actual fun monotonicMs(): Long =
     if (hasRealSystemClock) SystemClock.elapsedRealtime() else System.nanoTime() / NANOS_PER_MILLI
 
-actual fun monotonicMicros(): Long =
-    if (hasRealSystemClock) ElapsedRealtimeClock.nowMicros() else System.nanoTime() / NANOS_PER_MICRO
+/** [SystemClock.elapsedRealtimeNanos] ticks through deep sleep, like [monotonicMs]. */
+actual fun monotonicMicros(): Long = when {
+    hasRealSystemClock -> SystemClock.elapsedRealtimeNanos() / NANOS_PER_MICRO
+    else -> System.nanoTime() / NANOS_PER_MICRO
+}
 
 actual fun formatIsoDate(isoDate: String): String = try {
     LocalDate.parse(isoDate.substringBefore("T"))
