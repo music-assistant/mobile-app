@@ -207,23 +207,7 @@ private fun RailLayout(
                     // An expanded player keeps its background under the strip and insets its own content.
                     .padding(end = if (showNavigation) verticalBarArea?.trailingInset ?: 0.dp else 0.dp),
             ) {
-                // Like the bar layout: keep the content, and the floating player bar with it, above the
-                // system navigation bar (edge-to-edge). Zero when hidden or on devices without a bottom bar.
-                val bottomInset = WindowInsets.navigationBars
-                    .only(WindowInsetsSides.Bottom)
-                    .asPaddingValues()
-                    .calculateBottomPadding()
-
-                content(
-                    when {
-                        // An expanded player keeps its background under the bar and insets its content.
-                        !showNavigation -> PaddingValues()
-                        // The vertical bar takes the trailing inset above, and it replaces the bottom bar.
-                        verticalBarArea != null -> PaddingValues()
-                        else -> PaddingValues(bottom = bottomInset)
-                    },
-                    false,
-                )
+                content(PaddingValues(), false)
             }
         }
         if (verticalBarArea != null) {

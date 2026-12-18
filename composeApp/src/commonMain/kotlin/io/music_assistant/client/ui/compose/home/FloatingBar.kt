@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,16 @@ fun FloatingBar(
     Surface(
         modifier = Modifier
             .testTag(FloatingBarSemantics.TAG)
+            // Collapsed, the bar sits above the system navigation bar, and the content scrolls behind
+            // it. A layout that pads the content for the bar already consumes the inset. Expanded,
+            // the bar keeps its background under the system bar and insets its content below.
+            .then(
+                if (expanded) {
+                    Modifier
+                } else {
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                },
+            )
             .padding(paddingValues)
             .fillMaxWidth()
             .let {
