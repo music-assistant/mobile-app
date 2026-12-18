@@ -1927,7 +1927,10 @@ class MainDataSource(
                 }
             } ?: serverPlayers.sortedBy { it.name }
             val listed = others.filter { it.isListed }
-            val remotePlayers = listed.filter { it.id != localPlayerId && it.playsAudio }
+            // Available players come before the unavailable ones, each group in the saved
+            // (or default name) order. The local player stays pinned first below.
+            val listedByAvailability = listed.filter { it.isAvailable } + listed.filterNot { it.isAvailable }
+            val remotePlayers = listedByAvailability.filter { it.id != localPlayerId && it.playsAudio }
             // Grouping is a command, so an unreachable player is no candidate:
             // the server would drop the set_members call for it.
             val candidates = others.filter { it.isAvailable }

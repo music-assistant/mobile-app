@@ -90,6 +90,56 @@ class MergePlayerDataListTest {
     }
 
     @Test
+    fun `available players come before unavailable ones in saved order after the local player`() {
+        val local = playerData().let { it.copy(player = it.player.copy(id = LOCAL_ID), isLocal = true) }
+        val away = player(id = "away", name = "Away")
+        val living = player(id = "living", name = "Living")
+        val bedroom = player(id = "bedroom", name = "Bedroom")
+        val kitchen = player(id = "kitchen", name = "Kitchen")
+        val list = mergePlayerDataList(
+            localPlayerId = LOCAL_ID,
+            serverPlayers = listOf(
+                away.copy(isAvailable = false),
+                living,
+                bedroom.copy(isAvailable = false),
+                kitchen,
+            ),
+            sortedIds = listOf("away", "living", "bedroom", "kitchen"),
+            queues = emptyList(),
+            localData = local,
+            oldPlayers = emptyList(),
+        )
+
+        assertEquals(
+            listOf(LOCAL_ID, "living", "kitchen", "away", "bedroom"),
+            list.map { it.playerId },
+        )
+    }
+
+    @Test
+    fun `available players come before unavailable ones in name order without saved order`() {
+        val away = player(id = "away", name = "Away")
+        val bedroom = player(id = "bedroom", name = "Bedroom")
+        val kitchen = player(id = "kitchen", name = "Kitchen")
+        val living = player(id = "living", name = "Living")
+        val list = mergePlayerDataList(
+            localPlayerId = LOCAL_ID,
+            serverPlayers = listOf(
+                away.copy(isAvailable = false),
+                living,
+                bedroom.copy(isAvailable = false),
+                kitchen,
+            ),
+            sortedIds = null,
+            queues = emptyList(),
+            localData = null,
+            oldPlayers = emptyList(),
+        )
+
+        assertEquals(listOf("kitchen", "living", "away", "bedroom"), list.map { it.playerId })
+    }
+
+    @Test
     fun `a listed local player is not duplicated and keeps the adapter data`() {
         val serverCopy = localMember.player.copy(name = "Phone (server)")
         val list = mergePlayerDataList(
