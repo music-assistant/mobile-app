@@ -227,6 +227,7 @@ class SettingsRepository(
         val updated = _connectionHistory.value.filter { it.serverId != serverId }
         secrets.putString("connection_history", myJson.encodeToString(updated))
         _connectionHistory.update { updated }
+        settings.remove("${SENDSPIN_ONBOARDING_SEEN_KEY}_$serverId")
     }
 
     private fun updateKnownUsers(serverId: String, change: (List<KnownUser>) -> List<KnownUser>) {
@@ -755,6 +756,19 @@ class SettingsRepository(
         settings.putString("${LAST_SELECTED_PLAYER_KEY}_$serverId", id)
     }
 
+    /**
+     * Whether the first sign-in on this server already offered the Sendspin player settings.
+     * Kept per server, because the local player is off by default on a new device and only
+     * the first setup of a server should point at it. A logout and another manual sign-in
+     * must not show it again while the player stays off.
+     */
+    fun sendspinOnboardingSeen(serverId: String): Boolean =
+        settings.getBoolean("${SENDSPIN_ONBOARDING_SEEN_KEY}_$serverId", false)
+
+    fun markSendspinOnboardingSeen(serverId: String) {
+        settings.putBoolean("${SENDSPIN_ONBOARDING_SEEN_KEY}_$serverId", true)
+    }
+
     // Connection history (most-recent-first, max 10 entries)
     private val _connectionHistory = MutableStateFlow(loadConnectionHistory())
     val connectionHistory = _connectionHistory.asStateFlow()
@@ -974,6 +988,7 @@ class SettingsRepository(
         private const val SERVER_ID_PREFIX = "id_"
         private const val KNOWN_USERS_KEY = "known_users"
         private const val LAST_SELECTED_PLAYER_KEY = "last_selected_player_id"
+        private const val SENDSPIN_ONBOARDING_SEEN_KEY = "sendspin_onboarding_seen"
         private const val CLIENT_CERTIFICATE_ALIAS_KEY = "client_certificate_alias"
         private const val SERIES_GROUPING_KEY = "library_series_grouping"
         private const val PODCAST_EPISODES_PLAYED_FILTER_KEY = "podcast_episodes_played_filter"

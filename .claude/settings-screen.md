@@ -3,7 +3,15 @@
 The app has two screens in the settings area. The **Connect** screen connects the app to a server and signs the
 user in. The **Settings** screen holds the server info, sign-in, the local player settings and the app settings.
 `TopLevelNavRoot` routes between them: `Nav.Connect` while the session is disconnected, the auth failed or the
-user logged out; `Nav.Settings` is reached from the home screen once connected.
+user logged out; `Nav.Settings` is reached from the home screen once connected. A manual sign-in while the
+local Sendspin player is off opens `Nav.Settings(sendspinOnboarding = true)` on top of `Nav.Main`: the settings
+back stack starts at `AppSettingsNav.Sendspin`, so the local player switch is visible right away. Turning the
+switch on keeps the screen open; saving the settings or the back arrow pops back to Discover. Save stays
+enabled during onboarding because turning the switch on applies at once and leaves no draft to save. The
+onboarding is offered once for each server (`SettingsRepository.sendspinOnboardingSeen(serverId)`, written on
+the first authenticated session of that server); a later manual sign-in on the same server goes straight to
+Discover even while the player is off. A saved auto-login and a sign-in with the player already on also go
+straight to Discover.
 
 ## Files
 
@@ -126,7 +134,9 @@ The screen retries one time after `Disconnected.Error`. It does not retry for Re
 (`AppSettingsNav`). `AppSettingsNav.Root` shows `SettingsMenuScreen`: a grid of `SettingsItem` cards (a single
 column below 600 dp, adaptive columns on larger screens) — Connection, Local player, Car (only if the local
 player is on), Interface, Tap & play (only with `queues.control`), About, Logs. Tapping a card pushes the matching `AppSettingsNav` entry, whose screen
-wraps the section in `SettingsScreen`:
+wraps the section in `SettingsScreen`. With `startAtSendspin` the initial entry is `AppSettingsNav.Sendspin`
+instead of `Root`; `onSendspinOnboardingDone` returns to Discover after Save, and the back arrow pops the
+settings entry:
 
 - `AppSettingsNav.Connection`: `ConnectionSettingsScreen` with `ConnectionSettingsSection`. See "Known
   servers".

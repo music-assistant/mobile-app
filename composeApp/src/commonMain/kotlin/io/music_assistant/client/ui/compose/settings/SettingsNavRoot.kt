@@ -3,6 +3,7 @@ package io.music_assistant.client.ui.compose.settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,12 +24,21 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SettingsNavRoot(onBack: () -> Unit) {
+fun SettingsNavRoot(
+    onBack: () -> Unit,
+    startAtSendspin: Boolean = false,
+    onSendspinOnboardingDone: (() -> Unit)? = null,
+) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
+    val onboarding = startAtSendspin && onSendspinOnboardingDone != null
 
-    val backStack = AppSettingsNav.rememberBackStack()
+    val backStack = key(startAtSendspin) {
+        AppSettingsNav.rememberBackStack(
+            initial = if (startAtSendspin) AppSettingsNav.Sendspin else AppSettingsNav.Root,
+        )
+    }
     SettingsNavDisplay(
         backStack = backStack,
         onBack = onBack,
@@ -61,6 +71,8 @@ fun SettingsNavRoot(onBack: () -> Unit) {
             SendspinSettingsScreen(
                 contentPadding = contentPadding,
                 sendspinSettingsViewModel = sendspinSettingsViewModel,
+                saveAlwaysEnabled = onboarding,
+                onSaved = if (onboarding) onSendspinOnboardingDone else null,
             )
         }
 

@@ -3,6 +3,7 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.launchApp
@@ -25,6 +26,7 @@ class LoginTest {
     val composeTestRule = createComposeRule()
 
     val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
+    val settings: SettingsRepository by inject(SettingsRepository::class.java)
 
     @Test
     fun `entering incorrect username or password shows server error`() {
@@ -36,6 +38,7 @@ class LoginTest {
 
     @Test
     fun `can login with an access token`() {
+        settings.setSendspinEnabled(true)
         launchApp(composeTestRule)
             .connect()
             .loginWithToken(serviceClient.accessToken)

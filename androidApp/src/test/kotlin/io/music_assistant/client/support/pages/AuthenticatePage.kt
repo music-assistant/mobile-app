@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -19,6 +20,7 @@ import musicassistantclient.composeapp.generated.resources.auth_title
 import musicassistantclient.composeapp.generated.resources.auth_token
 import musicassistantclient.composeapp.generated.resources.auth_use_token
 import musicassistantclient.composeapp.generated.resources.settings_current_server
+import musicassistantclient.composeapp.generated.resources.settings_sendspin_enable
 
 class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
     override fun assert() {
@@ -36,6 +38,17 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
 
     fun login(username: String, password: String): HomePage {
         fillLogin(username, password)
+        return settleAfterLogin()
+    }
+
+    fun loginExpectingSendspinOnboarding(username: String, password: String): SendspinSettingsPage {
+        fillLogin(username, password)
+        return SendspinSettingsPage(composeTestRule).assertOnPage()
+    }
+
+    /** Signs in and asserts Discover right away, without skipping a shown onboarding. */
+    fun loginExpectingDiscover(username: String, password: String): HomePage {
+        fillLogin(username, password)
         return HomePage(composeTestRule).assertOnPage()
     }
 
@@ -48,7 +61,7 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
 
     fun loginWithToken(token: String): HomePage {
         fillToken(token)
-        return HomePage(composeTestRule).assertOnPage()
+        return settleAfterLogin()
     }
 
     fun loginWithTokenError(token: String, error: String): AuthenticatePage {
@@ -56,6 +69,19 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
 
         composeTestRule.onNodeWithText(error).performScrollTo().assertIsDisplayed()
         return this.assertOnPage()
+    }
+
+    /** Existing flows continue to Discover; tests that cover the onboarding use its own method. */
+    private fun settleAfterLogin(): HomePage {
+        val onboardingShown = composeTestRule
+            .onAllNodesWithText(Res.string.settings_sendspin_enable.get())
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+        return if (onboardingShown) {
+            SendspinSettingsPage(composeTestRule).backToDiscover()
+        } else {
+            HomePage(composeTestRule).assertOnPage()
+        }
     }
 
     private fun fillLogin(username: String, password: String) {

@@ -719,7 +719,10 @@ actual class PlatformFeature {
   navigation entry (`rememberViewModelStoreNavEntryDecorator` in `TopLevelNavRoot`), so a new
   session gets new ViewModels. The Main entry serves one origin (`Nav.Main.origin`): a reconnect
   that lands on another origin replaces the entry, because the same address can answer as another
-  server. A seamless reconnect keeps the screen and the ViewModels.
+  server. A seamless reconnect keeps the screen and the ViewModels. The first manual sign-in of
+  a server while the Sendspin player is off pushes `Nav.Settings(sendspinOnboarding = true)` above
+  `Nav.Main`, so the local player settings open first; the server is then marked as seen, so this
+  happens only once per server (see `.claude/settings-screen.md`).
 - **Known servers**: the app keeps one token for each server and user (`SettingsRepository.getToken`),
   and the users of each server (`knownUsers`). A logout keeps the token, so the user can sign in
   again from the Known servers list with one tap. `ServerSwitcher` (`connection/`) ends the session,

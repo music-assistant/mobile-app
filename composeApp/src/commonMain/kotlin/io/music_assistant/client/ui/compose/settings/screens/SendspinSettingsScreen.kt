@@ -113,14 +113,20 @@ import kotlin.math.roundToInt
 fun SendspinSettingsScreen(
     contentPadding: PaddingValues,
     sendspinSettingsViewModel: SendspinSettingsViewModel,
+    saveAlwaysEnabled: Boolean = false,
+    onSaved: (() -> Unit)? = null,
 ) {
     SettingsScreen(contentPadding = contentPadding) {
-        SendspinSettingsSection(sendspinSettingsViewModel)
+        SendspinSettingsSection(sendspinSettingsViewModel, saveAlwaysEnabled, onSaved)
     }
 }
 
 @Composable
-private fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
+private fun SendspinSettingsSection(
+    viewModel: SendspinSettingsViewModel,
+    saveAlwaysEnabled: Boolean = false,
+    onSaved: (() -> Unit)? = null,
+) {
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val settings by viewModel.draft.collectAsStateWithLifecycle()
     val isSavable by viewModel.isSavable.collectAsStateWithLifecycle()
@@ -203,8 +209,13 @@ private fun SendspinSettingsSection(viewModel: SendspinSettingsViewModel) {
             ActionButtonsSection(
                 isResettable = isResettable,
                 onReset = viewModel::reset,
-                isSavable = isSavable,
-                onSave = viewModel::save,
+                // The onboarding continues through Save even when the switch alone is the
+                // only change: turning it on applies at once, without a draft to save.
+                isSavable = isSavable || saveAlwaysEnabled,
+                onSave = {
+                    viewModel.save()
+                    onSaved?.invoke()
+                },
             )
         }
     }
