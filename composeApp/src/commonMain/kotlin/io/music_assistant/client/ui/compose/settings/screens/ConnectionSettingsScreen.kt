@@ -12,6 +12,6 @@ fun ConnectionSettingsScreen(
     viewModel: SettingsViewModel,
 ) {
     SettingsScreen(contentPadding = contentPadding) {
-        ConnectionSettingsSection(viewModel)
+        ConnectionSettingsSection(viewModel, currentOnly = true)
     }
 }

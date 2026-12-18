@@ -230,7 +230,6 @@ class SettingsRepository(
         val updated = _connectionHistory.value.filter { it.serverId != serverId }
         secrets.putString("connection_history", myJson.encodeToString(updated))
         _connectionHistory.update { updated }
-        settings.remove("${ONBOARDING_SEEN_KEY}_$serverId")
     }
 
     private fun updateKnownUsers(serverId: String, change: (List<KnownUser>) -> List<KnownUser>) {

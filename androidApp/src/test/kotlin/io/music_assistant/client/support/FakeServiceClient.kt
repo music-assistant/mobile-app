@@ -100,8 +100,8 @@ class FakeServiceClient : ServiceClient {
     /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
     val coreSettings = mutableMapOf<String, String>()
 
-    val username = "user"
-    val password = "password"
+    var username = "user"
+    var password = "password"
     var accessToken = "token"
     var serverId = "serverId"
     var serverName: String? = null

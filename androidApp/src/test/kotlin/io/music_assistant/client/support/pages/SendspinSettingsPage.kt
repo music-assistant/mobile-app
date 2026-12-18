@@ -45,13 +45,4 @@ class SendspinSettingsPage(composeTestRule: ComposeTestRule) : ComposePage(compo
         composeTestRule.onNodeWithContentDescription(Res.string.common_back.get()).performClick()
         return HomePage(composeTestRule).assertOnPage()
     }
-
-    /** Changes the codec and saves it, which also completes the onboarding. */
-    fun saveOpusCodec(): HomePage {
-        composeTestRule.onNodeWithText("Opus").performClick()
-        composeTestRule.onNodeWithText(Res.string.settings_sendspin_save_changes.get())
-            .performScrollTo()
-            .performClick()
-        return HomePage(composeTestRule).assertOnPage()
-    }
 }

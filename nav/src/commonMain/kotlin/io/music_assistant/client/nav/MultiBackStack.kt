@@ -62,10 +62,6 @@ class MultiBackStack<T : NavKey>(
         }
     }
 
-    fun last(): NavKey {
-        return backStacks[currentBackStack].last()
-    }
-
     fun toEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): List<NavEntry<NavKey>> {
         val activeBackStacks = if (currentBackStack == 0) {
             listOf(backStacks[0])
