@@ -499,4 +499,10 @@ version, so the application reads it from the Music Assistant API. The two spec 
 same messages. On `SPEC_1_0_RC2` the player also obeys the rc2 rules that an rc1 server breaks:
 it plays only while the connection declares the `playback` activity, and it closes the
 connection on a `group_id` that is not 43 base64url characters or on a `server/hello` outside
-its caps.
+its caps. It also obeys three receiver rules of spec 1.0.0-rc3, because an rc2 server already
+obeys them as a sender. It closes the connection on a `stream/start` format that is not in its
+`supported_formats`. Formats match on codec, channels and sample rate, and on bit depth for PCM
+and FLAC. It closes the connection on a FLAC `codec_header` that is not 42 bytes, or whose
+STREAMINFO does not agree with the format. For both stream cases, the player emits
+`PlayerEvent.Warning` with `WarningCode.StreamFormatRejected`. It closes with `unauthorized` on a `server/activate`
+role that is not in its `supported_roles`.

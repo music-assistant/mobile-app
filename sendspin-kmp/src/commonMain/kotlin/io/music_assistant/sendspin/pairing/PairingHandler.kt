@@ -29,6 +29,8 @@ internal class PairingHandler(
     class PendingAttempt internal constructor(
         internal val longTermPsk: ByteArray,
         internal val serverId: String,
+        /** Null on the 9.x wire, which has no pairing index. */
+        internal val pairingIndex: Int?,
     )
 
     // Transitions are locked: the attempt timeout fires on a different coroutine
@@ -50,7 +52,7 @@ internal class PairingHandler(
         sendJson: suspend (String) -> Unit,
     ): PendingAttempt {
         val psk = crypto.randomBytes(PSK_SIZE)
-        val attempt = PendingAttempt(psk, serverId)
+        val attempt = PendingAttempt(psk, serverId, pairingIndex.takeIf { wire.isSpec })
         synchronized(lock) { pending = attempt }
         logger.i { "Starting pairing-PSK attempt" }
         if (wire.isSpec) {
@@ -93,7 +95,9 @@ internal class PairingHandler(
         if (!won) return
         logger.w { "Aborting pairing attempt: $reason" }
         sendJson(
-            SendspinJson.encodeToString(PairAbortMessage(payload = PairAbortPayload(reason = reason))),
+            SendspinJson.encodeToString(
+                PairAbortMessage(payload = PairAbortPayload(reason, attempt.pairingIndex)),
+            ),
         )
     }
 

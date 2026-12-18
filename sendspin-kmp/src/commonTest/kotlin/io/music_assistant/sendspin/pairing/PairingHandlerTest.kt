@@ -98,6 +98,19 @@ class PairingHandlerTest {
     }
 
     @Test
+    fun abortCarriesThePairingIndexOfItsAttemptOnSpecWiresOnly() = runTest {
+        WireVersion.entries.forEach { wire ->
+            val (handler, _) = newFixture()
+            val attempt = handler.startAttempt("srv-1", wire, 3) { }
+
+            val sent = mutableListOf<String>()
+            handler.abortAttempt(attempt, "attempt_timeout") { sent.add(it) }
+            val payload = Json.parseToJsonElement(sent.single()).jsonObject.getValue("payload").jsonObject
+            assertEquals("3".takeIf { wire.isSpec }, payload["pairing_index"]?.jsonPrimitive?.content, "$wire")
+        }
+    }
+
+    @Test
     fun abortOfASupersededAttemptSendsNothingAndKeepsTheNewAttempt() = runTest {
         val (handler, _) = newFixture()
         val stale = handler.startAttempt("srv-1", WireVersion.LEGACY_9, 1) { }
