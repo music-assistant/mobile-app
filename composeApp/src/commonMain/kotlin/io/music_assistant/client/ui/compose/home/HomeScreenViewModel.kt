@@ -56,6 +56,7 @@ import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.home.players.PlayerDialogRequest
+import io.music_assistant.client.ui.compose.home.players.sheetPlayerOrder
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
@@ -619,6 +620,7 @@ class HomeScreenViewModel(
                         sendspinState = input.sendspinState,
                         allPlayerData = all,
                         playerListData = all.listable(input.listOptions),
+                        playerOrder = sheetPlayerOrder(all, settings.playersSorting.value),
                     )
                 }
                 _playersState.update {
@@ -749,6 +751,8 @@ class HomeScreenViewModel(
             val allPlayerData: List<PlayerData> = playerData,
             /** The rows of the player list: [playerData] and the players that the app cannot act on. */
             val playerListData: List<PlayerData> = playerData,
+            /** Every player id in the saved order (name order until saved), before availability grouping. */
+            val playerOrder: List<String> = allPlayerData.map { it.playerId },
         ) : PlayersState()
     }
 

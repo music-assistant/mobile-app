@@ -366,9 +366,11 @@ private fun PlayerSelection(
     val listState = rememberLazyListState()
     val reorderableLazyListState =
         rememberReorderableLazyListState(listState) { from, to ->
-            // The local player is pinned first (see MainDataSource.buildPlayerDataList):
-            // nothing moves onto its slot, so nothing can land above it.
-            if (internalPlayers.getOrNull(to.index)?.isLocal == true) return@rememberReorderableLazyListState
+            // The local player is pinned first (see MainDataSource.buildPlayerDataList), and the
+            // availability groups stay in their order, so a drag only reorders inside its group.
+            val moving = internalPlayers.getOrNull(from.index)
+            val target = internalPlayers.getOrNull(to.index)
+            if (!canReorderPlayer(moving, target)) return@rememberReorderableLazyListState
             internalPlayers = internalPlayers.toMutableList().apply {
                 add(to.index, removeAt(from.index))
             }

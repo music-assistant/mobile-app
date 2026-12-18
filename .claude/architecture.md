@@ -437,7 +437,9 @@ actual class PlatformFeature {
   selection goes back to the player when it leaves the group. A drag in the Players sheet saves the order of
   every player (`mergeReorderedPlayers`), also of the players that the sheet leaves out. The local player is
   pinned first; the other players come in the saved order (name order before one is saved), with all available
-  players before the unavailable ones, so hiding unavailable players leaves the same order above. A light, a screen, a
+  players before the unavailable ones, so hiding unavailable players leaves the same order above. A drag in the
+  sheet uses the saved/name order without the availability split (`sheetPlayerOrder`) and stays inside one
+  availability group (`canReorderPlayer`), so availability never leaks into the saved order. A light, a screen, a
   controller or an audio input does not play audio (`PlayerType.playsAudio`). `mergePlayerDataList` leaves it out
   of `playersData` like a hidden player, so it is no playback target anywhere. The group dialog still offers it as
   a member when the leader can group with it.

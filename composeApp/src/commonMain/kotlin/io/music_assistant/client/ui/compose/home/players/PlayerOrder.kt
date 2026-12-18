@@ -1,5 +1,34 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.data.model.client.PlayerData
+
+/**
+ * Every player's id in the order the Players sheet saves: the local player first, then the
+ * other players in the saved order (or by name until one is saved). Independent of the
+ * availability grouping shown in the sheet, so a drag never writes the grouped display
+ * order into the saved order.
+ */
+fun sheetPlayerOrder(players: List<PlayerData>, savedOrder: List<String>?): List<String> {
+    val local = players.filter { it.isLocal }
+    val others = players.filterNot { it.isLocal }
+    val orderedOthers = if (savedOrder == null) {
+        others.sortedBy { it.player.name }
+    } else {
+        others.sortedBy { player ->
+            savedOrder.indexOf(player.playerId).takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
+    }
+    return (local + orderedOthers).map { it.playerId }
+}
+
+/** A drag in the Players sheet only moves a row inside its availability group, never the local row. */
+fun canReorderPlayer(moving: PlayerData?, target: PlayerData?): Boolean =
+    moving != null &&
+        target != null &&
+        !moving.isLocal &&
+        !target.isLocal &&
+        moving.player.isAvailable == target.player.isAvailable
+
 /**
  * The full player order to save after the user dragged [movedId] in a list that leaves some
  * players out.

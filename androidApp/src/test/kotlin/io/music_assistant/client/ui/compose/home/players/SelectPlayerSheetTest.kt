@@ -30,6 +30,7 @@ import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.players_group_settings
 import musicassistantclient.composeapp.generated.resources.players_show_grouped
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,6 +216,32 @@ class SelectPlayerSheetTest {
         composeTestRule.waitForIdle()
 
         assertEquals(listOf(listOf(first, third, leftOut, second).map { it.playerId }), saved)
+    }
+
+    @Test
+    fun `a drag does not move a player into the other availability group`() {
+        val active = PlayerDataFixtures.playerData()
+        val otherActive = PlayerDataFixtures.playerData()
+        val unavailable = PlayerDataFixtures.playerData().let {
+            it.copy(player = it.player.copy(isAvailable = false))
+        }
+        val saved = mutableListOf<List<String>>()
+
+        setDialog(
+            selected = active,
+            players = listOf(active, otherActive, unavailable),
+            hideUnavailable = false,
+            onReorder = { saved += it },
+        )
+        val rowHeight = rowTop(otherActive) - rowTop(active)
+        val row = composeTestRule.onNodeWithText(unavailable.player.name)
+        row.performTouchInput { down(Offset(width - 24.dp.toPx(), centerY)) }
+        repeat(6) { row.performTouchInput { moveBy(Offset(0f, -rowHeight.toPx() * 0.5f)) } }
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+
+        assertTrue(saved.isEmpty())
     }
 
     private fun rowTop(player: PlayerData) =
