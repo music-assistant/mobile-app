@@ -56,6 +56,15 @@ class ListablePlayersTest {
     }
 
     @Test
+    fun `ignores a filter that admits no player the app can act on`() {
+        val players = listOf(leader, unreachable, solo)
+        val options = PlayerListOptions(showGrouped = true, filter = PlayerFilter(setOf("unreachable")))
+
+        assertEquals(players, players.listable(options))
+        assertEquals(listOf(leader, solo), players.pageable(options))
+    }
+
+    @Test
     fun `an empty filter lists every player`() {
         val players = listOf(leader, solo)
 

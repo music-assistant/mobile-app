@@ -424,7 +424,9 @@ actual class PlatformFeature {
   again, and the ⋮ menu of the Players sheet sets it. The `player_filter` of the user (`UserPreferences.playerFilter`,
   read from `auth/me`) also applies (`PlayerFilter`). The server filters the players for a user without full access.
   It sends every player to an admin, so the app filters them like the web frontend. A filter id can name a player
-  id or one of its `legacy_ids`. The local player always stays. The local setting "Show filtered players"
+  id or one of its `legacy_ids`. The local player always stays. If the filter admits no player that the app can act
+  on, `listable` ignores the filter. Without that, the pager is empty, and the Players sheet with the option below
+  needs a selected player. The local setting "Show filtered players"
   (`SettingsRepository.showFilteredPlayers`) turns the filter off. The ⋮ menu shows it only for a user with a filter
   and full access (`GrantedScopes.hasFullAccess`), because the server sends no other user a player outside the filter. `MainDataSource.playerListOptions` holds the grouped option and the filter. `MainDataSource.displayedPlayers`,
   the selection and `HomeScreenViewModel` all use `pageable` with these options. Do not filter `playersData`: deep links, the media session and the
