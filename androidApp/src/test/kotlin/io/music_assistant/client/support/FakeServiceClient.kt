@@ -127,8 +127,8 @@ class FakeServiceClient : ServiceClient {
     /** What `music/sort_options` answers by listing (server 2.11); another listing gets no options. */
     val sortOptions = mutableMapOf<String, List<ServerSortOption>>()
 
-    val username = "user"
-    val password = "password"
+    var username = "user"
+    var password = "password"
     var accessToken = "token"
     var serverId = "serverId"
     var serverName: String? = null

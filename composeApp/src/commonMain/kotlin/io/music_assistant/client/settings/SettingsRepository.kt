@@ -243,7 +243,6 @@ class SettingsRepository(
         val updated = _connectionHistory.value.filter { it.serverId != serverId }
         secrets.putString("connection_history", myJson.encodeToString(updated))
         _connectionHistory.update { updated }
-        settings.remove("${ONBOARDING_SEEN_KEY}_$serverId")
         setLocalOnlyAway(serverId, enabled = false)
     }
 

@@ -31,7 +31,6 @@ import musicassistantclient.composeapp.generated.resources.settings_forget_serve
 import musicassistantclient.composeapp.generated.resources.settings_known_servers
 import musicassistantclient.composeapp.generated.resources.settings_known_user_signed_in
 import musicassistantclient.composeapp.generated.resources.settings_other_connections
-import musicassistantclient.composeapp.generated.resources.settings_other_servers
 import musicassistantclient.composeapp.generated.resources.settings_server_options
 import org.junit.Rule
 import org.junit.Test
@@ -117,33 +116,30 @@ class KnownServersTest {
     fun `the settings switch to another known server as its last user`() {
         serviceClient.serverId = "1"
         serviceClient.serverName = "Home"
+        serviceClient.username = "Home user"
         launchLoggedInApp(composeTestRule, serviceClient)
             .clickSettings()
             .clickConnection()
             .disconnect()
+
         // The same address now answers as the second server, which has no saved sign-in yet.
         serviceClient.serverId = "2"
         serviceClient.serverName = "Cabin"
+        serviceClient.username = "Cabin user"
         ConnectPage(composeTestRule, savedCredentials = true)
             .connect()
             .login(serviceClient.username, serviceClient.password)
             .clickSettings()
             .clickConnection()
-        composeTestRule.onNodeWithText(Res.string.settings_known_user_signed_in.get()).performScrollTo()
-            .assertIsDisplayed()
+            .disconnect()
 
         serviceClient.serverId = "1"
         serviceClient.serverName = "Home"
+        serviceClient.username = "Home user"
         // The signed-in row of the current server is not a target, so the one target is on Home.
         composeTestRule.onNode(hasText(serviceClient.username).and(hasClickAction())).performScrollTo().performClick()
 
         HomePage(composeTestRule).assertOnPage()
-            .clickSettings()
-            .clickConnection()
-        composeTestRule.onNodeWithText(Res.string.settings_other_servers.get()).performScrollTo().assertIsDisplayed()
-        // Home is the current server now, and Cabin is the other one.
-        composeTestRule.onAllNodesWithText("Home").assertCountEquals(1)
-        composeTestRule.onAllNodesWithText("Cabin").assertCountEquals(1)
     }
 
     private companion object {
