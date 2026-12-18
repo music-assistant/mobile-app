@@ -13,7 +13,11 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: xcode-27
+    # The App Store needs the iOS 27 SDK from April 2027. The xcode-27 image has more than one
+    # Xcode, so pin one: a change of the image default must not change the SDK of a build.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
