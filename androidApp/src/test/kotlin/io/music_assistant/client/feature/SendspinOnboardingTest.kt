@@ -82,7 +82,7 @@ class SendspinOnboardingTest {
 
         launchApp(composeTestRule)
             .connect()
-            .login(serviceClient.username, serviceClient.password)
+            .loginExpectingDiscover(serviceClient.username, serviceClient.password)
             .assertOnPage()
     }
 
