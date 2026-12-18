@@ -21,6 +21,8 @@ internal object ActivationPolicy {
         val category: PskCategory,
         val activities: Set<String>,
         val explicitRoles: List<String>?,
+        /** The `supported_roles` of `client/hello`. */
+        val listedRoles: List<String>,
         /** Roles granted by an earlier activation on these keys. */
         val persistedRoles: List<String>,
         val pairingMethod: String?,
@@ -44,7 +46,9 @@ internal object ActivationPolicy {
             allowedActivities(input.wire, input.category, input.activities + ACTIVITY_PLAYBACK, input.unpairedAccessEnabled)
         val explicit = input.explicitRoles
         val effectiveRoles = explicit ?: if (playbackCapable) input.persistedRoles else emptyList()
-        val rolesOk = !(trust == TrustLevel.NONE && ROLE_SOURCE_V1 in effectiveRoles)
+        // Spec 1.0.0-rc3 closes on a role the client did not list; an rc2 server already obeys it.
+        val rolesOk = !(trust == TrustLevel.NONE && ROLE_SOURCE_V1 in effectiveRoles) &&
+            (input.wire != WireVersion.SPEC_1_0_RC2 || input.listedRoles.containsAll(effectiveRoles))
 
         val admissible = allowed && (explicit.isNullOrEmpty() || playbackCapable) && rolesOk
         if (!admissible) {

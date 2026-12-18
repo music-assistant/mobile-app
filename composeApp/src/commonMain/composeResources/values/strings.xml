@@ -572,6 +572,8 @@
   <string name="sendspin_failed_setup">This device cannot start the local player. Send the app log to the developers.</string>
   <string name="sendspin_failed_unauthorized">The server did not accept this device as a player. Sign in again.</string>
   <string name="sendspin_failed_unpaired">The server removed this device. Pair it again in the settings.</string>
+  <string name="sendspin_format_bad_header">The server sent a FLAC stream with an invalid header, so the local player refused it. Share app logs if the problem persists.</string>
+  <string name="sendspin_format_not_offered">The server sent audio that the local player does not offer (%1$s, %2$d Hz, %3$d-bit, %4$d channels), so the local player refused it. Check the Sendspin format of this player in the Music Assistant settings.</string>
   <string name="server_id_mismatch_error">Server ID was changed. Re-authentication required.</string>
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>

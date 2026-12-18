@@ -629,6 +629,18 @@ internal class Rc2NoiseSessionTest : NoiseSessionScenarios(WireVersion.SPEC_1_0_
         server.sendJson("""{"type":"server/hello","payload":{"name":"Enc Server","languages":[$languages]}}""")
         assertIs<NoiseFraming.ProtocolException>(f.awaitFailure())
     }
+
+    @Test
+    fun anActiveRoleThatTheClientDidNotListClosesWithUnauthorized() = sessionTest { f ->
+        val server = FakeServer(f, SendspinPsk.SENTINEL_PSK)
+        server.establish()
+        server.completeHelloExchange()
+        assertIs<Event.Ready>(f.nextEvent())
+
+        server.activate(activities = """["playback"]""", activeRoles = """["player@v1","metadata@v1"]""")
+        assertEquals("unauthorized", goodbyeReason(server.receiveJson()))
+        assertEquals("unauthorized", assertIs<SessionRejected>(f.awaitFailure()).reason)
+    }
 }
 
 /** The group id format of aiosendspin 10.x, which spec 1.0.0-rc2 forbids. */
