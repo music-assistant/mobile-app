@@ -16,29 +16,32 @@ class PageablePlayersTest {
     fun `lists the grouped players when the option is on`() {
         val players = listOf(leader, synced, group, groupMember, solo)
 
-        assertEquals(players, players.pageable(showGrouped = true))
+        assertEquals(players, players.pageable(PlayerListOptions(showGrouped = true)))
     }
 
     @Test
     fun `leaves out a synced member and a member of an active group when the option is off`() {
         val players = listOf(leader, synced, group, groupMember, solo)
 
-        assertEquals(listOf(leader, group, solo), players.pageable(showGrouped = false))
+        assertEquals(listOf(leader, group, solo), players.pageable(PlayerListOptions(showGrouped = false)))
     }
 
     @Test
     fun `keeps the phone when it is grouped`() {
         val phone = playerData("phone", syncedTo = "leader", isLocal = true)
 
-        assertEquals(listOf(phone, leader), listOf(phone, leader, synced).pageable(showGrouped = false))
+        assertEquals(
+            listOf(phone, leader),
+            listOf(phone, leader, synced).pageable(PlayerListOptions(showGrouped = false)),
+        )
     }
 
     @Test
     fun `keeps a member whose leader is not in the list`() {
         val unreachableLeader = playerData("leader", isAvailable = false)
 
-        assertEquals(listOf(synced), listOf(synced).pageable(showGrouped = false))
-        assertEquals(listOf(synced), listOf(unreachableLeader, synced).pageable(showGrouped = false))
+        assertEquals(listOf(synced), listOf(synced).pageable(PlayerListOptions(showGrouped = false)))
+        assertEquals(listOf(synced), listOf(unreachableLeader, synced).pageable(PlayerListOptions(showGrouped = false)))
     }
 
     @Test
@@ -46,15 +49,15 @@ class PageablePlayersTest {
         val phone = playerData("phone", isLocal = true)
         val member = playerData("member", syncedTo = "phone")
 
-        assertEquals(listOf(phone), listOf(phone, member).pageable(showGrouped = false))
+        assertEquals(listOf(phone), listOf(phone, member).pageable(PlayerListOptions(showGrouped = false)))
     }
 
     @Test
     fun `leaves out an unreachable player with the option on or off`() {
         val players = listOf(solo, playerData("unreachable", isAvailable = false))
 
-        assertEquals(listOf(solo), players.pageable(showGrouped = true))
-        assertEquals(listOf(solo), players.pageable(showGrouped = false))
+        assertEquals(listOf(solo), players.pageable(PlayerListOptions(showGrouped = true)))
+        assertEquals(listOf(solo), players.pageable(PlayerListOptions(showGrouped = false)))
     }
 
     private fun playerData(

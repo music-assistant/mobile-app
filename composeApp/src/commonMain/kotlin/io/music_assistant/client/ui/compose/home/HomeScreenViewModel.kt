@@ -15,6 +15,7 @@ import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
+import io.music_assistant.client.data.model.client.PlayerListOptions
 import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
@@ -212,6 +213,20 @@ class HomeScreenViewModel(
     fun setShowGroupedPlayers(show: Boolean) {
         viewModelScope.launch { dataSource.userPreferences.setShowGroupedPlayers(show) }
     }
+
+    /**
+     * The player list offers to show the players outside the `player_filter` of the user: the user
+     * has a filter and full access. The server leaves those players out for any other user.
+     */
+    val canShowFilteredPlayers: StateFlow<Boolean> =
+        combine(dataSource.userPreferences.playerFilter, dataSource.grantedScopes) { filter, scopes ->
+            filter.isNotEmpty() && scopes.hasFullAccess
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Local toggle: list the players outside the `player_filter` of the user. */
+    val showFilteredPlayers: StateFlow<Boolean> get() = settings.showFilteredPlayers
+
+    fun setShowFilteredPlayers(show: Boolean) = settings.setShowFilteredPlayers(show)
 
     /**
      * Seconds of audio buffered ahead of the local playhead, sampled to ~2 Hz so the buffered
@@ -585,9 +600,9 @@ class HomeScreenViewModel(
             dataSource.selectedPlayerId,
             dataSource.sendspinState,
             volumeButtonService.pendingVolumes,
-            showGroupedPlayers,
-        ) { playerData, selectedId, sendspinState, pendingVolumes, showGrouped ->
-            PlayersInputs(playerData.withPendingVolumes(pendingVolumes), selectedId, sendspinState, showGrouped)
+            dataSource.playerListOptions,
+        ) { playerData, selectedId, sendspinState, pendingVolumes, options ->
+            PlayersInputs(playerData.withPendingVolumes(pendingVolumes), selectedId, sendspinState, options)
         }.collect { input ->
             // Update when in Loading or Data state
             // This allows transitioning from Loading to Data and updating existing Data
@@ -596,14 +611,14 @@ class HomeScreenViewModel(
             if (currentState is PlayersState.Loading || currentState is PlayersState.Data) {
                 // The pager shows only players the app can act on; the player list shows all.
                 fun dataOf(all: List<PlayerData>): PlayersState.Data {
-                    val pageable = all.pageable(input.showGroupedPlayers)
+                    val pageable = all.pageable(input.listOptions)
                     return PlayersState.Data(
                         playerData = pageable,
                         selectedPlayerIndex = pageable.indexOfPlayer(input.selectedId),
                         localPlayerId = dataSource.localPlayer.value?.playerId,
                         sendspinState = input.sendspinState,
                         allPlayerData = all,
-                        playerListData = all.listable(input.showGroupedPlayers),
+                        playerListData = all.listable(input.listOptions),
                     )
                 }
                 _playersState.update {
@@ -742,7 +757,7 @@ class HomeScreenViewModel(
         val players: DataState<List<PlayerData>>,
         val selectedId: String?,
         val sendspinState: PlayerState?,
-        val showGroupedPlayers: Boolean,
+        val listOptions: PlayerListOptions,
     )
 
     private companion object {

@@ -15,22 +15,22 @@ class ListablePlayersTest {
     fun `keeps an unreachable player in its place with the option on or off`() {
         val players = listOf(leader, unreachable, solo)
 
-        assertEquals(players, players.listable(showGrouped = true))
-        assertEquals(players, players.listable(showGrouped = false))
+        assertEquals(players, players.listable(PlayerListOptions(showGrouped = true)))
+        assertEquals(players, players.listable(PlayerListOptions(showGrouped = false)))
     }
 
     @Test
     fun `lists the grouped players when the option is on`() {
         val players = listOf(leader, synced, unreachable)
 
-        assertEquals(players, players.listable(showGrouped = true))
+        assertEquals(players, players.listable(PlayerListOptions(showGrouped = true)))
     }
 
     @Test
     fun `leaves out a player grouped with a reachable leader when the option is off`() {
         val players = listOf(leader, synced, unreachable)
 
-        assertEquals(listOf(leader, unreachable), players.listable(showGrouped = false))
+        assertEquals(listOf(leader, unreachable), players.listable(PlayerListOptions(showGrouped = false)))
     }
 
     @Test
@@ -39,7 +39,34 @@ class ListablePlayersTest {
 
         assertEquals(
             listOf(unreachableLeader, synced),
-            listOf(unreachableLeader, synced).listable(showGrouped = false),
+            listOf(unreachableLeader, synced).listable(PlayerListOptions(showGrouped = false)),
+        )
+    }
+
+    @Test
+    fun `leaves out a player outside the filter and keeps the local player`() {
+        val phone = playerData("phone", isLocal = true)
+        val merged = playerData("merged", legacyIds = setOf("old-id"))
+        val filter = PlayerFilter(setOf("leader", "old-id"))
+
+        assertEquals(
+            listOf(phone, leader, merged),
+            listOf(phone, leader, solo, merged).listable(PlayerListOptions(showGrouped = true, filter = filter)),
+        )
+    }
+
+    @Test
+    fun `an empty filter lists every player`() {
+        val players = listOf(leader, solo)
+
+        assertEquals(players, players.listable(PlayerListOptions(filter = PlayerFilter())))
+    }
+
+    @Test
+    fun `keeps a member whose leader is outside the filter`() {
+        assertEquals(
+            listOf(synced),
+            listOf(leader, synced).listable(PlayerListOptions(filter = PlayerFilter(setOf("synced")))),
         )
     }
 
@@ -47,10 +74,14 @@ class ListablePlayersTest {
         id: String,
         syncedTo: String? = null,
         isAvailable: Boolean = true,
+        isLocal: Boolean = false,
+        legacyIds: Set<String> = emptySet(),
     ) = PlayerData(
-        player = PlayerDataFixtures.player(id = id).copy(syncedTo = syncedTo, isAvailable = isAvailable),
+        player = PlayerDataFixtures.player(id = id)
+            .copy(syncedTo = syncedTo, isAvailable = isAvailable, legacyIds = legacyIds),
         queue = DataState.NoData(),
         parentBind = null,
         childrenBinds = emptyList(),
+        isLocal = isLocal,
     )
 }

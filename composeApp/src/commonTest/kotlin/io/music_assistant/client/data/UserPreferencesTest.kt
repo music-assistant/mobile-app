@@ -42,6 +42,21 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun `the player filter comes from the user and goes with clear`() = runTest {
+        val client = FakePreferencesClient().apply { playerFilter = listOf("kitchen", "bedroom") }
+        val preferences = UserPreferences(client).apply { refresh() }
+
+        assertEquals(setOf("kitchen", "bedroom"), preferences.playerFilter.value)
+
+        client.failFetch = true
+        preferences.refresh()
+        assertEquals(setOf("kitchen", "bedroom"), preferences.playerFilter.value)
+
+        preferences.clear()
+        assertEquals(emptySet(), preferences.playerFilter.value)
+    }
+
+    @Test
     fun `nothing is written when the preferences cannot be read`() = runTest {
         val client = FakePreferencesClient(buildJsonObject { put("theme", "dark") }).apply { failFetch = true }
         val preferences = UserPreferences(client)

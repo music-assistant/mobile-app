@@ -68,6 +68,8 @@ data class ServerPlayer(
     @SerialName("sleep_timer_expires_at") val sleepTimerExpiresAt: Double? = null,
     /** The point at which the sleep timer stops playback, null without a timer (schema 105). */
     @SerialName("sleep_timer_mode") val sleepTimerMode: SleepTimerMode? = null,
+    /** The ids the player had before a merge, which a user `player_filter` can still name (server 2.11). */
+    @SerialName("legacy_ids") val legacyIds: Set<String> = emptySet(),
 )
 
 // @Serializable

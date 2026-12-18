@@ -31,6 +31,15 @@ class GrantedScopesTest {
     }
 
     @Test
+    fun onlyTheWildcardIsFullAccess() {
+        assertTrue(GrantedScopes.of(roleScopes, "admin").hasFullAccess)
+        listOf("user", "guest", "dj").forEach { role ->
+            assertFalse(GrantedScopes.of(roleScopes, role).hasFullAccess, role)
+        }
+        assertFalse(GrantedScopes.NONE.hasFullAccess)
+    }
+
+    @Test
     fun userEditsTheLibraryButNotPlayerSettings() {
         val user = GrantedScopes.of(roleScopes, "user")
         assertTrue(user.canEditLibrary)

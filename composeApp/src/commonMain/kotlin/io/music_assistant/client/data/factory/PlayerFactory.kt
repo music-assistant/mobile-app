@@ -66,6 +66,7 @@ class PlayerFactory(
                     canNextPrevious = it.canNextPrevious,
                 )
             },
+            legacyIds = legacyIds,
         )
     }
 
