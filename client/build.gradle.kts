@@ -51,8 +51,6 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // WireVersion, named by the server-capability helper sendspinWireFor.
-            implementation(project(":sendspin-kmp"))
             // Public API types: StateFlow / Flow (session state, events), HttpClient
             // (HttpClientFactory) and WebRtcClient (service-client constructor).
             api(libs.kotlinx.coroutines.core)
