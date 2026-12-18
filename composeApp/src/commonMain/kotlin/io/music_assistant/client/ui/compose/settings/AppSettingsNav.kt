@@ -65,7 +65,7 @@ sealed interface AppSettingsNav : SettingsNav {
 
     companion object {
         @Composable
-        fun rememberBackStack(): NavBackStack<AppSettingsNav> {
+        fun rememberBackStack(initial: AppSettingsNav = Root): NavBackStack<AppSettingsNav> {
             return rememberSerializable(
                 configuration = SavedStateConfiguration(
                     from = SavedStateConfiguration.DEFAULT,
@@ -85,7 +85,7 @@ sealed interface AppSettingsNav : SettingsNav {
                     },
                 ),
                 serializer = NavBackStackSerializer(PolymorphicSerializer(AppSettingsNav::class)),
-                init = { NavBackStack(Root) },
+                init = { NavBackStack(initial) },
             )
         }
     }

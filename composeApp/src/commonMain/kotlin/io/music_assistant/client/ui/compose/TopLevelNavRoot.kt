@@ -26,6 +26,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
@@ -49,6 +50,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val serviceClient: ServiceClient = koinInject()
     val authManager: AuthenticationManager = koinInject()
     val serverSwitcher: ServerSwitcher = koinInject()
+    val settings: SettingsRepository = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
 
     // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
@@ -150,11 +152,23 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
                         val origin = connectedState.origin()
                         val top = backStack.last()
-                        val serves = top is Nav.Main &&
-                                (origin == null || mainOrigin == null || origin == mainOrigin)
-                        if (!serves) {
+                        val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
+                        val settled = sameOrigin &&
+                                (top is Nav.Main || top is Nav.Settings && top.sendspinOnboarding)
+                        if (!settled) {
+                            val serverId = origin?.serverId
+                            val showOnboarding = opensSendspinSettingsAfterSignIn(
+                                wasAutoLogin = connectedState.wasAutoLogin,
+                                sendspinEnabled = settings.sendspinEnabled.value,
+                                onboardingSeen = serverId != null &&
+                                        settings.sendspinOnboardingSeen(serverId),
+                            )
+                            serverId?.let(settings::markSendspinOnboardingSeen)
                             backStack.clear()
                             backStack.add(Nav.Main(origin))
+                            if (showOnboarding) {
+                                backStack.add(Nav.Settings(sendspinOnboarding = true))
+                            }
                         }
                         origin?.let { mainOrigin = it }
                     }
@@ -209,13 +223,23 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 entry<Nav.Main> {
                     MainNavigationRoot(
-                        goToSettings = { backStack.add(Nav.Settings) },
+                        goToSettings = { backStack.add(Nav.Settings()) },
                     )
                 }
 
-                entry<Nav.Settings> {
+                entry<Nav.Settings> { key ->
                     SettingsNavRoot(
                         onBack = { backStack.removeLastOrNull() },
+                        startAtSendspin = key.sendspinOnboarding,
+                        onSendspinOnboardingDone = if (key.sendspinOnboarding) {
+                            {
+                                if (backStack.lastOrNull() is Nav.Settings) {
+                                    backStack.removeLastOrNull()
+                                }
+                            }
+                        } else {
+                            null
+                        },
                     )
                 }
             },
@@ -249,9 +273,23 @@ private sealed interface Nav : NavKey {
     @Serializable
     data class Main(val origin: SessionOrigin?) : Nav
 
+    /**
+     * [sendspinOnboarding] opens the Sendspin Player settings right away, for a first manual
+     * sign-in while the local player is still off.
+     */
     @Serializable
-    data object Settings : Nav
+    data class Settings(val sendspinOnboarding: Boolean = false) : Nav
 
     @Serializable
     data object Connect : Nav
 }
+
+/**
+ * A server's first manual sign-in opens the local player settings while the Sendspin player
+ * is off. The server keeps that this happened, so a later sign-in does not show it again.
+ */
+internal fun opensSendspinSettingsAfterSignIn(
+    wasAutoLogin: Boolean,
+    sendspinEnabled: Boolean,
+    onboardingSeen: Boolean,
+): Boolean = !wasAutoLogin && !sendspinEnabled && !onboardingSeen
