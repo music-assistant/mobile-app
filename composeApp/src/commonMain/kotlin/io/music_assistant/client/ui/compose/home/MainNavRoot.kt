@@ -246,24 +246,25 @@ fun MainNavigationRoot(
             ?.dataConnectionState is DataConnectionState.Authenticated
         if (!authenticated) return@LaunchedEffect
         when (dest) {
+            // A page link collapses the expanded player, which would otherwise cover the page.
             DeepLinkDestination.Home -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
             }
 
             is DeepLinkDestination.Library -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
                 // /library/<category> → push the category list; bare /library → show the sidebar,
                 // which holds the library categories.
                 dest.mediaType?.let { multiBackStack.add(MainNav.LibraryList(it)) }
-                    ?: run {
-                        playerExpanded = false
-                        if (!isWide) drawerState.open()
-                    }
+                    ?: run { if (!isWide) drawerState.open() }
             }
 
             DeepLinkDestination.Search -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 1
                 multiBackStack.resetCurrentBackStack()
             }

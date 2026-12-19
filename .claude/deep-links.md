@@ -36,10 +36,10 @@ stays on screen applies it once.
 
 | Route | `DeepLinkDestination` | Action in `MainNavRoot` |
 |---|---|---|
-| none, `home` | `Home` | Selects back stack 0 (`MainNav.Landing`) and resets it. |
+| none, `home` | `Home` | Collapses the players pager, selects back stack 0 (`MainNav.Landing`) and resets it. |
 | `library` | `Library(null)` | Selects and resets back stack 0, collapses the players pager, and opens the drawer. The wide layout has no drawer, because its rail shows the sidebar. |
-| `library/<category>` | `Library(mediaType)` | Also pushes `MainNav.LibraryList(mediaType)` on back stack 0. |
-| `search` | `Search` | Selects back stack 1 (`MainNav.Search`) and resets it. |
+| `library/<category>` | `Library(mediaType)` | Collapses the players pager, selects and resets back stack 0, and pushes `MainNav.LibraryList(mediaType)`. It does not open the drawer. |
+| `search` | `Search` | Collapses the players pager, selects back stack 1 (`MainNav.Search`) and resets it. |
 
 `MainNavRoot` has two back stacks only, `Landing` and `Search`. The library has no page of its own, because the
 sidebar holds the library categories. `MainNavRoot` gives its `DrawerState` to `AdaptiveNavigationBarLayout`.

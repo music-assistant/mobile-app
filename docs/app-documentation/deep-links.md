@@ -29,6 +29,8 @@ Use the `www` host. The app does not claim `music-assistant.io` without `www`.
 | `/app/players?player=<player>` | Opens the players pager and selects the player. |
 | `/app/play?uri=<uri>` | Plays a media item. Refer to [Play a Media Item](#play-a-media-item). |
 
+A link to Home, the library or Search closes the players pager if it is open, so the page shows.
+
 The library categories are `artists`, `albums`, `tracks`, `playlists`, `audiobooks`, `podcasts`, `radios` and
 `genres`. The app ignores a link with a different category.
 
