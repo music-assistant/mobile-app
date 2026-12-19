@@ -98,4 +98,13 @@ class DeepLinkBusTest {
             parse(DeepLinkBus.playLink("library://radio/12", DeepLinkBus.LOCAL_PLAYER)),
         )
     }
+
+    @Test
+    fun parseReadsAPlayLinkAndRejectsOtherUrls() {
+        assertEquals(
+            DeepLinkDestination.Play("library://radio/12", "Bar", QueueOption.ADD),
+            DeepLinkBus.parse("musicassistant://app/play?uri=library://radio/12&player=Bar&option=add"),
+        )
+        assertNull(DeepLinkBus.parse("musicassistant://auth/callback?code=x"))
+    }
 }
