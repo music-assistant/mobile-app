@@ -315,6 +315,10 @@ struct iOSApp: App {
         // is .notDetermined; subsequent calls return the cached value
         // immediately. Requires NSSiriUsageDescription in Info.plist
         // (already present) — without it, this call would crash.
+        // MA_NO_SIRI builds (a free personal team that cannot sign the
+        // com.apple.developer.siri entitlement) compile this out: using
+        // INPreferences without the entitlement traps at launch.
+        #if !MA_NO_SIRI
         INPreferences.requestSiriAuthorization { status in
             let statusString: String
             switch status {
@@ -327,6 +331,7 @@ struct iOSApp: App {
             os_log("Siri authorization status: %{public}@",
                    log: siriLog, type: .info, statusString)
         }
+        #endif
     }
 
     var body: some Scene {

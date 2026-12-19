@@ -80,3 +80,4 @@ tmp/
 
 # Personal iOS signing overrides (see iosApp/Configuration/Config.xcconfig)
 iosApp/Configuration/Local.xcconfig
+iosApp/iosApp/FreeTeam.entitlements

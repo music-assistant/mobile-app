@@ -21,12 +21,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
+import org.koin.core.scope.Scope
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.test.KoinTestRule
 
 fun createKoinTestRule(
-    serviceClientConstructor: (SettingsRepository, ErrorMessageBus) -> ServiceClient = ::createFakeServiceClient,
+    serviceClientConstructor: Scope.(SettingsRepository, ErrorMessageBus) -> ServiceClient =
+        { _, _ -> FakeServiceClient() },
 ): KoinTestRule {
     return KoinTestRule.create {
         androidContext(ApplicationProvider.getApplicationContext())
@@ -51,11 +53,4 @@ private val testOverrides = module {
     single<Settings>(named(SECRETS)) {
         SharedPreferencesSettings(androidContext().getSharedPreferences("TestSecrets", Context.MODE_PRIVATE))
     }
-}
-
-private fun createFakeServiceClient(
-    @Suppress("UNUSED_PARAMETER")settingsRepository: SettingsRepository,
-    @Suppress("UNUSED_PARAMETER") errorBus: ErrorMessageBus,
-): FakeServiceClient {
-    return FakeServiceClient()
 }

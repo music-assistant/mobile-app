@@ -17,9 +17,7 @@ import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.webrtc.DataChannelInbound
 import io.music_assistant.client.webrtc.DataChannelReceiveSource
-import io.music_assistant.client.webrtc.DataChannelState
 import io.music_assistant.client.webrtc.DataChannelWrapper
-import io.music_assistant.client.webrtc.WebRTCDiagnostics
 import io.music_assistant.client.webrtc.WebRTCHttpProxy
 import io.music_assistant.client.webrtc.model.RemoteId
 import io.music_assistant.sendspin.api.Endpoint
@@ -347,15 +345,10 @@ class LocalPlayerEndpointsTest {
 }
 
 /** An open channel with nothing to deliver. */
-private fun openChannel() = DataChannelWrapper(
-    dataChannel = null,
-    connectionEvents = null,
+private fun openChannel() = DataChannelWrapper.forTesting(
     receiveSource = object : DataChannelReceiveSource {
         override suspend fun receive(): DataChannelInbound = awaitCancellation()
     },
-    initialState = DataChannelState.Open,
-    label = "sendspin",
-    diagnostics = WebRTCDiagnostics(),
 )
 
 /**
