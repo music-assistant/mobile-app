@@ -109,7 +109,7 @@ class AuthenticationManager(
                 if (state is SessionState.Connected) {
                     when (val dataConnectionState = state.dataConnectionState) {
                         is DataConnectionState.AwaitingAuth -> {
-                            when (dataConnectionState.authProcessState) {
+                            when (val authProcessState = dataConnectionState.authProcessState) {
                                 AuthProcessState.NotStarted -> {
                                     // A pending OAuth grant outranks the saved token: the user
                                     // just completed an interactive login, so no server-id
@@ -139,7 +139,7 @@ class AuthenticationManager(
                                 }
 
                                 is AuthProcessState.Failed -> {
-                                    when (dataConnectionState.authProcessState.savedToken) {
+                                    when (authProcessState.savedToken) {
                                         SavedToken.CLEAR -> {
                                             attemptedLogin?.let { login ->
                                                 clearSavedLogin(dataConnectionState.serverInfo.serverId, login)
@@ -154,7 +154,7 @@ class AuthenticationManager(
 
                                     log.i {
                                         "AwaitingAuth(Failed): " +
-                                            dataConnectionState.authProcessState.reason
+                                            authProcessState.reason
                                     }
                                     unspentOAuthGrant()?.let {
                                         log.i { "Spending the OAuth grant that arrived during the failed attempt" }
@@ -162,7 +162,7 @@ class AuthenticationManager(
                                     } ?: run {
                                         clearPendingOAuthGrant()
                                         _authState.value =
-                                            AuthState.Error(dataConnectionState.authProcessState.reason)
+                                            AuthState.Error(authProcessState.reason)
                                     }
                                 }
 

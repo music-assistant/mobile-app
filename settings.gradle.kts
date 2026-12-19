@@ -44,3 +44,8 @@ include(":settings-ui")
 include(":watch-contract")
 
 include(":sendspin-kmp")
+
+// The Music Assistant client layer (session, requests, server DTOs), extracted from
+// :composeApp. UI-, Compose- and Koin-free, so the phone app and the watch can share one
+// implementation of the protocol instead of maintaining two.
+include(":client")

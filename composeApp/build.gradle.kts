@@ -47,6 +47,11 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+            // Emit full ObjC/Swift declarations for the :client layer's types
+            // (QueueOption, RepeatMode, ServerAiRadioStation, server DTOs, …) that
+            // the CarPlay/Now Playing Swift code consumes. Without export(), the
+            // header only forward-declares them and Swift can't name them.
+            export(project(":client"))
             binaryOption("bundleId", "io.music_assistant.client.composeapp")
             // Trades a touch of release-link optimization for ~28% faster
             // linkReleaseFrameworkIosArm64 and a smaller binary. Experimental
@@ -99,6 +104,9 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":shared-icons"))
             implementation(project(":sendspin-kmp"))
+            // api, not implementation: composeApp re-exposes the client layer (server DTOs,
+            // ServiceClient, sort types) to the app shells (:androidApp Android Auto, iOS).
+            api(project(":client"))
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
             implementation(project(":watch-contract"))
