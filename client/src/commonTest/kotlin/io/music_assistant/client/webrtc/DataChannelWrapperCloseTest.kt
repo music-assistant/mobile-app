@@ -31,13 +31,9 @@ class DataChannelWrapperCloseTest {
     @Test
     fun closeFromCancelledCallerStillClosesChannel() = runTest {
         withContext(Dispatchers.Default) {
-            val wrapper = DataChannelWrapper(
-                dataChannel = null,
-                connectionEvents = null,
+            val wrapper = DataChannelWrapper.forTesting(
                 receiveSource = SilentReceiveSource(),
-                initialState = DataChannelState.Open,
                 label = "test",
-                diagnostics = WebRTCDiagnostics(),
             )
             val inbound = wrapper.inbound.produceIn(this)
 
