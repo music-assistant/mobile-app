@@ -238,6 +238,8 @@
   <string name="cd_unmute">Unmute</string>
   <string name="cd_view_all">View all %1$s</string>
   <string name="cd_vinyl_record">Vinyl Record</string>
+  <string name="cd_volume_down">Volume down</string>
+  <string name="cd_volume_up">Volume up</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artist</string>
   <string name="clickctx_browse">Browse</string>

@@ -35,6 +35,7 @@ class PlayerFactory(
             isAvailable = available,
             needsSetup = needsSetup == true,
             canSetVolume = supportedFeatures.contains(PlayerFeature.VOLUME_SET),
+            canStepVolume = supportedFeatures.contains(PlayerFeature.VOLUME_STEP),
             canPower = supportedFeatures.contains(PlayerFeature.POWER) && powerControl != null && powerControl != PLAYER_CONTROL_NONE,
             isPowered = powered == true,
             volumeLevel = volumeLevel,

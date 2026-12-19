@@ -124,7 +124,9 @@ fun VolumeSliderBox(
             exit = fadeOut(),
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().testTag(VolumeSliderSemantics.STEP_HINT_TAG),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(VolumeSliderSemantics.STEP_HINT_TAG),
                 horizontalArrangement = Arrangement.spacedBy(STEP_HINT_GAP),
             ) {
                 StepHint(Icons.Default.Remove, hintColor, hintIconColor, Modifier.weight(1f))
@@ -135,7 +137,12 @@ fun VolumeSliderBox(
 }
 
 @Composable
-private fun StepHint(icon: ImageVector, color: Color, iconColor: Color, modifier: Modifier) {
+private fun StepHint(
+    icon: ImageVector,
+    color: Color,
+    iconColor: Color,
+    modifier: Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxSize()

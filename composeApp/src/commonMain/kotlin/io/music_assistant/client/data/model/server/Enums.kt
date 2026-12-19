@@ -34,6 +34,7 @@ enum class SleepTimerMode {
 object PlayerFeature {
     const val POWER = "power"
     const val VOLUME_SET = "volume_set"
+    const val VOLUME_STEP = "volume_step"
     const val VOLUME_MUTE = "volume_mute"
     const val PAUSE = "pause"
     const val SET_MEMBERS = "set_members"

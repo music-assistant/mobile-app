@@ -27,6 +27,20 @@ import kotlin.test.assertTrue
  *    `coerceInputValues = true` in [myJson] for unknown variants.
  */
 class ServerPlayerSerializationTest {
+    @Test
+    fun mapsStepVolumeFeatureWithoutEnablingAbsoluteSlider() {
+        val server = ServerPlayer(playerId = "step-only", available = true).copy(
+            supportedFeatures = listOf(PlayerFeature.VOLUME_STEP),
+        )
+
+        val player = playerFactory.create(server)
+
+        assertTrue(player.canStepVolume)
+        assertEquals(false, player.canSetVolume)
+        assertEquals(false, player.isVolumeSliderAccessible)
+        assertTrue(player.isVolumeStepAccessible)
+    }
+
     private val playerFactory = PlayerFactory(StubServiceClient())
 
     @Test

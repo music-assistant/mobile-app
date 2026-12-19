@@ -46,7 +46,22 @@ shows it only where `supportsServerVolume` is true (Android).
 
 - `Player.isVolumeSliderAccessible` gates the slider:
   `(isGroup || canSetVolume) && currentVolume != null && !isPoweredOff`.
+- `Player.isVolumeStepOnly` is a player that steps its volume and reports no level: it supports
+  `volume_step` and not `volume_set` (server feature `VOLUME_STEP`, `PlayerFactory`), and it is not a
+  group player or the leader of a bound group. `Player.isVolumeStepAccessible` is the gate of the
+  step buttons and of the hardware keys:
+  `(isVolumeStepOnly && !isPoweredOff) || isVolumeSliderAccessible`. The rule follows the server's
+  step path, which needs a level as well: a player with `volume_set` and no reported level gets no
+  step buttons, because the server steps from 0 and one press sets it to about 5 %. A group needs
+  its group volume, and `group_volume_up` returns early without one, so a group without a level
+  gets no step buttons either.
 - The sliders are in the player card of `PlayersPager` and in the group sheet (`GroupSettings`).
+- A player without a slider shows two step targets in the same 36 dp band, with the mute toggle where
+  the slider row keeps it (`PlayerVolumeStepButtons`). In `GroupSettings` the pivot and each bound
+  member get the same step targets in the volume panel when they have no level (`VolumeStepButtons`),
+  and a row without any volume control shows no volume button. The glyphs are the vector icons
+  `Icons.Default.Remove` and `Icons.Default.Add`, not a Material Design Icons font glyph, so they
+  draw before the `MdiCodepoints` table loads.
 - A slider sends `PlayerAction.VolumeSet`, or `GroupVolumeSet` for a group. The step buttons send
   `VolumeUp`, `VolumeDown`, `GroupVolumeUp` or `GroupVolumeDown`. The commands go to the server on the MA
   connection, through `MainDataSource`.
@@ -64,6 +79,8 @@ Android only. iOS does not let an app change the function of the volume buttons 
 
 Rule: with the setting on and a remote player selected, the volume keys change the volume of that player while
 the app is on screen. They never change the device volume in this case. All other cases keep the device volume.
+A player takes the keys when `Player.isVolumeStepAccessible` holds, so a player that only steps its volume
+takes them too, and a player with `volume_set` and no reported level refuses them again.
 
 - `MainActivity.onKeyDown` and `onKeyUp` get the volume keys only while the activity has window focus. So the
   home screen, the lock screen, a switched-off screen and other apps keep the device volume. The app does not
@@ -74,6 +91,9 @@ the app is on screen. They never change the device volume in this case. All othe
 - If the player cannot act on the key, the service sends no step and emits a `VolumeKeyRefusal`, once for each
   press and not for its repeats. `MainNavRoot` shows the reason as a toast: no connection to the server, the
   player is off, or the player has no volume control.
+- `VolumeButtonService.remoteAdjust` carries the player id and the key direction (`RemoteVolumeAdjust`).
+  `RemoteVolumeOverlay` shows the level of a player with a slider and the direction of the key for a
+  step-only player, which has no level to show. The expanded player shows its own step buttons instead.
 - If the activity takes the `ACTION_DOWN` of a key, it also takes the repeats and the `ACTION_UP` of that key.
   The service does not take the keys during a call or VoIP (`MainActivity` passes `inCall` when
   `AudioManager.mode` is not `MODE_NORMAL`).

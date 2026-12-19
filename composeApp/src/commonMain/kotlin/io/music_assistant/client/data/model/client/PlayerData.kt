@@ -66,6 +66,8 @@ data class PlayerData(
         val parentId: String,
         val volume: Float?,
         val volumeSliderAccessible: Boolean,
+        /** The member only steps volume: the group sheet shows step buttons instead of a slider. */
+        val volumeStepAccessible: Boolean = false,
         val isMuted: Boolean?,
         val name: String,
         /** The shared-icons id of the player, like [Player.icon]. */

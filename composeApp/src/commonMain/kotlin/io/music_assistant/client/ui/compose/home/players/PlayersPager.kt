@@ -81,6 +81,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -1051,7 +1052,9 @@ private fun ExpandedPlayerPage(
                     // Fixed-height shell keeps album art space consistent whether
                     // the volume control is shown for this player.
                     Box(modifier = Modifier.fillMaxWidth().height(36.dp)) {
-                        if (player.player.isVolumeSliderAccessible && player.player.currentVolume != null) {
+                        val showsVolumeLevel =
+                            player.player.isVolumeSliderAccessible && player.player.currentVolume != null
+                        if (showsVolumeLevel) {
                             var currentVolume by remember(player.player.currentVolume) {
                                 mutableStateOf(player.player.currentVolume)
                             }
@@ -1165,6 +1168,44 @@ private fun ExpandedPlayerPage(
                                     color = controlTint,
                                 )
                             }
+                        }
+                        if (player.player.isVolumeStepAccessible && !showsVolumeLevel) {
+                            PlayerVolumeStepButtons(
+                                modifier = Modifier.fillMaxSize(),
+                                tint = colors.controlTint,
+                                muted = player.player.currentMuteState,
+                                canMute = player.player.canMute,
+                                onToggleMute = {
+                                    playerAction(
+                                        player,
+                                        if (player.usesGroupVolume) {
+                                            PlayerAction.GroupToggleMute(player.player.currentMuteState)
+                                        } else {
+                                            PlayerAction.ToggleMute(player.player.currentMuteState)
+                                        },
+                                    )
+                                },
+                                onVolumeDown = {
+                                    playerAction(
+                                        player,
+                                        if (player.usesGroupVolume) {
+                                            PlayerAction.GroupVolumeDown
+                                        } else {
+                                            PlayerAction.VolumeDown
+                                        },
+                                    )
+                                },
+                                onVolumeUp = {
+                                    playerAction(
+                                        player,
+                                        if (player.usesGroupVolume) {
+                                            PlayerAction.GroupVolumeUp
+                                        } else {
+                                            PlayerAction.VolumeUp
+                                        },
+                                    )
+                                },
+                            )
                         }
                     }
 

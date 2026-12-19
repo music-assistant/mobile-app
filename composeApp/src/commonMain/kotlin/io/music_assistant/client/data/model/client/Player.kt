@@ -21,6 +21,7 @@ data class Player(
     /** The player waits for an interactive setup step. No power command can help it. */
     val needsSetup: Boolean,
     val canSetVolume: Boolean,
+    val canStepVolume: Boolean = false,
     val canPower: Boolean,
     val isPowered: Boolean,
     val volumeLevel: Float?,
@@ -128,7 +129,20 @@ data class Player(
     val currentVolume = if (groupMembers?.isNotEmpty() == true) groupVolume else volumeLevel
     val currentMuteState = if (groupMembers?.isNotEmpty() == true) groupVolumeMuted else volumeMuted
 
+    /**
+     * The player steps its volume but reports no level, so a slider would show a level that it
+     * does not have. The server steps from a level it tracked: a player with [canSetVolume] would
+     * start at 0, and a group steps from its group volume, which [isVolumeSliderAccessible]
+     * covers. So neither gets step buttons.
+     */
+    val isVolumeStepOnly: Boolean
+        get() = canStepVolume && !canSetVolume && !isGroup && !isGrouped
+
     val isVolumeSliderAccessible = (isGroup || canSetVolume) && currentVolume != null && !isPoweredOff
+
+    /** A slider for a player with a level, or the step buttons of a player without one. */
+    val isVolumeStepAccessible: Boolean
+        get() = (isVolumeStepOnly && !isPoweredOff) || isVolumeSliderAccessible
 
     val canPlay = when {
         isGroup -> groupMembers?.isNotEmpty() == true
@@ -148,6 +162,7 @@ data class Player(
             icon = icon,
             volume = volumeLevel,
             volumeSliderAccessible = isVolumeSliderAccessible,
+            volumeStepAccessible = isVolumeStepAccessible,
             isMuted = currentMuteState.takeIf { canMute },
             isBound = other.groupMembers?.contains(id) == true,
             isManageable = other.staticGroupMembers?.contains(id) != true,

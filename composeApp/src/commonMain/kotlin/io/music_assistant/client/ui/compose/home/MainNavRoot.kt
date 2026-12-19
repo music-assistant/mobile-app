@@ -63,6 +63,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.input.RemoteVolumeAdjust
 import io.music_assistant.client.input.UnroutedVolumeKey
 import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.input.VolumeKeyRefusal
@@ -340,14 +341,14 @@ fun MainNavigationRoot(
         }
     }
 
-    // The player whose volume the hardware keys change, while the overlay shows. Each press
-    // restarts the timer, so the overlay hides after the last press.
-    var volumeOverlayPlayerId by remember { mutableStateOf<String?>(null) }
+    // The player whose volume the hardware keys change and the key's direction, while the
+    // overlay shows. Each press restarts the timer, so the overlay hides after the last press.
+    var volumeOverlayAdjust by remember { mutableStateOf<RemoteVolumeAdjust?>(null) }
     LaunchedEffect(volumeButtonService) {
-        volumeButtonService.remoteAdjust.collectLatest { playerId ->
-            volumeOverlayPlayerId = playerId
+        volumeButtonService.remoteAdjust.collectLatest { adjust ->
+            volumeOverlayAdjust = adjust
             delay(REMOTE_VOLUME_OVERLAY_MS)
-            volumeOverlayPlayerId = null
+            volumeOverlayAdjust = null
         }
     }
 
@@ -598,9 +599,10 @@ fun MainNavigationRoot(
         )
         // The expanded player shows the name and the volume itself.
         RemoteVolumeOverlay(
-            player = volumeOverlayPlayerId?.takeUnless { playerExpanded }?.let { id ->
-                data?.allPlayerData?.firstOrNull { it.playerId == id }?.player
+            player = volumeOverlayAdjust?.takeUnless { playerExpanded }?.let { adjust ->
+                data?.allPlayerData?.firstOrNull { it.playerId == adjust.playerId }?.player
             },
+            up = volumeOverlayAdjust?.up,
         )
         ToastHost(toastState = toastState)
     }
