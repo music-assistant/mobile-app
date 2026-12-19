@@ -83,6 +83,7 @@ class SearchTest {
         launchLoggedInApp(composeTestRule, serviceClient)
             .clickSearch()
             .search("onion")
+            .assertMediaDisplayed(genre)
             .clickOnMedia(genre)
     }
 
