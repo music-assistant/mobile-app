@@ -18,7 +18,16 @@ private final class SystemVolumeButtonObserver: NSObject {
     private let appActive = OSAllocatedUnfairLock(initialState: UIApplication.shared.applicationState == .active)
     private var observation: NSKeyValueObservation?
     private var lastVolume: Float = AVAudioSession.sharedInstance().outputVolume
+    private var lastAudioPath = ""
     private var isAppActive: Bool { appActive.withLock { $0 } }
+
+    /// iOS keeps one volume per category and route, so a category, mode or route change moves
+    /// `outputVolume` too (the microphone capture of an announcement switches to play-and-record).
+    /// Only a volume change on an unchanged path is a button press.
+    private var audioPath: String {
+        let outputs = session.currentRoute.outputs.map(\.uid).joined(separator: ",")
+        return "\(session.category.rawValue)|\(session.mode.rawValue)|\(outputs)"
+    }
 
     /// Wired once at startup. Lets us check whether the local engine is actively
     /// rendering before we touch the shared session's category.
@@ -66,12 +75,18 @@ private final class SystemVolumeButtonObserver: NSObject {
                 try session.setActive(true, options: [])
             }
             lastVolume = session.outputVolume
-            observation = session.observe(\.outputVolume, options: [.new]) { [weak self] audioSession, change in
+            lastAudioPath = audioPath
+            observation = session.observe(\.outputVolume, options: [.new]) { [weak self] audioSession, _ in
                 guard let self else { return }
-                let volume = change.newValue ?? audioSession.outputVolume
+                // The current value, not the one in the change: a late notification of a path
+                // that is already gone must not count as a press.
+                let volume = audioSession.outputVolume
+                let path = self.audioPath
+                let samePath = path == self.lastAudioPath
+                self.lastAudioPath = path
                 guard volume != self.lastVolume else { return }
                 self.lastVolume = volume
-                guard self.isAppActive else { return }
+                guard samePath, self.isAppActive else { return }
                 DispatchQueue.main.async { [weak self] in
                     guard self?.isAppActive == true else { return }
                     KmpHelper.shared.onPlatformVolumeButtonPressed()
