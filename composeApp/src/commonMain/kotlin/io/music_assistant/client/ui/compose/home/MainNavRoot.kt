@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
@@ -503,7 +504,10 @@ fun MainNavigationRoot(
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
             content = { scaffoldContentPadding, drawerOpen ->
                 FloatingBarLayout(
-                    modifier = Modifier.padding(scaffoldContentPadding),
+                    // The bar layout pads past the system navigation bar, so the floating bar adds no inset there.
+                    modifier = Modifier
+                        .padding(scaffoldContentPadding)
+                        .consumeWindowInsets(scaffoldContentPadding),
                     floatingBar = {
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
                         // while the content padding follows the animated height.
