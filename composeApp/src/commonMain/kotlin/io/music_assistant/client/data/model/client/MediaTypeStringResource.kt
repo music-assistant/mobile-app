@@ -11,8 +11,6 @@ import musicassistantclient.composeapp.generated.resources.media_type_podcasts
 import musicassistantclient.composeapp.generated.resources.media_type_radio
 import musicassistantclient.composeapp.generated.resources.media_type_tracks
 
-// MediaType lives in :client (MediaType.kt): the request surface and the server DTOs need the
-// enum. Its localized display names stay here, with the Compose string resources they read.
 fun MediaType.stringResource() = when (this) {
     MediaType.ARTIST -> Res.string.media_type_artists
     MediaType.ALBUM -> Res.string.media_type_albums
