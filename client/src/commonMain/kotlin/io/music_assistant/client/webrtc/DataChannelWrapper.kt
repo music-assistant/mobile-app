@@ -30,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * that broke the auth handshake on first connect; do not reintroduce.
  */
 @OptIn(ExperimentalKtorApi::class)
-class DataChannelWrapper(
+class DataChannelWrapper internal constructor(
     private val dataChannel: WebRtcDataChannel?,
     connectionEvents: SharedFlow<DataChannelEvent>?,
     receiveSource: DataChannelReceiveSource,
@@ -196,6 +196,28 @@ class DataChannelWrapper(
             _state.update { DataChannelState.Closed }
             diagnostics.event("channel=$logChannel local close completed")
         }
+    }
+
+    companion object {
+        /**
+         * Builds a wrapper over a supplied [receiveSource] instead of a live Ktor channel. The
+         * only public entry to the internal primary constructor, for tests (including those in
+         * other modules) that need a [DataChannelWrapper] seam without a real peer connection.
+         * Not for production use — production builds channels from [PeerConnectionWrapper].
+         */
+        fun forTesting(
+            receiveSource: DataChannelReceiveSource,
+            initialState: DataChannelState = DataChannelState.Open,
+            label: String = "sendspin",
+            diagnostics: WebRTCDiagnostics = WebRTCDiagnostics(),
+        ): DataChannelWrapper = DataChannelWrapper(
+            dataChannel = null,
+            connectionEvents = null,
+            receiveSource = receiveSource,
+            initialState = initialState,
+            label = label,
+            diagnostics = diagnostics,
+        )
     }
 }
 

@@ -31,14 +31,7 @@ class DataChannelWrapperOrderingTest {
     }
 
     private fun wrapper(source: DataChannelReceiveSource): DataChannelWrapper =
-        DataChannelWrapper(
-            dataChannel = null,
-            connectionEvents = null,
-            receiveSource = source,
-            initialState = DataChannelState.Open,
-            label = "test",
-            diagnostics = WebRTCDiagnostics(),
-        )
+        DataChannelWrapper.forTesting(receiveSource = source, label = "test")
 
     @Test
     fun mixedTextAndBinaryPreserveSourceOrder() = runTest {
