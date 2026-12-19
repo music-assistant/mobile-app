@@ -1068,8 +1068,6 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
     }
 
-    // Only request is `getTrackLyrics`, which takes a Track; it lives as a client-side
-    // extension (RequestClientExtensions.kt) so the request core carries no domain models.
     data object Metadata
 
     data object Library {

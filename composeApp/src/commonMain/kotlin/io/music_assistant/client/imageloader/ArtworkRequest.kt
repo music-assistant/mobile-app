@@ -8,8 +8,6 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.music_assistant.client.utils.disableHardwareBitmaps
 
-// ARTWORK_DECODE_SIZE lives in :client (ArtworkDecodeSize.kt), shared with the image-proxy URL
-// building; same imageloader package, so it resolves here without an import.
 private fun artworkCacheKey(url: String) = "artwork@$ARTWORK_DECODE_SIZE:$url"
 
 /**
