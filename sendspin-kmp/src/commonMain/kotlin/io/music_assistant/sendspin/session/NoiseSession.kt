@@ -421,6 +421,7 @@ internal class NoiseSession(
                 category = secure.matched.category,
                 activities = payload.activities.toSet(),
                 explicitRoles = payload.activeRoles,
+                listedRoles = config.roles.map { it.identifier },
                 persistedRoles = persistedRoles,
                 pairingMethod = payload.pairing?.method,
                 unpairedAccessEnabled = trustStore.unpairedAccessEnabled,

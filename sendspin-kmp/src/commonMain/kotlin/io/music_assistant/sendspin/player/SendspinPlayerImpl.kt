@@ -7,6 +7,7 @@ import io.music_assistant.sendspin.api.AudioPhase
 import io.music_assistant.sendspin.api.ClockQuality
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.FailureCause
+import io.music_assistant.sendspin.api.FormatRejection
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
@@ -33,6 +34,7 @@ import io.music_assistant.sendspin.clock.ClockSync
 import io.music_assistant.sendspin.connection.ConnectionState
 import io.music_assistant.sendspin.connection.ConnectionSupervisor
 import io.music_assistant.sendspin.identity.SendspinTrustStore
+import io.music_assistant.sendspin.noise.NoiseFraming
 import io.music_assistant.sendspin.noise.crypto.CryptographyKotlinNoiseCrypto
 import io.music_assistant.sendspin.noise.crypto.NoiseCrypto
 import io.music_assistant.sendspin.session.Activation
@@ -63,6 +65,7 @@ import io.music_assistant.sendspin.wire.StreamStartPlayer
 import io.music_assistant.sendspin.wire.VersionedRole
 import io.music_assistant.sendspin.wire.WireAudioFormat
 import io.music_assistant.sendspin.wire.WireCodec
+import io.music_assistant.sendspin.wire.formatRejection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -240,6 +243,7 @@ internal class SendspinPlayerImpl(
                 .collectLatest { key ->
                     pipeline.capacityBytes = key.capacityBytes()
                     session.volume = key.volume
+                    session.listedFormats = key.formats(deps.decoders::supports).map(WireAudioFormat::from)
                     session.source.value = key.source?.let { source ->
                         SourceStreamer(
                             source,
@@ -295,11 +299,14 @@ internal class SendspinPlayerImpl(
          */
         var volume: VolumeControl? = null
 
+        /** The `supported_formats` of the current connection key, set before its supervisor runs. */
+        var listedFormats: List<WireAudioFormat> = emptyList()
+
         fun sessionConfig(key: ConnectionKey) = SessionConfig(
             wire = key.endpoint.wire,
             deviceName = key.deviceName,
             playerSupport = PlayerSupport(
-                supportedFormats = key.formats(deps.decoders::supports).map(WireAudioFormat::from),
+                supportedFormats = listedFormats,
                 bufferCapacity = key.capacityBytes(),
                 supportedCommands = key.volume?.let { PlayerCommand.VOLUME_COMMANDS } ?: emptyList(),
             ),
@@ -314,7 +321,11 @@ internal class SendspinPlayerImpl(
             sourceSupport = key.source?.let { sourceSupportFor(key.endpoint.wire) },
         )
 
-        /** Spec 1.0.0-rc2: the player plays only while the connection declares the `playback` activity. */
+        /**
+         * Spec 1.0.0-rc2: the player plays only while the connection declares the `playback` activity.
+         * The rc2 wire also refuses a stream format that spec 1.0.0-rc3 forbids, because an rc2 server
+         * already sends only the formats that the client listed.
+         */
         private var gatedOnPlayback = false
         private var playback = false
         private val playerStreams: Boolean get() = playback || !gatedOnPlayback
@@ -354,9 +365,20 @@ internal class SendspinPlayerImpl(
                 logger.i { "Ignoring stream/start: the connection has no playback activity" }
                 return
             }
+            if (gatedOnPlayback) format.formatRejection(listedFormats)?.let { reject(format, it) }
             if (held.value) _events.tryEmit(PlayerEvent.StreamStartedWhileHeld(playerId))
             pipeline.apply(StreamLifecycle.onStart(pipeline.phase, pipeline.stream.value.format, format, newConnection))
             newConnection = false
+        }
+
+        /** Thrown on the session's reader coroutine, so the session closes the connection. */
+        private fun reject(format: StreamStartPlayer, reason: FormatRejection): Nothing {
+            val rejected = with(format) {
+                WarningCode.StreamFormatRejected(codec, sampleRate, channels, bitDepth, reason)
+            }
+            logger.w { "Closing on stream/start: $rejected" }
+            _events.tryEmit(PlayerEvent.Warning(rejected))
+            throw NoiseFraming.ProtocolException("stream/start format refused: $reason")
         }
 
         override fun onAudio(chunk: AudioChunk) {
