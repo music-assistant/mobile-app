@@ -85,12 +85,7 @@ class DeepLinkBus {
         /** The destination of a page link (see [handle]), or null for any other URL. */
         fun parse(urlString: String): DeepLinkDestination? {
             val url = runCatching { Url(urlString) }.getOrNull() ?: return null
-            val segments = url.encodedPath.split('/').filter { it.isNotEmpty() }
-            val route = when {
-                url.host == "app" -> segments              // musicassistant://app/<route...>
-                segments.firstOrNull() == "app" -> segments.drop(1) // https://<domain>/app/<route...>
-                else -> return null
-            }
+            val route = url.appRoute() ?: return null
             return when (route.firstOrNull() ?: "home") {  // bare ".../app" → home
                 "home" -> DeepLinkDestination.Home
                 "library" -> {
@@ -114,6 +109,20 @@ class DeepLinkBus {
                         ?: QueueOption.REPLACE,
                 )
                 else -> return null
+            }
+        }
+
+        /** True for any app link (see [handle]), also one that [parse] rejects. */
+        fun isAppLink(urlString: String): Boolean =
+            runCatching { Url(urlString) }.getOrNull()?.appRoute() != null
+
+        /** The route segments after the `app` marker, or null if this is not an app link. */
+        private fun Url.appRoute(): List<String>? {
+            val segments = encodedPath.split('/').filter { it.isNotEmpty() }
+            return when {
+                host == "app" -> segments                              // musicassistant://app/<route...>
+                segments.firstOrNull() == "app" -> segments.drop(1)   // https://<domain>/app/<route...>
+                else -> null
             }
         }
 

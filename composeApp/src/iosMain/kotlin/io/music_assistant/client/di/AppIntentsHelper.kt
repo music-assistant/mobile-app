@@ -102,9 +102,12 @@ object AppIntentsHelper : KoinComponent {
         } != null
     }
 
-    private fun playLink(media: String): DeepLinkDestination.Play? =
-        DeepLinkBus.parse(media) as? DeepLinkDestination.Play
-            ?: media.takeIf { "://" in it }?.let { DeepLinkDestination.Play(uri = it) }
+    /** An app link must be a valid play link. Any other text with a scheme is a media uri. */
+    private fun playLink(media: String): DeepLinkDestination.Play? = when {
+        DeepLinkBus.isAppLink(media) -> DeepLinkBus.parse(media) as? DeepLinkDestination.Play
+        "://" in media -> DeepLinkDestination.Play(uri = media)
+        else -> null
+    }
 
     private fun failure(player: String?): IntentOutcome = when {
         !serviceClient.isReadyForCommands.value -> IntentOutcome.NOT_CONNECTED

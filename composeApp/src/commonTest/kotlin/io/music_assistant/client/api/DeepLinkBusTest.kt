@@ -3,6 +3,7 @@ package io.music_assistant.client.api
 import io.music_assistant.client.data.model.client.QueueOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -106,5 +107,13 @@ class DeepLinkBusTest {
             DeepLinkBus.parse("musicassistant://app/play?uri=library://radio/12&player=Bar&option=add"),
         )
         assertNull(DeepLinkBus.parse("musicassistant://auth/callback?code=x"))
+    }
+
+    @Test
+    fun isAppLinkCoversRejectedAppLinksOnly() {
+        assertTrue(DeepLinkBus.isAppLink("musicassistant://app/library/artists"))
+        assertTrue(DeepLinkBus.isAppLink("https://www.music-assistant.io/app/play?uri=library://radio/1&option=bogus"))
+        assertFalse(DeepLinkBus.isAppLink("library://radio/12"))
+        assertFalse(DeepLinkBus.isAppLink("musicassistant://auth/callback?code=x"))
     }
 }
