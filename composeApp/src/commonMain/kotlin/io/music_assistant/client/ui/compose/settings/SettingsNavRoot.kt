@@ -62,7 +62,11 @@ fun SettingsNavRoot(
         }
 
         entry<AppSettingsNav.Connection> {
-            ConnectionSettingsScreen(contentPadding = contentPadding, viewModel = viewModel)
+            ConnectionSettingsScreen(
+                contentPadding = contentPadding,
+                settingsViewModel = viewModel,
+                authViewModel = koinViewModel(),
+            )
         }
 
         entry<AppSettingsNav.Sendspin> {
