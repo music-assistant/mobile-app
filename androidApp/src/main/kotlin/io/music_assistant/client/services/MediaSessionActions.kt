@@ -13,6 +13,12 @@ internal enum class SessionAction {
     SEEK_FORWARD,
 }
 
+/** Where the session's controls are published. */
+internal enum class MediaSurface {
+    PHONE,
+    CAR,
+}
+
 // Phone card keeps favorite ahead of shuffle so its 2-icon compact view is unchanged;
 // Android Auto is always single-player (see SharedMediaSessionManager.sourcePlayerData)
 // and never consumes this order.
@@ -31,14 +37,17 @@ private val QUEUE_ACTION_PRIORITY_MULTI_PLAYER =
  * SharedMediaSessionManager.sourcePlayerData) and never sees that order.
  */
 internal fun sessionActions(data: MediaNotificationData): List<SessionAction> = buildList {
-    if (data.multiplePlayers) {
-        add(SessionAction.SWITCH_PLAYER)
-    }
     if (data.isLongFormContent) {
         // Audiobooks and podcasts: seek controls instead of the queue toggles.
         add(SessionAction.SEEK_BACK)
         add(SessionAction.SEEK_FORWARD)
+        if (data.multiplePlayers) {
+            add(SessionAction.SWITCH_PLAYER)
+        }
     } else {
+        if (data.multiplePlayers) {
+            add(SessionAction.SWITCH_PLAYER)
+        }
         val priority = if (data.multiplePlayers) {
             QUEUE_ACTION_PRIORITY_MULTI_PLAYER
         } else {
