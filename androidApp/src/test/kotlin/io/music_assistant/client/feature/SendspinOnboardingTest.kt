@@ -6,10 +6,10 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
-import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchApp
-import io.music_assistant.client.support.pages.AuthenticatePage
-import io.music_assistant.client.support.pages.assertOnPage
+import io.music_assistant.client.support.pages.DiscoverPage
+import io.music_assistant.client.support.pages.SendspinSettingsPage
+import io.music_assistant.client.support.pages.clickBack
 import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
@@ -36,12 +36,14 @@ class SendspinOnboardingTest {
         settings.setSendspinEnabled(false)
 
         val onboarding = launchApp(composeTestRule)
-            .connect()
-            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
-            .enableSendspin()
+            .connect().login(
+                serviceClient.username,
+                serviceClient.password,
+                SendspinSettingsPage(composeTestRule),
+            ).enableSendspin()
 
         assertTrue(settings.sendspinEnabled.value)
-        onboarding.backToDiscover().assertOnPage()
+        onboarding.clickBack(DiscoverPage(composeTestRule))
     }
 
     @Test
@@ -50,7 +52,11 @@ class SendspinOnboardingTest {
 
         launchApp(composeTestRule)
             .connect()
-            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
+            .login(
+                serviceClient.username,
+                serviceClient.password,
+                SendspinSettingsPage(composeTestRule),
+            )
             .enableSendspin()
             .save()
 
@@ -63,26 +69,36 @@ class SendspinOnboardingTest {
 
         launchApp(composeTestRule)
             .connect()
-            .loginExpectingDiscover(serviceClient.username, serviceClient.password)
+            .login(
+                serviceClient.username,
+                serviceClient.password,
+                DiscoverPage(composeTestRule),
+            )
     }
 
     @Test
     fun `signing in again does not show onboarding again`() {
         settings.setSendspinEnabled(false)
 
-        val home = launchApp(composeTestRule)
+        val discover = launchApp(composeTestRule)
             .connect()
-            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
+            .login(
+                serviceClient.username,
+                serviceClient.password,
+                SendspinSettingsPage(composeTestRule),
+            )
             .enableSendspin()
             .save()
 
         // The user turns the local player off again and signs in manually once more.
         settings.setSendspinEnabled(false)
-        home.clickSettings()
+        discover.clickSettings()
             .clickConnection()
             .logout()
-
-        AuthenticatePage(composeTestRule)
-            .loginExpectingDiscover(serviceClient.username, serviceClient.password)
+            .login(
+                serviceClient.username,
+                serviceClient.password,
+                DiscoverPage(composeTestRule),
+            )
     }
 }

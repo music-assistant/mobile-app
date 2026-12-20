@@ -33,16 +33,16 @@ class SendspinSettingsPage(composeTestRule: ComposeTestRule) : ComposePage(compo
     }
 
     /** Saves the settings, which completes the onboarding and continues to Discover. */
-    fun save(): HomePage {
+    fun save(): DiscoverPage {
         composeTestRule.onNodeWithText(Res.string.settings_sendspin_save_changes.get())
             .performScrollTo()
             .performClick()
-        return HomePage(composeTestRule).assertOnPage()
+        return DiscoverPage(composeTestRule).assertOnPage()
     }
 
     /** Leaves the onboarding through its back arrow, which reveals Discover underneath. */
-    fun backToDiscover(): HomePage {
+    fun backToDiscover(): DiscoverPage {
         composeTestRule.onNodeWithContentDescription(Res.string.common_back.get()).performClick()
-        return HomePage(composeTestRule).assertOnPage()
+        return DiscoverPage(composeTestRule).assertOnPage()
     }
 }

@@ -10,7 +10,7 @@ import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.AuthenticatePage
 import io.music_assistant.client.support.pages.ConnectPage
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertMediaDisplayed
 import io.music_assistant.client.support.pages.assertNoNetworkBanner
 import io.music_assistant.client.support.pages.assertOnPage
@@ -51,7 +51,7 @@ class ConnectionErrorTest {
             .connectWithError("OH NO!")
 
         serviceClient.setConnectionError(null)
-        connectPage.connect(HomePage(composeTestRule))
+        connectPage.connect(DiscoverPage(composeTestRule))
     }
 
     @Test

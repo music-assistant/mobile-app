@@ -28,7 +28,7 @@ import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchLoggedInApp
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertPlayer
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
@@ -193,12 +193,12 @@ class DeviceChromeTest {
         ).assertIsDisplayed()
     }
 
-    private fun launch(): HomePage {
+    private fun launch(): DiscoverPage {
         serviceClient.addPlayers(ServerPlayerFixtures.player(name = PLAYER_NAME))
         return launchLoggedInApp(composeTestRule, serviceClient) { deviceChrome }
     }
 
-    private fun playTrack(): HomePage {
+    private fun playTrack(): DiscoverPage {
         val album = ServerMediaItemFixtures.album()
         serviceClient.addItems(ServerMediaItemFixtures.track(name = TRACK_NAME, album = album))
         val home = launch()

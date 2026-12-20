@@ -3,7 +3,7 @@ package io.music_assistant.client.support
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import io.music_assistant.client.support.pages.ConnectPage
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.ui.compose.App
 import io.music_assistant.client.ui.utils.DeviceChrome
@@ -26,7 +26,7 @@ fun launchLoggedInApp(
     fakeServiceClient: FakeServiceClient,
     wrapContent: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
     deviceChrome: () -> DeviceChrome = { DeviceChrome.None },
-): HomePage {
+): DiscoverPage {
     return launchApp(composeTestRule, deviceChrome, wrapContent)
         .connect()
         .login(fakeServiceClient.username, fakeServiceClient.password)
