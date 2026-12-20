@@ -36,20 +36,14 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
         return this
     }
 
-    fun login(username: String, password: String): HomePage {
+    fun login(username: String, password: String): DiscoverPage {
         fillLogin(username, password)
         return settleAfterLogin()
     }
 
-    fun loginExpectingSendspinOnboarding(username: String, password: String): SendspinSettingsPage {
+    fun <T : Page> login(username: String, password: String, destination: T): T {
         fillLogin(username, password)
-        return SendspinSettingsPage(composeTestRule).assertOnPage()
-    }
-
-    /** Signs in and asserts Discover right away, without skipping a shown onboarding. */
-    fun loginExpectingDiscover(username: String, password: String): HomePage {
-        fillLogin(username, password)
-        return HomePage(composeTestRule).assertOnPage()
+        return destination.assertOnPage()
     }
 
     fun loginWithError(username: String, password: String, error: String): AuthenticatePage {
@@ -59,7 +53,7 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
         return this.assertOnPage()
     }
 
-    fun loginWithToken(token: String): HomePage {
+    fun loginWithToken(token: String): DiscoverPage {
         fillToken(token)
         return settleAfterLogin()
     }
@@ -72,7 +66,7 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
     }
 
     /** Existing flows continue to Discover; tests that cover the onboarding use its own method. */
-    private fun settleAfterLogin(): HomePage {
+    private fun settleAfterLogin(): DiscoverPage {
         val onboardingShown = composeTestRule
             .onAllNodesWithText(Res.string.settings_sendspin_enable.get())
             .fetchSemanticsNodes()
@@ -80,7 +74,7 @@ class AuthenticatePage(private val composeTestRule: ComposeTestRule) : Page {
         return if (onboardingShown) {
             SendspinSettingsPage(composeTestRule).backToDiscover()
         } else {
-            HomePage(composeTestRule).assertOnPage()
+            DiscoverPage(composeTestRule).assertOnPage()
         }
     }
 

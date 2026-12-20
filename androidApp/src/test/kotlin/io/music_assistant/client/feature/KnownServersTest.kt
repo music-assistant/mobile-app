@@ -21,7 +21,7 @@ import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ConnectPage
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
@@ -62,7 +62,7 @@ class KnownServersTest {
         // The card of the current server keeps its users after the logout, and a row signs in.
         composeTestRule.onNode(hasText(serviceClient.username).and(hasClickAction())).performScrollTo().performClick()
 
-        HomePage(composeTestRule).assertOnPage()
+        DiscoverPage(composeTestRule).assertOnPage()
     }
 
     @Test
@@ -96,15 +96,15 @@ class KnownServersTest {
                 serverName = "Home",
             ),
         )
-        HomePage(composeTestRule).clickSettings().clickConnection()
+        DiscoverPage(composeTestRule).clickSettings().clickConnection()
         composeTestRule.onNodeWithText(Res.string.settings_other_connections.get()).performScrollTo()
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithText(REMOTE).performScrollTo().performClick()
 
-        HomePage(composeTestRule).assertOnPage()
+        DiscoverPage(composeTestRule).assertOnPage()
         assertEquals("home.example.net", settings.connectionInfo.value?.host)
-        HomePage(composeTestRule).clickSettings().clickConnection()
+        DiscoverPage(composeTestRule).clickSettings().clickConnection()
         // The other connection is the one in use now, so the card offers the first one instead.
         composeTestRule.onNodeWithText(Res.string.settings_known_user_signed_in.get()).performScrollTo()
             .assertIsDisplayed()
@@ -139,7 +139,7 @@ class KnownServersTest {
         // The signed-in row of the current server is not a target, so the one target is on Home.
         composeTestRule.onNode(hasText(serviceClient.username).and(hasClickAction())).performScrollTo().performClick()
 
-        HomePage(composeTestRule).assertOnPage()
+        DiscoverPage(composeTestRule).assertOnPage()
     }
 
     private companion object {
