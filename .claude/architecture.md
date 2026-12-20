@@ -171,8 +171,8 @@ actual class PlatformFeature {
   It takes a player id, a player name, or `local` for the built-in player of the device. Without it, the link
   uses the selected player. `option` is optional and takes a queue option (`play`, `replace`, `next`, `add`,
   `replace_next`). The default is `replace` ("Play now"). `DeepLinkBus` ignores a link without a uri or with an
-  unknown option. `HomeScreenViewModel.playDeepLink` waits up to 10 s for the player, then selects it and sends
-  the request through `PlayDispatcher`. If the player does not come, the app shows a toast and plays nothing.
+  unknown option. `PlayLinkRunner` (`data/play/`) waits up to 10 s for the player, then selects it and sends
+  the request through `PlayDispatcher`. `HomeScreenViewModel.playDeepLink` and the iOS App Intents use it. If the player does not come, the app shows a toast and plays nothing.
   A server error shows the usual error toast. "Copy play link" (`copyPlayLinkMenuOption`) copies the link
   (`DeepLinkBus.playLink`). In the menu of the item page, the link has no player. In the menu of the expanded
   player, the link plays the current item on that player. It names the built-in player as `local`, because its
@@ -182,6 +182,17 @@ actual class PlatformFeature {
   add the apex domain to the manifest or the entitlements, because the check of that host fails. Before
   Android 12, one failed host makes all hosts of the intent filter fail. See `.claude/deep-links.md` for all
   link routes, the flow and the tests.
+- **App Intents (iOS)**: `iosApp/iosApp/AppIntents/` gives Shortcuts, Siri and Automations the actions Play
+  Media, Control Playback and Open Page, and three Siri phrases (`MusicAssistantShortcuts`). Play Media and
+  Control Playback are `AudioPlaybackIntent`s, so they run without opening the app. `AppIntentsHelper`
+  (`iosMain/di/`) is the Kotlin side. Each call sends `requestCommandRecovery` and waits up to 10 s for `isReadyForCommands`, because the
+  app can be in the background or not started. A stale player list stays listed, so without this wait a command
+  would report success while the server is out of reach. Then it finds the player with `PlayLinkRunner`, like a
+  deep link. Play Media
+  takes a media uri or a play link (`DeepLinkBus.parse`). Control Playback sends a `PlayerAction` through
+  `MainDataSource.playerAction` and does not change the selected player. Open Page opens the app and sends a
+  page link to `DeepLinkBus`. A shortcut keeps the built-in player as `local`. The intent ends when the
+  command is sent, because `PlayDispatcher` does not wait for the server. See `.claude/deep-links.md`.
 - **Favorites**: from server 2.11 (`sendsFavoriteUpdates`), a favorite belongs to one user. The server
   sends null `favorite` in every `media_item_*` event, and sends the state of the user in `favorite_updated`.
   That event has no item body, so `MediaItemRepository` fetches the item and emits

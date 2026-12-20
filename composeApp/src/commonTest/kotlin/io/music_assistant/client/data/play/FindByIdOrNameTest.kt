@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.home
+package io.music_assistant.client.data.play
 
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.player
 import kotlin.test.Test

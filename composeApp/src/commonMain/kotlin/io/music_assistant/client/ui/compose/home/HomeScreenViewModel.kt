@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.APICommands
-import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
@@ -37,6 +36,7 @@ import io.music_assistant.client.data.model.server.supportsSleepTimer
 import io.music_assistant.client.data.model.server.supportsSleepTimerModes
 import io.music_assistant.client.data.model.server.supportsWaveform
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.play.PlayLinkRunner
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
 import io.music_assistant.client.data.repository.BookmarkRepository
@@ -79,7 +79,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -88,7 +87,6 @@ import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.math.floor
@@ -103,21 +101,6 @@ val HomeScreenViewModel.PlayersState.Data.selectedPlayer: PlayerData?
 internal fun List<PlayerData>.indexOfPlayer(id: String?): Int? =
     id?.let { indexOfFirst { it.playerId == id }.takeIf { it >= 0 } }
 
-// Deep-link player lookup, as the web frontend does it: selectable players only, case-insensitive.
-// An id match wins over a name match because names are not unique.
-internal fun List<Player>.findByIdOrName(query: String): Player? =
-    filter { it.isSelectable }.let { candidates ->
-        candidates.find { it.id.equals(query, ignoreCase = true) }
-            ?: candidates.find { it.name.equals(query, ignoreCase = true) }
-    }
-
-// Deep-link target (play and players links): null = the selected player, `local` = this device's built-in player.
-internal fun List<PlayerData>.findPlayTarget(query: String?, selectedId: String?): PlayerData? = when {
-    query == null -> selectedId?.let { id -> find { it.playerId == id } }
-    query.equals(DeepLinkBus.LOCAL_PLAYER, ignoreCase = true) -> find { it.isLocal }
-    else -> map { it.player }.findByIdOrName(query)?.let { match -> find { it.playerId == match.id } }
-}
-
 @OptIn(FlowPreview::class)
 class HomeScreenViewModel(
     private val apiClient: ServiceClient,
@@ -130,6 +113,7 @@ class HomeScreenViewModel(
     private val waveformRepository: WaveformRepository,
     private val volumeButtonService: VolumeButtonService,
     private val bookmarkRepository: BookmarkRepository,
+    private val playLinkRunner: PlayLinkRunner,
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
@@ -645,11 +629,7 @@ class HomeScreenViewModel(
     fun selectPlayerByIdOrName(query: String) {
         deepLinkPlayerJob?.cancel()
         deepLinkPlayerJob = viewModelScope.launch {
-            withTimeoutOrNull(DEEP_LINK_PLAYER_TIMEOUT) {
-                dataSource.playersData
-                    .mapNotNull { state -> state.dataOrNull?.findPlayTarget(query, selectedId = null)?.player }
-                    .first()
-            }?.let(dataSource::selectPlayer)
+            playLinkRunner.awaitTarget(query)?.player?.let(dataSource::selectPlayer)
                 ?: Logger.withTag("HomeScreenVM").w { "Deep link: no selectable player '$query'" }
         }
     }
@@ -661,23 +641,10 @@ class HomeScreenViewModel(
     fun playDeepLink(link: DeepLinkDestination.Play) {
         deepLinkPlayerJob?.cancel()
         deepLinkPlayerJob = viewModelScope.launch {
-            val target = withTimeoutOrNull(DEEP_LINK_PLAYER_TIMEOUT) {
-                combine(dataSource.playersData, dataSource.selectedPlayerId) { state, selectedId ->
-                    state.dataOrNull?.findPlayTarget(link.playerIdOrName, selectedId)
-                }.mapNotNull { it }.first()
-            } ?: run {
-                Logger.withTag("HomeScreenVM").w { "Deep link: no player for $link" }
-                _deepLinkPlayFailures.trySend(link)
-                return@launch
-            }
-            dataSource.selectPlayer(target.player)
-            Logger.withTag("Session.PlayDispatch")
-                .i { "Deep link: uri=${link.uri} option=${link.option} queue=${target.queueOrPlayerId}" }
-            playDispatcher.play(
-                PlayRequest(queueOrPlayerId = target.queueOrPlayerId, media = listOf(link.uri), option = link.option),
-            )
+            playLinkRunner.play(link) ?: _deepLinkPlayFailures.trySend(link)
         }
     }
+
     fun playerAction(playerId: String, action: PlayerAction) =
         dataSource.playerAction(playerId, action)
 
@@ -762,7 +729,6 @@ class HomeScreenViewModel(
 
     private companion object {
         private const val BUFFER_REAL_INTERVAL = 500L
-        private val DEEP_LINK_PLAYER_TIMEOUT = 10.seconds
         private val PLAYLOG_REFRESH_DELAY = 1.5.seconds
     }
 }

@@ -99,6 +99,7 @@ iosApp/iosApp/
 │   ├── CarPlayInterfaceControllerNavigationDriver.swift
 │   ├── CarPlayContentManager.swift                    # Data fetching, AppMediaItem → CPListItem
 │   └── SiriIntentHandler.swift                        # Siri media intents
+├── AppIntents/                                        # Shortcuts and Siri actions (AppIntentsHelper bridge)
 ├── CarPlay.entitlements, NoCarPlay.entitlements       # carplay-audio, Siri, associated domains
 ├── iOSApp.swift                                       # App entry, AppDelegate, deep links
 ├── ContentView.swift                                  # Compose host, DeviceChrome probe

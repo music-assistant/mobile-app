@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
-import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.data.announcement.AnnouncementRepository
 import io.music_assistant.client.data.hasFavoritableStreamTrack
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
@@ -107,6 +106,7 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.waveformKey
 import io.music_assistant.client.data.play.PlayMode
+import io.music_assistant.client.data.play.linkId
 import io.music_assistant.client.data.repository.QueueOverlayRepository
 import io.music_assistant.client.data.share.DeviceAudioRouter
 import io.music_assistant.client.settings.TimelineEndLabel
@@ -1449,12 +1449,8 @@ private fun PlayerOverflowMenu(
     // Track actions (bottom group): add-to-playlist, play link + navigation (go to artist/album).
     val currentMedia = currentPlayer.queueInfo?.currentItem?.track as? AppMediaItem
     val navigationOptions = currentMedia?.navigationOptions(navigateToItem) ?: emptyList()
-    // The link names this player; the built-in one as `local`, because its id differs per install.
     val copyPlayLink = currentMedia?.takeIf { it.isPlayable }?.mediaUri?.let { uri ->
-        copyPlayLinkMenuOption(
-            mediaUri = uri,
-            player = if (currentPlayer.isLocal) DeepLinkBus.LOCAL_PLAYER else currentPlayer.playerId,
-        )
+        copyPlayLinkMenuOption(mediaUri = uri, player = currentPlayer.linkId)
     }
     val shareLink = rememberShareLinkLauncher()?.let { shareLinkMenuOption(currentTrack, it) }
     val trackActions = buildList {

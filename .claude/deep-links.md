@@ -11,6 +11,7 @@ This document is the developer reference for the links that open the app. The UR
 | `musicassistant://app/<route>` | `DeepLinkBus.handle` | Page and play links (custom scheme). |
 | `https://www.music-assistant.io/app/<route>` | `DeepLinkBus.handle` | Page and play links (Android App Link, iOS Universal Link). |
 | Google App Actions `actions.intent.PLAY_MEDIA` | `VoicePlayDispatchActivity` | Voice playback on Android. Refer to `docs/ANDROID-AUTO.md`, section 4. |
+| iOS App Intents (Shortcuts, Siri, Automations) | `AppIntentsHelper` | Play, transport commands and page links on iOS. Refer to [App Intents](#app-intents). |
 
 ## Flow
 
@@ -35,10 +36,10 @@ stays on screen applies it once.
 
 | Route | `DeepLinkDestination` | Action in `MainNavRoot` |
 |---|---|---|
-| none, `home` | `Home` | Selects back stack 0 (`MainNav.Landing`) and resets it. |
+| none, `home` | `Home` | Collapses the players pager, selects back stack 0 (`MainNav.Landing`) and resets it. |
 | `library` | `Library(null)` | Selects and resets back stack 0, collapses the players pager, and opens the drawer. The wide layout has no drawer, because its rail shows the sidebar. |
-| `library/<category>` | `Library(mediaType)` | Also pushes `MainNav.LibraryList(mediaType)` on back stack 0. |
-| `search` | `Search` | Selects back stack 1 (`MainNav.Search`) and resets it. |
+| `library/<category>` | `Library(mediaType)` | Collapses the players pager, selects and resets back stack 0, and pushes `MainNav.LibraryList(mediaType)`. It does not open the drawer. |
+| `search` | `Search` | Collapses the players pager, selects back stack 1 (`MainNav.Search`) and resets it. |
 
 `MainNavRoot` has two back stacks only, `Landing` and `Search`. The library has no page of its own, because the
 sidebar holds the library categories. `MainNavRoot` gives its `DrawerState` to `AdaptiveNavigationBarLayout`.
@@ -58,7 +59,30 @@ URI, an unknown `option`) is ignored, and the app does not go to a different pag
 - The lookup waits up to `DEEP_LINK_PLAYER_TIMEOUT` (10 s) for the player list. A failed play link goes to
   `deepLinkPlayFailures`, and `MainNavRoot` shows a toast (`deep_link_no_player_selected` or
   `deep_link_player_not_found`).
+- `PlayLinkRunner` (`data/play/`) holds the lookup and the play step. The deep links and the App Intents use it.
+  `PlayerData.linkId` is the reverse of the lookup: "Copy play link" and the App Intents name a player with it.
 - A play request goes through `PlayDispatcher`, like every other `play_media`.
+
+## App Intents
+
+The iOS App Intents are in `iosApp/iosApp/AppIntents/`. The user reference is `docs/app-documentation/shortcuts.md`.
+
+| Intent | Kotlin entry | Action |
+|---|---|---|
+| `PlayMediaIntent` | `AppIntentsHelper.play` | Parses the media value with `DeepLinkBus.parse`, then runs `PlayLinkRunner.play`. |
+| `ControlPlaybackIntent` | `AppIntentsHelper.control` | Finds the player with `PlayLinkRunner.awaitTarget`, then calls `MainDataSource.playerAction`. |
+| `OpenPageIntent` | `KmpHelper.handleDeepLink` | Opens the app and sends `musicassistant://app/<page>` to `DeepLinkBus`. |
+
+- `PlayerEntity` holds the player id, or `local` for the built-in player. `PlayerQuery.suggestedEntities` waits
+  for the session. `entities(for:)` does not wait, so it keeps an unknown id as the name.
+- Before the lookup, `AppIntentsHelper` calls `ServiceClient.requestCommandRecovery` and waits up to 10 s for
+  `isReadyForCommands`, because the app can be in the background or not started. A stale player list stays
+  listed, so the lookup alone does not show that the server is reachable.
+- `IntentOutcome` gives the failure: not connected, no selected player, player not found, invalid media, or a command that the server rejected. Control Playback waits for the answer of the server for a server player (`sendRemotePlayerAction`). The local player queues the command, like its buttons.
+  `AppIntentsBridge.check` turns it into the error that Shortcuts shows.
+
+To add an intent, add the Swift type in `AppIntents/`, add the Kotlin entry to `AppIntentsHelper`, and add the
+file to the `iosApp` target in `project.pbxproj`.
 
 ## Copy Play Link
 

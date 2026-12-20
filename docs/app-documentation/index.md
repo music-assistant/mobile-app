@@ -23,6 +23,7 @@
 - [Android Auto](android-auto.md)
 - [Apple CarPlay](carplay.md)
 - [Deep Links](deep-links.md)
+- [Apple Shortcuts](shortcuts.md)
 
 ## 🔗 Quick Links
 

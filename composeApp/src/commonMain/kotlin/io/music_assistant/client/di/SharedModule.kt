@@ -26,6 +26,7 @@ import io.music_assistant.client.data.factory.PlayerFactory
 import io.music_assistant.client.data.factory.QueueFactory
 import io.music_assistant.client.data.model.server.sendspinSourceInstanceId
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.play.PlayLinkRunner
 import io.music_assistant.client.data.repository.AiRadioRepository
 import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
@@ -251,6 +252,15 @@ fun sharedModule(
                 beforeSend = get<LocalPlayerAdapter>()::prepareQueue,
             )
         }
+        single {                            // Play links of the deep links and the iOS App Intents
+            val dataSource = get<MainDataSource>()
+            PlayLinkRunner(
+                players = dataSource.playersData,
+                selectedPlayerId = dataSource.selectedPlayerId,
+                selectPlayer = dataSource::selectPlayer,
+                play = get<PlayDispatcher>()::play,
+            )
+        }
         single {                            // Device audio to a player; a share outlives the screen
             val localPlayer = get<LocalPlayerAdapter>()
             val apiClient = get<ServiceClient>()
@@ -375,7 +385,7 @@ fun sharedModule(
         factory { params -> ItemListViewModel(params[0], get(), get()) }
         factory { DspSettingsViewModel(get()) }
         factory { QueueDjViewModel(get(), get<MainDataSource>().aiRadioQueueDjAvailable) }
-        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         factory { SearchViewModel(get(), get(), get(), get(), get()) }
         factory { ProviderViewModel(get(), get()) }
     }
