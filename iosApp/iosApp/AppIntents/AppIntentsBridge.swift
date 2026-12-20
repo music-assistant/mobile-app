@@ -32,12 +32,14 @@ enum MusicAssistantIntentError: Error, CustomLocalizedStringResourceConvertible 
     case noPlayerSelected
     case playerNotFound
     case invalidMedia
+    case rejected
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notConnected: return "Music Assistant is not connected to a server."
         case .noPlayerSelected: return "No player is selected. Choose a player in the shortcut."
         case .playerNotFound: return "Music Assistant did not find the player."
+        case .rejected: return "The player did not accept the command."
         case .invalidMedia: return "Use a media URI, such as library://radio/12, or a play link."
         }
     }
@@ -88,6 +90,7 @@ enum AppIntentsBridge {
         case .noPlayerSelected: throw MusicAssistantIntentError.noPlayerSelected
         case .playerNotFound: throw MusicAssistantIntentError.playerNotFound
         case .invalidMedia: throw MusicAssistantIntentError.invalidMedia
+        case .rejected: throw MusicAssistantIntentError.rejected
         default: throw MusicAssistantIntentError.notConnected
         }
     }

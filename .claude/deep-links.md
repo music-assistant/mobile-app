@@ -78,7 +78,7 @@ The iOS App Intents are in `iosApp/iosApp/AppIntents/`. The user reference is `d
 - Before the lookup, `AppIntentsHelper` calls `ServiceClient.requestCommandRecovery` and waits up to 10 s for
   `isReadyForCommands`, because the app can be in the background or not started. A stale player list stays
   listed, so the lookup alone does not show that the server is reachable.
-- `IntentOutcome` gives the failure: not connected, no selected player, player not found, or invalid media.
+- `IntentOutcome` gives the failure: not connected, no selected player, player not found, invalid media, or a command that the server rejected. Control Playback waits for the answer of the server for a server player (`sendRemotePlayerAction`). The local player queues the command, like its buttons.
   `AppIntentsBridge.check` turns it into the error that Shortcuts shows.
 
 To add an intent, add the Swift type in `AppIntents/`, add the Kotlin entry to `AppIntentsHelper`, and add the

@@ -21,7 +21,7 @@ import org.koin.core.component.inject
 data class IntentPlayer(val id: String, val name: String)
 
 /** The result of an App Intent. Swift turns each failure into the error that Shortcuts shows. */
-enum class IntentOutcome { DONE, NOT_CONNECTED, NO_PLAYER_SELECTED, PLAYER_NOT_FOUND, INVALID_MEDIA }
+enum class IntentOutcome { DONE, NOT_CONNECTED, NO_PLAYER_SELECTED, PLAYER_NOT_FOUND, INVALID_MEDIA, REJECTED }
 
 /** The transport commands of the Control Playback intent. */
 enum class IntentPlayerCommand(internal val action: PlayerAction) {
@@ -76,15 +76,23 @@ object AppIntentsHelper : KoinComponent {
         }
     }
 
-    /** Sends [command] to [player] (as in [play]). Does not change the selected player. */
+    /**
+     * Sends [command] to [player] (as in [play]). Does not change the selected player. A server
+     * player reports the answer of the server. The local player queues the command, like its buttons.
+     */
     fun control(player: String?, command: IntentPlayerCommand, completion: (IntentOutcome) -> Unit) {
         scope.launch {
             if (!awaitSession()) return@launch completion(IntentOutcome.NOT_CONNECTED)
             completion(
                 playLinkRunner.awaitTarget(player)
                     ?.let { target ->
-                        mainDataSource.playerAction(target, command.action)
-                        IntentOutcome.DONE
+                        when {
+                            target.isLocal -> IntentOutcome.DONE.also {
+                                mainDataSource.playerAction(target, command.action)
+                            }
+                            mainDataSource.sendRemotePlayerAction(target, command.action) -> IntentOutcome.DONE
+                            else -> IntentOutcome.REJECTED
+                        }
                     }
                     ?: failure(player),
             )
