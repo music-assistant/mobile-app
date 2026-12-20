@@ -578,9 +578,9 @@ class SharedMediaSessionManager(
     }
 
     /**
-     * In the car, the steering-wheel skip keys seek within an audiobook or a podcast episode. The
-     * on-screen Next and Previous (car, notification) are transport controls, not keys, so they
-     * still change the item. Null leaves the key to the default handling.
+     * Media-button skip keys (earbuds, steering wheel) seek within an audiobook or a podcast
+     * episode. The on-screen Next and Previous (car, notification) are transport controls, not
+     * keys, so they still change the item. Null leaves the key to the default handling.
      */
     private fun wheelSeek(key: KeyEvent): PlayerAction.SeekBy? {
         val offset = when (key.keyCode) {
@@ -588,8 +588,7 @@ class SharedMediaSessionManager(
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
             else -> return null
         }
-        val longForm = autoHostActive.value &&
-            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
+        val longForm = currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
         return PlayerAction.SeekBy(offset).takeIf { longForm }
     }
 
