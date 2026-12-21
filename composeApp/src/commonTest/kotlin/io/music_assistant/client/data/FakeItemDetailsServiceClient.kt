@@ -5,6 +5,7 @@ import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.server.ServerInfo
+import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.data.model.server.StubServiceClient
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -14,15 +15,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 
 /**
  * Disconnected without a [schemaVersion]. With one, it is connected to that server, records every
  * request in [sent], answers `music/sort_options` with [sortOptions] and every other request with null.
+ * With [providers], it is ready for commands and answers `providers` with them.
  */
 class FakeItemDetailsServiceClient(
     schemaVersion: Int? = null,
     private val sortOptions: String? = null,
+    private val providers: List<ServerProviderInstance>? = null,
 ) : StubServiceClient() {
     val sent = mutableListOf<Request>()
 
@@ -36,7 +40,7 @@ class FakeItemDetailsServiceClient(
     )
 
     override val isReadyForCommands: StateFlow<Boolean> =
-        MutableStateFlow(false)
+        MutableStateFlow(providers != null)
 
     override val externalConsumerActive: StateFlow<Boolean> =
         MutableStateFlow(false)
@@ -47,9 +51,11 @@ class FakeItemDetailsServiceClient(
 
     override suspend fun sendRequest(request: Request): Result<Answer> {
         sent += request
-        val result = sortOptions?.takeIf { request.command == APICommands.MUSIC_SORT_OPTIONS }
-            ?.let { myJson.parseToJsonElement(it) }
-            ?: JsonNull
+        val result = when (request.command) {
+            APICommands.MUSIC_SORT_OPTIONS -> sortOptions?.let { myJson.parseToJsonElement(it) }
+            APICommands.PROVIDERS -> providers?.let { myJson.encodeToJsonElement(it) }
+            else -> null
+        } ?: JsonNull
         return Result.success(
             Answer(
                 buildJsonObject {
