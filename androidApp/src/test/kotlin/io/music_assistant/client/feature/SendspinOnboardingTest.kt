@@ -10,7 +10,6 @@ import io.music_assistant.client.support.launchApp
 import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.SendspinSettingsPage
 import io.music_assistant.client.support.pages.clickBack
-import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test
@@ -52,7 +51,11 @@ class SendspinOnboardingTest {
 
         launchApp(composeTestRule)
             .connect()
-            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
+            .login(
+                serviceClient.username,
+                serviceClient.password,
+                SendspinSettingsPage(composeTestRule),
+            )
             .enableSendspin()
             .enableLocalOnlyAway()
 
@@ -105,9 +108,7 @@ class SendspinOnboardingTest {
 
         // The user turns the local player off again and signs in manually once more.
         settings.setSendspinEnabled(false)
-        discover.clickSettings()
-            .clickConnection()
-            .logout()
+        discover.logout()
             .login(
                 serviceClient.username,
                 serviceClient.password,

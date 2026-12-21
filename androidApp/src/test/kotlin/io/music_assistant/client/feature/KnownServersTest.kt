@@ -14,7 +14,6 @@ import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ConnectPage
 import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertOnPage
-import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test
@@ -37,10 +36,7 @@ class KnownServersTest {
     @Test
     fun `a logged-out user signs in again from the known servers list without a password`() {
         serviceClient.serverName = "Home"
-        launchLoggedInApp(composeTestRule, serviceClient)
-            .clickSettings()
-            .clickConnection()
-            .logout()
+        launchLoggedInApp(composeTestRule, serviceClient).logout()
 
         // The card of the current server keeps its users after the logout, and a row signs in.
         composeTestRule.onNode(hasText(serviceClient.username).and(hasClickAction())).performScrollTo().performClick()
@@ -53,10 +49,7 @@ class KnownServersTest {
         serviceClient.serverId = "1"
         serviceClient.serverName = "Home"
         serviceClient.username = "Home user"
-        launchLoggedInApp(composeTestRule, serviceClient)
-            .clickSettings()
-            .clickConnection()
-            .disconnect()
+        launchLoggedInApp(composeTestRule, serviceClient).disconnect()
 
         // The same address now answers as the second server, which has no saved sign-in yet.
         serviceClient.serverId = "2"
@@ -65,8 +58,6 @@ class KnownServersTest {
         ConnectPage(composeTestRule, savedCredentials = true)
             .connect()
             .login(serviceClient.username, serviceClient.password)
-            .clickSettings()
-            .clickConnection()
             .disconnect()
 
         serviceClient.serverId = "1"

@@ -12,7 +12,6 @@ import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
-import io.music_assistant.client.ui.compose.settings.screens.ConnectionSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.InterfaceSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.LogsSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
@@ -59,14 +58,6 @@ fun SettingsNavRoot(
 
         entry<AppSettingsNav.About> {
             AboutSettingsScreen(contentPadding = contentPadding)
-        }
-
-        entry<AppSettingsNav.Connection> {
-            ConnectionSettingsScreen(
-                contentPadding = contentPadding,
-                settingsViewModel = viewModel,
-                authViewModel = koinViewModel(),
-            )
         }
 
         entry<AppSettingsNav.Sendspin> {

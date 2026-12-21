@@ -16,7 +16,6 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.settings_about
 import musicassistantclient.composeapp.generated.resources.settings_car
-import musicassistantclient.composeapp.generated.resources.settings_connection
 import musicassistantclient.composeapp.generated.resources.settings_interface
 import musicassistantclient.composeapp.generated.resources.settings_local_player
 import musicassistantclient.composeapp.generated.resources.settings_logs
@@ -31,11 +30,6 @@ sealed interface AppSettingsNav : SettingsNav {
     @Serializable
     data object About : AppSettingsNav {
         override val title: DisplayString = Res.string.settings_about.toDisplayString()
-    }
-
-    @Serializable
-    data object Connection : AppSettingsNav {
-        override val title: DisplayString = Res.string.settings_connection.toDisplayString()
     }
 
     @Serializable
@@ -74,7 +68,6 @@ sealed interface AppSettingsNav : SettingsNav {
                             polymorphic(AppSettingsNav::class) {
                                 subclass(Root::class, Root.serializer())
                                 subclass(About::class, About.serializer())
-                                subclass(Connection::class, Connection.serializer())
                                 subclass(Sendspin::class, Sendspin.serializer())
                                 subclass(Car::class, Car.serializer())
                                 subclass(Interface::class, Interface.serializer())

@@ -80,7 +80,7 @@ class AndroidBackGestureTest {
     fun `can return from settings with back`() {
         val homePage = launchLoggedInApp(composeTestRule, serviceClient)
         val settingsPage = homePage.clickSettings()
-        settingsPage.clickConnection()
+        settingsPage.clickTap()
 
         androidBack()
         settingsPage.assertOnPage()

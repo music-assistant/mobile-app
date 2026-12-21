@@ -769,6 +769,8 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 state = screenState,
                 onOpenSettings = goToSettings,
+                authenticationViewModel = koinViewModel(),
+                settingsViewModel = koinViewModel(),
             )
         }
 
