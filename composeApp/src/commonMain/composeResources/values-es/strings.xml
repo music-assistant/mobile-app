@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Quitar de la biblioteca</string>
   <string name="action_remove_from_playlist">Quitar de la lista de reproducción</string>
   <string name="action_replace_next">Añadir la siguiente y reemplazar el resto</string>
+  <string name="action_resume">Reanudar</string>
   <string name="action_select_multiple">Seleccionar varios</string>
   <string name="action_share_item">Compartir</string>
   <string name="action_similar_artists">Artistas similares</string>
@@ -63,6 +64,7 @@
   <string name="action_transcript">Transcripción</string>
   <string name="action_unfavorite">Quitar de favoritos</string>
   <string name="action_view_all">Ver todo</string>
+  <string name="add_bookmark">Añadir marcador</string>
   <string name="add_by_url_name_label">Nombre</string>
   <string name="add_by_url_radio_title">Añadir emisora de radio mediante URL</string>
   <string name="add_by_url_track_title">Añadir canción mediante URL</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">En directo</string>
   <string name="album_type_single">Individual</string>
   <string name="album_type_soundtrack">Banda sonora</string>
+  <string name="album_types_album">Álbumes</string>
+  <string name="album_types_compilation">Recopilatorios</string>
+  <string name="album_types_ep">EP</string>
+  <string name="album_types_live">En directo</string>
+  <string name="album_types_single">Sencillos</string>
+  <string name="album_types_soundtrack">Bandas sonoras</string>
   <string name="albums_by_artist">Álbumes de %1$s</string>
   <string name="all_albums">Todos los álbumes</string>
   <string name="all_artists">Todos los artistas</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">Reproducir anuncio</string>
   <string name="announcement_volume">Volumen: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Restablecer valores predeterminados</string>
   <string name="artist_section_albums">Álbumes</string>
   <string name="artist_section_all">Discografía</string>
   <string name="artist_section_all_audiobooks">Todos los audiolibros</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">Sencillos y EP</string>
   <string name="artist_section_top">Canciones más populares</string>
   <string name="artist_source_all">Todo</string>
+  <string name="artist_source_automatic">Automático</string>
   <string name="artist_source_library">Biblioteca</string>
   <string name="artist_type_authors">Autores</string>
   <string name="artist_type_narrators">Narradores</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">La reproducción local puede detenerse</string>
   <string name="banner_no_network">No hay conexión de red disponible</string>
   <string name="banner_reconnecting">Reconectando… (intento %1$d)</string>
+  <string name="bookmark_name">Nombre</string>
+  <string name="bookmarks">Marcadores</string>
   <string name="bound_player_joined_to">%1$s está unido al %2$s (toca para ver)</string>
   <string name="bound_player_part_of_group">%1$s es parte del grupo %2$s (toca para ver)</string>
   <string name="bound_player_playing_with">%1$s está reproduciendo con %2$s (toca para ver)</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">Reproductor actual: %1$s</string>
   <string name="cd_customize_tabs">Personalizar categorías</string>
   <string name="cd_delete_crash_logs">Eliminar registros de errores</string>
+  <string name="cd_discography_types">Tipos de publicación: %1$s</string>
   <string name="cd_disliked">No me gusta</string>
   <string name="cd_expand_sendspin_advanced">Mostrar configuración avanzada</string>
   <string name="cd_explicit">Contenido explícito</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">Proveedor de iconos</string>
   <string name="cd_refreshing_item">Actualizando el elemento</string>
   <string name="cd_remove_from_group">Eliminar del grupo</string>
+  <string name="cd_resume_now">Reanudar ahora</string>
   <string name="cd_scan_qr_code">Escanear código QR</string>
   <string name="cd_select_codec">Seleccionar códec</string>
   <string name="cd_shuffle_off">Mezcla aleatoria desactivada</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">Activar sonido</string>
   <string name="cd_view_all">Ver todo %1$s</string>
   <string name="cd_vinyl_record">Disco de vinilo</string>
+  <string name="chapter_filter_all">Todos</string>
+  <string name="chapters_and_bookmarks">Capítulos y marcadores</string>
   <string name="clickctx_album">Álbum</string>
   <string name="clickctx_artist">Artista</string>
   <string name="clickctx_browse">Explorar</string>
@@ -258,6 +274,8 @@
   <string name="deep_link_player_not_found">No se ha encontrado el reproductor %1$s, por lo que el enlace no ha reproducido nada.</string>
   <string name="default_click_dialog_save">Guardar</string>
   <string name="default_click_dialog_title">Acción predeterminada al hacer clic</string>
+  <string name="delete_bookmark">Eliminar marcador</string>
+  <string name="delete_bookmark_confirm">¿Eliminar el marcador "%1$s"?</string>
   <string name="device_audio_blocked_local_playing">Detén primero la reproducción en este dispositivo</string>
   <string name="device_audio_end_connection_lost">Se ha perdido la conexión de audio con el servidor. Se ha detenido la transmisión del audio del dispositivo.</string>
   <string name="device_audio_end_refused">El servidor no ha aceptado este dispositivo como entrada de audio. Actualiza el servidor de Music Assistant.</string>
@@ -288,6 +306,8 @@
     <item quantity="one">¿Quitar %1$d elemento de esta lista de reproducción?</item>
     <item quantity="other">¿Quitar %1$d elementos de esta lista de reproducción?</item>
   </plurals>
+  <string name="discography_types_empty">No hay publicaciones de los tipos seleccionados.</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">Editar filas</string>
   <string name="discover_save_rows">Guardar filas</string>
   <string name="discover_shortcuts">Accesos directos</string>
@@ -372,6 +392,7 @@
   <string name="kind_podcast_episode">Episodios de podcast</string>
   <string name="kind_radio">Emisoras de radio</string>
   <string name="kind_track">Canciones</string>
+  <string name="library_collection">Colección</string>
   <string name="library_customize">Personalizar</string>
   <string name="library_empty">No se han encontrado elementos</string>
   <string name="library_error">Error al cargar los datos</string>
@@ -428,6 +449,7 @@
   <string name="party_scan_to_join">¡Escanea el código QR para unirte al Party!</string>
   <string name="party_settings">Ajustes de Party</string>
   <string name="party_settings_error">No se han podido cargar los ajustes de la fiesta.</string>
+  <string name="play_from_position">Reproducir desde %1$s</string>
   <string name="playback_speed_dialog_title">Velocidad de reproducción</string>
   <string name="player_autoplay">Reproducción automática</string>
   <string name="player_crossfade">Transición entre canciones</string>
@@ -454,6 +476,7 @@
   <string name="players_nothing">Nada en reproducción</string>
   <string name="players_remote_volume_hint">Los botones de volumen solo funcionan con el reproductor local</string>
   <string name="players_select_source">Seleccionar origen</string>
+  <string name="players_show_filtered">Mostrar reproductores filtrados</string>
   <string name="players_show_grouped">Mostrar reproductores agrupados</string>
   <string name="players_swipe_hint">Desliza hacia la izquierda o la derecha para cambiar de reproductor</string>
   <string name="players_title">Reproductores</string>
@@ -522,6 +545,7 @@
   <string name="reconnect_dialog_message">Se ha perdido la conexión con el servidor, intentando volver a conectar</string>
   <string name="reconnect_dialog_stop">Dejar de intentar</string>
   <string name="refresh">Actualizar</string>
+  <string name="rename_bookmark">Cambiar nombre del marcador</string>
   <string name="schema_incompatible_dialog_exit">Salida</string>
   <string name="schema_incompatible_dialog_message">Esta aplicación es demasiado antigua para conectarse a este servidor. Actualiza la aplicación para continuar.</string>
   <string name="schema_incompatible_dialog_title">Se requiere actualizar</string>
@@ -765,6 +789,7 @@
   <string name="toast_error_import_playlist">Error al importar la lista de reproducción</string>
   <string name="toast_error_mark_played">Error al marcar como reproducido</string>
   <string name="toast_error_mark_unplayed">Error al marcar como no reproducido</string>
+  <string name="toast_error_provider_action">No se ha podido ejecutar la acción</string>
   <string name="toast_favorited_stream_track">Se ha añadido a favoritos la canción que está sonando</string>
   <string name="toast_marked_played">Marcar como reproducido</string>
   <string name="toast_marked_unplayed">Marcado como no reproducido</string>
@@ -773,6 +798,7 @@
   <string name="toast_playlist_file_too_large">El archivo de la lista de reproducción es demasiado grande</string>
   <string name="toast_playlist_file_unreadable">No se ha podido leer el archivo</string>
   <string name="toast_playlist_imported">Importado %1$s</string>
+  <string name="toast_provider_action_completed">Acción completada</string>
   <string name="transcript_none">Sin transcripción</string>
   <string name="unsupported_install_description">Este servidor no se ha instalado mediante uno de los métodos de instalación compatibles. Es posible que algunas funciones no funcionen como se espera y que los problemas notificados se cierren sin ofrecer asistencia.</string>
   <string name="unsupported_install_link">Métodos de instalación</string>

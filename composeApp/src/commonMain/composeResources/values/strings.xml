@@ -64,6 +64,7 @@
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Unfavorite</string>
   <string name="action_view_all">View all</string>
+  <string name="add_bookmark">Add bookmark</string>
   <string name="add_by_url_name_label">Name</string>
   <string name="add_by_url_radio_title">Add radio by URL</string>
   <string name="add_by_url_track_title">Add track by URL</string>
@@ -162,6 +163,8 @@
   <string name="background_usage_dialog_title">Local playback may stop</string>
   <string name="banner_no_network">No network available</string>
   <string name="banner_reconnecting">Reconnecting… (attempt %1$d)</string>
+  <string name="bookmark_name">Name</string>
+  <string name="bookmarks">Bookmarks</string>
   <string name="bound_player_joined_to">%1$s is joined to %2$s\n(tap to view)</string>
   <string name="bound_player_part_of_group">%1$s is part of group %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with">%1$s is playing with %2$s\n(tap to view)</string>
@@ -228,7 +231,6 @@
   <string name="cd_sort_direction">Sort direction</string>
   <string name="cd_toggle_hide_played_episodes">Hide played episodes</string>
   <string name="cd_toggle_queue">Toggle Queue</string>
-  <string name="library_collection">Collection</string>
   <string name="cd_toggle_series_grouping">Group series</string>
   <string name="cd_toggle_view_mode">Toggle view mode</string>
   <string name="cd_transcript">Transcript</string>
@@ -238,6 +240,8 @@
   <string name="cd_unmute">Unmute</string>
   <string name="cd_view_all">View all %1$s</string>
   <string name="cd_vinyl_record">Vinyl Record</string>
+  <string name="chapter_filter_all">All</string>
+  <string name="chapters_and_bookmarks">Chapters &amp; bookmarks</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artist</string>
   <string name="clickctx_browse">Browse</string>
@@ -270,6 +274,8 @@
   <string name="deep_link_player_not_found">Player %1$s not found, so the link played nothing</string>
   <string name="default_click_dialog_save">Save</string>
   <string name="default_click_dialog_title">Default click action</string>
+  <string name="delete_bookmark">Delete bookmark</string>
+  <string name="delete_bookmark_confirm">Delete the bookmark "%1$s"?</string>
   <string name="device_audio_blocked_local_playing">Stop playback on this device first</string>
   <string name="device_audio_end_connection_lost">The audio connection to the server dropped. The device audio share stopped.</string>
   <string name="device_audio_end_refused">The server did not accept this device as an audio input. Update the Music Assistant server.</string>
@@ -386,6 +392,7 @@
   <string name="kind_podcast_episode">Podcast episodes</string>
   <string name="kind_radio">Radio stations</string>
   <string name="kind_track">Tracks</string>
+  <string name="library_collection">Collection</string>
   <string name="library_customize">Customize</string>
   <string name="library_empty">No items found</string>
   <string name="library_error">Error loading data</string>
@@ -413,15 +420,6 @@
   <string name="media_type_artists">Artists</string>
   <string name="media_type_audiobooks">Audiobooks</string>
   <string name="media_type_chapters">Chapters</string>
-  <string name="bookmarks">Bookmarks</string>
-  <string name="chapters_and_bookmarks">Chapters &amp; bookmarks</string>
-  <string name="chapter_filter_all">All</string>
-  <string name="add_bookmark">Add bookmark</string>
-  <string name="rename_bookmark">Rename bookmark</string>
-  <string name="delete_bookmark">Delete bookmark</string>
-  <string name="delete_bookmark_confirm">Delete the bookmark "%1$s"?</string>
-  <string name="bookmark_name">Name</string>
-  <string name="play_from_position">Play from %1$s</string>
   <string name="media_type_episodes">Episodes</string>
   <string name="media_type_genres">Genres</string>
   <string name="media_type_playlists">Playlists</string>
@@ -451,6 +449,7 @@
   <string name="party_scan_to_join">Scan the QR code to join the party!</string>
   <string name="party_settings">Party settings</string>
   <string name="party_settings_error">Could not load the party settings.</string>
+  <string name="play_from_position">Play from %1$s</string>
   <string name="playback_speed_dialog_title">Playback speed</string>
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
@@ -546,6 +545,7 @@
   <string name="reconnect_dialog_message">Connection to server lost, trying to reconnect</string>
   <string name="reconnect_dialog_stop">Stop trying</string>
   <string name="refresh">Refresh</string>
+  <string name="rename_bookmark">Rename bookmark</string>
   <string name="schema_incompatible_dialog_exit">Exit</string>
   <string name="schema_incompatible_dialog_message">This app is too old to connect to this server. Please update the app to continue.</string>
   <string name="schema_incompatible_dialog_title">Update required</string>
@@ -791,7 +791,6 @@
   <string name="toast_error_mark_unplayed">Error marking as unplayed</string>
   <string name="toast_error_provider_action">Could not run the action</string>
   <string name="toast_favorited_stream_track">Added the on-air song to favorites</string>
-  <string name="toast_provider_action_completed">Action completed</string>
   <string name="toast_marked_played">Marked as played</string>
   <string name="toast_marked_unplayed">Marked as unplayed</string>
   <string name="toast_no_uri">Media item has no URI</string>
@@ -799,6 +798,7 @@
   <string name="toast_playlist_file_too_large">The playlist file is too large</string>
   <string name="toast_playlist_file_unreadable">Could not read the file</string>
   <string name="toast_playlist_imported">Imported %1$s</string>
+  <string name="toast_provider_action_completed">Action completed</string>
   <string name="transcript_none">No transcript</string>
   <string name="unsupported_install_description">This server is not installed through one of the supported installation methods. Some features may not work as expected, and issues reported from it may be closed without support.</string>
   <string name="unsupported_install_link">Installation methods</string>
