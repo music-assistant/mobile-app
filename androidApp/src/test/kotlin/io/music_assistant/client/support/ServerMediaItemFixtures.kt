@@ -277,6 +277,10 @@ object ServerMediaItemFixtures {
         )
     }
 
+    /** The provider of every fixture that names no provider. */
+    fun defaultProvider(supportedFeatures: List<String> = emptyList()): ServerProviderInstance =
+        provider(DEFAULT_PROVIDER_DOMAIN, DEFAULT_PROVIDER_INSTANCE, supportedFeatures = supportedFeatures)
+
     /** The loaded `ai_radio` plugin, as the `providers` command lists it. */
     fun aiRadioPlugin(): ServerProviderInstance = ServerProviderInstance(
         domain = AI_RADIO_DOMAIN,

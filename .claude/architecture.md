@@ -327,7 +327,10 @@ actual class PlatformFeature {
   answer as well, because a 2.10 server ignores the argument.
 - **Artist rows**: `ArtistDetailsViewModel` gives a singer the rows Top tracks, Albums, Singles & EPs,
   Appears on and two Discography rows, like the web frontend. Albums and Singles & EPs list the same sources: the
-  library first, then each provider instance. `FetchArtistItemsUseCase` fetches each source once, and
+  library first, then each provider instance. For a library artist, a provider instance must be in
+  the `providers` list of the user and have the `artist_albums` feature, like the web. The server
+  keeps the mappings of a music source that the user cannot see, and it refuses a listing on that
+  source. The All audiobooks row uses the same `providers` check without the feature. `FetchArtistItemsUseCase` fetches each source once, and
   `ArtistReleases` splits the answer on the client by `album_type`, so the split works on server 2.10.
   An `ItemList` keeps its `releases`, and `ItemList.select` applies them to "View all" too. When no
   top-tracks source answers for a library artist, Top tracks falls back to the artist's own tracks
