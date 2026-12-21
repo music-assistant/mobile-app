@@ -17,11 +17,13 @@ import io.music_assistant.client.support.get
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.home.HomeScreenSemantics
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_search
+import musicassistantclient.composeapp.generated.resources.settings_disconnect
 
 class DiscoverPage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) {
     override fun assert() {
@@ -98,5 +100,17 @@ class DiscoverPage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRu
             composeTestRule.onNodeWithText(Res.string.library_error.get()).isDisplayed()
         }
         return this
+    }
+
+    fun disconnect(): ConnectPage {
+        composeTestRule.onNodeWithContentDescription("Server options").performClick()
+        composeTestRule.onNodeWithText(Res.string.settings_disconnect.get()).performClick()
+        return ConnectPage(composeTestRule, savedCredentials = true).assertOnPage()
+    }
+
+    fun logout(): AuthenticatePage {
+        composeTestRule.onNodeWithContentDescription("Server options").performClick()
+        composeTestRule.onNodeWithText(Res.string.auth_logout.get()).performClick()
+        return AuthenticatePage(composeTestRule).assertOnPage()
     }
 }

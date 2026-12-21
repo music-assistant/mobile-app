@@ -17,7 +17,6 @@ import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.assertReconnectingBanner
 import io.music_assistant.client.support.pages.clickBack
 import io.music_assistant.client.support.pages.clickOnMedia
-import io.music_assistant.client.support.pages.clickSettings
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.support.withGate
 import io.music_assistant.client.ui.compose.home.HomeScreenSemantics
@@ -28,7 +27,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
 import org.robolectric.annotation.Config
-import kotlin.getValue
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = Qualifiers.MEDIUM_PHONE)
@@ -103,10 +101,7 @@ class ConnectionErrorTest {
     @Test
     fun `asks to log in when the address now hosts a different server`() {
         serviceClient.serverId = "1"
-        val connectPage = launchLoggedInApp(composeTestRule, serviceClient)
-            .clickSettings()
-            .clickConnection()
-            .disconnect()
+        val connectPage = launchLoggedInApp(composeTestRule, serviceClient).disconnect()
 
         // Tokens are keyed by server id, so server "2" has none: the login form
         // opens instead of the connection failing.
