@@ -26,6 +26,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.nav.SingleItemBackStack
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
@@ -100,19 +101,21 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         else -> Nav.Connect
     }
 
-    val backStack = rememberNavBackStack(
-        SavedStateConfiguration(
-            from = SavedStateConfiguration.DEFAULT,
-            builderAction = {
-                serializersModule = SerializersModule {
-                    polymorphic(NavKey::class) {
-                        subclass(Nav.Connected::class, Nav.Connected.serializer())
-                        subclass(Nav.Connect::class, Nav.Connect.serializer())
+    val backStack = SingleItemBackStack(
+        rememberNavBackStack(
+            SavedStateConfiguration(
+                from = SavedStateConfiguration.DEFAULT,
+                builderAction = {
+                    serializersModule = SerializersModule {
+                        polymorphic(NavKey::class) {
+                            subclass(Nav.Connected::class, Nav.Connected.serializer())
+                            subclass(Nav.Connect::class, Nav.Connect.serializer())
+                        }
                     }
-                }
-            },
+                },
+            ),
+            initialScreen,
         ),
-        initialScreen,
     )
 
     LaunchedEffect(sessionState) {
@@ -127,10 +130,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 } else {
                     // Navigate to Connect for all other disconnected states
                     // This includes: ByUser, Initial, NoServerData, and Error (max attempts reached)
-                    if (backStack.last() !is Nav.Connect) {
-                        backStack.clear()
-                        backStack.add(Nav.Connect)
-                    }
+                    backStack.replaceIfDifferent(Nav.Connect)
                 }
             }
 
@@ -140,18 +140,11 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        val destination = Nav.Connected(connectedState.origin())
-                        if (backStack.last() != destination) {
-                            backStack.clear()
-                            backStack.add(destination)
-                        }
+                        backStack.replaceIfDifferent(Nav.Connected(connectedState.origin()))
                     }
 
                     authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
-                        if (backStack.last() !is Nav.Connect) {
-                            backStack.clear()
-                            backStack.add(Nav.Connect)
-                        }
+                        backStack.replaceIfDifferent(Nav.Connect)
                     }
                 }
             }
@@ -168,7 +161,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         // Main navigation content
         NavDisplay(
             modifier = Modifier.fillMaxSize(),
-            backStack = backStack,
+            backStack = backStack.backstack,
             sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy),
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(
