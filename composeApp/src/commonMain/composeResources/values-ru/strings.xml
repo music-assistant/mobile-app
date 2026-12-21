@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Удалить из библиотеки</string>
   <string name="action_remove_from_playlist">Удалить из плейлиста</string>
   <string name="action_replace_next">Добавить следующим и заменить остальное</string>
+  <string name="action_resume">Возобновить</string>
   <string name="action_select_multiple">Выбрать несколько</string>
   <string name="action_share_item">Поделиться</string>
   <string name="action_similar_artists">Похожие исполнители</string>
@@ -63,6 +64,7 @@
   <string name="action_transcript">Транскрипт</string>
   <string name="action_unfavorite">Убрать из избранного</string>
   <string name="action_view_all">Просмотреть все</string>
+  <string name="add_bookmark">Добавить закладку</string>
   <string name="add_by_url_name_label">Имя</string>
   <string name="add_by_url_radio_title">Добавление радио по адресу</string>
   <string name="add_by_url_track_title">Добавление трека по адресу</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">Живая запись</string>
   <string name="album_type_single">Сингл</string>
   <string name="album_type_soundtrack">Саундтрек</string>
+  <string name="album_types_album">Альбомы</string>
+  <string name="album_types_compilation">Сборники</string>
+  <string name="album_types_ep">EP</string>
+  <string name="album_types_live">Живые выступления</string>
+  <string name="album_types_single">Синглы</string>
+  <string name="album_types_soundtrack">Саундтреки</string>
   <string name="albums_by_artist">Альбомы %1$s</string>
   <string name="all_albums">Все альбомы</string>
   <string name="all_artists">Все исполнители</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">Проиграть объявление</string>
   <string name="announcement_volume">Громкость: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Сбросить</string>
   <string name="artist_section_albums">Альбомы</string>
   <string name="artist_section_all">Дискография</string>
   <string name="artist_section_all_audiobooks">Все аудиокниги</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">Синглы и EP</string>
   <string name="artist_section_top">Лучшие треки</string>
   <string name="artist_source_all">Все</string>
+  <string name="artist_source_automatic">Автоматически</string>
   <string name="artist_source_library">Библиотека</string>
   <string name="artist_type_authors">Исполнители</string>
   <string name="artist_type_narrators">Рассказчики</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">Локальное воспроизведение может прерываться</string>
   <string name="banner_no_network">Сеть недоступна</string>
   <string name="banner_reconnecting">Повторное подключение… (попытка %1$d)</string>
+  <string name="bookmark_name">Имя</string>
+  <string name="bookmarks">Закладки</string>
   <string name="bound_player_joined_to">%1$s присоединился к %2$s\n(нажмите для просмотра)</string>
   <string name="bound_player_part_of_group">%1$s – часть группы %2$s\n(нажмите для просмотра)</string>
   <string name="bound_player_playing_with">%1$s играет с %2$s\n(нажмите для просмотра)</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">Текущий плеер: %1$s</string>
   <string name="cd_customize_tabs">Настройка категорий</string>
   <string name="cd_delete_crash_logs">Удалить журналы сбоев</string>
+  <string name="cd_discography_types">Типы релизов: %1$s</string>
   <string name="cd_disliked">Не понравилось</string>
   <string name="cd_expand_sendspin_advanced">Показать расширенные настройки</string>
   <string name="cd_explicit">18+</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">Иконка провайдера</string>
   <string name="cd_refreshing_item">Обновление элемента</string>
   <string name="cd_remove_from_group">Удалить из группы</string>
+  <string name="cd_resume_now">Возобновить сейчас</string>
   <string name="cd_scan_qr_code">Сканировать QR-код</string>
   <string name="cd_select_codec">Выбрать кодек</string>
   <string name="cd_shuffle_off">Перемешивание отключено</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">Включить звук</string>
   <string name="cd_view_all">Просмотреть все %1$s</string>
   <string name="cd_vinyl_record">Пластинка</string>
+  <string name="chapter_filter_all">Все</string>
+  <string name="chapters_and_bookmarks">Главы и закладки</string>
   <string name="clickctx_album">Альбом</string>
   <string name="clickctx_artist">Исполнитель</string>
   <string name="clickctx_browse">Просмотр</string>
@@ -258,6 +274,8 @@
   <string name="deep_link_player_not_found">Плеер %1$s не найден, поэтому ссылка ничего не воспроизвела</string>
   <string name="default_click_dialog_save">Сохранить</string>
   <string name="default_click_dialog_title">Действие при нажатии</string>
+  <string name="delete_bookmark">Удалить закладку</string>
+  <string name="delete_bookmark_confirm">Удалить закладку «%1$s»?</string>
   <string name="device_audio_blocked_local_playing">Сначала остановите воспроизведение на этом устройстве</string>
   <string name="device_audio_end_connection_lost">Аудиосоединение с сервером прервалось. Общий доступ к аудиоустройству прекратился.</string>
   <string name="device_audio_end_refused">Сервер не распознал это устройство в качестве аудиовхода. Обновите сервер Music Assistant.</string>
@@ -290,6 +308,8 @@
     <item quantity="many">Удалить %1$s элементов из плейлиста?</item>
     <item quantity="other">Удалить %1$s элементов из плейлиста?</item>
   </plurals>
+  <string name="discography_types_empty">Нет релизов выбранных типов.</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">Редактировать строки</string>
   <string name="discover_save_rows">Сохранить строки</string>
   <string name="discover_shortcuts">Ярлыки</string>
@@ -336,6 +356,16 @@
   <string name="item_section_biography">Биография</string>
   <string name="item_section_description">Описание</string>
   <string name="item_section_review">Рецензия</string>
+  <string name="item_source">Источник: %1$s</string>
+  <string name="item_sources">Источники: %1$s</string>
+  <string name="item_sources_collapse">Свернуть источники</string>
+  <string name="item_sources_expand">Показать все источники</string>
+  <plurals name="item_sources_more">
+    <item quantity="one">%1$s +%2$s</item>
+    <item quantity="few">%1$s +%2$s</item>
+    <item quantity="many">%1$s +%2$s</item>
+    <item quantity="other">%1$s +%2$s</item>
+  </plurals>
   <string name="item_subtitle_ai_host">ИИ-ведущий</string>
   <string name="item_subtitle_audio_source">Вход</string>
   <string name="item_subtitle_genre">Жанр</string>
@@ -357,6 +387,7 @@
     <item quantity="many">%1$d треков</item>
     <item quantity="other">%1$d треков</item>
   </plurals>
+  <string name="item_volume">Книга %1$s</string>
   <string name="keep_screen_on_body">Экран не будет гаснуть, пока открыт плеер (устройство не блокируется и тратит больше заряда). В это время кто угодно сможет воспользоваться вашим телефоном. После закрытия плеера экран снова начнет гаснуть как обычно.</string>
   <string name="keep_screen_on_title">Не выключать экран</string>
   <string name="kind_album">Альбомы</string>
@@ -367,6 +398,7 @@
   <string name="kind_podcast_episode">Выпуски подкаста</string>
   <string name="kind_radio">Радиостанции</string>
   <string name="kind_track">Треки</string>
+  <string name="library_collection">Коллекция</string>
   <string name="library_customize">Настройка</string>
   <string name="library_empty">Элементы не найдены</string>
   <string name="library_error">Ошибка загрузки данных</string>
@@ -423,6 +455,7 @@
   <string name="party_scan_to_join">Отсканируйте QR-код, чтобы присоединиться к вечеринке!</string>
   <string name="party_settings">Настройки вечеринки</string>
   <string name="party_settings_error">Не удалось загрузить настройки вечеринки.</string>
+  <string name="play_from_position">Воспроизвести с %1$s</string>
   <string name="playback_speed_dialog_title">Скорость воспроизведения</string>
   <string name="player_autoplay">Автовоспроизведение</string>
   <string name="player_crossfade">Кроссфейд</string>
@@ -449,6 +482,8 @@
   <string name="players_nothing">Ничего не играет</string>
   <string name="players_remote_volume_hint">Кнопки громкости работают только для локального проигрывателя</string>
   <string name="players_select_source">Выбор источника</string>
+  <string name="players_show_filtered">Показать отфильтрованные плееры</string>
+  <string name="players_show_grouped">Показать сгруппированные плееры</string>
   <string name="players_swipe_hint">Проведите пальцем влево или вправо для переключения между плеерами</string>
   <string name="players_title">Плееры</string>
   <string name="playlist_access_collaborative">Совместное управление</string>
@@ -490,6 +525,7 @@
   <string name="quality_dialog_title">Аудиоцепочка</string>
   <string name="queue_autoplay_disable">Отключить автовоспроизведение</string>
   <string name="queue_autoplay_enable">Включить автовоспроизведение</string>
+  <string name="queue_autoplay_next">Далее: Автовоспроизведение</string>
   <string name="queue_browse_library">ПРОСМОТР БИБЛИОТЕКИ</string>
   <string name="queue_cannot_play">Не могу воспроизвести этот элемент</string>
   <string name="queue_clear">Очистить очередь</string>
@@ -498,18 +534,26 @@
   <string name="queue_dsm_disable">Отключить функцию "Не останавливать музыку"</string>
   <string name="queue_dsm_enable">Включить функцию "Не останавливать музыку"</string>
   <string name="queue_empty">Очередь пуста</string>
+  <string name="queue_end_autoplay_off">Автовоспроизведение отключено: воспроизведение останавливается по завершении очереди.</string>
+  <string name="queue_end_autoplay_on">Автовоспроизведение продолжает играть и после завершения очереди.</string>
+  <string name="queue_end_autoplay_repeat_locked">Автовоспроизведение отключено пока включен повтор.</string>
+  <string name="queue_end_endless_mix">Бесконечный микс: новые треки добавляются по мере воспроизведения.</string>
   <string name="queue_ended">Воспроизведение завершено</string>
+  <string name="queue_endless_mix_of">Бесконечный микс по</string>
   <string name="queue_error">Не удалось загрузить очередь</string>
   <string name="queue_label">Очередь</string>
   <string name="queue_label_with_position">Очередь (%1$d/%2$d)</string>
   <string name="queue_loading">Загрузка очереди…</string>
+  <string name="queue_move_to_end">Переместить в конец</string>
   <string name="queue_no_items">Нет элементов</string>
   <string name="queue_no_other_players">Нет других доступных плееров</string>
   <string name="queue_not_loaded">Не загружено</string>
+  <string name="queue_playing_from">Играет с</string>
   <string name="queue_transfer">Передать очередь</string>
   <string name="reconnect_dialog_message">Соединение с сервером потеряно, попытка повторного подключения</string>
   <string name="reconnect_dialog_stop">Прекратить попытки</string>
   <string name="refresh">Обновить</string>
+  <string name="rename_bookmark">Переименовать закладку</string>
   <string name="schema_incompatible_dialog_exit">Выйти</string>
   <string name="schema_incompatible_dialog_message">Это приложение устарело и не может подключиться к данному серверу. Обновите приложение, чтобы продолжить.</string>
   <string name="schema_incompatible_dialog_title">Требуется обновление</string>
@@ -767,6 +811,7 @@
   <string name="toast_error_import_playlist">Не удалось импортировать плейлист</string>
   <string name="toast_error_mark_played">Не удалось пометить прослушанным</string>
   <string name="toast_error_mark_unplayed">Не удалось пометить непрослушанным</string>
+  <string name="toast_error_provider_action">Не удалось выполнить действие</string>
   <string name="toast_favorited_stream_track">Песня, звучащая в эфире, добавлена в избранное</string>
   <string name="toast_marked_played">Отмечено прослушанным</string>
   <string name="toast_marked_unplayed">Отмечено непрослушанным</string>
@@ -775,6 +820,7 @@
   <string name="toast_playlist_file_too_large">Файл плейлиста слишком большой</string>
   <string name="toast_playlist_file_unreadable">Не удалось прочитать файл</string>
   <string name="toast_playlist_imported">Импортировано %1$s</string>
+  <string name="toast_provider_action_completed">Действие выполнено</string>
   <string name="transcript_none">Транскрипт отсутствует</string>
   <string name="unsupported_install_description">Этот сервер установлен способом, который не входит в число поддерживаемых. Некоторые функции могут работать некорректно, а сообщения об ошибках могут быть отклонены без оказания поддержки.</string>
   <string name="unsupported_install_link">Способы установки</string>

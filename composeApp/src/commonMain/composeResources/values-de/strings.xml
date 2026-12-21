@@ -54,15 +54,17 @@
   <string name="action_remove_from_library">Aus Bibliothek entfernen</string>
   <string name="action_remove_from_playlist">Aus Wiedergabeliste entfernen</string>
   <string name="action_replace_next">Als Nächstes abspielen, Rest ersetzen</string>
+  <string name="action_resume">Weiterhören</string>
   <string name="action_select_multiple">Mehrere auswählen</string>
   <string name="action_share_item">Teilen</string>
   <string name="action_similar_artists">Ähnliche Künstler</string>
-  <string name="action_start_endless_mix">Endlosen Mix starten</string>
+  <string name="action_start_endless_mix">Endlos-Mix starten</string>
   <string name="action_start_radio">Radio starten</string>
   <string name="action_stop">Stopp</string>
   <string name="action_transcript">Transkript</string>
   <string name="action_unfavorite">Aus Favoriten entfernen</string>
   <string name="action_view_all">Alle zeigen</string>
+  <string name="add_bookmark">Lesezeichen hinzufügen</string>
   <string name="add_by_url_name_label">Name</string>
   <string name="add_by_url_radio_title">Radio per URL hinzufügen</string>
   <string name="add_by_url_track_title">Titel per URL hinzufügen</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">Live</string>
   <string name="album_type_single">Single</string>
   <string name="album_type_soundtrack">Soundtrack</string>
+  <string name="album_types_album">Alben</string>
+  <string name="album_types_compilation">Sampler</string>
+  <string name="album_types_ep">EPs</string>
+  <string name="album_types_live">Live</string>
+  <string name="album_types_single">Singles</string>
+  <string name="album_types_soundtrack">Soundtracks</string>
   <string name="albums_by_artist">Alben von %1$s</string>
   <string name="all_albums">Alle Alben</string>
   <string name="all_artists">Alle Künstler</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">Durchsage abspielen</string>
   <string name="announcement_volume">Lautstärke: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Auf Standard zurücksetzen</string>
   <string name="artist_section_albums">Alben</string>
   <string name="artist_section_all">Diskografie</string>
   <string name="artist_section_all_audiobooks">Alle Hörbücher</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">Singles &amp; EPs</string>
   <string name="artist_section_top">Beliebt</string>
   <string name="artist_source_all">Alle</string>
+  <string name="artist_source_automatic">Automatisch</string>
   <string name="artist_source_library">Bibliothek</string>
   <string name="artist_type_authors">Autoren</string>
   <string name="artist_type_narrators">Erzähler</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">Lokale Wiedergabe könnte stoppen</string>
   <string name="banner_no_network">Kein Netzwerk verfügbar</string>
   <string name="banner_reconnecting">Verbinde erneut… (Versuch %1$d)</string>
+  <string name="bookmark_name">Name</string>
+  <string name="bookmarks">Lesezeichen</string>
   <string name="bound_player_joined_to">%1$s ist verbunden mit %2$s\n(zum Anzeigen tippen)</string>
   <string name="bound_player_part_of_group">%1$s ist Teil von Gruppe %2$s\n(zum Anzeigen tippen)</string>
   <string name="bound_player_playing_with">%1$s spielt zusammen mit %2$s ab\n(zum Anzeigen tippen)</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">Aktueller Player: %1$s</string>
   <string name="cd_customize_tabs">Kategorien anpassen</string>
   <string name="cd_delete_crash_logs">Absturzberichte löschen</string>
+  <string name="cd_discography_types">Albumtypen: %1$s</string>
   <string name="cd_disliked">Gefällt mir nicht</string>
   <string name="cd_expand_sendspin_advanced">Erweiterte Einstellungen anzeigen</string>
   <string name="cd_explicit">Explizit</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">Anbieter-Icon</string>
   <string name="cd_refreshing_item">Eintrag wird aktualisiert</string>
   <string name="cd_remove_from_group">Aus Gruppe entfernen</string>
+  <string name="cd_resume_now">Jetzt fortsetzen</string>
   <string name="cd_scan_qr_code">QR-Code scannen</string>
   <string name="cd_select_codec">Audioformat auswählen</string>
   <string name="cd_shuffle_off">Zufallswiedergabe aus</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">Stummschaltung aufheben</string>
   <string name="cd_view_all">Alle %1$s anzeigen</string>
   <string name="cd_vinyl_record">Schallplatte</string>
+  <string name="chapter_filter_all">Alle</string>
+  <string name="chapters_and_bookmarks">Kapitel &amp; Lesezeichen</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Künstler</string>
   <string name="clickctx_browse">Durchsuchen</string>
@@ -242,10 +258,12 @@
   <string name="codec_opus_description">komprimiert, geringster Bandbreitenbedarf</string>
   <string name="codec_pcm">PCM (verlustfrei, hohe Bandbreite)</string>
   <string name="codec_pcm_description">verlustfrei, hoher Bandbreitenbedarf</string>
+  <string name="common_add">Hinzufügen</string>
   <string name="common_apply">Anwenden</string>
   <string name="common_back">Zurück</string>
   <string name="common_cancel">Abbrechen</string>
   <string name="common_clear">Leeren</string>
+  <string name="common_continue">Fortfahren</string>
   <string name="common_create">Erstellen</string>
   <string name="common_delete">Löschen</string>
   <string name="common_dismiss">Schließen</string>
@@ -256,6 +274,8 @@
   <string name="deep_link_player_not_found">Player %1$s nicht gefunden, daher hat der Link nichts abgespielt</string>
   <string name="default_click_dialog_save">Speichern</string>
   <string name="default_click_dialog_title">Standardaktion beim Klicken</string>
+  <string name="delete_bookmark">Lesezeichen entfernen</string>
+  <string name="delete_bookmark_confirm">Lesezeichen "%1$s" entfernen</string>
   <string name="device_audio_blocked_local_playing">Beende zuerst die Wiedergabe auf diesem Gerät</string>
   <string name="device_audio_end_connection_lost">Die Audioverbindung zum Server wurde unterbrochen. Die Freigabe des Geräteaudios wurde beendet.</string>
   <string name="device_audio_end_refused">Der Server hat dieses Gerät nicht als Audioeingang akzeptiert. Aktualisiere den Music Assistant Server.</string>
@@ -286,6 +306,8 @@
     <item quantity="one">%1$d Element aus dieser Wiedergabeliste entfernen?</item>
     <item quantity="other">%1$d Elemente aus dieser Wiedergabeliste entfernen?</item>
   </plurals>
+  <string name="discography_types_empty">Keine passenden Alben gefunden.</string>
+  <string name="discography_types_summary">%1$s+%2$d</string>
   <string name="discover_edit_rows">Zeilen bearbeiten</string>
   <string name="discover_save_rows">Zeilen speichern</string>
   <string name="discover_shortcuts">Verknüpfungen</string>
@@ -324,6 +346,7 @@
   <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
   <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Fehler beim Laden des Elements</string>
+  <string name="item_finished">Beendet</string>
   <string name="item_narrated_by">Gesprochen von %1$s</string>
   <string name="item_no_data">Keine Daten vorhanden</string>
   <string name="item_publisher">Verlag: %1$s</string>
@@ -331,6 +354,10 @@
   <string name="item_section_biography">Biografie</string>
   <string name="item_section_description">Beschreibung</string>
   <string name="item_section_review">Rezension</string>
+  <string name="item_source">Quelle: %1$s</string>
+  <string name="item_sources">Quellen: %1$s</string>
+  <string name="item_sources_collapse">Quellen minimieren</string>
+  <string name="item_sources_expand">Alle Quellen anzeigen</string>
   <string name="item_subtitle_ai_host">AI-Moderator</string>
   <string name="item_subtitle_audio_source">Eingang</string>
   <string name="item_subtitle_genre">Genre</string>
@@ -360,6 +387,7 @@
   <string name="kind_podcast_episode">Podcast-Folgen</string>
   <string name="kind_radio">Radiosender</string>
   <string name="kind_track">Titel</string>
+  <string name="library_collection">Sammlung</string>
   <string name="library_customize">Anpassen</string>
   <string name="library_empty">Keine Elemente gefunden</string>
   <string name="library_error">Fehler beim Laden der Daten</string>
@@ -488,11 +516,17 @@
   <string name="queue_dsm_disable">Don't Stop The Music ausschalten</string>
   <string name="queue_dsm_enable">Don't Stop The Music einschalten</string>
   <string name="queue_empty">Warteschlange ist leer</string>
+  <string name="queue_end_autoplay_off">Autoplay ist deaktiviert: Die Wiedergabe stoppt am Ende der Warteschlange.</string>
+  <string name="queue_end_autoplay_on">Die Wiedergabe läuft auch nach dem Ende der Warteschlange weiter.</string>
+  <string name="queue_end_autoplay_repeat_locked">Autoplay ist deaktiviert, solange Wiederholung aktiviert ist.</string>
+  <string name="queue_end_endless_mix">Endlos-Mix: Während der Wiedergabe werden weitere Titel hinzugefügt.</string>
   <string name="queue_ended">Wiedergabe beendet</string>
+  <string name="queue_endless_mix_of">Endlos-Mix von</string>
   <string name="queue_error">Fehler beim Laden der Warteschlange</string>
   <string name="queue_label">Warteschlange</string>
   <string name="queue_label_with_position">Warteschlange (%1$d/%2$d)</string>
   <string name="queue_loading">Lade Warteschlange…</string>
+  <string name="queue_move_to_end">Ans Ende verschieben</string>
   <string name="queue_no_items">Keine Elemente</string>
   <string name="queue_no_other_players">Keine anderen Player verfügbar</string>
   <string name="queue_not_loaded">Nicht geladen</string>
@@ -500,6 +534,7 @@
   <string name="reconnect_dialog_message">Verbindung zum Server unterbrochen. Es wird versucht, die Verbindung wiederherzustellen.</string>
   <string name="reconnect_dialog_stop">Versuch abbrechen</string>
   <string name="refresh">Neu laden</string>
+  <string name="rename_bookmark">Lesezeichen umbenennen</string>
   <string name="schema_incompatible_dialog_exit">Beenden</string>
   <string name="schema_incompatible_dialog_message">Die App-Version ist zu alt für diesen Server. Bitte aktualisiere die App.</string>
   <string name="schema_incompatible_dialog_title">Update erforderlich</string>

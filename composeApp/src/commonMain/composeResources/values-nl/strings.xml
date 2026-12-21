@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Verwijder uit bibliotheek</string>
   <string name="action_remove_from_playlist">Uit afspeellijst verwijderen</string>
   <string name="action_replace_next">Hierna afspelen en wachtrij vervangen</string>
+  <string name="action_resume">Hervatten</string>
   <string name="action_select_multiple">Meerdere selecteren</string>
   <string name="action_share_item">Delen</string>
   <string name="action_similar_artists">Vergelijkbare artiesten</string>
@@ -63,6 +64,7 @@
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Verwijder favoriet</string>
   <string name="action_view_all">Bekijk alle</string>
+  <string name="add_bookmark">Bladwijzer toevoegen</string>
   <string name="add_by_url_name_label">Naam</string>
   <string name="add_by_url_radio_title">Voeg radiostation toe via URL</string>
   <string name="add_by_url_track_title">Voeg nummer toe via URL</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">Live</string>
   <string name="album_type_single">Single</string>
   <string name="album_type_soundtrack">Soundtrack</string>
+  <string name="album_types_album">Albums</string>
+  <string name="album_types_compilation">Compilaties</string>
+  <string name="album_types_ep">EP's</string>
+  <string name="album_types_live">Live</string>
+  <string name="album_types_single">Singles</string>
+  <string name="album_types_soundtrack">Soundtracks</string>
   <string name="albums_by_artist">Albums van %1$s</string>
   <string name="all_albums">Alle albums</string>
   <string name="all_artists">Alle artiesten</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">Omroepbericht afspelen</string>
   <string name="announcement_volume">Volume: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Standaardinstellingen terugzetten</string>
   <string name="artist_section_albums">Albums</string>
   <string name="artist_section_all">Alle</string>
   <string name="artist_section_all_audiobooks">Alle luisterboeken</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">Singles &amp; EP's</string>
   <string name="artist_section_top">Top</string>
   <string name="artist_source_all">Alle</string>
+  <string name="artist_source_automatic">Automatisch</string>
   <string name="artist_source_library">Bibliotheek</string>
   <string name="artist_type_authors">Auteurs</string>
   <string name="artist_type_narrators">Vertellers</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">Het afspelen op het apparaat kan worden onderbroken</string>
   <string name="banner_no_network">Geen netwerk beschikbaar</string>
   <string name="banner_reconnecting">Opnieuw verbinden… (poging %1$d)</string>
+  <string name="bookmark_name">Naam</string>
+  <string name="bookmarks">Bladwijzers</string>
   <string name="bound_player_joined_to">%1$s is verbonden met %2$s\n(tik om te bekijken)</string>
   <string name="bound_player_part_of_group">%1$s is onderdeel van groep %2$s\n(tik om te bekijken)</string>
   <string name="bound_player_playing_with">%1$s speelt met %2$s\n(tik om te bekijken)</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">Huidige speler: %1$s</string>
   <string name="cd_customize_tabs">Tabbladen aanpassen</string>
   <string name="cd_delete_crash_logs">Verwijder crashlogboeken</string>
+  <string name="cd_discography_types">Releasetypen: %1$s</string>
   <string name="cd_disliked">Niet leuk gevonden</string>
   <string name="cd_expand_sendspin_advanced">Geavanceerde instellingen weergeven</string>
   <string name="cd_explicit">Expliciet</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">Providerpictogram</string>
   <string name="cd_refreshing_item">Het item vernieuwen</string>
   <string name="cd_remove_from_group">Verwijderen uit groep</string>
+  <string name="cd_resume_now">Nu hervatten</string>
   <string name="cd_scan_qr_code">Scan QR-code</string>
   <string name="cd_select_codec">Selecteer codec</string>
   <string name="cd_shuffle_off">Shuffle uitgeschakeld</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">Dempen opheffen</string>
   <string name="cd_view_all">Bekijk alle %1$s</string>
   <string name="cd_vinyl_record">Vinylplaat</string>
+  <string name="chapter_filter_all">Alle</string>
+  <string name="chapters_and_bookmarks">Hoofdstukken &amp; bladwijzers</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artiest</string>
   <string name="clickctx_browse">Bladeren</string>
@@ -258,6 +274,8 @@
   <string name="deep_link_player_not_found">Speler %1$s niet gevonden, dus de link speelde niets af</string>
   <string name="default_click_dialog_save">Opslaan</string>
   <string name="default_click_dialog_title">Standaard klikactie</string>
+  <string name="delete_bookmark">Bladwijzer verwijderen</string>
+  <string name="delete_bookmark_confirm">De bladwijzer "%1$s" verwijderen?</string>
   <string name="device_audio_blocked_local_playing">Stop eerst de weergave op dit apparaat</string>
   <string name="device_audio_end_connection_lost">De audioverbinding met de server is verbroken. Het delen van de apparaataudio is gestopt.</string>
   <string name="device_audio_end_refused">De server heeft dit apparaat niet als audio-ingang geaccepteerd. Werk de Music Assistant-server bij.</string>
@@ -288,6 +306,8 @@
     <item quantity="one">Wil je %1$d item uit deze afspeellijst verwijderen?</item>
     <item quantity="other">Wil je %1$d items uit deze afspeellijst verwijderen?</item>
   </plurals>
+  <string name="discography_types_empty">Er zijn geen releases van de geselecteerde typen.</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">Rijen bewerken</string>
   <string name="discover_save_rows">Rijen opslaan</string>
   <string name="discover_shortcuts">Snelkoppelingen</string>
@@ -334,6 +354,14 @@
   <string name="item_section_biography">Biografie</string>
   <string name="item_section_description">Beschrijving</string>
   <string name="item_section_review">Recensie</string>
+  <string name="item_source">Bron: %1$s</string>
+  <string name="item_sources">Bronnen: %1$s</string>
+  <string name="item_sources_collapse">Bronnen inklappen</string>
+  <string name="item_sources_expand">Alle bronnen weergeven</string>
+  <plurals name="item_sources_more">
+    <item quantity="one">%1$s +%2$s</item>
+    <item quantity="other">%1$s +%2$s</item>
+  </plurals>
   <string name="item_subtitle_ai_host">AI-presentator</string>
   <string name="item_subtitle_audio_source">Invoer</string>
   <string name="item_subtitle_genre">Genre</string>
@@ -353,6 +381,7 @@
     <item quantity="one">%1$d nummer</item>
     <item quantity="other">%1$d nummers</item>
   </plurals>
+  <string name="item_volume">Boek %1$s</string>
   <string name="keep_screen_on_body">Het scherm blijft aanstaan zolang deze speler geopend is, waardoor het apparaat niet vanzelf vergrendelt en meer batterij verbruikt. Iedereen kan het dan gebruiken. Zodra je de speler sluit, gaat het scherm weer zoals gewoonlijk uit.</string>
   <string name="keep_screen_on_title">Het scherm aan laten staan?</string>
   <string name="kind_album">Albums</string>
@@ -363,6 +392,7 @@
   <string name="kind_podcast_episode">Podcastafleveringen</string>
   <string name="kind_radio">Radiostations</string>
   <string name="kind_track">Nummers</string>
+  <string name="library_collection">Collectie</string>
   <string name="library_customize">Aanpassen</string>
   <string name="library_empty">Geen items gevonden</string>
   <string name="library_error">Gegevens laden mislukt</string>
@@ -419,6 +449,7 @@
   <string name="party_scan_to_join">Scan de QR-code om mee te doen aan de party!</string>
   <string name="party_settings">Party-instellingen</string>
   <string name="party_settings_error">De party-instellingen konden niet worden geladen.</string>
+  <string name="play_from_position">Speel vanaf %1$s</string>
   <string name="playback_speed_dialog_title">Afspeelsnelheid</string>
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
@@ -445,6 +476,8 @@
   <string name="players_nothing">Speelt niets af</string>
   <string name="players_remote_volume_hint">De volumeknoppen werken alleen voor de lokale speler</string>
   <string name="players_select_source">Bron selecteren</string>
+  <string name="players_show_filtered">Toon gefilterde spelers</string>
+  <string name="players_show_grouped">Toon gegroepeerde spelers</string>
   <string name="players_swipe_hint">Veeg naar links of naar rechts om tussen spelers te wisselen</string>
   <string name="players_title">Spelers</string>
   <string name="playlist_access_collaborative">Samenwerking</string>
@@ -484,6 +517,7 @@
   <string name="quality_dialog_title">Audioketen</string>
   <string name="queue_autoplay_disable">Autoplay uitschakelen</string>
   <string name="queue_autoplay_enable">Autoplay inschakelen</string>
+  <string name="queue_autoplay_next">Hierna: Autoplay</string>
   <string name="queue_browse_library">BEKIJK BIBLIOTHEEK</string>
   <string name="queue_cannot_play">Kan dit item niet afspelen</string>
   <string name="queue_clear">Wachtrij wissen</string>
@@ -492,18 +526,26 @@
   <string name="queue_dsm_disable">Don't Stop The Music uitschakelen</string>
   <string name="queue_dsm_enable">Don't Stop The Music inschakelen</string>
   <string name="queue_empty">De wachtrij is leeg</string>
+  <string name="queue_end_autoplay_off">Autoplay is uitgeschakeld: het afspelen stopt wanneer de afspeellijst is afgelopen.</string>
+  <string name="queue_end_autoplay_on">Autoplay blijft afspelen nadat je wachtrij is afgelopen.</string>
+  <string name="queue_end_autoplay_repeat_locked">Autoplay uitgeschakeld wanneer herhalen is ingeschakeld.</string>
+  <string name="queue_end_endless_mix">Endless Mix: er worden tijdens het afspelen steeds meer nummers toegevoegd.</string>
   <string name="queue_ended">Afspelen voltooid</string>
+  <string name="queue_endless_mix_of">Endless Mix van</string>
   <string name="queue_error">Fout bij laden wachtrij</string>
   <string name="queue_label">Wachtrij</string>
   <string name="queue_label_with_position">Wachtrij (%1$d/%2$d)</string>
   <string name="queue_loading">Wachtrij laden…</string>
+  <string name="queue_move_to_end">Verplaats naar einde</string>
   <string name="queue_no_items">Geen items</string>
   <string name="queue_no_other_players">Geen andere spelers beschikbaar</string>
   <string name="queue_not_loaded">Niet geladen</string>
+  <string name="queue_playing_from">Speelt vanaf</string>
   <string name="queue_transfer">Wachtrij overzetten</string>
   <string name="reconnect_dialog_message">Verbinding met de server verbroken, er wordt geprobeerd opnieuw verbinding te maken</string>
   <string name="reconnect_dialog_stop">Stop met proberen</string>
   <string name="refresh">Vernieuwen</string>
+  <string name="rename_bookmark">Bladwijzer hernoemen</string>
   <string name="schema_incompatible_dialog_exit">Afsluiten</string>
   <string name="schema_incompatible_dialog_message">Deze app is te oud om verbinding te maken met deze server. Werk de app bij om door te gaan.</string>
   <string name="schema_incompatible_dialog_title">Update vereist</string>
@@ -747,6 +789,7 @@
   <string name="toast_error_import_playlist">Fout bij het importeren van de afspeellijst</string>
   <string name="toast_error_mark_played">Fout bij als afgespeeld markeren</string>
   <string name="toast_error_mark_unplayed">Fout bij als niet afgespeeld markeren</string>
+  <string name="toast_error_provider_action">De actie kon niet worden uitgevoerd</string>
   <string name="toast_favorited_stream_track">Het nummer dat op de radio is, is aan je favorieten toegevoegd</string>
   <string name="toast_marked_played">Als afgespeeld gemarkeerd</string>
   <string name="toast_marked_unplayed">Als niet afgespeeld gemarkeerd</string>
@@ -755,6 +798,7 @@
   <string name="toast_playlist_file_too_large">Het afspeellijstbestand is te groot</string>
   <string name="toast_playlist_file_unreadable">Het bestand kon niet worden gelezen</string>
   <string name="toast_playlist_imported">%1$s geïmporteerd</string>
+  <string name="toast_provider_action_completed">Actie voltooid</string>
   <string name="transcript_none">Geen transcriptie</string>
   <string name="unsupported_install_description">Deze server is niet via een van de ondersteunde installatiemethoden geïnstalleerd. Sommige functies werken mogelijk niet zoals verwacht, en problemen die hierover worden gemeld, kunnen zonder ondersteuning worden afgesloten.</string>
   <string name="unsupported_install_link">Installatiemethoden</string>
