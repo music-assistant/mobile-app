@@ -34,6 +34,7 @@ import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
 import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.origin
 import kotlinx.serialization.Serializable
@@ -93,9 +94,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         sessionState is SessionState.Connected &&
                 (sessionState as SessionState.Connected).dataConnectionState is
                         DataConnectionState.Authenticated ->
-            Nav.Connected((sessionState as SessionState.Connected).mainKey())
+            Nav.Connected((sessionState as SessionState.Connected).origin())
 
-        authManager.willAutoLoginOnLaunch -> Nav.Connected(key = null)
+        authManager.willAutoLoginOnLaunch -> Nav.Connected(origin = null)
         else -> Nav.Connect
     }
 
@@ -114,11 +115,6 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         initialScreen,
     )
 
-    // Monitor session state and navigate appropriately. The back stack is the only state:
-    // the Main entry serves one connection (route + origin, [Nav.Main.key]), like the cache of
-    // MainDataSource — a session on another connection replaces the entry, so its screens get
-    // new ViewModels and a fresh nested nav stack. The entry of the launch has no key yet and
-    // takes the first one.
     LaunchedEffect(sessionState) {
         when (sessionState) {
             is SessionState.Reconnecting -> {
@@ -144,12 +140,10 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        val key = connectedState.mainKey()
-                        val top = backStack.last()
-                        val serves = top is Nav.Connected && (top.key == null || top.key == key)
-                        if (!serves) {
+                        val destination = Nav.Connected(connectedState.origin())
+                        if (backStack.last() != destination) {
                             backStack.clear()
-                            backStack.add(Nav.Connected(key))
+                            backStack.add(destination)
                         }
                     }
 
@@ -231,24 +225,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 }
 
 private sealed interface Nav : NavKey {
-    /**
-     * [key] identifies the connection the entry serves: its route (address or remote id) and
-     * its session origin, or null for the entry of the launch. A session on another connection
-     * gets another key, so the entry — its ViewModels and its saved nested nav state — is
-     * recreated instead of restored, like the cache of MainDataSource.
-     */
     @Serializable
-    data class Connected(val key: String?) : Nav
+    data class Connected(val origin: SessionOrigin?) : Nav
 
     @Serializable
     data object Connect : Nav
-}
-
-/** The connection route plus the session origin of an authenticated session. */
-private fun SessionState.Connected.mainKey(): String {
-    val route = when (this) {
-        is SessionState.Connected.Direct -> connectionInfo.toString()
-        is SessionState.Connected.WebRTC -> remoteId.toString()
-    }
-    return "$route|${origin()}"
 }
