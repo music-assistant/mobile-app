@@ -51,6 +51,14 @@ data class QueueInfo(
     val ended: Boolean = false,
 )
 
+/**
+ * Whether the position of this queue moves on [player]. Both must play, like the web frontend
+ * reads the queue state: a player that plays an announcement over a paused queue reads playing.
+ * An unknown queue state follows the player.
+ */
+fun QueueInfo.advancesOn(player: Player): Boolean =
+    player.isPlaying && playbackState?.let { it == PlayerState.PLAYING } != false
+
 /** Id of the item that plays now. Null when nothing is current, also after the queue [QueueInfo.ended]. */
 val QueueInfo.activeItemId: String?
     get() = currentItem?.id?.takeUnless { ended }

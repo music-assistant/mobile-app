@@ -26,6 +26,9 @@ data class PlayerData(
     /** The source that plays in place of the queue, or null while a queue plays. */
     val externalSource: PlayerSource? get() = player.externalSource
 
+    /** Whether the position at [positionKey] moves. See [QueueInfo.advancesOn]. */
+    val positionAdvances: Boolean get() = queueInfo?.advancesOn(player) ?: player.isPlaying
+
     /** The key of the playback position in `PlayerPositionTracker`: the queue, or the external source. */
     val positionKey: String? get() = queueId ?: externalSource?.let { player.sourcePositionKey }
 

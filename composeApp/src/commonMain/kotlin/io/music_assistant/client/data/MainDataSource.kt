@@ -21,6 +21,7 @@ import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.SongTiming
+import io.music_assistant.client.data.model.client.advancesOn
 import io.music_assistant.client.data.model.client.byId
 import io.music_assistant.client.data.model.client.chapterSeekSeconds
 import io.music_assistant.client.data.model.client.isBefore
@@ -592,7 +593,7 @@ class MainDataSource(
                 .collect { list ->
                     list.forEach { pd ->
                         pd.positionKey?.let { key ->
-                            positionTracker.setPlaying(key, pd.player.isPlaying)
+                            positionTracker.setPlaying(key, pd.positionAdvances)
                         }
                     }
                 }
@@ -1589,7 +1590,7 @@ class MainDataSource(
                                 positionTracker.setAnchor(
                                     queueId = data.id,
                                     elapsedSec = elapsed,
-                                    isPlaying = player?.isPlaying,
+                                    isPlaying = player?.let(data::advancesOn),
                                     durationSec = data.currentItem?.track?.duration,
                                     speed = data.playbackSpeed,
                                 )
@@ -1620,7 +1621,7 @@ class MainDataSource(
                                 positionTracker.setAnchor(
                                     queueId = data.id,
                                     elapsedSec = elapsed,
-                                    isPlaying = player?.isPlaying,
+                                    isPlaying = player?.let(data::advancesOn),
                                     durationSec = data.currentItem?.track?.duration,
                                     speed = data.playbackSpeed,
                                 )
@@ -1651,7 +1652,7 @@ class MainDataSource(
                                     positionTracker.setAnchor(
                                         queueId = freshData.id,
                                         elapsedSec = elapsed,
-                                        isPlaying = player?.isPlaying,
+                                        isPlaying = player?.let(freshData::advancesOn),
                                         durationSec = freshData.currentItem?.track?.duration,
                                         speed = freshData.playbackSpeed,
                                     )
@@ -1798,7 +1799,7 @@ class MainDataSource(
                             positionTracker.setAnchor(
                                 queueId = queueInfo.id,
                                 elapsedSec = elapsed,
-                                isPlaying = player?.isPlaying,
+                                isPlaying = player?.let(queueInfo::advancesOn),
                                 durationSec = queueInfo.currentItem?.track?.duration,
                                 speed = queueInfo.playbackSpeed,
                             )

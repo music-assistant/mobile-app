@@ -201,7 +201,7 @@ internal fun buildNowPlayingTransport(
         isPlaying = isPlaying,
         elapsedSec = absoluteElapsedSec?.let { currentChapter?.relativeSec(it) ?: it },
         anchorMs = anchorMs,
-        rate = if (isPlaying && !positionTracker.isFrozenUntilConfirmed(queueInfo.id)) {
+        rate = if (playerData.positionAdvances && !positionTracker.isFrozenUntilConfirmed(queueInfo.id)) {
             queueInfo.playbackSpeed ?: 1.0
         } else {
             0.0
