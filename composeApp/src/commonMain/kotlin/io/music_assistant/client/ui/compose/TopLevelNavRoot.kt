@@ -84,13 +84,13 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
     // Determine initial screen based on authentication state.
     //
-    // If auto-login is going to run on this cold launch, bias the initial screen to Main
-    // so the splash overlay covers Main while it loads. When auth resolves successfully
-    // splash dismisses and the user lands directly on Main — without this bias the
+    // If auto-login is going to run on this cold launch, bias the initial screen to Connected
+    // so the splash overlay covers Connected while it loads. When auth resolves successfully
+    // splash dismisses and the user lands directly on Connected — without this bias the
     // transition-less NavDisplay (workaround for the iOS SubcomposeLayout crash) would
-    // briefly flash Settings before the LaunchedEffect below navigates to Main.
+    // briefly flash Connect before the LaunchedEffect below navigates to Connected.
     // Auto-login failure is also covered: splash stays up until terminal state, and the
-    // LaunchedEffect below redirects Main → Settings in the same recomposition pass.
+    // LaunchedEffect below redirects Connected → Connect in the same recomposition pass.
     val initialScreen = when {
         sessionState is SessionState.Connected &&
                 (sessionState as SessionState.Connected).dataConnectionState is
