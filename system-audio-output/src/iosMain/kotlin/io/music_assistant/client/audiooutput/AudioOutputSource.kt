@@ -92,18 +92,43 @@ internal class AudioOutputSource(
 
     private val client = createPlayer(config, ::onPairingToken)
 
-    /** Runs until the scope ends. [onReady] gets the client id each time the server gets ready to take the audio. */
+    /** Plays the source again; null unless the server stopped the stream on this connection. */
+    private var resume: (() -> Unit)? = null
+
+    /** The capture time of the last sound; null while the input is silent. Only [push] uses it. */
+    private var lastSoundMicros: Long? = null
+
+    /**
+     * Runs until the scope ends. [onReady] gets the client id when the server can take the audio:
+     * on each new connection, and when the sound comes back after a silence. The server stops a
+     * silent source. It also stops the source when the user plays something else on the player,
+     * and then the source stays stopped.
+     */
     fun start(onReady: (clientId: String) -> Unit) {
         scope.launch {
+            var previous: SourceStatus? = null
             client.state
                 .map { state -> (state as? PlayerState.Connected)?.let { it.source to it.playerId } }
                 .distinctUntilChanged()
                 .collect { connected ->
-                    val (status, clientId) = connected ?: return@collect
-                    log.i { "Source $status" }
-                    if (status != SourceStatus.Ready) return@collect
-                    if (config.value?.player == true) setPlayer(false) else onReady(clientId)
+                    val status = connected?.first
+                    log.i { "Source ${status ?: "not connected"}" }
+                    resume = null
+                    when {
+                        connected == null || status != SourceStatus.Ready -> Unit
+                        config.value?.player == true -> setPlayer(false)
+                        previous == SourceStatus.Streaming -> resume = { onReady(connected.second) }
+                        else -> onReady(connected.second)
+                    }
+                    previous = status
                 }
+        }
+    }
+
+    private fun onSoundAfterSilence() {
+        scope.launch {
+            resume?.invoke()
+            resume = null
         }
     }
 
@@ -114,8 +139,17 @@ internal class AudioOutputSource(
 
     private fun setPlayer(player: Boolean) = config.update { it?.copy(player = player) }
 
-    fun push(block: CapturedAudio) {
+    /** [silent] tells that every sample of [block] is zero. Call it from one thread. */
+    fun push(block: CapturedAudio, silent: Boolean) {
         audio.trySend(block)
+        val last = lastSoundMicros
+        when {
+            !silent -> {
+                if (last == null || block.captureTimeMicros - last > SILENCE_MICROS) onSoundAfterSilence()
+                lastSoundMicros = block.captureTimeMicros
+            }
+            last != null && block.captureTimeMicros - last > SILENCE_MICROS -> lastSoundMicros = null
+        }
     }
 
     /** Says goodbye to the server. */
@@ -129,6 +163,9 @@ internal class AudioOutputSource(
         private const val BIT_DEPTH = 24
         private const val QUEUED_BLOCKS = 64
         private const val STOP_MILLIS = 1_000L
+
+        /** Less than the 5 s after which the client reports the silence, so no stop goes unnoticed. */
+        private const val SILENCE_MICROS = 3_000_000L
 
         /** The `:sendspin-kmp` client with the ports of the extension, which plays nothing. */
         @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)

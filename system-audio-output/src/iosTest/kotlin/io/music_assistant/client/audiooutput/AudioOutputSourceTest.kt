@@ -1,6 +1,7 @@
 package io.music_assistant.client.audiooutput
 
 import io.music_assistant.sendspin.api.AudioStatus
+import io.music_assistant.sendspin.api.CapturedAudio
 import io.music_assistant.sendspin.api.ClockQuality
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.LocalPlayerConfig
@@ -97,6 +98,48 @@ class AudioOutputSourceTest {
         client.connected(SourceStatus.Ready)
         runCurrent()
         assertEquals(listOf("phone", "phone"), ready)
+    }
+
+    @Test
+    fun aStopByTheServerHoldsUntilTheSoundComesBackAfterASilence() = runTest {
+        val source = start()
+        fun hear(atSeconds: Double, silent: Boolean = false) {
+            source.push(CapturedAudio(ByteArray(6), (atSeconds * 1_000_000).toLong()), silent)
+            runCurrent()
+        }
+        client.connected(SourceStatus.Ready)
+        runCurrent()
+        client.connected(SourceStatus.Streaming)
+        runCurrent()
+        hear(1.0)
+        client.connected(SourceStatus.Ready)
+        runCurrent()
+        hear(1.5)
+        assertEquals(1, ready.size, "the user plays something else on the player")
+
+        hear(2.0, silent = true)
+        hear(70.0, silent = true)
+        assertEquals(1, ready.size)
+        hear(70.1)
+        assertEquals(2, ready.size, "the sound is back")
+    }
+
+    @Test
+    fun aPauseWithoutAnyAudioIsASilenceToo() = runTest {
+        val source = start()
+        client.connected(SourceStatus.Ready)
+        runCurrent()
+        source.push(CapturedAudio(ByteArray(6), 1_000_000), silent = false)
+        runCurrent()
+        assertEquals(1, ready.size, "the first sound does not play the source twice")
+        client.connected(SourceStatus.Streaming)
+        runCurrent()
+        client.connected(SourceStatus.Ready)
+        runCurrent()
+        val before = ready.size
+        source.push(CapturedAudio(ByteArray(6), 90_000_000), silent = false)
+        runCurrent()
+        assertEquals(before + 1, ready.size)
     }
 
     @Test

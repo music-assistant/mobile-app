@@ -90,11 +90,11 @@ class AudioOutput private constructor(
 
     /**
      * Interleaved 24-bit stereo at 48 kHz. [hostMicros] is the `mach_absolute_time` of the first
-     * frame. Call it from one thread, but not from the realtime thread: it allocates.
+     * frame, and [silent] tells that every sample is zero. Call it from one thread, but not from the realtime thread: it allocates.
      */
     @OptIn(ExperimentalForeignApi::class)
-    fun push(bytes: COpaquePointer, count: Int, hostMicros: Long) {
-        source?.push(CapturedAudio(bytes.readBytes(count), hostMicros))
+    fun push(bytes: COpaquePointer, count: Int, hostMicros: Long, silent: Boolean) {
+        source?.push(CapturedAudio(bytes.readBytes(count), hostMicros), silent)
     }
 
     /** Sends the last commands and the goodbye. Nothing works after it. */
