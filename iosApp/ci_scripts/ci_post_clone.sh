@@ -45,6 +45,7 @@ fi
   [ -n "${MA_TEAM_ID:-}" ] && echo "MA_TEAM_ID = $MA_TEAM_ID"
   [ -n "${MA_BUNDLE_ID:-}" ] && echo "MA_BUNDLE_ID = $MA_BUNDLE_ID"
   [ -n "${MA_CARPLAY:-}" ] && echo "MA_CARPLAY = $MA_CARPLAY"
+  [ -n "${MA_SYSTEM_AUDIO_OUTPUT:-}" ] && echo "MA_SYSTEM_AUDIO_OUTPUT = $MA_SYSTEM_AUDIO_OUTPUT"
   true
 } > "$LOCAL_XCCONFIG"
 cat "$LOCAL_XCCONFIG"

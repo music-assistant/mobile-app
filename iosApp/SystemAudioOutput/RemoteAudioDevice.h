@@ -16,8 +16,9 @@ CF_ASSUME_NONNULL_BEGIN
 /// Gives the device to the audio server. Call it in the activation: iOS ends an activation
 /// without an audio device after about 1.5 s.
 ///
-/// Call it one time in a process. CoreAudio has no call that takes a device back, and iOS cannot
-/// activate a second one from the same process.
+/// CoreAudio has no call that takes a device back. A switch to another player can publish again
+/// at once, but an activation after a pause fails in the same process, so the process must end
+/// after the last player.
 ///
 /// @param uid The id of the MediaOutputDevice, as CoreAudio needs.
 /// @param latencyFrames The time from the output time of a sample until the user hears it. iOS

@@ -11,6 +11,7 @@
 | `shared-icons` | Icon sets |
 | `nav` | Helpers on top of Navigation3 |
 | `ui-utils` | Compose UI primitives used across modules |
+| `system-audio-output` | iOS only: the Kotlin side of the media device extension (`iosApp/SystemAudioOutput`), and the store that it shares with the app |
 | `settings-ui` | Reusable settings UI framework  |
 | `room-correction` | Room correction feature, on top of `client`. Run its tests with `./gradlew :room-correction:testAndroidHostTest`. See `.claude/room-correction.md`. |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
@@ -101,10 +102,11 @@ iosApp/iosApp/
 │   ├── CarPlayContentManager.swift                    # Data fetching, AppMediaItem → CPListItem
 │   └── SiriIntentHandler.swift                        # Siri media intents
 ├── AppIntents/                                        # Shortcuts and Siri actions (AppIntentsHelper bridge)
-├── CarPlay.entitlements, NoCarPlay.entitlements       # carplay-audio, Siri, associated domains
+├── CarPlay.entitlements, NoCarPlay.entitlements       # carplay-audio, Siri, associated domains, Keychain groups
 ├── iOSApp.swift                                       # App entry, AppDelegate, deep links
 ├── ContentView.swift                                  # Compose host, DeviceChrome probe
 └── Info.plist                                         # Scenes, URL scheme
+iosApp/SystemAudioOutput/                              # Media device extension (iOS 27): players in the AirPlay menu
 iosApp/                                                # NativeAudioController, AudioDecoders, NowPlayingCoordinator
 
 composeApp/src/iosMain/

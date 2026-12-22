@@ -181,6 +181,7 @@ To build with your own Apple developer account, set these values:
 | `MA_BUNDLE_ID` | The bundle identifier, for example `com.example.music-assistant` | `io.music-assistant.mobile-client` |
 | `MA_CARPLAY` | `YES` signs with the CarPlay audio entitlement. `NO` signs without it. | `YES` |
 | `MA_SIGNING_STYLE` | `Manual` or `Automatic`. Only the Release configuration uses it. | `Manual` |
+| `MA_SYSTEM_AUDIO_OUTPUT` | `YES` adds the media device extension. Refer to [Players in the AirPlay menu](#players-in-the-airplay-menu). | `NO` |
 
 Apple grants the CarPlay audio entitlement to each account on request. If your account does not have it, set `MA_CARPLAY = NO`.
 The Debug configuration always uses automatic signing. The Release configuration with `Manual` needs the "Music Assistant App Store" profile, so set `MA_SIGNING_STYLE = Automatic` for your own release builds.
@@ -198,13 +199,24 @@ You can also give the values to `xcodebuild` as environment variables. Xcode.app
 
 For a device build, register the device in your Apple developer account. Your account must be able to sign for the bundle identifier.
 
+### Players in the AirPlay menu
+
+The `SystemAudioOutput` extension lists the players in the AirPlay menu of iOS 27. The build contains it only if `MA_SYSTEM_AUDIO_OUTPUT = YES`. Without it, the app does not show the setting.
+
+- The extension needs the iOS 27 SDK. The app still starts on iOS 18.5.
+- The bundle identifier of the extension is `<MA_BUNDLE_ID>.SystemAudioOutput`.
+- The extension has the entitlement `com.apple.developer.media-device-extension`. Your account must be able to use it.
+- A Release build with `MA_SIGNING_STYLE = Manual` needs a second profile with the name "Music Assistant System Audio Output App Store".
+- Do not add the value of the entitlement to the app itself. The app then cannot play audio.
+- The app and the extension share the Keychain group `<MA_BUNDLE_ID>.shared`. An unsigned build has no Keychain groups, so the feature needs a signed build on a device.
+
 ### Xcode Cloud
 
 `iosApp/ci_scripts/ci_post_clone.sh` runs after Xcode Cloud clones the repository. It does these steps:
 
 - It downloads `WebRTC.xcframework`.
 - It installs JDK 21, because Xcode Cloud has no JDK.
-- It writes `Local.xcconfig` with `JAVA_HOME`, `MA_SIGNING_STYLE = Automatic` and the `MA_TEAM_ID`, `MA_BUNDLE_ID` and `MA_CARPLAY` workflow environment variables.
+- It writes `Local.xcconfig` with `JAVA_HOME`, `MA_SIGNING_STYLE = Automatic` and the `MA_TEAM_ID`, `MA_BUNDLE_ID`, `MA_CARPLAY` and `MA_SYSTEM_AUDIO_OUTPUT` workflow environment variables.
 - It sets the build number to `CI_BUILD_NUMBER`, because TestFlight needs a new build number for each upload.
 
 The official release builds on GitHub Actions (`.github/workflows/ios-release.yml`), not on Xcode Cloud.
@@ -221,6 +233,7 @@ The official release builds on GitHub Actions (`.github/workflows/ios-release.ym
 │   │   ├── iOSApp.swift                 # SwiftUI entry point
 │   │   ├── ContentView.swift            # Hosts the Compose UI
 │   │   └── CarPlay/                     # CarPlay scene and Siri intent handler
+│   ├── SystemAudioOutput/               # Media device extension: players in the AirPlay menu
 │   ├── AudioDecoders.swift              # PCM, Opus and FLAC decoders
 │   ├── NativeAudioController.swift      # AudioQueue player
 │   ├── NowPlayingCoordinator.swift      # Lock Screen and Control Center
@@ -240,6 +253,7 @@ The official release builds on GitHub Actions (`.github/workflows/ios-release.ym
 │           ├── di/                      # IosModule.kt, KmpHelper.kt (Swift bridge)
 │           └── player/local/            # AudioQueueSink.kt (built-in player sink)
 ├── sendspin-kmp/                        # Sendspin player library
+├── system-audio-output/                 # Kotlin side of the media device extension
 ├── gradle/libs.versions.toml            # Library versions
 └── scripts/test-ios.sh                  # Runs the XCTest suite
 ```

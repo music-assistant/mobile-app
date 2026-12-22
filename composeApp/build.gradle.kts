@@ -177,6 +177,10 @@ kotlin {
             // :androidApp only, because its Android side needs ML Kit and Play services.
             implementation(libs.easyqrscan)
 
+            // The store that the app shares with the media device extension. The extension has a
+            // framework of its own, but it runs in a process of its own.
+            implementation(project(":system-audio-output"))
+
             // Noise primitives backend (CryptoKit: X25519, ChaCha20-Poly1305).
             implementation(libs.cryptography.provider.cryptokit)
         }

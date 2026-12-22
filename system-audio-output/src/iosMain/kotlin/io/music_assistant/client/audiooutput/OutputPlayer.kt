@@ -25,8 +25,12 @@ private val PLAYER_TYPES = setOf("player", "multi_channel", "stereo_pair")
 /**
  * The players that can play the system audio in time with the picture: the ones that play over
  * Sendspin, and the groups. Another protocol has a delay of its own, which iOS cannot know.
+ *
+ * [ownPlayerId] is the player of this phone. It must not play the audio of the phone, which has its
+ * own sound in it.
  */
-internal fun outputPlayers(players: List<ServerPlayer>): List<OutputPlayer> = players
+internal fun outputPlayers(players: List<ServerPlayer>, ownPlayerId: String?): List<OutputPlayer> = players
+    .filter { it.playerId != ownPlayerId && ownPlayerId !in it.groupMembers.orEmpty() }
     .filter { it.available && it.enabled && it.hideInUi != true && (it.type == GROUP_TYPE || it.playsSendspin()) }
     .map {
         OutputPlayer(

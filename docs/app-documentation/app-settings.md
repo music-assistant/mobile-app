@@ -10,6 +10,22 @@ The **Accent color** section sets the main color of the app. Tap a color to sele
 
 Your choices are saved for your user, so the web app and your other devices use them too. **Tap & play** shows only if your user may play music.
 
+## Players in the AirPlay menu
+
+This section shows only on iOS 27 or later.
+
+**Players in the AirPlay menu** plays the sound of any app on your players:
+
+1. Turn on **Players in the AirPlay menu**.
+2. Open Control Center, then tap the AirPlay icon.
+3. Tap a player.
+
+The sound starts after about one second. In a video, the picture waits for the sound. To stop, select your iPhone in the same menu.
+
+The menu lists the players that use Sendspin, and the groups. The app must have a direct connection to a server that supports Sendspin sources. It does not work with Remote Access or with a client certificate.
+
+**Select more than one player** adds a second player with a tap, and the players play in sync. If it is off, a tap switches to the other player.
+
 ## Misc
 
 | Option | Description |

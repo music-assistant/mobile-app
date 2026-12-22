@@ -37,7 +37,7 @@ static _Atomic UInt64 gTimelineSeed = 1;
 static _Atomic UInt64 gAnchorHostTime;
 static _Atomic UInt64 gPeriods;
 
-static AudioServerPlugInDriverInterface gInterface;
+static AudioServerPlugInDriverInterface gInterface; // Its functions are at the end of the file.
 static AudioServerPlugInDriverInterface *gInterfacePointer = &gInterface;
 static AudioServerPlugInDriverRef gDriver = &gInterfacePointer;
 
@@ -378,34 +378,36 @@ static OSStatus DeviceConfigurationChange(AudioServerPlugInDriverRef driver, Aud
     return noErr;
 }
 
+static AudioServerPlugInDriverInterface gInterface = {
+    .QueryInterface = QueryInterface,
+    .AddRef = AddRef,
+    .Release = Release,
+    .Initialize = Initialize,
+    .CreateDevice = CreateDevice,
+    .DestroyDevice = DestroyDevice,
+    .AddDeviceClient = AddOrRemoveDeviceClient,
+    .RemoveDeviceClient = AddOrRemoveDeviceClient,
+    .PerformDeviceConfigurationChange = DeviceConfigurationChange,
+    .AbortDeviceConfigurationChange = DeviceConfigurationChange,
+    .HasProperty = HasProperty,
+    .IsPropertySettable = IsPropertySettable,
+    .GetPropertyDataSize = GetPropertyDataSize,
+    .GetPropertyData = GetPropertyData,
+    .SetPropertyData = SetPropertyData,
+    .StartIO = StartIO,
+    .StopIO = StopIO,
+    .GetZeroTimeStamp = GetZeroTimeStamp,
+    .WillDoIOOperation = WillDoIOOperation,
+    .BeginIOOperation = BeginOrEndIOOperation,
+    .DoIOOperation = DoIOOperation,
+    .EndIOOperation = BeginOrEndIOOperation,
+};
+
 OSStatus RemoteAudioDevicePublish(CFStringRef uid, CFStringRef name, uint32_t latencyFrames) {
+    // The audio server can still read the strings of the last player, so they are not released.
     gUID = CFStringCreateCopy(NULL, uid);
     gName = CFStringCreateCopy(NULL, name);
     gLatencyFrames = latencyFrames;
-    gInterface = (AudioServerPlugInDriverInterface){
-        .QueryInterface = QueryInterface,
-        .AddRef = AddRef,
-        .Release = Release,
-        .Initialize = Initialize,
-        .CreateDevice = CreateDevice,
-        .DestroyDevice = DestroyDevice,
-        .AddDeviceClient = AddOrRemoveDeviceClient,
-        .RemoveDeviceClient = AddOrRemoveDeviceClient,
-        .PerformDeviceConfigurationChange = DeviceConfigurationChange,
-        .AbortDeviceConfigurationChange = DeviceConfigurationChange,
-        .HasProperty = HasProperty,
-        .IsPropertySettable = IsPropertySettable,
-        .GetPropertyDataSize = GetPropertyDataSize,
-        .GetPropertyData = GetPropertyData,
-        .SetPropertyData = SetPropertyData,
-        .StartIO = StartIO,
-        .StopIO = StopIO,
-        .GetZeroTimeStamp = GetZeroTimeStamp,
-        .WillDoIOOperation = WillDoIOOperation,
-        .BeginIOOperation = BeginOrEndIOOperation,
-        .DoIOOperation = DoIOOperation,
-        .EndIOOperation = BeginOrEndIOOperation,
-    };
     OSStatus status = AudioServerPlugInRegisterMediaDeviceExtension(gDriver, ^{
         os_log_error(Log(), "Lost the audio server");
     });

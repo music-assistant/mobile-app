@@ -152,6 +152,14 @@ class SettingsViewModel(
     fun setAllowLandscapeOnAllDevices(enabled: Boolean) =
         settings.setAllowLandscapeOnAllDevices(enabled)
 
+    val systemAudioOutput = settings.systemAudioOutput
+
+    fun setSystemAudioOutput(enabled: Boolean) = settings.setSystemAudioOutput(enabled)
+
+    val systemAudioOutputGrouping = settings.systemAudioOutputGrouping
+
+    fun setSystemAudioOutputGrouping(enabled: Boolean) = settings.setSystemAudioOutputGrouping(enabled)
+
     val volumeKeysControlSelectedPlayer = settings.volumeKeysControlSelectedPlayer
 
     fun setVolumeKeysControlSelectedPlayer(enabled: Boolean) =

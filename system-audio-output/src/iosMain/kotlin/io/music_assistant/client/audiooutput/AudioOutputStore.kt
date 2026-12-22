@@ -31,6 +31,8 @@ data class AudioOutputServer(
     val wsUrl: String,
     val token: String,
     val wire: WireVersion,
+    /** The local player of the app. */
+    val ownPlayerId: String?,
     val deviceName: String,
     val appVersion: String,
 )
@@ -43,7 +45,10 @@ class AudioOutputStore(private val settings: Settings) {
     /** Null while the user has the feature off, or while the app has no session that the extension can use. */
     var server: AudioOutputServer?
         get() = read(KEY_SERVER, AudioOutputServer.serializer())
-        set(value) = write(KEY_SERVER, AudioOutputServer.serializer(), value)
+        set(value) {
+            if (value?.serverId != server?.serverId) settings.remove(KEY_PLAYERS)
+            write(KEY_SERVER, AudioOutputServer.serializer(), value)
+        }
 
     /** True if a tap on a second player adds it. iOS then never switches to it. */
     var allowsGrouping: Boolean

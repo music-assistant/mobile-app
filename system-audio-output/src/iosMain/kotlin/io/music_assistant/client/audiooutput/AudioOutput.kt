@@ -49,9 +49,9 @@ class AudioOutput private constructor(
     /** Gives the players that the server has now, or null if it does not answer. */
     fun loadPlayers(done: (List<OutputPlayer>?) -> Unit) {
         scope.launch {
-            val players = attempt(
-                "players",
-            ) { outputPlayers(api.send(Request.Player.all()).decodeEach<ServerPlayer>()) }
+            val players = attempt("players") {
+                outputPlayers(api.send(Request.Player.all()).decodeEach<ServerPlayer>(), server.ownPlayerId)
+            }
             players?.let { store.players = it }
             done(players)
         }
@@ -74,9 +74,9 @@ class AudioOutput private constructor(
 
     private fun play(clientId: String) {
         scope.launch {
-            val providers = attempt(
-                "providers",
-            ) { api.send(Request.Provider.all()).decodeEach<ServerProviderInstance>() }
+            val providers = attempt("providers") {
+                api.send(Request.Provider.all()).decodeEach<ServerProviderInstance>()
+            }
             providers?.let(::sendspinSourceInstanceId)
                 ?.let { selection.play(sendspinSourceUri(it, clientId)) }
                 ?: log.e { "The server has no Sendspin sources" }
@@ -90,7 +90,8 @@ class AudioOutput private constructor(
 
     /**
      * Interleaved 24-bit stereo at 48 kHz. [hostMicros] is the `mach_absolute_time` of the first
-     * frame, and [silent] tells that every sample is zero. Call it from one thread, but not from the realtime thread: it allocates.
+     * frame, and [silent] tells that every sample is zero. Call it from one thread, but not from the
+     * realtime thread: it allocates.
      */
     @OptIn(ExperimentalForeignApi::class)
     fun push(bytes: COpaquePointer, count: Int, hostMicros: Long, silent: Boolean) {

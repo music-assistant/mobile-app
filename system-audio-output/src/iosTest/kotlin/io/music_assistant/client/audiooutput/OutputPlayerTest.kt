@@ -7,9 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class OutputPlayerTest {
-    private fun offered(vararg players: String): List<OutputPlayer> {
+    private fun offered(vararg players: String, ownPlayerId: String? = null): List<OutputPlayer> {
         val answer: JsonElement = myJson.parseToJsonElement(players.joinToString(prefix = "[", postfix = "]"))
-        return outputPlayers(answer.decodeEach<ServerPlayer>())
+        return outputPlayers(answer.decodeEach<ServerPlayer>(), ownPlayerId)
     }
 
     private fun player(id: String, extra: String, type: String = "player") =
@@ -39,6 +39,17 @@ class OutputPlayerTest {
             """{"player_id":"gone","available":false,"type":"player","provider":"sendspin"}""",
         )
         assertEquals(emptyList(), players)
+    }
+
+    @Test
+    fun thePlayerOfThisPhoneAndItsGroupsAreNotOffered() {
+        val players = offered(
+            player("phone", ""","provider":"sendspin""""),
+            player("with-phone", ""","provider":"sync_group","group_members":["phone","a"]""", type = "group"),
+            player("a", ""","provider":"sendspin","group_members":["a","b"]"""),
+            ownPlayerId = "phone",
+        )
+        assertEquals(listOf("a"), players.map { it.id })
     }
 
     @Test

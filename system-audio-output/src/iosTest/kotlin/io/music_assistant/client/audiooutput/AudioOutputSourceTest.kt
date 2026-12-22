@@ -44,7 +44,7 @@ class AudioOutputSourceTest {
     private fun TestScope.start(): AudioOutputSource = AudioOutputSource(
         server = AudioOutputServer(
             serverId = "id", host = "ma", port = 8095, webUrl = "http://ma:8095/x", wsUrl = "ws://ma:8095/x",
-            token = "secret", wire = WireVersion.SPEC_1_0_RC2, deviceName = "Phone", appVersion = "1",
+            token = "secret", wire = WireVersion.SPEC_1_0_RC2, ownPlayerId = null, deviceName = "Phone", appVersion = "1",
         ),
         pair = { pairings += it },
         scope = backgroundScope,

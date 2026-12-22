@@ -116,7 +116,8 @@ jobs:
       # Simulator destination + signing disabled gives us a compile-only pass:
       # Kotlin framework compilation runs via the Xcode build phase script, and
       # Swift compiles against the iOS SDK of the pinned Xcode. No provisioning profile or
-      # distribution cert required.
+      # distribution cert required. The media device extension is off by default, so this
+      # build turns it on: it is the only check that compiles it.
       - name: Build (no signing, simulator target)
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
         run: |
@@ -128,6 +129,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_IDENTITY='' \
+            MA_SYSTEM_AUDIO_OUTPUT=YES \
             build
 
       - name: Save warmed simulator build caches

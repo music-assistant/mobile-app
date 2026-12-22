@@ -744,6 +744,10 @@
   <string name="settings_share_crash_logs">Share crash logs</string>
   <string name="settings_share_logs">Share logs</string>
   <string name="settings_ssl_tls">SSL/TLS (wss://)</string>
+  <string name="settings_system_audio_output">Players in the AirPlay menu</string>
+  <string name="settings_system_audio_output_grouping">Select more than one player</string>
+  <string name="settings_system_audio_output_grouping_hint">A tap on a second player adds it to the first one. Turn this off to switch between players with one tap.</string>
+  <string name="settings_system_audio_output_hint">Play the sound of any app on your Sendspin players. Open Control Center, tap the AirPlay icon and select a player. This needs a direct connection to the server, not Remote Access.</string>
   <string name="settings_tap">Tap &amp; play</string>
   <string name="settings_tap_album">Tapping an album</string>
   <string name="settings_tap_artist">Tapping an artist</string>

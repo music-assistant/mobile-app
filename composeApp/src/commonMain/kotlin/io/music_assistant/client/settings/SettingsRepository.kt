@@ -487,6 +487,27 @@ class SettingsRepository(
         _allowLandscapeOnAllDevices.update { enabled }
     }
 
+    // Opt-in, iOS 27 only: the AirPlay menu lists the players for the audio of all apps.
+    private val _systemAudioOutput = MutableStateFlow(settings.getBoolean("system_audio_output", false))
+    val systemAudioOutput = _systemAudioOutput.asStateFlow()
+
+    fun setSystemAudioOutput(enabled: Boolean) {
+        settings.putBoolean("system_audio_output", enabled)
+        _systemAudioOutput.update { enabled }
+    }
+
+    // With it, a tap on a second player in the AirPlay menu adds the player. Without it, a tap
+    // switches to the player. iOS cannot offer both.
+    private val _systemAudioOutputGrouping = MutableStateFlow(
+        settings.getBoolean("system_audio_output_grouping", false),
+    )
+    val systemAudioOutputGrouping = _systemAudioOutputGrouping.asStateFlow()
+
+    fun setSystemAudioOutputGrouping(enabled: Boolean) {
+        settings.putBoolean("system_audio_output_grouping", enabled)
+        _systemAudioOutputGrouping.update { enabled }
+    }
+
     // Opt-in, Android only: while the app has window focus, the hardware volume keys change the
     // volume of the selected remote player instead of the phone volume.
     private val _volumeKeysControlSelectedPlayer = MutableStateFlow(
