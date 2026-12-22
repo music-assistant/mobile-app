@@ -285,7 +285,9 @@ private fun BarWithDrawerLayout(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (navFooter != null) {
-                    navFooter()
+                    Box(Modifier.padding(horizontal = 32.dp)) {
+                        navFooter()
+                    }
                 }
             }
         },

@@ -9,10 +9,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -22,10 +26,12 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.Card
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -512,25 +519,50 @@ fun MainNavigationRoot(
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
             navFooter = {
-                OverflowMenuButton(
-                    options = listOf(
-                        OverflowMenuOption(
-                            title = stringResource(Res.string.settings_disconnect),
-                            icon = Icons.Default.WifiOff,
-                            onClick = settingsViewModel::disconnect,
-                        ),
-                        OverflowMenuOption(
-                            title = stringResource(Res.string.auth_logout),
-                            icon = Icons.AutoMirrored.Default.Logout,
-                            onClick = authenticationViewModel::logout,
-                        ),
-                    ),
-                ) { onClick ->
-                    IconButton(onClick = onClick) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Server options",
+                val session = connectionState as? SessionState.Connected
+                if (session != null) {
+                    val (server, username) = session.let {
+                        Pair(
+                            it.connectionData.serverInfo?.baseUrl,
+                            it.connectionData.user?.username,
                         )
+                    }
+
+                    Card {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Text(username ?: "", style = MaterialTheme.typography.bodyMedium)
+                                Text(server ?: "", style = MaterialTheme.typography.bodySmall)
+                            }
+
+                            OverflowMenuButton(
+                                options = listOf(
+                                    OverflowMenuOption(
+                                        title = stringResource(Res.string.settings_disconnect),
+                                        icon = Icons.Default.WifiOff,
+                                        onClick = settingsViewModel::disconnect,
+                                    ),
+                                    OverflowMenuOption(
+                                        title = stringResource(Res.string.auth_logout),
+                                        icon = Icons.AutoMirrored.Default.Logout,
+                                        onClick = authenticationViewModel::logout,
+                                    ),
+                                ),
+                            ) { onClick ->
+                                IconButton(onClick = onClick) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Server options",
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             },
