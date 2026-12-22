@@ -365,6 +365,31 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
     }
 
     @Test
+    fun aSourceOnlyConnectionOffersNoPlayerAndStreams() = sourceTest { h, capture ->
+        h.nextTransport() // The change below abandons this connection.
+        h.config.value = h.config.value!!.copy(player = false)
+        runCurrent()
+        val server = h.connectServer(
+            psk = SHARED_PSK,
+            activities = """["playback"]""",
+            activeRoles = """["source@v1"]""",
+        )
+        advanceTimeBy(1_000)
+        runCurrent()
+        val hello = server.helloPayload()
+        assertEquals(listOf("source@v1"), hello.roles())
+        assertFalse(hello.containsKey("player@v1_support"))
+        assertFalse(server.clientStates.single().containsKey("player"))
+        assertEquals(SourceStatus.Ready, h.sourceStatus())
+
+        server.sourceCommand("start")
+        runCurrent()
+        val pcm = capture.capture(currentTime * 1_000)
+        runCurrent()
+        assertContentEquals(pcm, server.sourceChunks.single().second)
+    }
+
+    @Test
     fun theRc1WireOffersTheSourceWithItsSupportObject() = sourceTest(WireVersion.SPEC_1_0) { h, _ ->
         val server = connectSource(h)
         val support = server.helloPayload().getValue("source@v1_support").jsonObject

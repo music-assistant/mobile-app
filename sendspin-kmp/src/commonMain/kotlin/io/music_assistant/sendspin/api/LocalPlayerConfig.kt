@@ -34,7 +34,16 @@ public data class LocalPlayerConfig(
      * by identity, so a new instance restarts the connection.
      */
     val volume: VolumeControl? = null,
-)
+    /**
+     * False leaves the player role out, so the connection offers only [source]. The server then
+     * never sends audio, and the sink stays closed. A change restarts the connection.
+     */
+    val player: Boolean = true,
+) {
+    init {
+        require(player || source != null) { "a connection needs the player or the source role" }
+    }
+}
 
 public sealed interface Endpoint {
     /** The app has established that its server cannot provide this player's protocol. */

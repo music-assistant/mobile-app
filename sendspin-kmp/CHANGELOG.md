@@ -6,9 +6,9 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### Changes that need action
 
-- Constructor changes: `LocalPlayerConfig` has the new parameter `volume`, and `SendspinDeps` has
-  `applicationRoles`. Each has a default value, so the source stays compatible. Compile again the
-  code that was compiled against 0.2.0.
+- Constructor changes: `LocalPlayerConfig` has the new parameters `volume` and `player`, and
+  `SendspinDeps` has `applicationRoles`. Each has a default value, so the source stays compatible.
+  Compile again the code that was compiled against 0.2.0.
 - `SourceDialect` and `SourceConfig.dialect` are removed. The revision of the source role
   follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
   current one. Select the wire from the server version instead of a retry on a refusal: a server
@@ -65,6 +65,9 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 - `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
   PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
+- `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
+  out, so the connection offers the source role only. It needs `source`. A change restarts the
+  connection.
 - `estimatedBytesPerSecond` has the new optional parameter `rates`.
 - `SendspinDeps.applicationRoles` adds application-specific role ids, such as
   `_myapp_display@v1`, to the `supported_roles` of `client/hello`, after the roles of the
