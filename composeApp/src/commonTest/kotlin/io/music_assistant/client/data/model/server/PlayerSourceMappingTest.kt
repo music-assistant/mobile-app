@@ -30,8 +30,7 @@ class PlayerSourceMappingTest {
             PlayerSource(id = SPOTIFY, name = "Spotify Connect", canPlayPause = true, canNextPrevious = true),
             sources[1],
         )
-        assertEquals(PlayerSource(id = "hdmi", name = "TV"), sources[2], "a missing flag stays unknown")
-        assertNull(sources[2].canPlayPause)
+        assertEquals(PlayerSource(id = "hdmi", name = "TV"), sources[2], "a missing flag is false")
         assertTrue(sources[3].passive)
     }
 

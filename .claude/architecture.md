@@ -575,15 +575,14 @@ actual class PlatformFeature {
 - **Player sources**: a player can play a source that is not its queue: a live input (Spotify Connect, AirPlay,
   the device audio source) or an input of the device (a TV input). `Player.sources` holds the `source_list` of
   the server, and `Player.activeSource` holds the id of the active source. The queue of the player is the entry
-  with the player id. `Player.externalSource` is the active entry if it is not the queue. `Player.queueSource` is
-  the entry of the queue itself. A sync child names the queue of its leader, which is not in its own list, so it
-  has no external source. A uri that the server does not list becomes a passive entry with no controls, so the
-  player offers Stop only.
+  with the player id. `Player.externalSource` is the active entry if it is not the queue. `Player.activeSourceEntry`
+  is the listed entry of the active source, or of the queue if no source is active. A sync child names the queue of
+  its leader, which is not in its own list, so it has no external source. A uri that the server does not list
+  becomes a passive entry with no controls, so the player offers Stop only.
 
-  `PlayerData.canPauseContent` reads the flags of the queue source too: a queue whose source reports
+  `PlayerData.canPauseContent` reads the flags of that entry too: a queue whose source reports
   `can_play_pause = false` (a Web Broadcast station) offers Stop like the web app. A radio stream stays Stop
-  even when its queue reports that it can pause. A flag the server does not send keeps the media default,
-  so an older server still gets Pause.
+  even when its queue reports that it can pause.
 
   A player on an external source has no queue. `mergePlayerDataList` gives it no queue, also not the queue of
   before the source. The controls follow the flags of the source, like the web frontend. `transportState` and

@@ -39,11 +39,10 @@ data class PlayerData(
         get() {
             val track = queueInfo?.currentItem?.track
             val source = externalSource
-            val queuePause = player.queueSource?.canPlayPause
             return when {
                 track is AudioSource -> track.canPlayPause
-                source != null -> source.canPlayPause == true
-                queuePause == false -> false
+                source != null -> source.canPlayPause
+                player.activeSourceEntry?.canPlayPause == false -> false
                 else -> player.currentMedia?.mediaType != MediaType.RADIO
             }
         }

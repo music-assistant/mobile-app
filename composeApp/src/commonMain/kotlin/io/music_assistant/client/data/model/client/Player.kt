@@ -64,12 +64,11 @@ data class Player(
     }
 
     /**
-     * The source entry that plays the player's own queue, when the server lists it: the entry
-     * the server names as active, or the queue under the player's own id. Its flags tell whether
-     * the queue can pause; null when the server lists no such entry, or when another source
-     * (see [externalSource]) plays in place of the queue.
+     * The listed entry of the active source, or of the player's own queue if no source is
+     * active. Its flags tell whether the queue can pause; null when the server lists no such
+     * entry.
      */
-    val queueSource: PlayerSource? get() = sources.firstOrNull { it.id == (activeSource ?: id) }
+    val activeSourceEntry: PlayerSource? get() = sources.firstOrNull { it.id == (activeSource ?: id) }
 
     /** The key of the position of the external source in `PlayerPositionTracker`. Not a queue id. */
     val sourcePositionKey: String get() = "source:$id"

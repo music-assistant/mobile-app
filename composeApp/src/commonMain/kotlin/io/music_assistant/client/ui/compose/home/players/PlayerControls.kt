@@ -285,7 +285,7 @@ internal fun PlayerData.transportState(chapterProgressEnabled: Boolean): Transpo
         return TransportState(
             playerEnabled = playerEnabled,
             // The server selects a stopped source again on Play, also one that cannot pause.
-            buttonsEnabled = source.canPlayPause == true || (!source.passive && !player.isPlaying),
+            buttonsEnabled = source.canPlayPause || (!source.passive && !player.isPlaying),
             showStop = showStop,
             skipBackEnabled = source.canNextPrevious,
             skipForwardEnabled = source.canNextPrevious,

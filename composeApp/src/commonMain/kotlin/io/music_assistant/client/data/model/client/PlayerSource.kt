@@ -10,8 +10,7 @@ data class PlayerSource(
     val name: String = "",
     /** The user cannot select the source. It shows only while it is active. */
     val passive: Boolean = false,
-    /** null when the server did not report the flag, so callers keep their own default. */
-    val canPlayPause: Boolean? = null,
+    val canPlayPause: Boolean = false,
     val canSeek: Boolean = false,
     val canNextPrevious: Boolean = false,
 )
