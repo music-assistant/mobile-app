@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">Ta bort från biblioteket</string>
   <string name="action_remove_from_playlist">Ta bort från spellista</string>
   <string name="action_replace_next">Lägg till nästa och ersätt resten</string>
+  <string name="action_resume">Återuppta</string>
   <string name="action_select_multiple">Välj flera</string>
   <string name="action_share_item">Dela</string>
   <string name="action_similar_artists">Liknande artister</string>
@@ -63,6 +64,7 @@
   <string name="action_transcript">Transkription</string>
   <string name="action_unfavorite">Ta bort från favoriter</string>
   <string name="action_view_all">Visa alla</string>
+  <string name="add_bookmark">Lägg till bokmärke</string>
   <string name="add_by_url_name_label">Namn</string>
   <string name="add_by_url_radio_title">Lägg till radiokanal via webbadress</string>
   <string name="add_by_url_track_title">Lägg till spår via webbadress</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">Live</string>
   <string name="album_type_single">Singel</string>
   <string name="album_type_soundtrack">Film- och TV-musik</string>
+  <string name="album_types_album">Album</string>
+  <string name="album_types_compilation">Samlingar</string>
+  <string name="album_types_ep">EP-skivor</string>
+  <string name="album_types_live">Live</string>
+  <string name="album_types_single">Singlar</string>
+  <string name="album_types_soundtrack">Filmmusik</string>
   <string name="albums_by_artist">Album av %1$s</string>
   <string name="all_albums">Alla album</string>
   <string name="all_artists">Alla artister</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">Spela upp meddelande</string>
   <string name="announcement_volume">Volym: %1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">Återställ till standard</string>
   <string name="artist_section_albums">Album</string>
   <string name="artist_section_all">Diskografi</string>
   <string name="artist_section_all_audiobooks">Alla ljudböcker</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">Singlar och EP-skivor</string>
   <string name="artist_section_top">Topplåtar</string>
   <string name="artist_source_all">Allt</string>
+  <string name="artist_source_automatic">Automatisk</string>
   <string name="artist_source_library">Bibliotek</string>
   <string name="artist_type_authors">Författare</string>
   <string name="artist_type_narrators">Berättare</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">Lokal uppspelning kan avbrytas</string>
   <string name="banner_no_network">Inget nätverk tillgängligt</string>
   <string name="banner_reconnecting">Återansluter… (försök %1$d)</string>
+  <string name="bookmark_name">Namn</string>
+  <string name="bookmarks">Bokmärken</string>
   <string name="bound_player_joined_to">%1$s är kopplad till %2$s\n(tryck för att visa)</string>
   <string name="bound_player_part_of_group">%1$s ingår i gruppen %2$s\n(tryck för att visa)</string>
   <string name="bound_player_playing_with">%1$s spelar med %2$s\n(tryck för att visa)</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">Nuvarande spelare: %1$s</string>
   <string name="cd_customize_tabs">Anpassa kategorier</string>
   <string name="cd_delete_crash_logs">Ta bort kraschloggar</string>
+  <string name="cd_discography_types">Utgivningstyper: %1$s</string>
   <string name="cd_disliked">Ogillade</string>
   <string name="cd_expand_sendspin_advanced">Visa avancerad konfiguration</string>
   <string name="cd_explicit">Explicit</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">Leverantörsikon</string>
   <string name="cd_refreshing_item">Uppdaterar objektet</string>
   <string name="cd_remove_from_group">Ta bort från grupp</string>
+  <string name="cd_resume_now">Återuppta nu</string>
   <string name="cd_scan_qr_code">Skanna QR-koden</string>
   <string name="cd_select_codec">Välj kodek</string>
   <string name="cd_shuffle_off">Slumpmässig ordning av</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">Slå på ljudet</string>
   <string name="cd_view_all">Visa alla %1$s</string>
   <string name="cd_vinyl_record">Vinylskiva</string>
+  <string name="chapter_filter_all">Alla</string>
+  <string name="chapters_and_bookmarks">Kapitel och bokmärken</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artist</string>
   <string name="clickctx_browse">Bläddra</string>
@@ -255,9 +271,11 @@
   <string name="common_save">Spara</string>
   <string name="connection_lost">Frånkopplad — återansluter…</string>
   <string name="deep_link_no_player_selected">Ingen spelare är vald, så länken spelade inget.</string>
-  <string name="deep_link_player_not_found">Spelaren %1$s hittades inte, så länken spelade inget.</string>
+  <string name="deep_link_player_not_found">Spelaren %1$s hittades inte, så inget spelades upp via länken.</string>
   <string name="default_click_dialog_save">Spara</string>
   <string name="default_click_dialog_title">Standardåtgärd vid klick</string>
+  <string name="delete_bookmark">Ta bort bokmärke</string>
+  <string name="delete_bookmark_confirm">Ta bort bokmärket "%1$s"?</string>
   <string name="device_audio_blocked_local_playing">Stoppa först uppspelningen på den här enheten.</string>
   <string name="device_audio_end_connection_lost">Ljudanslutningen till servern bröts. Delningen av enhetens ljud stoppades.</string>
   <string name="device_audio_end_refused">Servern godkände inte den här enheten som ljudingång. Uppdatera Music Assistant-servern.</string>
@@ -288,6 +306,8 @@
     <item quantity="one">Ta bort %1$d objekt från den här spellistan?</item>
     <item quantity="other">Ta bort %1$d objekt från den här spellistan?</item>
   </plurals>
+  <string name="discography_types_empty">Inga utgåvor av de valda typerna.</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">Ändra rader</string>
   <string name="discover_save_rows">Spara rader</string>
   <string name="discover_shortcuts">Genvägar</string>
@@ -305,7 +325,7 @@
   <string name="filter_none_selected">Någon</string>
   <string name="filter_providers">Musikleverantörer</string>
   <string name="filter_reset">Återställ filter</string>
-  <string name="filter_selected_count">%1$d vald</string>
+  <string name="filter_selected_count">Antal valda: %1$d</string>
   <string name="filter_sheet_title">Filter</string>
   <string name="filter_sources">Musikkällor</string>
   <string name="find_in_list_label">Sök i listan…</string>
@@ -334,6 +354,14 @@
   <string name="item_section_biography">Biografi</string>
   <string name="item_section_description">Beskrivning</string>
   <string name="item_section_review">Recension</string>
+  <string name="item_source">Källa: %1$s</string>
+  <string name="item_sources">Källor: %1$s</string>
+  <string name="item_sources_collapse">Dölj källor</string>
+  <string name="item_sources_expand">Visa alla källor</string>
+  <plurals name="item_sources_more">
+    <item quantity="one">%1$s +%2$d</item>
+    <item quantity="other">%1$s +%2$d</item>
+  </plurals>
   <string name="item_subtitle_ai_host">AI-värd</string>
   <string name="item_subtitle_audio_source">Ingång</string>
   <string name="item_subtitle_genre">Genre</string>
@@ -353,6 +381,7 @@
     <item quantity="one">%1$d låt</item>
     <item quantity="other">%1$d låtar</item>
   </plurals>
+  <string name="item_volume">Bok %1$s</string>
   <string name="keep_screen_on_body">Skärmen hålls påslagen medan den här spelaren är öppen. Enheten låses då inte automatiskt och batteriet förbrukas snabbare. Vem som helst kan då använda enheten. När du stänger spelaren släcks skärmen som vanligt igen.</string>
   <string name="keep_screen_on_title">Hålla skärmen påslagen?</string>
   <string name="kind_album">Album</string>
@@ -363,12 +392,13 @@
   <string name="kind_podcast_episode">Poddavsnitt</string>
   <string name="kind_radio">Radiostationer</string>
   <string name="kind_track">Låtar</string>
+  <string name="library_collection">Samling</string>
   <string name="library_customize">Anpassa</string>
   <string name="library_empty">Inga objekt hittades</string>
   <string name="library_error">Fel vid inläsning av data</string>
   <string name="library_quick_search">Snabbsökning</string>
   <string name="library_search_global">Sök överallt</string>
-  <string name="loading">Läser in...</string>
+  <string name="loading">Läser in…</string>
   <string name="lyrics_none">Inga sångtexter</string>
   <string name="lyrics_screen_wake_on">Skärmväckning är på</string>
   <string name="media_action_forward">Spola fram 30 sekunder</string>
@@ -419,6 +449,7 @@
   <string name="party_scan_to_join">Skanna QR-koden för att delta i festen!</string>
   <string name="party_settings">Festinställningar</string>
   <string name="party_settings_error">Det gick inte att läsa in festinställningarna.</string>
+  <string name="play_from_position">Spela från %1$s</string>
   <string name="playback_speed_dialog_title">Uppspelningshastighet</string>
   <string name="player_autoplay">Spela automatiskt</string>
   <string name="player_crossfade">Övertoning</string>
@@ -440,11 +471,13 @@
   <string name="players_group_settings">Gruppinställningar</string>
   <string name="players_group_volume">%1$s gruppvolym</string>
   <string name="players_hide_unavailable">Dölj otillgängliga</string>
-  <string name="players_loading">Läser in spelare...</string>
+  <string name="players_loading">Läser in spelare…</string>
   <string name="players_none_available">Inga spelare tillgängliga</string>
   <string name="players_nothing">Inget spelas just nu</string>
   <string name="players_remote_volume_hint">Volymknapparna fungerar endast för den lokala spelaren</string>
   <string name="players_select_source">Välj källa</string>
+  <string name="players_show_filtered">Visa filtrerade spelare</string>
+  <string name="players_show_grouped">Visa grupperade spelare</string>
   <string name="players_swipe_hint">Svep åt vänster eller höger för att växla mellan spelarna</string>
   <string name="players_title">Spelare</string>
   <string name="playlist_access_collaborative">Samarbetsinriktad</string>
@@ -484,6 +517,7 @@
   <string name="quality_dialog_title">Ljudkedja</string>
   <string name="queue_autoplay_disable">Inaktivera automatisk uppspelning</string>
   <string name="queue_autoplay_enable">Aktivera automatisk uppspelning</string>
+  <string name="queue_autoplay_next">Nästa: Automatisk uppspelning</string>
   <string name="queue_browse_library">BLÄDDRA I BIBLIOTEKET</string>
   <string name="queue_cannot_play">Det går inte att spela upp det här medieobjektet</string>
   <string name="queue_clear">Rensa kö</string>
@@ -492,18 +526,26 @@
   <string name="queue_dsm_disable">Inaktivera Stoppa inte musiken</string>
   <string name="queue_dsm_enable">Aktivera Stoppa inte musiken</string>
   <string name="queue_empty">Kön är tom</string>
+  <string name="queue_end_autoplay_off">Automatisk uppspelning är avstängd: uppspelningen slutar när kön är slut.</string>
+  <string name="queue_end_autoplay_on">Automatisk uppspelning fortsätter när kön är slut.</string>
+  <string name="queue_end_autoplay_repeat_locked">Automatisk uppspelning är avstängd medan upprepning är aktiverad.</string>
+  <string name="queue_end_endless_mix">Oändlig mix: fler spår läggs till under uppspelningen.</string>
   <string name="queue_ended">Uppspelningen är slut</string>
+  <string name="queue_endless_mix_of">Oändlig mix av</string>
   <string name="queue_error">Fel vid inläsning av kön</string>
   <string name="queue_label">Kö</string>
   <string name="queue_label_with_position">Kö (%1$d /%2$d)</string>
-  <string name="queue_loading">Läser in kön...</string>
+  <string name="queue_loading">Läser in kön…</string>
+  <string name="queue_move_to_end">Flytta till slutet</string>
   <string name="queue_no_items">Inga objekt</string>
   <string name="queue_no_other_players">Inga andra spelare tillgängliga</string>
   <string name="queue_not_loaded">Inte inläst</string>
+  <string name="queue_playing_from">Spelar från</string>
   <string name="queue_transfer">Överför kö</string>
   <string name="reconnect_dialog_message">Anslutningen till servern har brutits, försöker återansluta</string>
   <string name="reconnect_dialog_stop">Sluta försöka</string>
   <string name="refresh">Uppdatera</string>
+  <string name="rename_bookmark">Byt namn på bokmärke</string>
   <string name="schema_incompatible_dialog_exit">Avsluta</string>
   <string name="schema_incompatible_dialog_message">Den här appen är för gammal för att kunna ansluta till den här servern. Uppdatera appen för att kunna fortsätta.</string>
   <string name="schema_incompatible_dialog_title">Uppdatering krävs</string>
@@ -577,6 +619,7 @@
   <string name="settings_client_certificate_wrong_password">Fel lösenord</string>
   <string name="settings_codec_preference">Föredragen kodek</string>
   <string name="settings_connect">Anslut</string>
+  <string name="settings_connect_as">Anslut som %1$s</string>
   <string name="settings_connect_saved">Anslut med sparade inloggningsuppgifter</string>
   <string name="settings_connect_webrtc">Anslut via WebRTC</string>
   <string name="settings_connected">Ansluten</string>
@@ -591,6 +634,7 @@
   <string name="settings_connection_method">Anslutningsmetod</string>
   <string name="settings_connection_subtitle">Konfigurera anslutningen till Music Assistant-servern</string>
   <string name="settings_connection_webrtc">WebRTC</string>
+  <string name="settings_current_server">Nuvarande server</string>
   <string name="settings_custom_sendspin">Anpassad Sendspin-anslutning</string>
   <string name="settings_custom_sendspin_ma_sign_in">Logga in via Music Assistant</string>
   <string name="settings_disable_local_player">Inaktivera lokal spelare</string>
@@ -601,6 +645,9 @@
   <string name="settings_error_local_network_ios">Det gick inte att ansluta till servern. iOS behöver behörighet för att komma åt ditt lokala nätverk – tryck på ”Tillåt” om en fråga visas, eller aktivera det senare under Inställningar &gt; Sekretess och säkerhet &gt; Lokalt nätverk. Se också till att din enhet är ansluten till samma nätverk som servern och försök sedan igen.</string>
   <string name="settings_error_offline_ios">Det gick inte att ansluta till servern. Kontrollera att adressen är korrekt och att din enhet är uppkopplad och ansluten till samma nätverk som servern, och försök sedan igen.</string>
   <string name="settings_exit_app">AVSLUTA APPEN</string>
+  <string name="settings_forget_server">Glöm servern</string>
+  <string name="settings_forget_server_message">Vill du ta bort %1$s, dess användare och deras sparade inloggningsuppgifter från den här enheten?</string>
+  <string name="settings_forget_user">Glöm användaren</string>
   <string name="settings_hi_res_audio">24-bitars ljud</string>
   <string name="settings_hi_res_audio_hint">Använder 50 % mer bandbredd än 16-bitars ljud</string>
   <string name="settings_hi_res_audio_lossless_only">Finns i FLAC- eller PCM-format</string>
@@ -610,6 +657,11 @@
   <string name="settings_host">Värd</string>
   <string name="settings_interface">Gränssnitt</string>
   <string name="settings_interface_subtitle">Hantera appens gränssnitt och beteende</string>
+  <string name="settings_known_server_connected">Ansluten</string>
+  <string name="settings_known_server_connecting">Ansluter till %1$s…</string>
+  <string name="settings_known_servers">Kända servrar</string>
+  <string name="settings_known_user_sign_in_needed">Inloggning krävs</string>
+  <string name="settings_known_user_signed_in">Inloggad</string>
   <string name="settings_local_network_onboarding_body_ios">När du ansluter till din server för första gången kommer iOS att be om tillstånd att få åtkomst till ditt lokala nätverk. Tryck på ”Tillåt” – utan detta kan appen inte hitta eller nå din server.</string>
   <string name="settings_local_network_onboarding_title_ios">Lokal nätverksåtkomst</string>
   <string name="settings_local_network_prompt_ios">iOS ber om tillstånd att använda ditt lokala nätverk. Tryck på ”Tillåt”, eftersom appen annars inte kan hitta eller ansluta till din server.</string>
@@ -622,6 +674,8 @@
   <string name="settings_logs_subtitle">Loggar och kraschrapporter för felsökning</string>
   <string name="settings_misc">Diverse</string>
   <string name="settings_no_saved_connections">Inga sparade anslutningar ännu</string>
+  <string name="settings_other_connections">Andra anslutningar</string>
+  <string name="settings_other_servers">Andra servrar</string>
   <string name="settings_path">Sökväg</string>
   <string name="settings_player_name">Spelarens namn</string>
   <string name="settings_port">Port</string>
@@ -646,6 +700,7 @@
   <string name="settings_server_base_path_hint">Om du tillhandahåller servern under en underkatalog.</string>
   <string name="settings_server_host">Servervärd</string>
   <string name="settings_server_host_invalid">Ange endast värdnamnet eller IP-adressen, utan protokoll, port eller sökväg.</string>
+  <string name="settings_server_options">Serveralternativ</string>
   <string name="settings_server_volume">Volymkontroll från servern</string>
   <string name="settings_server_volume_hint">Music Assistant och Home Assistant kan ändra medievolymen på den här enheten och stänga av ljudet. Använd det här alternativet för en enhet som står på hela tiden och används som högtalare, till exempel en väggmonterad surfplatta.</string>
   <string name="settings_share_crash_logs">Dela felrapporter</string>
@@ -665,6 +720,7 @@
   <string name="settings_tap_track">Trycker på en låt</string>
   <string name="settings_use_tls">Använd TLS (wss://)</string>
   <string name="settings_use_tls_wss">Använd en säker anslutning (WSS/TLS)</string>
+  <string name="settings_user_options">Användaralternativ</string>
   <string name="settings_version_info">Version %1$s, Schema %2$s</string>
   <string name="settings_volume_keys_control_player">Volymknapparna styr den valda spelaren</string>
   <string name="settings_volume_keys_control_player_hint">När appen är öppen och en annan spelare än den här enheten är vald, ändrar volymknapparna volymen på den spelaren istället för på telefonen.</string>
@@ -698,6 +754,31 @@
   <string name="sort_release_date">Utgivningsdatum</string>
   <string name="sort_track_number">Låtnummer</string>
   <string name="sort_year">År</string>
+  <plurals name="time_ago_days">
+    <item quantity="one">%1$d dag sedan</item>
+    <item quantity="other">%1$d dagar sedan</item>
+  </plurals>
+  <plurals name="time_ago_hours">
+    <item quantity="one">%1$d timme sedan</item>
+    <item quantity="other">%1$d timmar sedan</item>
+  </plurals>
+  <string name="time_ago_just_now">Just nu</string>
+  <plurals name="time_ago_minutes">
+    <item quantity="one">%1$d minut sedan</item>
+    <item quantity="other">%1$d minuter sedan</item>
+  </plurals>
+  <plurals name="time_ago_months">
+    <item quantity="one">%1$d månad sedan</item>
+    <item quantity="other">%1$d månader sedan</item>
+  </plurals>
+  <plurals name="time_ago_weeks">
+    <item quantity="one">%1$d vecka sedan</item>
+    <item quantity="other">%1$d veckor sedan</item>
+  </plurals>
+  <plurals name="time_ago_years">
+    <item quantity="one">%1$d år sedan</item>
+    <item quantity="other">%1$d år sedan</item>
+  </plurals>
   <string name="timeline_show_duration">Visa längd</string>
   <string name="timeline_show_time_left">Visa återstående tid</string>
   <string name="toast_added_to_playlist">Tillagd till %1$s</string>
@@ -708,6 +789,7 @@
   <string name="toast_error_import_playlist">Fel vid import av spellista</string>
   <string name="toast_error_mark_played">Fel vid markering som spelad</string>
   <string name="toast_error_mark_unplayed">Fel vid markering som ospelad</string>
+  <string name="toast_error_provider_action">Det gick inte att utföra åtgärden</string>
   <string name="toast_favorited_stream_track">Lade till låten som spelades i sändningen till favoriterna</string>
   <string name="toast_marked_played">Markerad som spelad</string>
   <string name="toast_marked_unplayed">Markerad som ospelad</string>
@@ -716,6 +798,7 @@
   <string name="toast_playlist_file_too_large">Spellistfilen är för stor</string>
   <string name="toast_playlist_file_unreadable">Det gick inte att läsa filen</string>
   <string name="toast_playlist_imported">Importerade %1$s</string>
+  <string name="toast_provider_action_completed">Åtgärden har slutförts</string>
   <string name="transcript_none">Ingen transkription</string>
   <string name="unsupported_install_description">Den här servern har inte installerats med någon av de installationsmetoder som stöds. Vissa funktioner kanske inte fungerar som förväntat, och felrapporter från den kan avslutas utan hjälp.</string>
   <string name="unsupported_install_link">Installationsmetoder</string>

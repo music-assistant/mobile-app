@@ -54,6 +54,7 @@
   <string name="action_remove_from_library">從資料庫移除</string>
   <string name="action_remove_from_playlist">由播放列表中移除</string>
   <string name="action_replace_next">新增下一首並取代其餘內容</string>
+  <string name="action_resume">繼續</string>
   <string name="action_select_multiple">多選</string>
   <string name="action_share_item">共享</string>
   <string name="action_similar_artists">相似藝人</string>
@@ -63,6 +64,7 @@
   <string name="action_transcript">逐字稿</string>
   <string name="action_unfavorite">移除收藏</string>
   <string name="action_view_all">檢視全部</string>
+  <string name="add_bookmark">新增書籤</string>
   <string name="add_by_url_name_label">名稱</string>
   <string name="add_by_url_radio_title">透過網址新增廣播</string>
   <string name="add_by_url_track_title">透過網址新增曲目</string>
@@ -83,6 +85,12 @@
   <string name="album_type_live">現場演出</string>
   <string name="album_type_single">單曲</string>
   <string name="album_type_soundtrack">原聲帶</string>
+  <string name="album_types_album">專輯</string>
+  <string name="album_types_compilation">合輯</string>
+  <string name="album_types_ep">EP</string>
+  <string name="album_types_live">現場演出</string>
+  <string name="album_types_single">單曲</string>
+  <string name="album_types_soundtrack">電影原聲帶</string>
   <string name="albums_by_artist">%1$s 的專輯</string>
   <string name="all_albums">所有專輯</string>
   <string name="all_artists">所有藝人</string>
@@ -117,6 +125,7 @@
   <string name="announcement_title">播放公告</string>
   <string name="announcement_volume">音量：%1$d</string>
   <string name="app_name">Music Assistant</string>
+  <string name="artist_reset_rows">重設為預設值</string>
   <string name="artist_section_albums">專輯</string>
   <string name="artist_section_all">唱片目錄</string>
   <string name="artist_section_all_audiobooks">所有有聲書</string>
@@ -126,6 +135,7 @@
   <string name="artist_section_singles_eps">單曲與 EP</string>
   <string name="artist_section_top">熱門曲目</string>
   <string name="artist_source_all">全部</string>
+  <string name="artist_source_automatic">自動</string>
   <string name="artist_source_library">資料庫</string>
   <string name="artist_type_authors">作者</string>
   <string name="artist_type_narrators">旁白</string>
@@ -153,6 +163,8 @@
   <string name="background_usage_dialog_title">本地播放可能會停止</string>
   <string name="banner_no_network">無可用網路</string>
   <string name="banner_reconnecting">重新連線中⋯（第 %1$d 次嘗試）</string>
+  <string name="bookmark_name">名稱</string>
+  <string name="bookmarks">書籤</string>
   <string name="bound_player_joined_to">%1$s 已加入 %2$s\n（點擊以檢視）</string>
   <string name="bound_player_part_of_group">%1$s 為群組 %2$s 的成員\n（點擊以檢視）</string>
   <string name="bound_player_playing_with">%1$s 正與 %2$s 一起播放\n（點擊以檢視）</string>
@@ -176,6 +188,7 @@
   <string name="cd_current_player">目前播放器：%1$s</string>
   <string name="cd_customize_tabs">自訂類別</string>
   <string name="cd_delete_crash_logs">刪除當機日誌</string>
+  <string name="cd_discography_types">版本類型：%1$s</string>
   <string name="cd_disliked">不喜歡</string>
   <string name="cd_expand_sendspin_advanced">顯示進階設定</string>
   <string name="cd_explicit">露骨</string>
@@ -207,6 +220,7 @@
   <string name="cd_provider_icon">提供來源圖示</string>
   <string name="cd_refreshing_item">重新整理項目</string>
   <string name="cd_remove_from_group">從群組中移除</string>
+  <string name="cd_resume_now">立即繼續</string>
   <string name="cd_scan_qr_code">掃描 QR 碼</string>
   <string name="cd_select_codec">選擇編解碼器</string>
   <string name="cd_shuffle_off">隨機播放關閉</string>
@@ -226,6 +240,8 @@
   <string name="cd_unmute">取消靜音</string>
   <string name="cd_view_all">檢視全部 %1$s</string>
   <string name="cd_vinyl_record">黑膠唱片</string>
+  <string name="chapter_filter_all">全部</string>
+  <string name="chapters_and_bookmarks">章節與書籤</string>
   <string name="clickctx_album">專輯</string>
   <string name="clickctx_artist">藝人</string>
   <string name="clickctx_browse">瀏覽</string>
@@ -258,6 +274,8 @@
   <string name="deep_link_player_not_found">找不到播放器 %1$s，因此連結未播放任何內容</string>
   <string name="default_click_dialog_save">儲存</string>
   <string name="default_click_dialog_title">預設點擊操作</string>
+  <string name="delete_bookmark">刪除書籤</string>
+  <string name="delete_bookmark_confirm">刪除書籤  "%1$s"？</string>
   <string name="device_audio_blocked_local_playing">請先停止此裝置上的播放</string>
   <string name="device_audio_end_connection_lost">與伺服器的音訊連線中斷。裝置音訊共享已停止。</string>
   <string name="device_audio_end_refused">伺服器不接受此裝置作為音訊輸入。請更新 Music Assistant 伺服器。</string>
@@ -287,6 +305,8 @@
   <plurals name="dialog_remove_items_from_playlist_message">
     <item quantity="other">從此播放列表移除 %1$d 個項目？</item>
   </plurals>
+  <string name="discography_types_empty">沒有所選類型的版本。</string>
+  <string name="discography_types_summary">%1$s +%2$d</string>
   <string name="discover_edit_rows">編輯列</string>
   <string name="discover_save_rows">儲存列</string>
   <string name="discover_shortcuts">捷徑</string>
@@ -333,6 +353,13 @@
   <string name="item_section_biography">個人簡介</string>
   <string name="item_section_description">描述</string>
   <string name="item_section_review">評論</string>
+  <string name="item_source">來源：%1$s</string>
+  <string name="item_sources">來源：%1$s</string>
+  <string name="item_sources_collapse">收合來源</string>
+  <string name="item_sources_expand">顯示所有來源</string>
+  <plurals name="item_sources_more">
+    <item quantity="other">%1$s +%2$d</item>
+  </plurals>
   <string name="item_subtitle_ai_host">AI 直播</string>
   <string name="item_subtitle_audio_source">輸入</string>
   <string name="item_subtitle_genre">類型</string>
@@ -351,6 +378,7 @@
   <plurals name="item_track_count">
     <item quantity="other">%1$d 首曲目</item>
   </plurals>
+  <string name="item_volume">第 %1$s 冊</string>
   <string name="keep_screen_on_body">此播放器開啟時螢幕會保持開啟，因此裝置不會自動鎖定，且會消耗更多電量。任何人都可能使用該裝置。關閉播放器後，螢幕就會恢復正常關閉。</string>
   <string name="keep_screen_on_title">保持螢幕開啟？</string>
   <string name="kind_album">專輯</string>
@@ -361,6 +389,7 @@
   <string name="kind_podcast_episode">Podcast 集數</string>
   <string name="kind_radio">廣播電台</string>
   <string name="kind_track">歌曲</string>
+  <string name="library_collection">收藏</string>
   <string name="library_customize">自訂</string>
   <string name="library_empty">找不到項目</string>
   <string name="library_error">載入資料時發生錯誤</string>
@@ -417,6 +446,7 @@
   <string name="party_scan_to_join">掃描 QR 碼加入派對！</string>
   <string name="party_settings">派對設定</string>
   <string name="party_settings_error">無法載入派對設定。</string>
+  <string name="play_from_position">從 %1$s 開始播放</string>
   <string name="playback_speed_dialog_title">播放速度</string>
   <string name="player_autoplay">自動播放</string>
   <string name="player_crossfade">淡入淡出</string>
@@ -443,6 +473,8 @@
   <string name="players_nothing">沒有正在播放的內容</string>
   <string name="players_remote_volume_hint">音量按鈕僅適用於本地端播放器</string>
   <string name="players_select_source">選擇來源</string>
+  <string name="players_show_filtered">顯示已篩選的播放器</string>
+  <string name="players_show_grouped">顯示群組播放器</string>
   <string name="players_swipe_hint">向左或向右滑動以切換播放器</string>
   <string name="players_title">播放器</string>
   <string name="playlist_access_collaborative">協作</string>
@@ -481,6 +513,7 @@
   <string name="quality_dialog_title">訊號鏈</string>
   <string name="queue_autoplay_disable">停用自動播放</string>
   <string name="queue_autoplay_enable">啟用自動播放</string>
+  <string name="queue_autoplay_next">下一步：自動播放</string>
   <string name="queue_browse_library">瀏覽資料庫</string>
   <string name="queue_cannot_play">無法播放此項目</string>
   <string name="queue_clear">清除佇列</string>
@@ -489,18 +522,26 @@
   <string name="queue_dsm_disable">停用音樂不間斷 Don't Stop The Music</string>
   <string name="queue_dsm_enable">啟用音樂不間斷 Don't Stop The Music</string>
   <string name="queue_empty">佇列為空</string>
+  <string name="queue_end_autoplay_off">自動播放已關閉：播放佇列結束後將停止播放。</string>
+  <string name="queue_end_autoplay_on">自動播放會在播放清單結束後繼續播放。</string>
+  <string name="queue_end_autoplay_repeat_locked">重複播放開啟時，自動播放會關閉。</string>
+  <string name="queue_end_endless_mix">無盡音樂：播放時會持續加入更多曲目。</string>
   <string name="queue_ended">播放完畢</string>
+  <string name="queue_endless_mix_of">無盡音樂：</string>
   <string name="queue_error">載入佇列時發生錯誤</string>
   <string name="queue_label">佇列</string>
   <string name="queue_label_with_position">佇列（%1$d/%2$d）</string>
   <string name="queue_loading">載入佇列中…</string>
+  <string name="queue_move_to_end">移至結尾</string>
   <string name="queue_no_items">無項目</string>
   <string name="queue_no_other_players">沒有其他可用的播放器</string>
   <string name="queue_not_loaded">未載入</string>
+  <string name="queue_playing_from">播放來源</string>
   <string name="queue_transfer">傳輸佇列</string>
   <string name="reconnect_dialog_message">與伺服器的連線中斷，正在嘗試重新連線</string>
   <string name="reconnect_dialog_stop">停止嘗試</string>
   <string name="refresh">重新整理</string>
+  <string name="rename_bookmark">重新命名書籤</string>
   <string name="schema_incompatible_dialog_exit">退出</string>
   <string name="schema_incompatible_dialog_message">此應用程式版本過舊，無法連線至此伺服器。請更新應用程式以繼續使用。</string>
   <string name="schema_incompatible_dialog_title">需要更新</string>
@@ -537,7 +578,7 @@
   <string name="settings_about_subtitle">版本資訊與其他內容</string>
   <string name="settings_accent_color">強調色</string>
   <string name="settings_allow_landscape">在所有裝置上允許橫向模式</string>
-  <string name="settings_allow_landscape_hint">實驗性功能：部分畫面在橫向模式下顯示可能會異常。請自行承擔使用風險。</string>
+  <string name="settings_allow_landscape_hint">實驗性功能：部分畫面在橫向模式下顯示可能導致異常顯示。請自行承擔使用風險。</string>
   <string name="settings_app_documentation">應用程式文件 →</string>
   <string name="settings_app_version_info">%1$s 版，版次 %2$s</string>
   <string name="settings_audiophile_mode">發燒友模式</string>
@@ -583,7 +624,7 @@
   <string name="settings_connecting_remote">正在連線至遠端伺服器…</string>
   <string name="settings_connecting_to">正在連線至 %1$s:%2$s…</string>
   <string name="settings_connection">連線</string>
-  <string name="settings_connection_direct">直接</string>
+  <string name="settings_connection_direct">直接連線</string>
   <string name="settings_connection_experimental">實驗功能</string>
   <string name="settings_connection_method">連線方式</string>
   <string name="settings_connection_subtitle">設定與 Music Assistant 伺服器的連線</string>
@@ -596,7 +637,7 @@
   <string name="settings_discovered_server_ha_addon">Home Assistant 附加元件</string>
   <string name="settings_discovered_servers">網路上的伺服器</string>
   <string name="settings_enable_local_player">啟用本地播放器</string>
-  <string name="settings_error_local_network_ios">無法連線至伺服器。iOS 需要存取本地網路的權限 — 若出現提示，請點選允許，或稍後前往設定 &gt; 隱私權與安全性 &gt; 區域網路中開啟。同時請確認裝置與伺服器位於相同網路，然後再試一次。</string>
+  <string name="settings_error_local_network_ios">無法連線至伺服器。iOS 需要存取區域網路權限 — 若出現提示，請點選允許，或稍後前往設定 &gt; 隱私權與安全性 &gt; 區域網路中開啟。同時請確認裝置與伺服器位於相同網路，然後再試一次。</string>
   <string name="settings_error_offline_ios">無法連線至伺服器。請確認位址是否正確，且裝置已連線並與伺服器位於同一網路，然後再試一次。</string>
   <string name="settings_exit_app">退出應用程式</string>
   <string name="settings_forget_server">忘記伺服器</string>
@@ -618,7 +659,7 @@
   <string name="settings_known_user_signed_in">已登入</string>
   <string name="settings_local_network_onboarding_body_ios">當第一次連線到伺服器時，iOS 會要求存取區域網路的權限。請點選允許 — 否則，應用程式將無法找到或連線至伺服器。</string>
   <string name="settings_local_network_onboarding_title_ios">區域網路存取</string>
-  <string name="settings_local_network_prompt_ios">iOS 要求使用本機網路的權限。請點選允許，否則應用程式將無法找到或連線至您的伺服器。</string>
+  <string name="settings_local_network_prompt_ios">iOS 將要求使用區域網路權限。請點選允許，否則應用程式將無法找到或連線至您的伺服器。</string>
   <string name="settings_local_player">Sendspin 播放器</string>
   <string name="settings_local_player_clear_name">清除名稱</string>
   <string name="settings_local_player_disabled">本地播放器（Sendspin 協議）</string>
@@ -675,7 +716,7 @@
   <string name="settings_use_tls">使用 TLS（wss://）</string>
   <string name="settings_use_tls_wss">使用安全連線 (WSS/TLS)</string>
   <string name="settings_user_options">使用者選項</string>
-  <string name="settings_version_info">%1$s 版、架構 %2$s</string>
+  <string name="settings_version_info">%1$s 版、Schema %2$s</string>
   <string name="settings_volume_keys_control_player">音量按鈕控制所選播放器</string>
   <string name="settings_volume_keys_control_player_hint">當應用程式開啟且選取了非本裝置的播放器時，音量按鈕將調整該播放器的音量，而非手機的音量。</string>
   <string name="settings_webrtc_description">無需通訊埠轉發，從任何地方連線</string>
@@ -737,6 +778,7 @@
   <string name="toast_error_import_playlist">匯入播放列表時發生錯誤</string>
   <string name="toast_error_mark_played">標記為已播放時發生錯誤</string>
   <string name="toast_error_mark_unplayed">標記為未播放時發生錯誤</string>
+  <string name="toast_error_provider_action">無法執行該操作</string>
   <string name="toast_favorited_stream_track">已將播放中的歌曲加入收藏</string>
   <string name="toast_marked_played">標記為已播放</string>
   <string name="toast_marked_unplayed">標記為未播放</string>
@@ -745,6 +787,7 @@
   <string name="toast_playlist_file_too_large">播放列表檔案太大</string>
   <string name="toast_playlist_file_unreadable">無法讀取檔案</string>
   <string name="toast_playlist_imported">已匯入 %1$s</string>
+  <string name="toast_provider_action_completed">操作完成</string>
   <string name="transcript_none">沒有逐字稿</string>
   <string name="unsupported_install_description">此伺服器並非透過支援的安裝方式進行安裝。部分功能可能無法正常運作，並且回報的問題可能無法得到支援，可能被關閉。</string>
   <string name="unsupported_install_link">安裝方式</string>
