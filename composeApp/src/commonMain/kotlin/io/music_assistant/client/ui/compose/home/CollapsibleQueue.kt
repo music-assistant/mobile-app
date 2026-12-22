@@ -83,7 +83,6 @@ import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.BookmarkRow
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.NoOverscroll
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.common.icons.PlayIcon
@@ -94,6 +93,7 @@ import io.music_assistant.client.ui.compose.common.items.rememberShareLinkLaunch
 import io.music_assistant.client.ui.compose.common.items.shareLinkMenuOption
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.MenuItem
 import io.music_assistant.client.ui.utils.menuHeightBound
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration

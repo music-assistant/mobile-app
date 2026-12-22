@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.home.players.announcement
+package io.music_assistant.client.ui.utils
 
 import android.Manifest
 import android.content.Context

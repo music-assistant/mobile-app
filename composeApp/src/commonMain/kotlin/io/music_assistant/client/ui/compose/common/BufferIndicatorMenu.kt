@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalInspectionMode
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.player_show_buffer_indicator
 import org.jetbrains.compose.resources.stringResource

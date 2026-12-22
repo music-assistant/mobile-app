@@ -14,8 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import io.music_assistant.client.data.share.DeviceAudioShare
 import io.music_assistant.client.share.AndroidDeviceAudioShare
 import io.music_assistant.client.share.ShareNotificationText
-import io.music_assistant.client.ui.compose.home.players.announcement.MicrophonePermission
-import io.music_assistant.client.ui.compose.home.players.announcement.rememberMicrophonePermission
+import io.music_assistant.client.ui.utils.MicrophonePermission
+import io.music_assistant.client.ui.utils.rememberMicrophonePermission
 import kotlinx.coroutines.CompletableDeferred
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.device_audio_notification_text
