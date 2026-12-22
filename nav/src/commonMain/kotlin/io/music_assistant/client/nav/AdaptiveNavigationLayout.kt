@@ -48,11 +48,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailDefaults
-import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +79,6 @@ import compose.icons.tablericons.GripVertical
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.VerticalBarArea
 import io.music_assistant.client.ui.utils.WindowClass
-import io.music_assistant.client.ui.utils.copy
 import io.music_assistant.client.ui.utils.fadingEdges
 import io.music_assistant.client.ui.utils.menuHeightBound
 import kotlinx.coroutines.launch
@@ -179,18 +174,15 @@ private fun RailLayout(
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
             if (showNavigation) {
-                WideNavigationRail(
-                    modifier = Modifier.width(fold?.start ?: 280.dp),
-                    state = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded),
-                    header = {
+                Surface(modifier = Modifier.width(fold?.start ?: 280.dp)) {
+                    Column(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp)) {
                         SidebarHeader(
                             appName = appName,
                             editState = editState,
                         )
-                    },
-                    contentPadding = WideNavigationRailDefaults.ContentPadding.copy(bottom = 0.dp),
-                ) {
-                    Column {
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
                         SidebarSections(
                             modifier = Modifier.weight(1f),
                             sections = sections,
@@ -198,13 +190,16 @@ private fun RailLayout(
                             editState = editState,
                         )
 
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         if (navFooter != null) {
-                            Box(Modifier.padding(horizontal = 32.dp)) {
+                            Box(Modifier.padding(horizontal = 16.dp)) {
                                 navFooter()
                             }
                         }
                     }
                 }
+
                 if (fold != null) {
                     Spacer(Modifier.width(fold.end - fold.start))
                 }
@@ -218,11 +213,14 @@ private fun RailLayout(
                     // does not draw over the rail.
                     .clipToBounds()
                     // An expanded player keeps its background under the strip and insets its own content.
-                    .padding(end = if (showNavigation) verticalBarArea?.trailingInset ?: 0.dp else 0.dp),
+                    .padding(
+                        end = if (showNavigation) verticalBarArea?.trailingInset ?: 0.dp else 0.dp,
+                    ),
             ) {
                 content(PaddingValues(), false)
             }
         }
+
         if (verticalBarArea != null) {
             VerticalNavigationBar(
                 area = verticalBarArea,
@@ -230,7 +228,9 @@ private fun RailLayout(
                     .align(Alignment.BottomEnd)
                     .padding(end = verticalBarArea.end, bottom = verticalBarArea.bottom),
                 playbackItems = playbackItems,
-                items = sections.first().items.take(maxNavigationBarItems) + listOfNotNull(trailingItem),
+                items = sections.first().items.take(maxNavigationBarItems) + listOfNotNull(
+                    trailingItem,
+                ),
                 moreLabel = moreLabel,
             )
         }
@@ -296,7 +296,7 @@ private fun BarWithDrawerLayout(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (navFooter != null) {
-                    Box(Modifier.padding(horizontal = 32.dp)) {
+                    Box(Modifier.padding(horizontal = 16.dp)) {
                         navFooter()
                     }
                 }
@@ -536,7 +536,8 @@ private fun VerticalNavigationBar(
     val capacity = verticalBarCapacity(area)
     if (capacity == 0) return
     val entries = playbackItems.map { it.toBarEntry() } + items.map { it.toBarEntry() }
-    val visible = if (capacity >= 2 && entries.size <= capacity) entries else entries.take(capacity - 1)
+    val visible =
+        if (capacity >= 2 && entries.size <= capacity) entries else entries.take(capacity - 1)
     val overflow = entries.drop(visible.size)
     var overflowOpen by remember { mutableStateOf(false) }
 
