@@ -66,6 +66,19 @@ class PlayerDataCanPauseContentTest {
     }
 
     @Test
+    fun aRadioStreamStaysStopOnAQueueThatCanPause() {
+        val data = playerData(testRadio(), MediaType.RADIO).let { base ->
+            base.copy(
+                player = base.player.copy(
+                    sources = listOf(PlayerSource(id = base.player.id, canPlayPause = true)),
+                ),
+            )
+        }
+
+        assertFalse(data.canPauseContent, "a radio stream cannot pause, whatever the queue reports")
+    }
+
+    @Test
     fun aQueueSourceWithoutTheFlagKeepsTheMediaDefault() {
         fun withQueueSource(data: PlayerData) =
             data.copy(player = data.player.copy(sources = listOf(PlayerSource(id = data.player.id))))

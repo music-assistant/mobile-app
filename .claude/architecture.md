@@ -581,8 +581,9 @@ actual class PlatformFeature {
   player offers Stop only.
 
   `PlayerData.canPauseContent` reads the flags of the queue source too: a queue whose source reports
-  `can_play_pause = false` (a Web Broadcast station) offers Stop like the web app. A flag the server does not
-  send stays null and keeps the media default, so an older server still gets Pause.
+  `can_play_pause = false` (a Web Broadcast station) offers Stop like the web app. A radio stream stays Stop
+  even when its queue reports that it can pause. A flag the server does not send keeps the media default,
+  so an older server still gets Pause.
 
   A player on an external source has no queue. `mergePlayerDataList` gives it no queue, also not the queue of
   before the source. The controls follow the flags of the source, like the web frontend. `transportState` and
