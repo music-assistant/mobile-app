@@ -163,8 +163,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
             (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
     LaunchedEffect(launchSignInRefused) {
         if (launchSignInRefused) {
-            backStack.clear()
-            backStack.add(Nav.Connect)
+            backStack.replaceIfDifferent(Nav.Connect)
             splashDismissed = true
         }
     }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -95,6 +94,9 @@ import sh.calvin.reorderable.ReorderableColumn
  * tall, narrow windows and a navigation rail instead on wide ones (see [WindowClass.isWide]).
  *
  * When showing a bar, only the first [Section] items (up to [maxNavigationBarItems]) are used.
+ *
+ * @param drawerState The drawer of the narrow layout. The wide layout shows the rail and ignores it
+ * @param moreLabel The overflow button of the vertical bar, which the nav module has no string resources for
  */
 @Composable
 fun AdaptiveNavigationBarLayout(
@@ -102,13 +104,12 @@ fun AdaptiveNavigationBarLayout(
     sections: List<Section>,
     trailingItem: NavigationItem? = null,
     playbackItems: List<PlaybackItem> = emptyList(),
+    navFooter: (@Composable () -> Unit)? = null,
     showNavigation: Boolean = true,
-    // The drawer of the narrow layout. The wide layout shows the rail and ignores it.
     drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
     navigationBarHeight: Dp = 64.dp,
     maxNavigationBarItems: Int = 2,
     menuLabel: String,
-    // The overflow button of the vertical bar, which the nav module has no string resources for.
     moreLabel: String,
     onEdited: ((SidebarEdit) -> Unit)? = null,
     content: @Composable BoxScope.(contentPadding: PaddingValues, drawerOpen: Boolean) -> Unit,
@@ -144,6 +145,7 @@ fun AdaptiveNavigationBarLayout(
             sections = sections,
             trailingItem = trailingItem,
             playbackItems = playbackItems,
+            navFooter = navFooter,
             showNavigation = showNavigation,
             navigationBarHeight = navigationBarHeight,
             menuLabel = menuLabel,
@@ -230,6 +232,7 @@ private fun BarWithDrawerLayout(
     sections: List<Section>,
     trailingItem: NavigationItem?,
     playbackItems: List<PlaybackItem>,
+    navFooter: (@Composable () -> Unit)? = null,
     showNavigation: Boolean,
     navigationBarHeight: Dp,
     menuLabel: String,
@@ -268,6 +271,7 @@ private fun BarWithDrawerLayout(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SidebarSections(
+                    modifier = Modifier.weight(1f),
                     sections = sections,
                     itemOnClick = {
                         scope.launch {
@@ -277,6 +281,12 @@ private fun BarWithDrawerLayout(
                     },
                     editState = editState,
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (navFooter != null) {
+                    navFooter()
+                }
             }
         },
     ) {
@@ -383,6 +393,7 @@ private fun SidebarHeader(
 
 @Composable
 private fun SidebarSections(
+    modifier: Modifier = Modifier,
     sections: List<Section>,
     itemOnClick: (NavigationItem) -> Unit,
     editState: EditableListState?,
@@ -390,7 +401,7 @@ private fun SidebarSections(
     // A checkbox of a fixed item lines up with the checkboxes of the reorderable items.
     val reserveHandle = sections.any { it.reorderable }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             .verticalScroll(rememberScrollState()),
     ) {

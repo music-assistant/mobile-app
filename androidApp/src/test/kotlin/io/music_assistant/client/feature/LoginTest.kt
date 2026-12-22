@@ -17,6 +17,7 @@ import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchApp
 import io.music_assistant.client.support.launchLoggedInApp
+import io.music_assistant.client.support.pages.logout
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.ui.compose.App
 import io.music_assistant.client.utils.currentTimeMillis

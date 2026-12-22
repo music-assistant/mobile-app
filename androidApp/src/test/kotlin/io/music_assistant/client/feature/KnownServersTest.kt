@@ -14,6 +14,8 @@ import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ConnectPage
 import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.assertOnPage
+import io.music_assistant.client.support.pages.disconnect
+import io.music_assistant.client.support.pages.logout
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test
