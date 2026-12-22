@@ -133,6 +133,7 @@ fun AdaptiveNavigationBarLayout(
             sections = sections,
             trailingItem = trailingItem,
             playbackItems = playbackItems,
+            navFooter = navFooter,
             showNavigation = showNavigation,
             editState = editState,
             maxNavigationBarItems = maxNavigationBarItems,
@@ -164,6 +165,7 @@ private fun RailLayout(
     sections: List<Section>,
     trailingItem: NavigationItem?,
     playbackItems: List<PlaybackItem>,
+    navFooter: (@Composable () -> Unit)? = null,
     showNavigation: Boolean,
     editState: EditableListState?,
     maxNavigationBarItems: Int,
@@ -188,11 +190,20 @@ private fun RailLayout(
                     },
                     contentPadding = WideNavigationRailDefaults.ContentPadding.copy(bottom = 0.dp),
                 ) {
-                    SidebarSections(
-                        sections = sections,
-                        itemOnClick = { it.onClick() },
-                        editState = editState,
-                    )
+                    Column {
+                        SidebarSections(
+                            modifier = Modifier.weight(1f),
+                            sections = sections,
+                            itemOnClick = { it.onClick() },
+                            editState = editState,
+                        )
+
+                        if (navFooter != null) {
+                            Box(Modifier.padding(horizontal = 32.dp)) {
+                                navFooter()
+                            }
+                        }
+                    }
                 }
                 if (fold != null) {
                     Spacer(Modifier.width(fold.end - fold.start))
