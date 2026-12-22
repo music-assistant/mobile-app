@@ -9,29 +9,18 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.Card
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,8 +76,6 @@ import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.nav.Section
 import io.music_assistant.client.nav.createNavigationItem
 import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
-import io.music_assistant.client.ui.compose.common.OverflowMenuButton
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.items.LocalProviderMenuActions
@@ -150,7 +136,6 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.app_name
-import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
 import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
@@ -164,7 +149,6 @@ import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.nav_system
 import musicassistantclient.composeapp.generated.resources.not_connected_retry
 import musicassistantclient.composeapp.generated.resources.players_remote_volume_hint
-import musicassistantclient.composeapp.generated.resources.settings_disconnect
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player
 import musicassistantclient.composeapp.generated.resources.volume_keys_in_call
 import musicassistantclient.composeapp.generated.resources.volume_keys_no_volume_control
@@ -519,51 +503,13 @@ fun MainNavigationRoot(
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
             navFooter = {
-                val session = connectionState as? SessionState.Connected
-                if (session != null) {
-                    val (server, username) = session.let {
-                        Pair(
-                            it.connectionData.serverInfo?.baseUrl,
-                            it.connectionData.user?.username,
-                        )
-                    }
-
-                    Card {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text(username ?: "", style = MaterialTheme.typography.bodyMedium)
-                                Text(server ?: "", style = MaterialTheme.typography.bodySmall)
-                            }
-
-                            OverflowMenuButton(
-                                options = listOf(
-                                    OverflowMenuOption(
-                                        title = stringResource(Res.string.settings_disconnect),
-                                        icon = Icons.Default.WifiOff,
-                                        onClick = settingsViewModel::disconnect,
-                                    ),
-                                    OverflowMenuOption(
-                                        title = stringResource(Res.string.auth_logout),
-                                        icon = Icons.AutoMirrored.Default.Logout,
-                                        onClick = authenticationViewModel::logout,
-                                    ),
-                                ),
-                            ) { onClick ->
-                                IconButton(onClick = onClick) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = "Server options",
-                                    )
-                                }
-                            }
-                        }
-                    }
+                val connectionData = (connectionState as? SessionState.Connected)?.connectionData
+                if (connectionData != null) {
+                    CurrentServerInfo(
+                        connectionData = connectionData,
+                        onDisconnect = settingsViewModel::disconnect,
+                        onLogout = authenticationViewModel::logout,
+                    )
                 }
             },
             showNavigation = !playerExpanded,
