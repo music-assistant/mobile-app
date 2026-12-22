@@ -111,7 +111,8 @@ data class ServerPlayerSource(
     @SerialName("id") val id: String? = null,
     @SerialName("name") val name: String = "",
     @SerialName("passive") val passive: Boolean = false,
-    @SerialName("can_play_pause") val canPlayPause: Boolean = false,
+    // null when an older server does not send the flag, so a client keeps its own default.
+    @SerialName("can_play_pause") val canPlayPause: Boolean? = null,
     @SerialName("can_seek") val canSeek: Boolean = false,
     @SerialName("can_next_previous") val canNextPrevious: Boolean = false,
 )

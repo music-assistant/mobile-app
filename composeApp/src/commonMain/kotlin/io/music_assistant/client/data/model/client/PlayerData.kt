@@ -31,15 +31,18 @@ data class PlayerData(
 
     /**
      * False for a source without pause support and for a radio stream, like the web app:
-     * the player then offers Stop instead of Pause.
+     * the player then offers Stop instead of Pause. The flags of the queue's own source entry
+     * count too, so a player whose queue cannot pause (a Web Broadcast station) offers Stop.
      */
     val canPauseContent: Boolean
         get() {
             val track = queueInfo?.currentItem?.track
             val source = externalSource
+            val queuePause = player.queueSource?.canPlayPause
             return when {
                 track is AudioSource -> track.canPlayPause
-                source != null -> source.canPlayPause
+                source != null -> source.canPlayPause == true
+                queuePause != null -> queuePause
                 else -> player.currentMedia?.mediaType != MediaType.RADIO
             }
         }

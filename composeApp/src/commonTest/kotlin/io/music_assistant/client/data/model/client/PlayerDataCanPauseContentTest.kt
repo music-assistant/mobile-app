@@ -52,9 +52,32 @@ class PlayerDataCanPauseContentTest {
     }
 
     @Test
+    fun aQueueSourceFollowsItsOwnFlag() {
+        val data = playerData(testTrack(), MediaType.TRACK)
+        fun withQueueSource(source: PlayerSource) =
+            data.copy(player = data.player.copy(sources = listOf(source)))
+
+        assertFalse(
+            withQueueSource(PlayerSource(id = data.player.id, canPlayPause = false)).canPauseContent,
+        )
+        assertTrue(
+            withQueueSource(PlayerSource(id = data.player.id, canPlayPause = true)).canPauseContent,
+        )
+    }
+
+    @Test
+    fun aQueueSourceWithoutTheFlagKeepsTheMediaDefault() {
+        fun withQueueSource(data: PlayerData) =
+            data.copy(player = data.player.copy(sources = listOf(PlayerSource(id = data.player.id))))
+
+        assertTrue(withQueueSource(playerData(testTrack(), MediaType.TRACK)).canPauseContent)
+        assertFalse(withQueueSource(playerData(testRadio(), MediaType.RADIO)).canPauseContent)
+    }
+
+    @Test
     fun anExternalSourceFollowsItsOwnFlag() {
         val uri = "spotify://audio_source/1"
-        fun onInput(canPause: Boolean) = playerData(mediaType = MediaType.TRACK).let {
+        fun onInput(canPause: Boolean?) = playerData(mediaType = MediaType.TRACK).let {
             it.copy(
                 player = it.player.copy(
                     activeSource = uri,
@@ -65,6 +88,7 @@ class PlayerDataCanPauseContentTest {
 
         assertTrue(onInput(canPause = true).canPauseContent)
         assertFalse(onInput(canPause = false).canPauseContent)
+        assertFalse(onInput(canPause = null).canPauseContent, "a source without the flag only stops")
     }
 
     @Test
