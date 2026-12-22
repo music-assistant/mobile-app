@@ -11,6 +11,7 @@ import io.music_assistant.sendspin.wire.ClientStreamStartMessage
 import io.music_assistant.sendspin.wire.ClientStreamStartPayload
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
+import kotlin.math.abs
 
 /** The format that one `client-stream/start` announces. Chunks refer to it by identity. */
 internal class SourceStreamFormat(
@@ -110,6 +111,9 @@ internal class PcmChunker(private val format: CaptureFormat, chunkMillis: Int = 
     private var pendingMicros = 0L
 
     fun chunk(audio: CapturedAudio): List<EncodedAudio> {
+        // After a pause of the input, the held rest would give its old time to the new audio.
+        val expected = pendingMicros + micros(pending.size)
+        if (pending.isNotEmpty() && abs(audio.captureTimeMicros - expected) > MAX_JUMP_MICROS) pending = ByteArray(0)
         val startMicros = if (pending.isEmpty()) audio.captureTimeMicros else pendingMicros
         val data = if (pending.isEmpty()) audio.pcm else pending + audio.pcm
         if (data.size == chunkBytes) {
@@ -130,6 +134,7 @@ internal class PcmChunker(private val format: CaptureFormat, chunkMillis: Int = 
     private fun micros(bytes: Int): Long = bytes.toLong() / format.bytesPerFrame * MICROS_PER_SECOND / format.sampleRate
 
     private companion object {
+        const val MAX_JUMP_MICROS = 20_000L
         const val CHUNK_MILLIS = 20
         const val MILLIS_PER_SECOND = 1_000
         const val MICROS_PER_SECOND = 1_000_000L

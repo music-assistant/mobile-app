@@ -29,6 +29,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 - A seek and a hold no longer click on Android. The player ramps up the first 10 ms of PCM after a
   discontinuity, and `AudioTrackSink.pause` waits 50 ms for the fade of the mixer, because the
   flush that follows cut it.
+- The PCM source stream keeps the correct time after a pause of the input. Before, the audio that
+  waited for a full chunk gave its old time to the audio after the pause, so the server dropped it.
 - The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
