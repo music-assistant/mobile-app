@@ -208,7 +208,8 @@ The `SystemAudioOutput` extension lists the players in the AirPlay menu of iOS 2
 - The extension has the entitlement `com.apple.developer.media-device-extension`. Your account must be able to use it.
 - A Release build with `MA_SIGNING_STYLE = Manual` needs a second profile with the name "Music Assistant System Audio Output App Store".
 - Do not add the value of the entitlement to the app itself. The app then cannot play audio.
-- The app and the extension share the Keychain group `<MA_BUNDLE_ID>.shared`. An unsigned build has no Keychain groups, so the feature needs a signed build on a device.
+- The app and the extension share the Keychain group `<MA_BUNDLE_ID>.shared`. An unsigned build has no Keychain groups, so the feature needs a signed build.
+- The simulator SDK does not have the `MediaDevice` framework, so a simulator build never contains the extension. Use a device.
 
 ### Xcode Cloud
 

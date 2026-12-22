@@ -443,7 +443,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# The extension is off by default (MA_SYSTEM_AUDIO_OUTPUT in Config.xcconfig).\nif [ \"$MA_SYSTEM_AUDIO_OUTPUT_ENABLED\" != \"YES\" ] || [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then\n  exit 0\nfi\nset -e\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\ncd \"$SRCROOT/..\"\n# Always the release framework: iOS gives an extension little memory, and the debug framework\n# also needs WebRTC.framework.\ncase \"$PLATFORM_NAME\" in\n  *simulator*) ./gradlew :system-audio-output:linkReleaseFrameworkIosSimulatorArm64 ;;\n  *) ./gradlew :system-audio-output:linkReleaseFrameworkIosArm64 ;;\nesac\n";
+			shellScript = "# The extension is off by default (MA_SYSTEM_AUDIO_OUTPUT in Config.xcconfig).\nif [ \"$MA_SYSTEM_AUDIO_OUTPUT_ENABLED\" != \"YES\" ] || [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then\n  exit 0\nfi\nset -e\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\ncd \"$SRCROOT/..\"\n# Always the release framework: iOS gives an extension little memory, and the debug framework\n# also needs WebRTC.framework.\n./gradlew :system-audio-output:linkReleaseFrameworkIosArm64\n";
 		};
 		A0D100000000000000000214 /* Copy the build number of the app */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -761,8 +761,8 @@
 				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_SOURCES)";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../system-audio-output/build/bin/$(MA_KOTLIN_TARGET)/releaseFramework",
-					"$(SRCROOT)/Frameworks/WebRTC.xcframework/$(MA_WEBRTC_SLICE)",
+					"$(SRCROOT)/../system-audio-output/build/bin/iosArm64/releaseFramework",
+					"$(SRCROOT)/Frameworks/WebRTC.xcframework/ios-arm64",
 				);
 				INFOPLIST_FILE = SystemAudioOutput/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
@@ -795,8 +795,8 @@
 				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_SOURCES)";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../system-audio-output/build/bin/$(MA_KOTLIN_TARGET)/releaseFramework",
-					"$(SRCROOT)/Frameworks/WebRTC.xcframework/$(MA_WEBRTC_SLICE)",
+					"$(SRCROOT)/../system-audio-output/build/bin/iosArm64/releaseFramework",
+					"$(SRCROOT)/Frameworks/WebRTC.xcframework/ios-arm64",
 				);
 				INFOPLIST_FILE = SystemAudioOutput/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;

@@ -48,7 +48,9 @@ MA_RELEASE_SIGN_STYLE = $(MA_SIGN_STYLE_$(MA_RELEASE_SIGNING))
 MA_RELEASE_SIGN_IDENTITY = $(MA_SIGN_IDENTITY_$(MA_RELEASE_SIGNING))
 MA_RELEASE_SIGN_PROFILE = $(MA_SIGN_PROFILE_$(MA_RELEASE_SIGNING))
 
-MA_SYSTEM_AUDIO_OUTPUT_ENABLED = $(MA_SYSTEM_AUDIO_OUTPUT:default=NO)
+// The simulator SDK has no MediaDevice framework, so a simulator build never has the extension.
+MA_SYSTEM_AUDIO_OUTPUT_ENABLED = NO
+MA_SYSTEM_AUDIO_OUTPUT_ENABLED[sdk=iphoneos*] = $(MA_SYSTEM_AUDIO_OUTPUT:default=NO)
 // While it is off, the extension target compiles nothing and the app does not embed it.
 MA_EXCLUDED_PRODUCT_NO = SystemAudioOutput.appex
 MA_EXCLUDED_PRODUCT_YES =
@@ -63,9 +65,5 @@ MA_SHARED_KEYCHAIN_GROUP = $(MA_KEYCHAIN_GROUP_$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED)
 MA_AUDIO_OUTPUT_PROFILE_Manual = Music Assistant System Audio Output App Store
 MA_AUDIO_OUTPUT_PROFILE_Automatic =
 MA_AUDIO_OUTPUT_RELEASE_PROFILE = $(MA_AUDIO_OUTPUT_PROFILE_$(MA_RELEASE_SIGNING))
-MA_KOTLIN_TARGET[sdk=iphoneos*] = iosArm64
-MA_KOTLIN_TARGET[sdk=iphonesimulator*] = iosSimulatorArm64
-MA_WEBRTC_SLICE[sdk=iphoneos*] = ios-arm64
-MA_WEBRTC_SLICE[sdk=iphonesimulator*] = ios-arm64_x86_64-simulator
 
 #include? "Local.xcconfig"
