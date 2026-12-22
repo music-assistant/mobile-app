@@ -45,13 +45,24 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     private var active: Set<UUID> = []
     private var activatedAt = ContinuousClock.now
     private var isDiscovering = false
+    /// The devices that iOS knows from this discovery.
+    private var announced: [MediaOutputDevice] = []
     /// iOS starts and stops the delivery for each player, but one stream has the audio of all.
     private var deliveries = 0
     private var shutdown: Task<Void, Never>?
     private let ring: AudioRingRef = AudioRingCreate(48_000)
     private var pump: AudioPump?
 
-    required init() {}
+    required init() {
+        // As in the app: the lines are readable in the system log of a debug build only.
+        AudioOutput.companion.logTo { line in
+            #if DEBUG
+            logger.notice("\(line, privacy: .public)")
+            #else
+            logger.notice("\(line, privacy: .private)")
+            #endif
+        }
+    }
 
     // MARK: Discovery
 
@@ -62,7 +73,8 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
             return
         }
         isDiscovering = true
-        devices.forEach(routingManager.foundDevice)
+        announced = []
+        announce()
         loadPlayers()
     }
 
@@ -80,8 +92,21 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
             let routes = found.map(Route.init)
             // An active player stays in the list also when the server does not give it for a moment.
             players = routes + players.filter { old in self.active.contains(old.id) && !routes.contains { $0.id == old.id } }
-            if isDiscovering { routingManager.updateDevices(devices) }
+            announce()
         }
+    }
+
+    /// iOS ignores an update of a device that it does not know from `foundDevice`.
+    private func announce() {
+        guard isDiscovering else { return }
+        let devices = devices
+        let current = Set(devices.map(\.id))
+        announced.filter { !current.contains($0.id) }.forEach(routingManager.lostDevice)
+        let known = Set(announced.map(\.id))
+        devices.filter { !known.contains($0.id) }.forEach(routingManager.foundDevice)
+        routingManager.updateDevices(devices)
+        announced = devices
+        logger.notice("\(devices.count) players in the menu")
     }
 
     private var devices: [MediaOutputDevice] {

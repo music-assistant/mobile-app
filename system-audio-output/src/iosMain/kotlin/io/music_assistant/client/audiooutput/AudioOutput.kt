@@ -1,6 +1,8 @@
 package io.music_assistant.client.audiooutput
 
+import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import io.music_assistant.client.api.Request
@@ -17,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -63,11 +66,20 @@ class AudioOutput private constructor(
         if (source != null) return
         source = AudioOutputSource(
             server = server,
-            pair = { token -> api.send(pairRequest(token)) },
+            pair = ::pair,
             scope = scope,
         ) { config, approvePairing ->
             AudioOutputSource.sendspinClient(config, approvePairing, store.sendspinKeys, http, server.appVersion, scope)
         }.also { it.start(::play) }
+    }
+
+    /** The server refuses the request until it has the new player in its list. */
+    private suspend fun pair(token: String) {
+        repeat(PAIR_ATTEMPTS) {
+            attempt("pairing") { api.send(pairRequest(token)) }?.let { return }
+            delay(PAIR_RETRY_MILLIS)
+        }
+        error("The server does not pair this device")
     }
 
     fun deselect(playerId: String) = selection.remove(playerId)
@@ -117,6 +129,8 @@ class AudioOutput private constructor(
     }
 
     companion object {
+        private const val PAIR_ATTEMPTS = 5
+        private const val PAIR_RETRY_MILLIS = 500L
         private const val PAIR_WEB_PLAYER_COMMAND = "sendspin/pair_web_player"
 
         /** Null while the app has the feature off, or has no server that the extension can use. */
@@ -124,6 +138,14 @@ class AudioOutput private constructor(
             val store = AudioOutputStore.keychain(accessGroup)
             return store.server?.let { AudioOutput(store, it) }
         }
+
+        /** Sends the log lines to [write]. The default writer makes each line private in the system log. */
+        fun logTo(write: (String) -> Unit) = Logger.setLogWriters(
+            object : LogWriter() {
+                override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) =
+                    write(listOfNotNull("$severity $tag: $message", throwable?.toString()).joinToString(" - "))
+            },
+        )
 
         private fun pairRequest(token: String) = Request(
             command = PAIR_WEB_PLAYER_COMMAND,

@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -32,6 +33,9 @@ class AudioOutputSourceTest {
         override fun hold(held: Boolean) = Unit
         override fun checkConnection() = Unit
 
+        /** The player role of each connection, and null for each goodbye. */
+        val connections = mutableListOf<Boolean?>()
+
         fun connected(source: SourceStatus) {
             state.value = PlayerState.Connected("phone", "MA", ClockQuality.Good, AudioStatus.IDLE, source)
         }
@@ -48,8 +52,21 @@ class AudioOutputSourceTest {
         ),
         pair = { pairings += it },
         scope = backgroundScope,
-    ) { config, approve -> FakeClient(config, approve).also { client = it } }
-        .also { it.start(ready::add) }
+    ) { config, approve ->
+        FakeClient(config, approve).also { fake ->
+            client = fake
+            backgroundScope.launch {
+                config.collect {
+                    fake.connections += it?.player
+                    fake.state.value = if (it == null) PlayerState.Disabled else PlayerState.Connecting(0)
+                }
+            }
+        }
+    }
+        .also {
+            it.start(ready::add)
+            runCurrent()
+        }
 
     @Test
     fun aPairedDeviceOffersTheSourceOnly() = runTest {
@@ -68,6 +85,7 @@ class AudioOutputSourceTest {
     fun anUnknownDevicePairsAsAPlayerAndThenDropsThePlayer() = runTest {
         start()
         client.approvePairing("first")
+        runCurrent()
         assertEquals(true, client.config.value?.player, "the server pairs a player only")
         assertEquals(emptyList(), pairings)
 
@@ -78,9 +96,9 @@ class AudioOutputSourceTest {
         runCurrent()
         assertEquals(false, client.config.value?.player)
         assertEquals(emptyList(), ready, "nothing plays on the connection that ends")
+        // Without a goodbye the server takes the player for the source that it knows.
+        assertEquals(listOf(false, null, true, null, false), client.connections)
 
-        client.state.value = PlayerState.Connecting(0)
-        runCurrent()
         client.connected(SourceStatus.Ready)
         runCurrent()
         assertEquals(listOf("phone"), ready)

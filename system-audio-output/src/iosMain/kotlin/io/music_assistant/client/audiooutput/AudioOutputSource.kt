@@ -26,6 +26,7 @@ import kotlinx.cinterop.convert
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -57,7 +57,8 @@ internal object HostClock : MonotonicClock {
  * The connection offers the source role only, so the server shows no second player for the phone.
  * But `sendspin/pair_web_player` pairs a player only. So while the server does not know this
  * device, the connection also offers a player that is silent, and the player goes when the server
- * accepts the source.
+ * accepts the source. Each of the two changes is a goodbye and a new connection: the server keeps
+ * the kind of a client (source or player) over a reconnect, and refuses to pair a source.
  */
 internal class AudioOutputSource(
     server: AudioOutputServer,
@@ -91,6 +92,7 @@ internal class AudioOutputSource(
     )
 
     private val client = createPlayer(config, ::onPairingToken)
+    private var roleChange: Job? = null
 
     /** Plays the source again; null unless the server stopped the stream on this connection. */
     private var resume: (() -> Unit)? = null
@@ -133,11 +135,25 @@ internal class AudioOutputSource(
     }
 
     private suspend fun onPairingToken(token: String) {
-        // The change of the role restarts the connection, which asks again with a new token.
+        // The new connection asks again, as a player.
         if (config.value?.player == true) pair(token) else setPlayer(true)
     }
 
-    private fun setPlayer(player: Boolean) = config.update { it?.copy(player = player) }
+    /** Runs in [scope], because the end of the connection cancels the caller. */
+    private fun setPlayer(player: Boolean) {
+        if (roleChange?.isActive == true) return
+        roleChange = scope.launch {
+            val next = config.value?.copy(player = player) ?: return@launch
+            log.i { "New connection, player=$player" }
+            sayGoodbye()
+            config.value = next
+        }
+    }
+
+    private suspend fun sayGoodbye() {
+        config.value = null
+        withTimeoutOrNull(STOP_MILLIS) { client.state.first { it is PlayerState.Disabled } }
+    }
 
     /** [silent] tells that every sample of [block] is zero. Call it from one thread. */
     fun push(block: CapturedAudio, silent: Boolean) {
@@ -154,8 +170,8 @@ internal class AudioOutputSource(
 
     /** Says goodbye to the server. */
     suspend fun stop() {
-        config.value = null
-        withTimeoutOrNull(STOP_MILLIS) { client.state.first { it is PlayerState.Disabled } }
+        roleChange?.cancel()
+        sayGoodbye()
     }
 
     companion object {
