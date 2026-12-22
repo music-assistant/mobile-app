@@ -17,6 +17,7 @@ import io.music_assistant.client.support.pages.assertOnPage
 import io.music_assistant.client.support.pages.assertReconnectingBanner
 import io.music_assistant.client.support.pages.clickBack
 import io.music_assistant.client.support.pages.clickOnMedia
+import io.music_assistant.client.support.pages.disconnect
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.support.withGate
 import io.music_assistant.client.ui.compose.home.HomeScreenSemantics

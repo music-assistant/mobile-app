@@ -10,6 +10,7 @@ import io.music_assistant.client.support.launchApp
 import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.SendspinSettingsPage
 import io.music_assistant.client.support.pages.clickBack
+import io.music_assistant.client.support.pages.logout
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test
@@ -91,7 +92,8 @@ class SendspinOnboardingTest {
 
         // The user turns the local player off again and signs in manually once more.
         settings.setSendspinEnabled(false)
-        discover.logout()
+        discover
+            .logout()
             .login(
                 serviceClient.username,
                 serviceClient.password,

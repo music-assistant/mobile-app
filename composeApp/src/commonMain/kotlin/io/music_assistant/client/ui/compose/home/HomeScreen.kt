@@ -10,12 +10,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,13 +39,10 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.ui.compose.ScreenSemantics
-import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
 import io.music_assistant.client.ui.compose.common.CenteredProgress
 import io.music_assistant.client.ui.compose.common.CenteredText
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.EditableRow
-import io.music_assistant.client.ui.compose.common.OverflowMenuButton
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.UnsupportedInstallCard
 import io.music_assistant.client.ui.compose.common.items.CategoryRow
 import io.music_assistant.client.ui.compose.common.items.ItemCategory
@@ -57,19 +51,16 @@ import io.music_assistant.client.ui.compose.common.moveToEnabledBoundary
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
-import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.ui.utils.toDisplayString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.discover_shortcuts
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.refresh
-import musicassistantclient.composeapp.generated.resources.settings_disconnect
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -83,8 +74,6 @@ fun HomeScreen(
     actionsViewModel: ActionsViewModel,
     state: HomeScreenState,
     onOpenSettings: () -> Unit,
-    authenticationViewModel: AuthenticationViewModel,
-    settingsViewModel: SettingsViewModel,
 ) {
     val homeScreenState by homeScreenViewModel.state.collectAsStateWithLifecycle()
     val unsupportedInstallServerId by homeScreenViewModel.unsupportedInstallServerId.collectAsStateWithLifecycle()
@@ -121,8 +110,6 @@ fun HomeScreen(
             HomeTopBar(
                 editMode = editMode,
                 onRefresh = { homeScreenViewModel.loadData() },
-                onDisconnect = { settingsViewModel.disconnect() },
-                onLogout = { authenticationViewModel.logout() },
                 onToggleEditMode = {
                     if (editMode) {
                         homeScreenViewModel.saveHomeRows(items.map { (row, visible) -> row.id to visible })
@@ -279,8 +266,6 @@ private const val SHORTCUTS_CATEGORY_ID = "shortcuts"
 private fun HomeTopBar(
     editMode: Boolean,
     onRefresh: () -> Unit,
-    onDisconnect: () -> Unit,
-    onLogout: () -> Unit,
     onToggleEditMode: () -> Unit,
 ) {
     TopAppBar(
@@ -305,28 +290,6 @@ private fun HomeTopBar(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(Res.string.refresh),
-                    )
-                }
-            }
-
-            OverflowMenuButton(
-                options = listOf(
-                    OverflowMenuOption(
-                        title = stringResource(Res.string.settings_disconnect),
-                        icon = Icons.Default.WifiOff,
-                        onClick = onDisconnect,
-                    ),
-                    OverflowMenuOption(
-                        title = stringResource(Res.string.auth_logout),
-                        icon = Icons.AutoMirrored.Default.Logout,
-                        onClick = onLogout,
-                    ),
-                ),
-            ) { onClick ->
-                IconButton(onClick = onClick) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Server options",
                     )
                 }
             }

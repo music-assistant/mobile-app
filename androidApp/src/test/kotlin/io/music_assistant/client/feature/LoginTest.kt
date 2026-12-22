@@ -8,6 +8,7 @@ import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.launchApp
 import io.music_assistant.client.support.launchLoggedInApp
+import io.music_assistant.client.support.pages.logout
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test

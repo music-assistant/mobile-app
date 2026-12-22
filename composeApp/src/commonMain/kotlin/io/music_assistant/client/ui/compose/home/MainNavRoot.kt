@@ -16,10 +16,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -75,6 +80,9 @@ import io.music_assistant.client.nav.PlaybackItem
 import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.nav.Section
 import io.music_assistant.client.nav.createNavigationItem
+import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
+import io.music_assistant.client.ui.compose.common.OverflowMenuButton
+import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.items.LocalProviderMenuActions
@@ -121,6 +129,7 @@ import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
 import io.music_assistant.client.ui.compose.search.SearchViewModel
+import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.WindowClass
@@ -134,6 +143,7 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.app_name
+import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
 import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
@@ -147,6 +157,7 @@ import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.nav_system
 import musicassistantclient.composeapp.generated.resources.not_connected_retry
 import musicassistantclient.composeapp.generated.resources.players_remote_volume_hint
+import musicassistantclient.composeapp.generated.resources.settings_disconnect
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player
 import musicassistantclient.composeapp.generated.resources.volume_keys_in_call
 import musicassistantclient.composeapp.generated.resources.volume_keys_no_volume_control
@@ -172,6 +183,8 @@ fun MainNavigationRoot(
     queueDjViewModel: QueueDjViewModel = koinViewModel(),
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
+    settingsViewModel: SettingsViewModel = koinViewModel(),
+    authenticationViewModel: AuthenticationViewModel = koinViewModel(),
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -498,6 +511,29 @@ fun MainNavigationRoot(
             // The full player has its own transport and player chip, so the bar keeps to navigation.
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
+            navFooter = {
+                OverflowMenuButton(
+                    options = listOf(
+                        OverflowMenuOption(
+                            title = stringResource(Res.string.settings_disconnect),
+                            icon = Icons.Default.WifiOff,
+                            onClick = settingsViewModel::disconnect,
+                        ),
+                        OverflowMenuOption(
+                            title = stringResource(Res.string.auth_logout),
+                            icon = Icons.AutoMirrored.Default.Logout,
+                            onClick = authenticationViewModel::logout,
+                        ),
+                    ),
+                ) { onClick ->
+                    IconButton(onClick = onClick) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Server options",
+                        )
+                    }
+                }
+            },
             showNavigation = !playerExpanded,
             drawerState = drawerState,
             menuLabel = stringResource(Res.string.nav_menu),
@@ -745,8 +781,6 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 state = screenState,
                 onOpenSettings = goToSettings,
-                authenticationViewModel = koinViewModel(),
-                settingsViewModel = koinViewModel(),
             )
         }
 
