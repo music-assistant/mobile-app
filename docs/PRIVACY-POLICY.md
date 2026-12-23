@@ -85,7 +85,7 @@ If you tap an external link — such as **"Learn More"** (which opens `music-ass
 
 - ❌ Analytics or usage statistics
 - ❌ Location data
-- ❌ Contacts, calendars, photos, or files
+- ❌ Contacts, calendars, photos, or files, except a microphone calibration file that you add yourself
 - ❌ Microphone audio, except a spoken announcement that you send yourself or a room measurement that you start (see below)
 - ❌ Advertising identifiers
 - ❌ Any personal profile about you
