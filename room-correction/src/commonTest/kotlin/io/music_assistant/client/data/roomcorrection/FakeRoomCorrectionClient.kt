@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
@@ -47,6 +48,9 @@ internal class FakeRoomCorrectionClient(val results: MutableMap<String, String?>
 
     override suspend fun sendRequest(request: Request): Result<Answer> {
         sent += request
+        if (request.command.startsWith("room_correction/")) {
+            assertTrue(request.showsOwnError, "${request.command} shows its error twice")
+        }
         if (request.command in failures) return Result.failure(IllegalStateException("refused ${request.command}"))
         if (request.command in unknown) {
             return answer {
