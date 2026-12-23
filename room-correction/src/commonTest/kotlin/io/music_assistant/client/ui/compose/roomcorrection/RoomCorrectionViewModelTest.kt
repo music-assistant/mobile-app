@@ -90,6 +90,18 @@ class RoomCorrectionViewModelTest {
     )
 
     @Test
+    fun `a stalled screen never holds up the events of an open measurement`() = runTest {
+        val viewModel = viewModel(main = StandardTestDispatcher(testScheduler))
+        val session = """{"session_id": "s1", "player_id": "player", "state": "result"}"""
+
+        // The screen's thread gets no turn until all events are sent.
+        assertTrue(List(30) { sessionEvent(session) }.all { client.eventFlow.tryEmit(it) })
+        runCurrent()
+
+        assertEquals("s1", viewModel.state.value.open?.sessionId)
+    }
+
+    @Test
     fun `a stalled screen never holds up the events of its measurement`() = runTest {
         val viewModel = viewModel(main = StandardTestDispatcher(testScheduler))
         viewModel.start()
