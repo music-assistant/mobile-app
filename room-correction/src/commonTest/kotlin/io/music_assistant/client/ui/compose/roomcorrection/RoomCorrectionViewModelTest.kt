@@ -16,6 +16,8 @@ import io.music_assistant.client.webrtc.model.RemoteId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -54,8 +56,10 @@ class RoomCorrectionViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): RoomCorrectionViewModel {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.viewModel(
+        main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ): RoomCorrectionViewModel {
+        Dispatchers.setMain(main)
         return RoomCorrectionViewModel("player", client) { scope ->
             RoomCorrectionCapture(scope, client, microphone) { FakeCaptureLink().also { links += it } }
         }.also { runCurrent() }
@@ -71,13 +75,26 @@ class RoomCorrectionViewModelTest {
     private fun sentArgs(command: String, name: String) =
         sent(command).map { it.args!!.getValue(name).jsonPrimitive.content }
 
-    private suspend fun emitSession(session: String) {
-        val event = RoomCorrectionSessionUpdatedEvent(
-            EventType.ROOM_CORRECTION_SESSION_UPDATED,
-            "s1",
-            myJson.decodeFromString(session),
-        )
-        client.eventFlow.emit(event)
+    private suspend fun emitSession(session: String) = client.eventFlow.emit(sessionEvent(session))
+
+    private fun sessionEvent(session: String) = RoomCorrectionSessionUpdatedEvent(
+        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+        "s1",
+        myJson.decodeFromString(session),
+    )
+
+    @Test
+    fun `a stalled screen never holds up the events of its measurement`() = runTest {
+        val viewModel = viewModel(main = StandardTestDispatcher(testScheduler))
+        viewModel.start()
+        runCurrent()
+        val states = List(30) { "waiting_for_mic" } + "level"
+
+        // The screen's thread gets no turn until all events are sent.
+        assertTrue(states.all { client.eventFlow.tryEmit(sessionEvent("""{"session_id": "s1", "state": "$it"}""")) })
+        runCurrent()
+
+        assertEquals(RoomCorrectionState.LEVEL, viewModel.state.value.session?.state)
     }
 
     @Test

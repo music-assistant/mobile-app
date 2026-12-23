@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.api.followEvents
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
@@ -15,7 +16,6 @@ import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -295,13 +295,12 @@ internal class RoomCorrectionViewModel(
     private fun follow(sessionId: String) {
         following?.cancel()
         following = scope.launch {
-            // Undispatched, so the events are followed before any get below is sent.
-            launch(start = CoroutineStart.UNDISPATCHED) {
+            // Followed before any get below is sent.
+            followEvents(
                 apiClient.events
                     .filterIsInstance<RoomCorrectionSessionUpdatedEvent>()
-                    .filter { it.objectId == sessionId }
-                    .collect { event -> showSession(event.data) }
-            }
+                    .filter { it.objectId == sessionId },
+            ) { showSession(it.data) }
             // Events sent while the connection was down are lost.
             apiClient.isReadyForCommands.drop(1).filter { it }.collect {
                 val answer = apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()
