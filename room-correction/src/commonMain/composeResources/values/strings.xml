@@ -67,6 +67,7 @@
   <string name="room_correction_replace_title">Start a new measurement?</string>
   <string name="room_correction_save">Save</string>
   <string name="room_correction_start_measuring">Start measuring</string>
+  <string name="room_correction_stay_here">Stay here</string>
   <string name="room_correction_step">Step %1$d of %2$d: %3$s</string>
   <string name="room_correction_step_volume">Volume</string>
   <string name="room_correction_stop">Stop</string>
