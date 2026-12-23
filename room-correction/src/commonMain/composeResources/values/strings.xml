@@ -43,7 +43,7 @@
   <string name="room_correction_delete_title">Delete %1$s?</string>
   <string name="room_correction_full_range">Correct more than the bass</string>
   <string name="room_correction_full_range_hint">Corrects the higher notes too, even after only one or two spots.</string>
-  <string name="room_correction_strong_correction">Correct more strongly</string>
+  <string name="room_correction_strong_correction">Stronger correction</string>
   <string name="room_correction_strong_correction_hint">Corrects every measured note and cuts deeper, also where the measurement is less sure.</string>
   <string name="room_correction_dip_lift">Fill wide dips</string>
   <string name="room_correction_dip_lift_hint">Fills wide dips a little more.</string>
