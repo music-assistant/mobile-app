@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.music_assistant.client.data.model.server.roomcorrection.OPTION_VIRTUAL_BASS
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.SOUND_BRIGHT
 import io.music_assistant.client.data.model.server.roomcorrection.SOUND_MAX_DB
 import io.music_assistant.client.data.model.server.roomcorrection.SOUND_NEUTRAL
@@ -34,13 +36,25 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_sound_warm_hint
 import musicassistantclient.room_correction.generated.resources.room_correction_tone
 import musicassistantclient.room_correction.generated.resources.room_correction_treble
+import musicassistantclient.room_correction.generated.resources.room_correction_virtual_bass
+import musicassistantclient.room_correction.generated.resources.room_correction_virtual_bass_hint
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-/** The character of the sound, one of [presets], and the bass and treble on top of it. */
+/**
+ * The character of the sound, one of [presets], and the bass and treble on top of it. The [virtualBass] switch is left
+ * out while null.
+ */
 @Composable
-internal fun SoundCard(sound: Sound, presets: List<String>, onChange: (Sound) -> Unit, enabled: Boolean = true) {
+internal fun SoundCard(
+    sound: Sound,
+    presets: List<String>,
+    virtualBass: Boolean?,
+    onChange: (Sound) -> Unit,
+    onVirtualBass: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
     StepCard {
         FieldLabel(stringResource(Res.string.room_correction_character))
         Segments(
@@ -58,12 +72,25 @@ internal fun SoundCard(sound: Sound, presets: List<String>, onChange: (Sound) ->
         ShelfSlider(stringResource(Res.string.room_correction_treble), sound.trebleDb, enabled) {
             onChange(sound.copy(trebleDb = it))
         }
+        virtualBass?.let {
+            SwitchSetting(
+                title = stringResource(Res.string.room_correction_virtual_bass),
+                hint = stringResource(Res.string.room_correction_virtual_bass_hint),
+                checked = it,
+                onCheckedChange = onVirtualBass,
+                enabled = enabled,
+            )
+        }
     }
 }
 
 /** The characters to offer. [reference] offers Reference, which also shows while it is [selected]. */
 internal fun shownPresets(reference: Boolean, selected: String): List<String> =
     SOUND_PRESETS.keys.filter { it != SOUND_REFERENCE || reference || it == selected }
+
+/** Whether the [options] play virtual bass, null when the [result] does not offer it. */
+internal fun shownVirtualBass(result: RoomCorrectionSession.CorrectionResult, options: Map<String, Boolean>): Boolean? =
+    (options[OPTION_VIRTUAL_BASS] == true).takeIf { OPTION_VIRTUAL_BASS in result.availableOptions }
 
 /** A shelf from -[SOUND_MAX_DB] to [SOUND_MAX_DB] dB that sends its value once the slider is let go. */
 @Composable
