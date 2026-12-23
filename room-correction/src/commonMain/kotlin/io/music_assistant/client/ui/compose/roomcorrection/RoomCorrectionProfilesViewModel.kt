@@ -44,10 +44,6 @@ internal class RoomCorrectionProfilesViewModel(
         /** Null while room correction is off. */
         val active: RoomCorrectionProfile?
             get() = profiles?.firstOrNull { it.profileId == profileId }?.takeIf { enabled }
-
-        /** The profile the switch in the player menu turns on. */
-        val chosen: RoomCorrectionProfile?
-            get() = profiles?.firstOrNull { it.profileId == profileId } ?: profiles?.firstOrNull()
     }
 
     private val _state = MutableStateFlow(State())
@@ -91,13 +87,6 @@ internal class RoomCorrectionProfilesViewModel(
         val enabled = profileId != null
         _state.update { it.copy(enabled = enabled, profileId = profileId ?: it.profileId, error = null) }
         set(enabled, profileId)
-    }
-
-    /** Turns room correction on with the profile chosen last, or off. */
-    fun setEnabled(enabled: Boolean) {
-        val profileId = _state.value.chosen?.profileId ?: return
-        _state.update { it.copy(enabled = enabled, profileId = profileId, error = null) }
-        set(enabled, profileId.takeIf { enabled })
     }
 
     fun rename(profileId: String, name: String) {
