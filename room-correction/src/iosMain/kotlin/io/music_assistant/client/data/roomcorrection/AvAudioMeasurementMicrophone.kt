@@ -205,8 +205,11 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
     private fun NSNotification?.number(key: String?): ULong? =
         (this?.userInfo?.get(key) as? NSNumber)?.unsignedLongValue
 
-    /** Saves what [record] changes on [session], and returns what puts it back. */
-    private fun saveSession(session: AVAudioSession): () -> Unit {
+    /**
+     * Saves what [record] changes on [session], and returns what puts it back. Playback that starts meanwhile sets its
+     * own category and maybe another rate, which stay.
+     */
+    internal fun saveSession(session: AVAudioSession): () -> Unit {
         val category = session.category
         val mode = session.mode
         val options = session.categoryOptions
@@ -214,10 +217,14 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
         val sounds = session.allowHapticsAndSystemSoundsDuringRecording
         val rate = session.preferredSampleRate
         return {
-            runCatching { attempt { session.setPreferredSampleRate(rate, it) } }
+            if (session.preferredSampleRate == MEASUREMENT_SAMPLE_RATE.toDouble()) {
+                runCatching { attempt { session.setPreferredSampleRate(rate, it) } }
+            }
             runCatching { attempt { session.setAllowHapticsAndSystemSoundsDuringRecording(sounds, it) } }
             runCatching { attempt { session.setPreferredInput(input, it) } }
-            runCatching { attempt { session.setCategory(category, mode, options, it) } }
+            if (session.category == AVAudioSessionCategoryPlayAndRecord && session.mode == AVAudioSessionModeMeasurement) {
+                runCatching { attempt { session.setCategory(category, mode, options, it) } }
+            }
         }
     }
 
