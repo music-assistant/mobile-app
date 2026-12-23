@@ -113,13 +113,12 @@ internal class RoomCorrectionViewModel(
             }
         }
         scope.launch {
-            // Undispatched, so the events are followed before the list below is sent.
-            launch(start = CoroutineStart.UNDISPATCHED) {
+            // Followed before the list below is sent.
+            followEvents(
                 apiClient.events
                     .filterIsInstance<RoomCorrectionSessionUpdatedEvent>()
-                    .filter { it.data.playerId == playerId && state.value.session == null }
-                    .collect { event -> showOpen(event.data) }
-            }
+                    .filter { it.data.playerId == playerId },
+            ) { if (state.value.session == null) showOpen(it.data) }
             // Events sent while the connection was down are lost.
             apiClient.isReadyForCommands.filter { it }.collect { loadOpen() }
         }
