@@ -2,7 +2,6 @@ package io.music_assistant.client.ui.compose.roomcorrection
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,7 +18,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The room correction of [playerId] with a switch once it has a profile. [onOpen] opens its profiles. */
+/** The room correction that [playerId] plays. [onOpen] opens its profiles. */
 public fun roomCorrectionMenuEntry(playerId: String, onOpen: () -> Unit): OverflowMenuEntry =
     OverflowMenuContent { onClose -> RoomCorrectionMenuItem(playerId, onOpen, onClose) }
 
@@ -31,13 +30,8 @@ private fun RoomCorrectionMenuItem(playerId: String, onOpen: () -> Unit, onClose
     val state by viewModel.state.collectAsStateWithLifecycle()
     OverflowMenuOption(
         title = stringResource(Res.string.room_correction_action),
-        subtitle = state.error?.let { errorText(it) } ?: roomCorrectionSubtitle(state),
+        subtitle = roomCorrectionSubtitle(state),
         icon = Icons.Default.GraphicEq,
-        trailingContent = state.chosen?.let {
-            {
-                Switch(checked = state.active != null, onCheckedChange = viewModel::setEnabled)
-            }
-        },
         onClick = onOpen,
     ).MenuItem(onClose)
 }

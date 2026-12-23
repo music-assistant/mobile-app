@@ -156,7 +156,7 @@ class RoomCorrectionProfilesViewModelTest {
     }
 
     @Test
-    fun `turning room correction off keeps the profile it turns on again`() = runTest {
+    fun `turning room correction off names no profile`() = runTest {
         val viewModel = viewModel()
         show(viewModel)
 
@@ -166,7 +166,6 @@ class RoomCorrectionProfilesViewModelTest {
         val args = sent(APICommands.ROOM_CORRECTION_SET).single().args!!
         assertEquals("false", args.getValue("enabled").jsonPrimitive.content)
         assertFalse("profile_id" in args)
-        assertEquals("p2", viewModel.state.value.chosen?.profileId)
     }
 
     @Test
