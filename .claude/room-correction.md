@@ -16,11 +16,11 @@ feature is in the `:room-correction` module.
 | `RoomCorrectionLinks` | `AppRoomCorrectionLinks` | The room correction links that arrive while the app runs |
 | `CaptureSocket` | `AppCaptureSocket` | WebSocket that takes the microphone, on the client of the announcements |
 
-- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen`, `RoomCorrectionLinkScreen`,
+- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrection`, `RoomCorrectionDestination`,
   `roomCorrectionMenuEntry` and `FieldLabel`, which the player controls of the app use on the result page. All other
   declarations are `internal`.
-- `RoomCorrectionScreen` is a page of the top level back stack (`Nav.RoomCorrection`). Its view models live
-  with its entry of the back stack.
+- `RoomCorrection` is a page of the top level back stack (`Nav.RoomCorrection`). Its `RoomCorrectionDestination` is a
+  player or a link. Each destination is an entry of its own, and its view models live with that entry.
 
 ## Older servers
 
@@ -75,7 +75,7 @@ sends the commands.
   preview itself, because the other device can still listen. When the user continues a result, the selected version
   plays again, but not on a grouped player.
 - The music and the volume on the result page come from the app, through the `playerControls` slot of
-  `RoomCorrectionScreen` (`RoomCorrectionPlayerControls`).
+  `RoomCorrection` (`RoomCorrectionPlayerControls`).
 
 ## Capture
 

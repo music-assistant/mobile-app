@@ -63,7 +63,6 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
-import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.input.UnroutedVolumeKey
 import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.input.VolumeKeyRefusal
@@ -118,6 +117,7 @@ import io.music_assistant.client.ui.compose.nav.transitionSpec
 import io.music_assistant.client.ui.compose.party.PartyInviteSheet
 import io.music_assistant.client.ui.compose.party.PartyViewModel
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
@@ -173,8 +173,7 @@ fun MainNavigationRoot(
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
     goToSettings: () -> Unit,
-    goToRoomCorrection: (playerId: String, playerName: String) -> Unit,
-    goToRoomCorrectionLink: (RoomCorrectionLink) -> Unit,
+    goToRoomCorrection: (RoomCorrectionDestination) -> Unit,
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -284,7 +283,7 @@ fun MainNavigationRoot(
 
             // Plays without expanding: the link is often fired from automation, not by a viewer.
             is DeepLinkDestination.Play -> homeScreenViewModel.playDeepLink(dest)
-            is DeepLinkDestination.RoomCorrection -> goToRoomCorrectionLink(dest.link)
+            is DeepLinkDestination.RoomCorrection -> goToRoomCorrection(RoomCorrectionDestination.Link(dest.link))
         }
         deepLinkBus.consume(dest)
     }
@@ -548,7 +547,9 @@ fun MainNavigationRoot(
                                         },
                                         onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
                                         onGroupPlayer = { playerSheet = PlayerSheetStart.Group(it) },
-                                        onOpenRoomCorrection = goToRoomCorrection,
+                                        onOpenRoomCorrection = { playerId, playerName ->
+                                            goToRoomCorrection(RoomCorrectionDestination.Player(playerId, playerName))
+                                        },
                                     )
                                 },
                             )

@@ -48,7 +48,7 @@ import org.koin.core.parameter.parametersOf
 
 /** What a room correction [link] opens, which [onOpen] opens once the user confirms it. */
 @Composable
-public fun RoomCorrectionLinkScreen(
+internal fun RoomCorrectionLinkScreen(
     link: RoomCorrectionLink,
     onOpen: (playerId: String, playerName: String, opening: RoomCorrectionLink?) -> Unit,
     onLink: (RoomCorrectionLink) -> Unit,
