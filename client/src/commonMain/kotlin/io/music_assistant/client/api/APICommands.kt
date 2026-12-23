@@ -186,7 +186,6 @@ object APICommands {
     const val CONFIG_DSP_PRESETS_GET = "config/dsp_presets/get"
 
     // Room correction commands
-    const val ROOM_CORRECTION_PREFIX = "room_correction/"
     const val ROOM_CORRECTION_PROFILES_LIST = "room_correction/profiles/list"
     const val ROOM_CORRECTION_PROFILES_RENAME = "room_correction/profiles/rename"
     const val ROOM_CORRECTION_PROFILES_DELETE = "room_correction/profiles/delete"

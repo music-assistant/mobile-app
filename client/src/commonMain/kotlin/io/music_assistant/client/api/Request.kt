@@ -58,7 +58,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     @SerialName("args") val args: JsonObject? = null,
     @SerialName("message_id") val messageId: String = Uuid.random().toString(),
     /** The screen that sends it shows a refusal itself, so the server's text skips the [ErrorMessageBus]. */
-    @Transient val showsOwnError: Boolean = command.startsWith(APICommands.ROOM_CORRECTION_PREFIX),
+    @Transient val showsOwnError: Boolean = false,
 ) {
     data object Player {
         fun all() = Request(command = APICommands.PLAYERS_ALL)
@@ -1364,24 +1364,24 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object RoomCorrection {
         fun profiles(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_PROFILES_LIST, playerId)
 
-        fun renameProfile(profileId: String, name: String) = Request(
-            command = APICommands.ROOM_CORRECTION_PROFILES_RENAME,
+        fun renameProfile(profileId: String, name: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_RENAME,
             args = buildJsonObject {
                 put("profile_id", JsonPrimitive(profileId))
                 put("name", JsonPrimitive(name))
             },
         )
 
-        fun deleteProfile(profileId: String) = Request(
-            command = APICommands.ROOM_CORRECTION_PROFILES_DELETE,
+        fun deleteProfile(profileId: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_DELETE,
             args = buildJsonObject { put("profile_id", JsonPrimitive(profileId)) },
         )
 
         fun setting(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_GET, playerId)
 
         /** [profileId] null keeps the profile the player has. */
-        fun set(playerId: String, enabled: Boolean, profileId: String?) = Request(
-            command = APICommands.ROOM_CORRECTION_SET,
+        fun set(playerId: String, enabled: Boolean, profileId: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SET,
             args = buildJsonObject {
                 put("player_id", JsonPrimitive(playerId))
                 put("enabled", JsonPrimitive(enabled))
@@ -1389,10 +1389,14 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        private fun playerCommand(command: String, playerId: String) = Request(
-            command = command,
+        private fun playerCommand(command: String, playerId: String) = command(
+            name = command,
             args = buildJsonObject { put("player_id", JsonPrimitive(playerId)) },
         )
+
+        /** The room correction pages show a refused command themselves. */
+        private fun command(name: String, args: JsonObject? = null) =
+            Request(command = name, args = args, showsOwnError = true)
     }
 
     /**
