@@ -1,0 +1,56 @@
+Music Assistant is the official app for the Music Assistant server. Control every player in your home, browse your music library, and play it on your phone. The app is open source and comes from the Open Home Foundation.
+
+THIS APP NEEDS A MUSIC ASSISTANT SERVER
+Music Assistant is a self-hosted music library manager. It connects your music sources, from streaming services to local files, to the players in your home. Install the server first, then connect this app to it. The app does not play music without a server, and it does not store music for offline playback.
+
+CONTROL YOUR PLAYERS
+• See every player and group, and switch between them with a swipe
+• Play, pause, skip and seek, and set the volume of a player or a whole group
+• Group players on the fly for synchronized playback in more than one room
+• Edit the queue: reorder, add, remove and jump to any item
+• Lock screen and notification controls for the player you are listening to
+
+PLAY ON YOUR PHONE
+• The built-in player streams your library straight to your phone over Sendspin, in sync with your other players
+• FLAC, Opus or PCM, 16-bit or 24-bit, up to 192 kHz
+• Encrypted connection to your server
+• Play along with your speakers, or on your own with headphones
+• Android 10 and newer: send the audio of other apps to any Music Assistant player
+
+BROWSE AND SEARCH
+• Discover: the recommendation rows of your server, in the order you choose
+• Artists, albums, tracks, playlists, audiobooks, podcasts, radio and genres
+• Filter by favorites, music source, genre or album type, and sort as you like
+• Search your library and all your music sources at once
+• Browse the folders of your sources
+• Lyrics, podcast transcripts, audiobook chapters and series
+• Create, edit, import and export playlists
+• Mark favorites, and from server 2.11 also dislikes
+
+IN THE CAR
+• Android Auto for the built-in player: browse, play, see the queue
+• Voice: "Hey Google, play some jazz on Music Assistant"
+• Android Auto shows an app from F-Droid only after you turn on "Unknown sources" in the developer settings of Android Auto
+
+CONNECT FROM ANYWHERE
+• Direct connection on your network, with server discovery
+• Remote access over WebRTC through your Music Assistant account, with no port forwarding (experimental)
+• Sign in with your Music Assistant account, a long-lived token or Home Assistant
+
+MORE
+• AI Radio stations and Party mode, when your server has the plugins
+• Text and voice announcements to any player
+• Accent color of your choice, or the colors of your wallpaper
+• Deep links that open a page or play an item
+
+THE F-DROID VERSION
+This version has no Google Play services. It has no QR code scanner, so type the remote ID of your server instead of scanning it.
+
+PRIVACY
+The app talks to your server only. It stores your sign-in and your settings on your device, and it sends nothing to anybody else.
+
+REQUIREMENTS
+• Music Assistant server 2.10 or newer
+• Android 9 or newer
+
+The app is in active development. Report a problem or ask for a feature at github.com/music-assistant/mobile-app.

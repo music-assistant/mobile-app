@@ -19,6 +19,8 @@ Control your Music Assistant players and play your library on your phone.
 
 ### Full description (4000 characters)
 
+F-Droid uses a copy of this text in `fastlane/metadata/android/en-US/full_description.txt`, with an F-Droid section. If you change this text, change the copy too. See `F-DROID.md`.
+
 ```
 Music Assistant is the official app for the Music Assistant server. Control every player in your home, browse your music library, and play it on your phone. The app is open source and comes from the Open Home Foundation.
 
