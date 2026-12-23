@@ -54,7 +54,7 @@ The app saves a small amount of configuration and cache data in your device's st
 - **Library browsing and search** queries;
 - **Playback and queue commands** (play/pause, seek, volume, add/remove/reorder, favourite, mark played, etc.);
 - Your **playback preferences** (shuffle, repeat, playback speed, audio settings);
-- While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it.
+- While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it. During a measurement, the app also reads the motion sensor to check whether you hold the phone upside down. These readings stay on your phone.
 
 This server is **yours**. We don't operate it and we don't receive any of this data.
 
