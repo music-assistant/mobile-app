@@ -27,7 +27,9 @@ import kotlin.test.fail
  */
 internal class FakeRoomCorrectionClient(val results: MutableMap<String, String?>) : ServiceClient {
     val sent = mutableListOf<Request>()
-    val eventFlow = MutableSharedFlow<Event<out Any>>()
+
+    /** Buffers as many events as the real client does. */
+    val eventFlow = MutableSharedFlow<Event<out Any>>(extraBufferCapacity = 10)
     val ready = MutableStateFlow(true)
     override val sessionState = MutableStateFlow<SessionState>(SessionState.Connecting)
 

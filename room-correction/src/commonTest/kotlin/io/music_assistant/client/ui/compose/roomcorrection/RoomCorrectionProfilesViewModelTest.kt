@@ -14,6 +14,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -43,8 +45,10 @@ class RoomCorrectionProfilesViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): RoomCorrectionProfilesViewModel {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.viewModel(
+        main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ): RoomCorrectionProfilesViewModel {
+        Dispatchers.setMain(main)
         return RoomCorrectionProfilesViewModel(
             "player",
             client,
@@ -153,6 +157,28 @@ class RoomCorrectionProfilesViewModelTest {
 
         assertFalse(viewModel.state.value.enabled)
         assertNull(viewModel.state.value.active)
+    }
+
+    @Test
+    fun `a stalled screen never holds up the events`() = runTest {
+        val viewModel = viewModel(StandardTestDispatcher(testScheduler))
+        show(viewModel)
+        val settings = List(30) { RoomCorrectionSetting("owner", enabled = true, profileId = "p${it % 2 + 1}") } +
+            RoomCorrectionSetting("owner", enabled = false, profileId = "p1")
+
+        // The screen's thread gets no turn until all events are sent.
+        assertTrue(
+            settings.all {
+                client.eventFlow.tryEmit(
+                    RoomCorrectionProfilesUpdatedEvent(EventType.ROOM_CORRECTION_PROFILES_UPDATED, "owner", emptyList()),
+                ) && client.eventFlow.tryEmit(
+                    RoomCorrectionSettingUpdatedEvent(EventType.ROOM_CORRECTION_SETTING_UPDATED, "owner", it),
+                )
+            },
+        )
+        runCurrent()
+
+        assertFalse(viewModel.state.value.enabled)
     }
 
     @Test

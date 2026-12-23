@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.api.followEvents
 import io.music_assistant.client.data.model.server.events.RoomCorrectionProfilesUpdatedEvent
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSettingUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
@@ -51,22 +52,18 @@ internal class RoomCorrectionProfilesViewModel(
 
     // Loads and follows the server only while something shows the state.
     val state: StateFlow<State> = channelFlow {
+        // Both are followed before anything loads. The first event names the player that owns the profiles, which can
+        // differ from this one.
+        followEvents(apiClient.events.filterIsInstance<RoomCorrectionProfilesUpdatedEvent>()) { loadProfiles() }
+        followEvents(apiClient.events.filterIsInstance<RoomCorrectionSettingUpdatedEvent>()) {
+            if (it.objectId == playerId || it.objectId == _state.value.ownerId) {
+                settingEvents++
+                showSetting(it.data)
+            }
+        }
         launch {
             // Events sent while the connection was down are lost, so every reconnect loads again.
             apiClient.isReadyForCommands.filter { it }.collect { load() }
-        }
-        launch {
-            // The event names the player that owns the profiles, which can differ from this one.
-            apiClient.events.filterIsInstance<RoomCorrectionProfilesUpdatedEvent>().collect { loadProfiles() }
-        }
-        launch {
-            apiClient.events
-                .filterIsInstance<RoomCorrectionSettingUpdatedEvent>()
-                .filter { it.objectId == playerId || it.objectId == _state.value.ownerId }
-                .collect {
-                    settingEvents++
-                    showSetting(it.data)
-                }
         }
         launch {
             players.collect { players ->
