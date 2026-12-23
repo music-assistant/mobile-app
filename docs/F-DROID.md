@@ -35,7 +35,9 @@ F-Droid reads the store text and the images from `fastlane/metadata/android/en-U
 
 The full description is the Google Play text in `store-listing.md`, with an F-Droid section. If you change the Google Play text, change `full_description.txt` too.
 
-Before each Android release, add `changelogs/<versionCode>.txt` for the new version code. If the file is missing, F-Droid shows no release notes.
+The release workflow writes `changelogs/<versionCode>.txt` for the new version code. The text is the same as the Google Play release notes. The workflow commits the file on top of `main`, and the tag points to that commit. The version bump pull request then adds the file to `main`.
+
+To write your own release notes, add `changelogs/<versionCode>.txt` to `main` before the release. The workflow does not replace a file that exists.
 
 ## The first submission
 
