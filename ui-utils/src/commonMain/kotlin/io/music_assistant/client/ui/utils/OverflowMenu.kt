@@ -78,8 +78,6 @@ data class OverflowMenuOption(
     // Optional composable leading icon; takes precedence over [icon] for non-vector
     // glyphs (e.g. an MDI font icon via PlayerIcon/MdiIcon).
     val leadingContent: (@Composable () -> Unit)? = null,
-    // Optional composable after the title, such as a switch. Takes precedence over [trailingIcon].
-    val trailingContent: (@Composable () -> Unit)? = null,
     val enabled: Boolean = true,
     val onClick: () -> Unit,
 ) : OverflowMenuEntry
@@ -101,7 +99,7 @@ fun OverflowMenuOption.MenuItem(onClose: () -> Unit) {
                 )
             }
         },
-        trailingIcon = trailingContent ?: trailingIcon?.let {
+        trailingIcon = trailingIcon?.let {
             {
                 Icon(
                     imageVector = it,
