@@ -240,6 +240,7 @@ public fun RoomCorrectionScreen(
             confirmLabel = stringResource(Res.string.room_correction_discard),
             onConfirm = discard,
             onDismiss = { confirmDiscard = null },
+            dismissLabel = stringResource(Res.string.room_correction_stay_here),
         )
     }
     if (confirmStop) {
