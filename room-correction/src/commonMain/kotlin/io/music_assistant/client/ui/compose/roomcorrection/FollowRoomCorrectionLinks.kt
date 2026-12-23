@@ -15,6 +15,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_link_open
 import musicassistantclient.room_correction.generated.resources.room_correction_link_replace_text
 import musicassistantclient.room_correction.generated.resources.room_correction_link_replace_title
+import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -61,6 +62,7 @@ internal fun FollowRoomCorrectionLinks(
             },
             onDismiss = { bus.consume(link) },
             modifier = modifier,
+            dismissLabel = stringResource(Res.string.room_correction_stay_here),
         )
     }
 }
