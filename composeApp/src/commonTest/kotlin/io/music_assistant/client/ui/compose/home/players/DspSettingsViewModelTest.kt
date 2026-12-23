@@ -13,6 +13,8 @@ import io.music_assistant.client.utils.myJson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -86,6 +88,22 @@ class DspSettingsViewModelTest {
         client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, changed))
         runCurrent()
         assertEquals(changed, shown(viewModel))
+    }
+
+    @Test
+    fun aStalledScreenNeverHoldsUpTheEvents() = runTest {
+        val viewModel = opened(StandardTestDispatcher(testScheduler))
+        val configs = List(30) { STORED.copy(outputGain = -it.toDouble()) }
+
+        // The screen's thread gets no turn until all events are sent.
+        assertTrue(
+            configs.all {
+                client.eventFlow.tryEmit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, it))
+            },
+        )
+        runCurrent()
+
+        assertEquals(configs.last(), shown(viewModel))
     }
 
     @Test
@@ -222,12 +240,16 @@ class DspSettingsViewModelTest {
         assertEquals(STORED.copy(enabled = false), shown(viewModel))
     }
 
-    private fun TestScope.viewModel(): DspSettingsViewModel {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.viewModel(
+        main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ): DspSettingsViewModel {
+        Dispatchers.setMain(main)
         return DspSettingsViewModel(client)
     }
 
-    private fun TestScope.opened(): DspSettingsViewModel = viewModel().apply {
+    private fun TestScope.opened(
+        main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ): DspSettingsViewModel = viewModel(main).apply {
         load(PLAYER)
         runCurrent()
     }

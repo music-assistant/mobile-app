@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.api.followEvents
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
@@ -57,20 +58,17 @@ class DspSettingsViewModel(
         following?.cancel()
         _state.value = DspDialogState.Loading
         following = viewModelScope.launch {
-            // Other clients change the config too.
-            launch {
-                apiClient.events
-                    .filterIsInstance<PlayerDspConfigUpdatedEvent>()
-                    .filter { it.objectId == playerId }
-                    .collect { event ->
-                        eventConfig = event.data
-                        _state.update { state ->
-                            (state as? DspDialogState.Content)?.copy(
-                                config = event.data,
-                                appliedPresetKey = appliedDspPresetKey(event.data, state.presets),
-                            ) ?: state
-                        }
-                    }
+            // Other clients change the config too. Followed before the config is read below.
+            followEvents(
+                apiClient.events.filterIsInstance<PlayerDspConfigUpdatedEvent>().filter { it.objectId == playerId },
+            ) { event ->
+                eventConfig = event.data
+                _state.update { state ->
+                    (state as? DspDialogState.Content)?.copy(
+                        config = event.data,
+                        appliedPresetKey = appliedDspPresetKey(event.data, state.presets),
+                    ) ?: state
+                }
             }
             // Events sent while the connection was down are lost, so every reconnect reads the config again.
             apiClient.isReadyForCommands.filter { it }.collect { read(playerId) }
