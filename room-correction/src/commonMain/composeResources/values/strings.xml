@@ -9,7 +9,6 @@
   <string name="room_correction_error_unknown_profile">This room correction was deleted.</string>
   <string name="room_correction_load_failed">Room correction could not be loaded.</string>
   <string name="room_correction_name">Name</string>
-  <string name="room_correction_not_measured">Not measured</string>
   <string name="room_correction_off">Off</string>
   <string name="room_correction_paused">Paused while grouped. Room correction comes back when you ungroup %1$s.</string>
   <string name="room_correction_profiles_intro">Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.</string>
