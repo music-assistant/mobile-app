@@ -11,7 +11,6 @@ import io.music_assistant.client.ui.utils.OverflowMenuEntry
 import io.music_assistant.client.ui.utils.OverflowMenuOption
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_action
-import musicassistantclient.room_correction.generated.resources.room_correction_not_measured
 import musicassistantclient.room_correction.generated.resources.room_correction_off
 import musicassistantclient.room_correction.generated.resources.room_correction_paused_in_group
 import org.jetbrains.compose.resources.stringResource
@@ -36,13 +35,13 @@ private fun RoomCorrectionMenuItem(playerId: String, onOpen: () -> Unit, onClose
     ).MenuItem(onClose)
 }
 
-/** The profile that plays and whether grouping pauses it, Off, Not measured, or why the profiles did not load. */
+/** The profile that plays and whether grouping pauses it, Off, or why the profiles did not load. Null without any. */
 @Composable
 private fun roomCorrectionSubtitle(state: RoomCorrectionProfilesViewModel.State): String? {
     val profiles = state.profiles ?: return state.loadError?.let { errorText(it) }
     val paused = stringResource(Res.string.room_correction_paused_in_group).takeIf { state.pausedInGroup }
     return when {
-        profiles.isEmpty() -> stringResource(Res.string.room_correction_not_measured)
+        profiles.isEmpty() -> null
         else -> state.active?.let { listOfNotNull(it.name, paused).joinToString(" · ") }
             ?: stringResource(Res.string.room_correction_off)
     }

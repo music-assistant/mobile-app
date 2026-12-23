@@ -7,6 +7,7 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.SERVER_PAGE_SIZE
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.AudioFidelity
 import io.music_assistant.client.data.model.server.AudioFormat
 import io.music_assistant.client.data.model.server.AudioOutputDetails
@@ -75,6 +76,7 @@ class FakeServiceClient : ServiceClient {
     private val players = mutableListOf<ServerPlayer>()
     private val playerAudioFormats = mutableMapOf<String, AudioFormat>()
     private val playerAudioFidelities = mutableMapOf<String, AudioFidelity>()
+    private val playerDspStates = mutableMapOf<String, String>()
     private val queues = mutableListOf<ServerQueue>()
     private val queueItems = mutableMapOf<String, List<ServerQueueItem>>()
 
@@ -100,7 +102,7 @@ class FakeServiceClient : ServiceClient {
 
     /** The saved room corrections, null for a server that does not know the commands. */
     var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
-    private var roomCorrection = RoomCorrectionSetting(playerId = "")
+    var roomCorrection = RoomCorrectionSetting(playerId = "")
 
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
@@ -775,6 +777,8 @@ class FakeServiceClient : ServiceClient {
             inputFidelity = AudioFidelity(quality = AudioFidelity.QUALITY_HI_RES),
             outputs = listOf(
                 AudioOutputDetails(
+                    playerIds = listOf(player.playerId),
+                    dsp = playerDspStates[player.playerId]?.let(::AudioDspDetails),
                     fidelity = playerAudioFidelities[player.playerId],
                     format = playerAudioFormats[player.playerId],
                 ),
@@ -1228,6 +1232,10 @@ class FakeServiceClient : ServiceClient {
 
     fun setPlayerAudioFormat(player: ServerPlayer, audioFormat: AudioFormat) {
         playerAudioFormats[player.playerId] = audioFormat
+    }
+
+    fun setPlayerDspState(player: ServerPlayer, state: String) {
+        playerDspStates[player.playerId] = state
     }
 
     fun setPlayerQuality(player: ServerPlayer, quality: String) {

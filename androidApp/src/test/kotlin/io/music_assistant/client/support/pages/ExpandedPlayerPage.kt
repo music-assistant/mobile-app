@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
@@ -141,6 +142,16 @@ class ExpandedPlayerPage(
         clickMore()
         composeTestRule.onNodeWithText("Room correction").performScrollTo().performClick()
         return RoomCorrectionPage(composeTestRule).assertOnPage()
+    }
+
+    /** The room correction entry shows [subtitle] and nothing else under its title. */
+    fun assertRoomCorrection(subtitle: String?): ExpandedPlayerPage {
+        clickMore()
+        val entry = hasTextExactly(*listOfNotNull("Room correction", subtitle).toTypedArray())
+        composeTestRule.waitUntil("${entry.description} is in the menu") {
+            composeTestRule.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty()
+        }
+        return this
     }
 
     fun assertNoRoomCorrection(): ExpandedPlayerPage {

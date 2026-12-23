@@ -3,11 +3,14 @@ package io.music_assistant.client.feature
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
+import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ExpandedPlayerPage
@@ -49,6 +52,48 @@ class RoomCorrectionTest {
             .assertPlays("Off")
             .choose("Dining table")
             .assertPlays("Dining table")
+    }
+
+    @Test
+    fun `the menu names the correction that plays`() {
+        serviceClient.roomCorrections = listOf(RoomCorrectionProfile("p1", "Sofa"))
+        serviceClient.roomCorrection = RoomCorrectionSetting(player.playerId, enabled = true, profileId = "p1")
+
+        expandPlayer().assertRoomCorrection("Sofa")
+    }
+
+    @Test
+    fun `the menu says when grouping pauses the correction`() {
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.roomCorrections = listOf(RoomCorrectionProfile("p1", "Sofa"))
+        serviceClient.roomCorrection = RoomCorrectionSetting(player.playerId, enabled = true, profileId = "p1")
+        serviceClient.setPlayerDspState(player, AudioDspDetails.STATE_DISABLED_BY_UNSUPPORTED_GROUP)
+        serviceClient.playOnServer(player, track)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .expandPlayer(player.displayName, playing = true, item = track.name)
+            .assertRoomCorrection("Sofa · Paused while grouped")
+    }
+
+    @Test
+    fun `the menu says when a saved correction is off`() {
+        serviceClient.roomCorrections = listOf(RoomCorrectionProfile("p1", "Sofa"))
+
+        expandPlayer().assertRoomCorrection("Off")
+    }
+
+    @Test
+    fun `the menu shows only the title without a saved correction`() {
+        serviceClient.roomCorrections = emptyList()
+
+        expandPlayer().assertRoomCorrection(subtitle = null)
+    }
+
+    @Test
+    fun `the menu says when the server does not know the commands`() {
+        serviceClient.roomCorrections = null
+
+        expandPlayer().assertRoomCorrection("Your server does not have this yet. Update it.")
     }
 
     @Test
