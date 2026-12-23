@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -232,12 +233,26 @@ class SharedMediaSessionManager(
 
     init {
         managerScope.launch { carConnection.connected.collect { recomputeAutoHost() } }
+        managerScope.launch { autoHostActive.drop(1).collect { refreshPlaybackState() } }
     }
 
     // Recomputed rather than derived with combine(): bind/unbind must take effect before
     // the call returns, because the session callbacks read [autoHostActive] synchronously.
     private fun recomputeAutoHost() {
         _autoHostActive.value = _hostBound.value || carConnection.connected.value
+    }
+
+    /**
+     * Publishes the cached playback state again when the active surface changes.
+     *
+     * [writePlaybackToSession] derives the action layout from the active surface, so a
+     * connection change must publish the phone/car layout even when the playback data is
+     * unchanged — e.g. connecting Android Auto while the user is paused on an audiobook.
+     */
+    private fun refreshPlaybackState() {
+        if (sessionBlocked.value) return
+        currentError?.let { writeErrorToSession(it) }
+            ?: lastData?.let { writePlaybackToSession(it, lastBitmap, lastMultiPlayer) }
     }
 
     /**

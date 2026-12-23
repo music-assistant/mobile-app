@@ -81,7 +81,7 @@ enum class NotificationLayout(val compactIndices: List<Int>) {
 }
 
 internal fun notificationLayout(actions: List<SessionAction>): NotificationLayout =
-    if (actions == listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD)) {
+    if (SessionAction.SEEK_BACK in actions && SessionAction.SEEK_FORWARD in actions) {
         NotificationLayout.SEEK_PAIR
     } else {
         NotificationLayout.STANDARD
