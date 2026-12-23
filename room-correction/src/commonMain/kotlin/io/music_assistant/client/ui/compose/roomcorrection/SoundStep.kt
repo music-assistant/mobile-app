@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.server.roomcorrection.OPTION_VIRTUAL_BASS
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.Sound
 import musicassistantclient.room_correction.generated.resources.Res
@@ -67,7 +68,9 @@ internal fun SoundStep(
         SoundCard(
             preview.sound,
             shownPresets(reference = result.followsSpeaker, preview.sound.preset),
+            shownVirtualBass(result, preview.options),
             onChange = onSound,
+            onVirtualBass = { onOptions(preview.options + (OPTION_VIRTUAL_BASS to it)) },
             enabled = !preview.comparingElsewhere,
         )
         val changed = changedAdvanced(result, preview.options, preview.variant)

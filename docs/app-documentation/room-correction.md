@@ -40,6 +40,8 @@ A measurement microphone connected to the phone gives a more accurate result tha
 
 Before you save a result, tap **Adjust the sound** to change the character, the bass and the treble. **Advanced settings** changes what gets corrected and how precisely. You do not need the advanced settings for a good result.
 
+**Virtual bass** makes the bass a small speaker cannot play easier to hear. The switch shows below the treble only for a speaker that plays little low bass. It is on by default after a new measurement. **Reset advanced settings** does not change it.
+
 **Mono speaker** in the advanced settings of the setup measures and corrects one channel only, for a speaker that plays mono.
 
 **Keep the recordings** in the advanced settings of the setup stores what the microphone records on your server, so you can download it later. They stay until you delete the corrections saved from that measurement. If you stop a measurement or do not save its result, the server keeps them for up to 7 days. Without the switch, the server writes no recording to disk.
