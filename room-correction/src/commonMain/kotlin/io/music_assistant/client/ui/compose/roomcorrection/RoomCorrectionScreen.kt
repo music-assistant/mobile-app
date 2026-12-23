@@ -59,7 +59,7 @@ import org.koin.core.parameter.parametersOf
  * setup or joins a measurement, and [onLink] opens a room correction link that arrives.
  */
 @Composable
-public fun RoomCorrectionScreen(
+internal fun RoomCorrectionScreen(
     playerId: String,
     playerName: String,
     opening: RoomCorrectionLink?,
