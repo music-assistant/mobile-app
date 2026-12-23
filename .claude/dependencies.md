@@ -23,7 +23,7 @@
 ## Media
 - **Coil 3.5.0** - Async image decoding and Compose integration; a pre-memory interceptor resolves HTTP and `mawebrtc` artwork through the app-owned `ArtworkRepository`, which supplies encoded bytes and content-based identities (no Coil network artifact). Coil 3.6.2 was reverted because it requires Compose 1.12 alignment.
 - **androidx.media** (1.8.0) - `MediaSessionCompat` and `MediaBrowserServiceCompat` for the media services and Android Auto
-- **play-services-wearable** (19.0.0) - Wearable Data Layer (`DataClient`) and `CapabilityClient` for the phone-to-Wear OS watch link (`WearDataLayerLink`). See the "Watch link" entry in `architecture.md`. Android only.
+- **play-services-wearable** (19.0.0) - Wearable Data Layer (`DataClient`) and `CapabilityClient` for the phone-to-Wear OS watch link (`WearDataLayerLink`). See the "Watch link" entry in `architecture.md`. Android `play` flavor only.
 - **Concentus** (1.0.2, `sendspin-kmp`) - Opus decoder on Android
 - **KMPalette** (3.1.0) - Dominant color of the artwork
 - Local playback has no player library. The Sendspin player writes to `AudioTrack` on Android and to `AudioQueue` (`NativeAudioController.swift`) on iOS.
@@ -36,7 +36,7 @@
 - **Kermit** - Multiplatform logging
 - **QRose encoder** (`qrose-encoder-matrix` 1.3.1) - Makes the QR bit matrix of the party invite. It has no Compose dependency. `QrCode` draws the matrix.
 - **Reorderable** (3.1.0) - Drag-drop list reordering
-- **EasyQRScan** (0.7.1) - QR code scanner
+- **EasyQRScan** (0.7.1) - QR code scanner (`QrScanner`). iOS and the Android `play` flavor only, because its Android side needs ML Kit and Play services.
 - **mDNS** - No library. Server discovery uses the platform API: `NsdManager` on Android, `NWBrowser` (`MassServiceBrowser.swift`) on iOS.
 
 ## Build

@@ -25,6 +25,18 @@ android {
         versionCode = 22
         versionName = appVersionName
     }
+    // `play` is the Google Play build. `fdroid` has no Google Play services: it binds no watch
+    // link and no QR scanner (`storeModule`). CI checks its runtime classpath for them.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            isDefault = true
+        }
+        create("fdroid") {
+            dimension = "store"
+        }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -80,6 +92,7 @@ android {
         abi {
             isEnable = gradle.startParameter.taskNames.any {
                 it.contains("assembleRelease", ignoreCase = true) ||
+                    it.contains("assemblePlayRelease", ignoreCase = true) ||
                     it.contains("SelfSignedRelease", ignoreCase = true)
             }
             reset()
@@ -123,6 +136,9 @@ dependencies {
     implementation(libs.androidx.car.app)
     implementation(libs.coil)
     implementation(libs.kermit)
+    "playImplementation"(project(":watch-contract"))
+    "playImplementation"(libs.play.services.wearable)
+    "playImplementation"(libs.easyqrscan)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

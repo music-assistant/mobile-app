@@ -92,8 +92,6 @@ kotlin {
 
             implementation(libs.androidx.media)
             implementation(libs.androidx.browser)
-            // Sends the server and token to the Wear OS app (`watchlink/WearDataLayerLink`).
-            implementation(libs.play.services.wearable)
 
             // Noise primitives backend (JCA crypto via the JDK provider).
             implementation(libs.cryptography.provider.jdk)
@@ -157,7 +155,6 @@ kotlin {
             // See plans/let-s-investigate-possible-migration-sequential-pike.md.
             implementation(libs.ktor.client.webrtc)
 
-            implementation(libs.easyqrscan)
             // QR encoder only (a bit matrix); the party invite draws it with a Canvas.
             implementation(libs.qrose.encoder.matrix)
 
@@ -175,6 +172,9 @@ kotlin {
 
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            // Camera QR scanner (`EasyQrScanner`). Android binds it in the `play` flavor of
+            // :androidApp only, because its Android side needs ML Kit and Play services.
+            implementation(libs.easyqrscan)
 
             // Noise primitives backend (CryptoKit: X25519, ChaCha20-Poly1305).
             implementation(libs.cryptography.provider.cryptokit)

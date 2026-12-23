@@ -698,7 +698,7 @@ actual class PlatformFeature {
   says something new (`distinctUntilChanged`): a reconnect, a background teardown, an error or a
   failed auto-login that keeps the token (`SavedToken.KEEP_AND_RETRY`) say nothing, so the watch
   keeps the last state. The platform `WatchLink` keeps the last state too, so a watch that was off
-  gets it when it comes back. On Android, `WearDataLayerLink` puts the state in a Wearable Data Layer
+  gets it when it comes back. On Android, `WearDataLayerLink` (the `play` flavor of `androidApp`) puts the state in a Wearable Data Layer
   item (`WatchLinkContract.DATA_PATH`). The Data Layer delivers it only to an app with the same
   application id and the same signing key, and encrypts the phone-to-watch link. The token-bearing
   `Configured` goes out only while a reachable node declares `WatchLinkContract.WEAR_CAPABILITY`

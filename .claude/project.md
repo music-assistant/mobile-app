@@ -7,8 +7,8 @@ Built with Kotlin Multiplatform + Compose Multiplatform for Android and iOS.
 
 ```bash
 # Android
-./gradlew :androidApp:assembleDebug
-./gradlew :androidApp:installDebug
+./gradlew :androidApp:assemblePlayDebug      # fdroid flavor: assembleFdroidDebug
+./gradlew :androidApp:installPlayDebug
 
 # iOS - open in Xcode
 open iosApp/iosApp.xcodeproj
@@ -16,7 +16,7 @@ open iosApp/iosApp.xcodeproj
 # Tests
 ./gradlew :client:testAndroidHostTest
 ./gradlew :composeApp:testAndroidHostTest
-./gradlew :androidApp:testDebugUnitTest      # Robolectric UI suite
+./gradlew :androidApp:testPlayDebugUnitTest  # Robolectric UI suite
 ./gradlew :sendspin-kmp:testAndroidHostTest
 CI=true ./gradlew detektAll
 ```
