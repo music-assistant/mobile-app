@@ -34,6 +34,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_replace
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_text
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_title
+import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
 import musicassistantclient.room_correction.generated.resources.room_correction_step_volume
 import musicassistantclient.room_correction.generated.resources.room_correction_stop
 import musicassistantclient.room_correction.generated.resources.room_correction_stop_confirm_text
@@ -129,6 +130,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
             confirmLabel = stringResource(Res.string.room_correction_stop),
             onConfirm = onClose,
             onDismiss = { confirmStop = false },
+            dismissLabel = stringResource(Res.string.room_correction_stay_here),
         )
     }
 }
