@@ -87,6 +87,7 @@
   <string name="room_correction_issue_unknown">Something went wrong with this measurement. Try again.</string>
   <string name="room_correction_join_taking_over">Another phone is the microphone right now. It stops recording when you continue.</string>
   <string name="room_correction_keep_measuring">Keep measuring</string>
+  <string name="room_correction_keep_open">Keep open</string>
   <string name="room_correction_keep_still">Measuring. Keep the microphone still.</string>
   <string name="room_correction_last_spot_done">Last spot done</string>
   <string name="room_correction_level_good_title">Good level</string>

@@ -17,6 +17,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_discard_text
 import musicassistantclient.room_correction.generated.resources.room_correction_discard_title
 import musicassistantclient.room_correction.generated.resources.room_correction_join_taking_over
+import musicassistantclient.room_correction.generated.resources.room_correction_keep_open
 import musicassistantclient.room_correction.generated.resources.room_correction_open_text
 import musicassistantclient.room_correction.generated.resources.room_correction_open_title
 import musicassistantclient.room_correction.generated.resources.room_correction_stop
@@ -83,6 +84,7 @@ internal fun OpenMeasurementCard(
                 onStop()
             },
             onDismiss = { confirmStop = false },
+            dismissLabel = stringResource(Res.string.room_correction_keep_open),
         )
     }
 }
