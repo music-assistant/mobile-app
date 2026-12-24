@@ -37,6 +37,7 @@ import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
@@ -105,6 +106,9 @@ class FakeServiceClient : ServiceClient {
     /** The saved room corrections, null for a server that does not know the commands. */
     var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
     var roomCorrection = RoomCorrectionSetting(playerId = "")
+
+    /** The measurement that is still open on the server, which the app offers to continue. */
+    var openRoomCorrectionSession: RoomCorrectionSession? = null
 
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
@@ -738,7 +742,24 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.ROOM_CORRECTION_SESSION_LIST ->
-                Result.success(answer(request, emptyList<RoomCorrectionSession>()))
+                Result.success(answer(request, listOfNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_GET ->
+                Result.success(answer(request, checkNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN -> {
+                val session = checkNotNull(openRoomCorrectionSession)
+                    .copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
 
             APICommands.ROOM_CORRECTION_SESSION_START -> Result.success(
                 answer(

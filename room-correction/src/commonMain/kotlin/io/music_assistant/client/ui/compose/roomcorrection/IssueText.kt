@@ -58,7 +58,7 @@ internal fun issueText(
     val earlierSpot = issue.spot
     return when (issue.code) {
         "speaker_not_heard" -> IssueText(Res.string.room_correction_issue_speaker_not_heard, listOf(speaker))
-        "speaker_changed" -> IssueText(Res.string.room_correction_issue_speaker_changed, listOf(speaker))
+        SPEAKER_CHANGED -> IssueText(Res.string.room_correction_issue_speaker_changed, listOf(speaker))
         "speaker_limiter" -> IssueText(
             when {
                 issue.severity == SEVERITY_INFO -> Res.string.room_correction_issue_speaker_limiter
@@ -115,6 +115,7 @@ private fun toneBand(rangesHz: List<List<Double>>?): StringResource? =
 internal const val TOO_NOISY = "too_noisy"
 internal const val SAME_SPOT = "same_spot"
 internal const val PHONE_UNSTEADY = "phone_unsteady"
+internal const val SPEAKER_CHANGED = "speaker_changed"
 internal const val NOISE_WEAK_SPEAKER = "weak_speaker"
 internal const val SEVERITY_INFO = "info"
 private const val BASS_MAX_HZ = 250.0

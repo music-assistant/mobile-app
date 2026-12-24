@@ -115,4 +115,4 @@ internal val RoomCorrectionSession.idle: Boolean
     get() = state == RoomCorrectionState.READY || state == RoomCorrectionState.SPOT_DONE
 
 private val KEPT_SPOT_ADVICE =
-    setOf(PHONE_UNSTEADY, "speaker_rate_unsteady", "speaker_limiter", "level_dependent", "speaker_changed")
+    setOf(PHONE_UNSTEADY, "speaker_rate_unsteady", "speaker_limiter", "level_dependent", SPEAKER_CHANGED)

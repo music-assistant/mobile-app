@@ -85,7 +85,7 @@ internal fun MeasureStep(
             room = room,
             canSetVolume = session.canSetVolume,
             onMeasureAgain = keptSpotWithIssues(session)
-                ?.takeIf { session.canMeasure && !state.busy && state.countdown == null }
+                ?.takeIf { session.idle && !state.busy && state.countdown == null }
                 ?.let { index -> { viewModel.measureAgain(index) } },
         )
         MicrophoneCard(session, state, viewModel::reconnectMicrophone)
