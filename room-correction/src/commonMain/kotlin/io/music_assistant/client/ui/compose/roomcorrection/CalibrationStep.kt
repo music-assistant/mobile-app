@@ -79,7 +79,7 @@ internal fun CalibrationStep(
             StepButtons(
                 primary = StepAction(
                     stringResource(Res.string.room_correction_continue),
-                    enabled = session.calibration != null && input?.builtIn == false && !busy,
+                    enabled = session.calibration != null && state.microphone.connectedRecords && !busy,
                     onClick = onContinue,
                 ),
             )
@@ -91,9 +91,9 @@ internal fun CalibrationStep(
         )
         ReservedHeight(
             shown = when {
-                input == null -> 0
-                input.builtIn -> 2
-                else -> 1
+                state.microphone.connectedRecords -> 1
+                input?.builtIn == true -> 2
+                else -> 0
             },
             variants = listOf(
                 { InfoRow(Icons.Outlined.Mic, stringResource(Res.string.room_correction_waiting_for_microphone)) },

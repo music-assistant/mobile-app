@@ -29,7 +29,10 @@ internal data class CaptureState(
     val failed: Boolean = false,
     val failure: String? = null,
     val input: CaptureInput? = null,
-)
+) {
+    /** A microphone connected to the phone records. */
+    val connectedRecords: Boolean get() = !failed && input?.builtIn == false
+}
 
 /** A recording for [sessionId]. A [calibrated] one records from a microphone connected to the phone and never from its own. */
 internal data class Recording(val sessionId: String, val calibrated: Boolean = false)

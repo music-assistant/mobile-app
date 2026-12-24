@@ -461,6 +461,27 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `the calibration step does not go on once the recording failed`() = runTest {
+        microphone.input = UMIK
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        emitSession(CALIBRATED_WAITING)
+        runCurrent()
+        links.single().reply("""{"type":"error","code":"capture_lost"}""")
+        runCurrent()
+
+        viewModel.calibratedMicrophoneReady()
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+
+        viewModel.reconnectMicrophone()
+        runCurrent()
+        viewModel.calibratedMicrophoneReady()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+    }
+
+    @Test
     fun `a measurement with a calibration file refuses the phone's own microphone on the volume step`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
             """{"session_id": "s1", "player_id": "player", "state": "level", "calibration": {"calibration_id": "c1"}}"""

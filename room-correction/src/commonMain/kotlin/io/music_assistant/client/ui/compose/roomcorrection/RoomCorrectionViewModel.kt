@@ -256,7 +256,7 @@ internal class RoomCorrectionViewModel(
     /** Goes on to the volume step once the session has a calibration file and a connected microphone records. */
     fun calibratedMicrophoneReady() {
         val current = state.value
-        if (current.session?.calibration == null || current.microphone.input?.builtIn != false) return
+        if (current.session?.calibration == null || !current.microphone.connectedRecords) return
         _state.update { it.copy(prepared = true) }
     }
 
