@@ -7,14 +7,17 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
+import io.music_assistant.client.data.model.server.PlayerFeature
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.CorrectionResult
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Issue
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Spot
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.model.server.roomcorrection.STANDARD_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
@@ -22,6 +25,7 @@ import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ExpandedPlayerPage
+import io.music_assistant.client.support.pages.RoomCorrectionPage
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Before
@@ -31,6 +35,7 @@ import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = Qualifiers.MEDIUM_PHONE)
@@ -43,6 +48,7 @@ class RoomCorrectionTest {
 
     private val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
     private val player = ServerPlayerFixtures.player()
+        .copy(volumeLevel = 20f, supportedFeatures = listOf(PlayerFeature.VOLUME_SET))
 
     @Before
     fun addPlayer() {
@@ -202,6 +208,27 @@ class RoomCorrectionTest {
             .tap("Continue")
             .scrollAndTap("Measure again")
             .assertShows("Go back to spot 1 and measure it again.")
+    }
+
+    @Test
+    fun `the note about a quieter correction stays while the preview plays without it`() {
+        val note = "Your music plays a little quieter than before."
+        openResult(CorrectionResult(quieterDb = mapOf(STANDARD_VARIANT to 3.0)))
+            .scrollAndAssertShows(note)
+            .scrollAndTap("Off")
+            .assertPlays("Off")
+            .scrollAndAssertShows(note)
+    }
+
+    /** Continues the open [result] of a measurement. */
+    private fun openResult(result: CorrectionResult = CorrectionResult()): RoomCorrectionPage {
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.RESULT,
+            result = result,
+        )
+        return expandPlayer().openRoomCorrection().tap("Continue")
     }
 
     private fun expandPlayer(): ExpandedPlayerPage =
