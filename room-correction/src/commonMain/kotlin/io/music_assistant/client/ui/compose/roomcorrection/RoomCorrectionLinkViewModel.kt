@@ -23,8 +23,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Finds what a room correction [link] opens, and why it cannot, before the user confirms it. */
 internal class RoomCorrectionLinkViewModel(
@@ -100,7 +102,7 @@ internal class RoomCorrectionLinkViewModel(
     }
 
     private suspend fun player(link: RoomCorrectionLink.Player): Target? {
-        val player = loadedPlayers().firstOrNull { it.id == link.playerId }
+        val player = listedPlayer(link.playerId)
         val error = when {
             player == null -> PLAYER_NOT_LISTED_ERROR
             player.isGroup -> GROUP_ERROR
@@ -118,7 +120,7 @@ internal class RoomCorrectionLinkViewModel(
             _state.update { it.copy(error = error ?: CommandError("")) }
             return null
         }
-        val name = loadedPlayers().firstOrNull { it.id == session.playerId }?.name ?: run {
+        val name = listedPlayer(session.playerId)?.name ?: run {
             _state.update { it.copy(error = CommandError(PLAYER_NOT_LISTED_ERROR)) }
             return null
         }
@@ -132,7 +134,13 @@ internal class RoomCorrectionLinkViewModel(
         )
     }
 
-    private suspend fun loadedPlayers(): List<RoomCorrectionPlayer> = players.filterNotNull().first()
+    private suspend fun listedPlayer(playerId: String): RoomCorrectionPlayer? {
+        players.filterNotNull().first()
+        // A reconnect shows the list from before first, so a player added or shown since only comes with the next one.
+        return withTimeoutOrNull(PLAYER_WAIT_MS) {
+            players.mapNotNull { listed -> listed?.firstOrNull { it.id == playerId } }.first()
+        }
+    }
 
     companion object {
         const val REMOTE_ERROR = "link_remote"
@@ -142,5 +150,6 @@ internal class RoomCorrectionLinkViewModel(
         const val PLAYER_NOT_LISTED_ERROR = "link_player_not_listed"
         const val GROUP_ERROR = "link_group"
         private const val SLOW_MS = 5_000L
+        private const val PLAYER_WAIT_MS = 3_000L
     }
 }

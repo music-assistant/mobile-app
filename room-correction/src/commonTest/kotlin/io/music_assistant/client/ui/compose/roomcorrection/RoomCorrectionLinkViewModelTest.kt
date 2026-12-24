@@ -67,7 +67,7 @@ class RoomCorrectionLinkViewModelTest {
     fun `a hidden player or one on another server is refused with its own error`() = runTest {
         players.value = listOf(player("kitchen", "Kitchen"))
         val viewModel = viewModel(RoomCorrectionLink.Player("living"))
-        runCurrent()
+        advanceTimeBy(5_000)
 
         assertEquals(RoomCorrectionLinkViewModel.PLAYER_NOT_LISTED_ERROR, viewModel.state.value.error?.code)
         assertNull(viewModel.state.value.target)
@@ -78,10 +78,37 @@ class RoomCorrectionLinkViewModelTest {
         client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = session("level", connected = false)
         players.value = listOf(player("kitchen", "Kitchen"))
         val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
-        runCurrent()
+        advanceTimeBy(5_000)
 
         assertEquals(RoomCorrectionLinkViewModel.PLAYER_NOT_LISTED_ERROR, viewModel.state.value.error?.code)
         assertNull(viewModel.state.value.target)
+    }
+
+    @Test
+    fun `a player added while the app was in the background is found once the list is read again`() = runTest {
+        players.value = listOf(player("kitchen", "Kitchen"))
+        val viewModel = viewModel(RoomCorrectionLink.Player("living"))
+        advanceTimeBy(1_000)
+        assertNull(viewModel.state.value.error)
+
+        players.value = listOf(player("kitchen", "Kitchen"), player("living", "Living room"))
+        runCurrent()
+
+        assertEquals("Living room", viewModel.state.value.target?.playerName)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun `a measurement of a player added while the app was in the background is found too`() = runTest {
+        players.value = listOf(player("kitchen", "Kitchen"))
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+        advanceTimeBy(1_000)
+
+        players.value = listOf(player("kitchen", "Kitchen"), player("living", "Living room"))
+        runCurrent()
+
+        assertEquals(RoomCorrectionLink.Session("s1"), viewModel.state.value.target?.opening)
+        assertNull(viewModel.state.value.error)
     }
 
     @Test
