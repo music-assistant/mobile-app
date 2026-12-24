@@ -1131,6 +1131,29 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `the volume step does not go back to the spots with a refused volume`() = runTest {
+        val viewModel = started()
+        emitSession(VOLUME_BETWEEN_SPOTS)
+        viewModel.changeVolume()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
+        viewModel.setVolume(35)
+        advanceTimeBy(300)
+        runCurrent()
+
+        viewModel.volumeReady()
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+
+        client.errors.remove(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME)
+        viewModel.volumeReady()
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).size)
+    }
+
+    @Test
     fun `the open measurement of the player is offered and continues without a new start`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
         client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = OPEN

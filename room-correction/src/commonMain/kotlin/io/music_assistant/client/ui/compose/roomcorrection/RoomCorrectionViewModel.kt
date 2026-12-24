@@ -182,8 +182,13 @@ internal class RoomCorrectionViewModel(
 
     /** Runs the next step: the microphone check, which also ends the noise of the volume step, then each spot. */
     fun measure() {
-        _state.update { it.copy(settingVolume = false, interrupted = false) }
-        sessionCommand(Request.RoomCorrection::measure)
+        val session = state.value.session ?: return
+        _state.update { it.copy(interrupted = false) }
+        // A refused volume or step stays on the volume step, which shows why.
+        send(
+            Request.RoomCorrection.measure(session.sessionId),
+            onSuccess = { _state.update { it.copy(settingVolume = false) } },
+        )
     }
 
     /** Measures the next spot once a countdown of a few seconds ends. */
@@ -237,7 +242,7 @@ internal class RoomCorrectionViewModel(
     /** Ends the volume step. A microphone check that still holds does not run again, and the spots go on. */
     fun volumeReady() {
         val session = state.value.session ?: return
-        val volumeSent = pendingVolume == null && !volumeSending.isLocked
+        val volumeSent = pendingVolume == null && !volumeSending.isLocked && state.value.volumeToRetry == null
         if (session.phoneChecked && session.state != RoomCorrectionState.LEVEL && volumeSent) {
             _state.update { it.copy(settingVolume = false, interrupted = false) }
         } else {
