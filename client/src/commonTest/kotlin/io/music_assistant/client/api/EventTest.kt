@@ -4,6 +4,7 @@ import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.events.CommunityCatalogUpdatedEvent
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.GenericEvent
+import io.music_assistant.client.data.model.server.events.PlayerDspAppliedEvent
 import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerRemovedEvent
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
@@ -212,6 +213,21 @@ class EventTest {
         assertEquals(1.5, decoded.data.outputGain)
         assertEquals("room", decoded.data.presetId)
         assertEquals(1, decoded.data.filters.size)
+    }
+
+    @Test
+    fun decodesPlayerDspAppliedEvent() {
+        val raw = """{
+            "event": "player_dsp_applied",
+            "object_id": "pl1",
+            "data": 1.25
+        }"""
+
+        val decoded = parse(raw).event()
+
+        assertTrue(decoded is PlayerDspAppliedEvent)
+        assertEquals("pl1", decoded.objectId)
+        assertEquals(1.25, decoded.data)
     }
 
     @Test
