@@ -48,6 +48,8 @@ sends the commands.
 
 - The state comes from the `room_correction_session_updated` events, and from `session/get` after a reconnect.
   Do not use the answer of a command, because it can be older than an event.
+- The view model follows the events before it sends `session/start`. An update that arrives before the answer
+  waits until the answer gives the session id.
 - `pageOf` maps the session to a `Page`. A state that the app does not know gives the "update the app" page.
 - Measuring needs a direct connection, because the remote connection cannot carry the microphone.
 - When the user leaves the page, the measurement ends. The server answers these commands after the page clears
@@ -57,7 +59,8 @@ sends the commands.
 
 `RoomCorrectionCapture` is the only owner of the microphone. The view model opens it only for a page that records
 (`Page.microphone`) and only while the app is in front (`State.recordingFor`). One capture closes fully before
-the next one starts.
+the next one starts. When the app comes back to the front, the microphone opens only after `session/get` shows that
+no other phone records. If the server does not tell, the microphone stays closed until the user reconnects it.
 
 `runCapture` (`CaptureSession.kt`) streams the microphone to the `/room_correction/capture` socket of the server
 over a `CaptureLink`. It sends the token, a hello, and then 24-bit PCM with the timestamps of the recorder. The

@@ -196,12 +196,17 @@ internal class RoomCorrectionViewModel(
 
     /** Opens the microphone again after it failed, also when that takes it back from another phone. */
     fun reconnectMicrophone() {
-        if (state.value.yielded) _state.update { it.copy(yielded = false) } else microphone.reconnect()
+        when {
+            state.value.yielded -> _state.update { it.copy(yielded = false) }
+            state.value.returning -> checkCaptureOnReturn()
+            else -> microphone.reconnect()
+        }
     }
 
     /** Back to the setup, ending the measurement. */
     fun restart() {
         following?.cancel()
+        returnCheck?.cancel()
         cancelCountdown()
         dropPendingVolume()
         state.value.session?.let(::release)
@@ -232,24 +237,39 @@ internal class RoomCorrectionViewModel(
 
     override fun onCleared() = leave { scope.cancel() }
 
+    /** The microphone stays closed when the check fails, because opening it takes the recording from another phone. */
     private fun checkCaptureOnReturn() {
-        val sessionId = state.value.session?.sessionId
+        val sessionId = state.value.session?.sessionId ?: return
+        _state.update { it.copy(microphone = microphone.state.value) }
+        returnCheck?.cancel()
         returnCheck = scope.launch {
             microphone.capturing.first { !it }
-            val taken = sessionId != null && captureConnected(sessionId) && run {
+            var taken = captureConnected(sessionId)
+            if (taken == true) {
                 // The server can still count this phone's own microphone as connected right after it closed.
                 delay(CAPTURE_CLOSING_MS)
-                captureConnected(sessionId)
+                taken = captureConnected(sessionId)
             }
-            _state.update { it.copy(returning = false, yielded = it.yielded || taken) }
+            _state.update {
+                when (taken) {
+                    null -> it.copy(microphone = CaptureState(failed = true, failure = CommandError.CONNECTION))
+                    else -> it.copy(returning = false, yielded = it.yielded || taken)
+                }
+            }
         }
     }
 
-    private suspend fun captureConnected(sessionId: String): Boolean {
-        apiClient.isReadyForCommands.first { it }
-        val session = apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()
-            ?.resultAs<RoomCorrectionSession>()
-        return session?.capture?.connected == true
+    /** Null when the server did not tell. */
+    private suspend fun captureConnected(sessionId: String): Boolean? {
+        repeat(CAPTURE_CHECK_ATTEMPTS) {
+            apiClient.isReadyForCommands.first { it }
+            apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()?.let { answer ->
+                return answer.resultAs<RoomCorrectionSession>()?.let { it.capture?.connected == true }
+            }
+            // The connection can turn out to be lost only once the app is back in front and asks.
+            delay(CAPTURE_CHECK_RETRY_MS)
+        }
+        return null
     }
 
     private fun startNow(replace: Boolean) {
@@ -287,6 +307,8 @@ internal class RoomCorrectionViewModel(
             return
         }
         _state.update { it.copy(interrupted = false, yielded = false, returning = false) }
+        // Not the failed check of the session before.
+        _state.update { it.copy(microphone = microphone.state.value) }
         showSession(session)
         started.complete(session.sessionId)
     }
@@ -391,6 +413,8 @@ internal class RoomCorrectionViewModel(
         private const val QUIET_COUNTDOWN_SECONDS = 3
         private const val SECOND_MS = 1000L
         private const val CAPTURE_CLOSING_MS = 1000L
+        private const val CAPTURE_CHECK_ATTEMPTS = 3
+        private const val CAPTURE_CHECK_RETRY_MS = 1000L
 
         /** The states in which the server records what the microphone sends. */
         private val RECORDING_STATES = setOf(RoomCorrectionState.LEVEL)
