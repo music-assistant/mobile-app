@@ -747,9 +747,16 @@ class FakeServiceClient : ServiceClient {
             APICommands.ROOM_CORRECTION_SESSION_GET ->
                 Result.success(answer(request, checkNotNull(openRoomCorrectionSession)))
 
-            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN -> {
-                val session = checkNotNull(openRoomCorrectionSession)
-                    .copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN, APICommands.ROOM_CORRECTION_SESSION_FINISH -> {
+                val open = checkNotNull(openRoomCorrectionSession)
+                val session = if (request.command == APICommands.ROOM_CORRECTION_SESSION_FINISH) {
+                    open.copy(
+                        state = RoomCorrectionState.COMPUTING,
+                        progress = RoomCorrectionSession.Progress(stage = "analyzing"),
+                    )
+                } else {
+                    open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+                }
                 openRoomCorrectionSession = session
                 emitEvent(
                     RoomCorrectionSessionUpdatedEvent(

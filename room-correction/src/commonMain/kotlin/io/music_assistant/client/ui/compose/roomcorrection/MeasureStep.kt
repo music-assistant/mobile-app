@@ -45,7 +45,9 @@ internal fun MeasureStep(
             if (room) {
                 RoomSpotActions(session, state, viewModel)
             } else {
-                SpotActions(session, state, viewModel, onFinishEarly = { confirmFinish = true })
+                SpotActions(session, state, viewModel, onFinish = {
+                    if (session.keptSpots < session.spotsRecommended) confirmFinish = true else viewModel.finish()
+                })
             }
         },
     ) {

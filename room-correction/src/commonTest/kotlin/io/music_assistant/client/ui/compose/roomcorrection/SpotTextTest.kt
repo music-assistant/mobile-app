@@ -75,7 +75,10 @@ class SpotTextTest {
 
         assertEquals(0, keptSpotWithIssues(session.copy(issues = issues)))
         assertNull(keptSpotWithIssues(session))
-        assertNull(keptSpotWithIssues(session.copy(issues = issues, spots = spots + Spot(2, SpotStatus.OK, issues))))
+        assertEquals(
+            2,
+            keptSpotWithIssues(session.copy(issues = issues, spots = spots + Spot(2, SpotStatus.OK, issues))),
+        )
         assertNull(
             keptSpotWithIssues(session.copy(issues = issues, spots = spots + Spot(2, SpotStatus.REPEAT))),
         )
