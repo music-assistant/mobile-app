@@ -63,6 +63,13 @@ data class Player(
             ?: active.takeIf { URI_MARK in it }?.let { PlayerSource(id = it, passive = true) }
     }
 
+    /**
+     * The listed entry of the active source, or of the player's own queue if no source is
+     * active. Its flags tell whether the queue can pause; null when the server lists no such
+     * entry.
+     */
+    val activeSourceEntry: PlayerSource? get() = sources.firstOrNull { it.id == (activeSource ?: id) }
+
     /** The key of the position of the external source in `PlayerPositionTracker`. Not a queue id. */
     val sourcePositionKey: String get() = "source:$id"
 
