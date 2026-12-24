@@ -2,6 +2,7 @@ package io.music_assistant.client.ui.compose.home.players
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.api.followEvents
@@ -45,6 +46,7 @@ class DspSettingsViewModel(
             val saving: Boolean = false,
             /** False from a lost connection until the config is read again, because a save replaces all of it. */
             val upToDate: Boolean = true,
+            val saveFailed: Boolean = false,
         ) : DspDialogState() {
             val editable get() = upToDate && !saving
         }
@@ -52,6 +54,7 @@ class DspSettingsViewModel(
         data object Error : DspDialogState()
     }
 
+    private val log = Logger.withTag("DspSettingsViewModel")
     private val _state = MutableStateFlow<DspDialogState>(DspDialogState.Loading)
     val state = _state.asStateFlow()
     private var following: Job? = null
@@ -105,10 +108,11 @@ class DspSettingsViewModel(
                 config = newConfig,
                 appliedPresetKey = current.appliedPresetKey.takeIf { keepPreset },
                 saving = true,
+                saveFailed = false,
             )
         }
         viewModelScope.launch {
-            val saved = saveConfig(playerId, newConfig)
+            val saved = save(Request.Dsp.savePlayerConfig(playerId, newConfig))
             when {
                 saved == null -> reloadConfig(playerId)
                 playerId == shownPlayerId -> _state.update { state ->
@@ -132,12 +136,12 @@ class DspSettingsViewModel(
         val presetId = preset.presetId
         val useApplyPreset = presetId != null && supportsDspApplyPreset(schemaVersion())
         eventConfig = null
-        _state.value = current.copy(saving = true)
+        _state.value = current.copy(saving = true, saveFailed = false)
         viewModelScope.launch {
             val saved = if (useApplyPreset) {
-                apiClient.sendRequest(Request.Dsp.applyPreset(playerId, presetId)).getOrNull()?.resultAs<DspConfig>()
+                save(Request.Dsp.applyPreset(playerId, presetId))
             } else {
-                saveConfig(playerId, preset.config.copy(enabled = true))
+                save(Request.Dsp.savePlayerConfig(playerId, preset.config.copy(enabled = true)))
             }
             when {
                 saved == null -> reloadConfig(playerId)
@@ -181,13 +185,15 @@ class DspSettingsViewModel(
             val config = eventConfig ?: stored
             if (config != null) {
                 val uniquePresets = presets.distinctBy { it.presetId to it.name }
+                val shown = _state.value as? DspDialogState.Content
                 _state.value = DspDialogState.Content(
                     config = config,
                     presets = uniquePresets,
                     // Servers with apply_preset support report the active preset id in the
                     // config. Older servers never set it, so this is simply null there.
                     appliedPresetKey = appliedDspPresetKey(config, uniquePresets),
-                    saving = (_state.value as? DspDialogState.Content)?.saving == true,
+                    saving = shown?.saving == true,
+                    saveFailed = shown?.saveFailed == true,
                 )
             } else {
                 _state.value = DspDialogState.Error
@@ -206,7 +212,12 @@ class DspSettingsViewModel(
         _state.update { state ->
             val content = state as? DspDialogState.Content ?: return@update state
             config?.let {
-                content.copy(config = it, appliedPresetKey = appliedDspPresetKey(it, content.presets), saving = false)
+                content.copy(
+                    config = it,
+                    appliedPresetKey = appliedDspPresetKey(it, content.presets),
+                    saving = false,
+                    saveFailed = true,
+                )
             } ?: DspDialogState.Error
         }
     }
@@ -217,6 +228,7 @@ class DspSettingsViewModel(
     private suspend fun getConfig(playerId: String): DspConfig? =
         apiClient.sendRequest(Request.Dsp.getPlayerConfig(playerId)).getOrNull()?.resultAs<DspConfig>()
 
-    private suspend fun saveConfig(playerId: String, config: DspConfig): DspConfig? =
-        apiClient.sendRequest(Request.Dsp.savePlayerConfig(playerId, config)).getOrNull()?.resultAs<DspConfig>()
+    private suspend fun save(request: Request): DspConfig? = apiClient.sendRequest(request)
+        .onFailure { log.w(it) { "Could not save the DSP config" } }
+        .getOrNull()?.resultAs<DspConfig>()
 }
