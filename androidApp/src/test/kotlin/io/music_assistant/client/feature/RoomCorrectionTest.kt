@@ -28,6 +28,8 @@ import io.music_assistant.client.support.pages.ExpandedPlayerPage
 import io.music_assistant.client.support.pages.RoomCorrectionPage
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -235,6 +237,19 @@ class RoomCorrectionTest {
             .submitQuery("Unfinished")
 
         assertEquals(listOf("Unfinished"), serviceClient.searchQueries)
+    }
+
+    @Test
+    fun `a recent search in the music picker fills the search field and runs again`() {
+        val track = ServerMediaItemFixtures.track(name = "Onion")
+        serviceClient.addItems(track)
+        serviceClient.setPreference("search.recent", JsonArray(listOf(JsonPrimitive("onio"))))
+
+        openResult()
+            .tap("Choose music")
+            .tap("onio")
+            .assertListed(track.name)
+            .submitQuery("onio")
     }
 
     @Test
