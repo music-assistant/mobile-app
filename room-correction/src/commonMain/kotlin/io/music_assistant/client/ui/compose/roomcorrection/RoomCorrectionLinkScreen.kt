@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
-import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.utils.rememberMicrophonePermission
 import kotlinx.coroutines.launch
 import musicassistantclient.room_correction.generated.resources.Res
@@ -63,7 +62,6 @@ internal fun RoomCorrectionLinkScreen(
     LaunchedEffect(target) {
         target?.takeIf { it.opening == null }?.let { onOpen(it.playerId, it.playerName, null) }
     }
-    BackHandler(onBack = onClose)
     FollowRoomCorrectionLinks(session = null, onOpen = onLink)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
