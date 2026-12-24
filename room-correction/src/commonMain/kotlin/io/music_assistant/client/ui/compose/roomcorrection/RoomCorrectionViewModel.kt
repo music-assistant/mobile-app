@@ -304,9 +304,9 @@ internal class RoomCorrectionViewModel(
             // Events sent while the connection was down are lost.
             apiClient.isReadyForCommands.drop(1).filter { it }.collect {
                 val answer = apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()
-                // The server forgets a session once it ends.
+                // The server forgets a session once it ends. One that ended before keeps its own reason.
                 if (commandError(answer)?.code == UNKNOWN_SESSION_ERROR) {
-                    state.value.session?.let {
+                    state.value.session?.takeIf { state.value.page != Page.ENDED }?.let {
                         showSession(it.copy(state = RoomCorrectionState.CANCELLED, error = UNKNOWN_SESSION_ERROR))
                     }
                 } else {
