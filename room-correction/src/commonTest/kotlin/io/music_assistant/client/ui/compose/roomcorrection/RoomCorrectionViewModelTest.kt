@@ -259,6 +259,82 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `back in front the microphone stays closed until the server tells that no other phone records`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "internal_error"
+
+        viewModel.setForeground(true)
+        runCurrent()
+        assertEquals(0, microphone.open)
+        assertTrue(viewModel.state.value.microphone.failed)
+
+        client.errors.clear()
+        viewModel.reconnectMicrophone()
+        runCurrent()
+        assertEquals(1, microphone.open)
+        assertFalse(viewModel.state.value.microphone.failed)
+    }
+
+    @Test
+    fun `a new measurement does not show the failed check of the one before`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "internal_error"
+        viewModel.setForeground(true)
+        runCurrent()
+
+        viewModel.restart()
+        viewModel.start()
+        runCurrent()
+
+        assertEquals(1, microphone.open)
+        assertFalse(viewModel.state.value.microphone.failed)
+    }
+
+    @Test
+    fun `reconnecting after a failed check leaves the microphone to another phone that records`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.failures += APICommands.ROOM_CORRECTION_SESSION_GET
+        viewModel.setForeground(true)
+        advanceTimeBy(3_001)
+        runCurrent()
+        assertTrue(viewModel.state.value.microphone.failed)
+
+        client.failures.clear()
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "state": "ready", "capture": {"connected": true}}"""
+        viewModel.reconnectMicrophone()
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(0, microphone.open)
+        assertTrue(viewModel.state.value.yielded)
+    }
+
+    @Test
+    fun `back in front a connection that was lost meanwhile is asked again before the microphone opens`() = runTest {
+        val viewModel = started()
+        viewModel.setForeground(false)
+        runCurrent()
+        client.failures += APICommands.ROOM_CORRECTION_SESSION_GET
+
+        viewModel.setForeground(true)
+        runCurrent()
+        assertEquals(0, microphone.open)
+        client.failures.clear()
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(1, microphone.open)
+        assertFalse(viewModel.state.value.microphone.failed)
+    }
+
+    @Test
     fun `back in front this phone's own microphone that is still closing does not count as another phone's`() = runTest {
         val viewModel = started()
         viewModel.setForeground(false)
