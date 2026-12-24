@@ -205,6 +205,8 @@ internal class AudioOutputSource(
                 audioDispatcher = newSingleThreadContext("audio-output"),
                 deviceInfo = DeviceInfo("Mobile Application", "Music Assistant", appVersion),
                 clock = HostClock,
+                // The server pairs only the players that it recognizes as its own clients.
+                applicationRoles = listOf("_ma_builtin_client@v1"),
             ),
             scope,
         )
