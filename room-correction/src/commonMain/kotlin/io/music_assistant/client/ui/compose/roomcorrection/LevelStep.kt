@@ -47,6 +47,26 @@ internal fun LevelStep(
     val canContinue = (playing || session.canMeasure) && !session.phoneChecked && !state.busy
     StepLayout(
         actions = {
+            val noise = if (playing) {
+                StepAction(
+                    stringResource(Res.string.room_correction_level_stop),
+                    enabled = !state.busy,
+                    onClick = viewModel::stopLevel,
+                )
+            } else {
+                StepAction(
+                    stringResource(
+                        // Next to Continue only the short text fits a small phone.
+                        if (session.liveLevel == null || hint == LevelHint.GOOD) {
+                            Res.string.room_correction_level_play
+                        } else {
+                            Res.string.room_correction_level_play_again
+                        },
+                    ),
+                    enabled = session.canStartLevel && !state.busy,
+                    onClick = viewModel::startLevel,
+                )
+            }
             val action = when {
                 state.countdown != null -> StepAction(
                     stringResource(Res.string.room_correction_cancel),
@@ -59,25 +79,9 @@ internal fun LevelStep(
                     onClick = viewModel::measure,
                 )
 
-                playing -> StepAction(
-                    stringResource(Res.string.room_correction_level_stop),
-                    enabled = !state.busy,
-                    onClick = viewModel::stopLevel,
-                )
-
-                else -> StepAction(
-                    stringResource(
-                        if (session.liveLevel == null) {
-                            Res.string.room_correction_level_play
-                        } else {
-                            Res.string.room_correction_level_play_again
-                        },
-                    ),
-                    enabled = session.canStartLevel && !state.busy,
-                    onClick = viewModel::startLevel,
-                )
+                else -> noise
             }
-            StepButtons(primary = action)
+            StepButtons(primary = action, secondary = noise.takeIf { hint == LevelHint.GOOD })
             ReservedHeight(
                 shown = if (session.liveLevel != null && state.countdown == null && hint != LevelHint.GOOD) 1 else 0,
                 variants = listOf(
