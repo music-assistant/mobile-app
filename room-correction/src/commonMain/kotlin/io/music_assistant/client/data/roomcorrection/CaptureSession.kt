@@ -69,7 +69,7 @@ internal suspend fun runCapture(
             log.w(e) { "Capture link broke" }
             outcome.complete(CaptureOutcome.Failed(LINK_FAILURE))
         }
-        outcome.complete(CaptureOutcome.Failed(null))
+        outcome.complete(CaptureOutcome.Failed(LINK_FAILURE))
     }
     launch {
         ready.await()
