@@ -176,11 +176,13 @@
   <string name="room_correction_spot_continue_note">If you continue anyway, this spot is left out of the result.</string>
   <string name="room_correction_spot_current">Spot %1$d: now</string>
   <string name="room_correction_spot_done">Spot %1$d recorded. Move to the next spot.</string>
+  <string name="room_correction_spot_done_last">Spot %1$d recorded.</string>
   <string name="room_correction_spot_done_room">Spot %1$d recorded. Move to another spot where you listen, or finish.</string>
   <string name="room_correction_spot_dropped">Spot %1$d: skipped</string>
   <string name="room_correction_spot_failed">Spot %1$d: did not pass, left out</string>
   <string name="room_correction_spot_go_back">Spot %1$d needs another try. Go back to that spot and measure it again.</string>
   <string name="room_correction_spot_left_out">Spot %1$d is left out. Move to the next spot.</string>
+  <string name="room_correction_spot_left_out_last">Spot %1$d is left out.</string>
   <string name="room_correction_spot_of">Spot %1$d of %2$d</string>
   <string name="room_correction_spot_ok">Spot %1$d: done</string>
   <string name="room_correction_spot_pending">Spot %1$d: to do</string>
