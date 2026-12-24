@@ -313,6 +313,23 @@ class RoomCorrectionTest {
             .scrollAndAssertShows(note)
     }
 
+    @Test
+    fun `the note about a quieter correction follows a precision picked while the correction is off`() {
+        openResult(
+            CorrectionResult(
+                variants = mapOf("detailed" to RoomCorrectionSession.Variant()),
+                quieterDb = mapOf(STANDARD_VARIANT to 3.0, "detailed" to 7.0),
+            ),
+        )
+            .scrollAndTap("Off")
+            .assertPlays("Off")
+            .tap("Adjust the sound")
+            .scrollAndTap("Advanced settings")
+            .scrollAndTap("More detail")
+            .scrollAndTap("Listen")
+            .scrollAndAssertShows("Your music plays noticeably quieter than before. Turn the volume up if you like.")
+    }
+
     /** Continues the open [result] of a measurement. */
     private fun openResult(result: CorrectionResult = CorrectionResult()): RoomCorrectionPage {
         serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
