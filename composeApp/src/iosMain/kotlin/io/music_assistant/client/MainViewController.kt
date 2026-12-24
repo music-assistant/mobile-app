@@ -20,12 +20,15 @@ import io.music_assistant.client.ui.compose.App
 import kotlinx.cinterop.staticCFunction
 import platform.Foundation.NSException
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSSetUncaughtExceptionHandler
 import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.writeToFile
 import kotlin.native.Platform
+import kotlin.native.setUnhandledExceptionHook
+import kotlin.native.terminateWithUnhandledException
 
 /**
  * Idempotent KMP/Koin initialization. Called from two places:
@@ -75,15 +78,26 @@ private fun cleanupStaleLogFile() {
 }
 
 private fun installCrashHandler() {
-    platform.Foundation.NSSetUncaughtExceptionHandler(
+    NSSetUncaughtExceptionHandler(
         staticCFunction { exception: NSException? ->
-            val path = "${NSTemporaryDirectory()}ma_crash_log.txt"
-            NSFileManager.defaultManager.removeItemAtPath(path, error = null)
-            val text = InMemoryLogWriter.getLogText() +
-                "\n\n=== CRASH ===\n" + (exception?.description ?: "Unknown exception")
-            val nsString = NSString.create(string = text)
-            nsString.writeToFile(path, atomically = true, encoding = NSUTF8StringEncoding, error = null)
-            Unit
+            val stack = exception?.callStackSymbols.orEmpty().joinToString("\n")
+            writeCrashLog((exception?.description ?: "Unknown exception") + "\n" + stack)
         },
     )
+    // A Kotlin exception never reaches the handler above. The hook must end the process itself:
+    // after a hook that returns, the app survives an uncaught coroutine exception.
+    setUnhandledExceptionHook { throwable ->
+        try {
+            writeCrashLog(throwable.stackTraceToString())
+        } finally {
+            terminateWithUnhandledException(throwable)
+        }
+    }
+}
+
+private fun writeCrashLog(crash: String) {
+    val path = "${NSTemporaryDirectory()}ma_crash_log.txt"
+    NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    val text = NSString.create(string = InMemoryLogWriter.getLogText() + "\n\n=== CRASH ===\n" + crash)
+    text.writeToFile(path, atomically = true, encoding = NSUTF8StringEncoding, error = null)
 }

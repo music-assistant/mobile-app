@@ -66,6 +66,15 @@ class ServerMediaItemSerializationTest {
     }
 
     @Test
+    fun factoryReadsDiscZeroAsDiscOne() {
+        for ((fields, disc) in listOf(",\"disc_number\":0" to 1, ",\"disc_number\":1" to 1, "" to null)) {
+            val item = myJson.decodeFromString<ServerMediaItem>(trackJson(validAlbumPosition, fields))
+
+            assertEquals(disc, (factory.create(item) as Track).discNumber)
+        }
+    }
+
+    @Test
     fun factoryAcceptsMissingOrNullDiscSubtitle() {
         for (fields in listOf("", ""","disc_subtitle":null""")) {
             val item = myJson.decodeFromString<ServerMediaItem>(trackJson(validAlbumPosition, fields))

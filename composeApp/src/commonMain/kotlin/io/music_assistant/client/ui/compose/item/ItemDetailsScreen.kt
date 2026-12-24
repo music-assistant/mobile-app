@@ -1253,12 +1253,13 @@ private fun PlayablesTabContent(
         tabListBody(playableItemsState, emptyText) { tracks ->
             if (sectionByDisc) {
                 tracks.forEachIndexed { index, track ->
-                    // Gate guarantees a non-null disc; Original sort keeps discs contiguous.
+                    // Gate guarantees a non-null disc.
                     val albumTrack = track as? Track ?: return@forEachIndexed
                     val disc = albumTrack.discNumber ?: return@forEachIndexed
                     val prevDisc = (tracks.getOrNull(index - 1) as? Track)?.discNumber
                     if (index == 0 || disc != prevDisc) {
-                        fullSpanItem("disc-header-$disc") {
+                        // Keyed by its track: the server owns the order, so a disc can come more than once.
+                        fullSpanItem("disc-header-${trackKeys[index]}") {
                             DiscHeader(disc, albumTrack.discSubtitle, controlTint)
                         }
                     }
