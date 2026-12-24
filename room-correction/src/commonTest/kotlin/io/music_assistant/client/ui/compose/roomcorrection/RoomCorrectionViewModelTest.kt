@@ -559,6 +559,22 @@ class RoomCorrectionViewModelTest {
         assertEquals("unknown_session", session.error)
     }
 
+    @Test
+    fun `a measurement that failed keeps its reason once the server forgot it`() = runTest {
+        val viewModel = started()
+        emitSession("""{"session_id": "s1", "state": "failed", "error": "analysis_failed"}""")
+        runCurrent()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_GET] = "unknown_session"
+
+        client.ready.value = false
+        client.ready.value = true
+        runCurrent()
+
+        val session = viewModel.state.value.session!!
+        assertEquals(RoomCorrectionState.FAILED, session.state)
+        assertEquals("analysis_failed", session.error)
+    }
+
     private companion object {
         const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
         val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
