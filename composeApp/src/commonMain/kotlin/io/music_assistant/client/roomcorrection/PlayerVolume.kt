@@ -26,8 +26,8 @@ import kotlin.math.roundToInt
 /** The player's own volume, which the test tones do not change. */
 @Composable
 internal fun PlayerVolume(player: Player?, onVolume: (Int) -> Unit, onStep: (up: Boolean) -> Unit) {
-    var dragged by remember { mutableStateOf<Float?>(null) }
-    val shown = dragged ?: player?.volumeLevel ?: 0f
+    // Shows the chosen volume until the player reports another one.
+    var shown by remember(player?.volumeLevel) { mutableStateOf(player?.volumeLevel ?: 0f) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldLabel(stringResource(Res.string.room_correction_player_volume))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -41,11 +41,8 @@ internal fun PlayerVolume(player: Player?, onVolume: (Int) -> Unit, onStep: (up:
             ) {
                 Slider(
                     value = shown,
-                    onValueChange = { dragged = it },
-                    onValueChangeFinished = {
-                        dragged?.let { onVolume(it.roundToInt()) }
-                        dragged = null
-                    },
+                    onValueChange = { shown = it },
+                    onValueChangeFinished = { onVolume(shown.roundToInt()) },
                     valueRange = 0f..MAX_PLAYER_VOLUME,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
