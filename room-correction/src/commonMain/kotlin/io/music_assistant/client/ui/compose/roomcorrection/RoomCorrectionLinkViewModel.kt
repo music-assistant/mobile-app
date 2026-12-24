@@ -7,13 +7,12 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
-import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.data.model.server.supportsRoomCorrection
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionPlayer
 import io.music_assistant.client.data.roomcorrection.commandError
-import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.data.roomcorrection.needsMicrophone
 import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.connectionInfo
@@ -125,7 +124,7 @@ internal class RoomCorrectionLinkViewModel(
             return null
         }
         // A result, or a measurement past its spots, needs no microphone and opens with the player's page.
-        val records = session.measuring && session.state != RoomCorrectionState.COMPUTING
+        val records = session.needsMicrophone
         return Target(
             session.playerId,
             name,
