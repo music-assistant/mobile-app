@@ -218,12 +218,12 @@ internal class AvAudioMeasurementMicrophone : MeasurementMicrophone {
         val rate = session.preferredSampleRate
         return {
             if (session.preferredSampleRate == MEASUREMENT_SAMPLE_RATE.toDouble()) {
-                runCatching { attempt { session.setPreferredSampleRate(rate, it) } }
+                prefer("sample rate") { session.setPreferredSampleRate(rate, it) }
             }
-            runCatching { attempt { session.setAllowHapticsAndSystemSoundsDuringRecording(sounds, it) } }
-            runCatching { attempt { session.setPreferredInput(input, it) } }
+            prefer("system sounds") { session.setAllowHapticsAndSystemSoundsDuringRecording(sounds, it) }
+            prefer("input") { session.setPreferredInput(input, it) }
             if (session.category == AVAudioSessionCategoryPlayAndRecord && session.mode == AVAudioSessionModeMeasurement) {
-                runCatching { attempt { session.setCategory(category, mode, options, it) } }
+                prefer("category") { session.setCategory(category, mode, options, it) }
             }
         }
     }
