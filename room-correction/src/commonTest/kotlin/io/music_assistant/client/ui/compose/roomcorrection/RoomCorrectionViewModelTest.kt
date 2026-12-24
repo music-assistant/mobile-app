@@ -5,6 +5,7 @@ import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.roomcorrection.CaptureInbound
 import io.music_assistant.client.data.roomcorrection.FakeCaptureLink
 import io.music_assistant.client.data.roomcorrection.FakeMicrophone
 import io.music_assistant.client.data.roomcorrection.FakeRoomCorrectionClient
@@ -427,6 +428,36 @@ class RoomCorrectionViewModelTest {
         assertEquals(2, viewModel.state.value.countdown)
 
         emitSession("""{"session_id": "s1", "state": "level", "live_level": {"hint": "good"}}""")
+        runCurrent()
+
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the quiet countdown ends once the noise is heard although a spot could be measured`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        viewModel.startLevel()
+        emitSession(NOISE)
+        advanceTimeBy(1_000)
+        assertNotNull(viewModel.state.value.countdown)
+
+        emitSession(NOISE.replace("}", ", \"live_level\": {\"hint\": \"good\"}}"))
+        runCurrent()
+
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the quiet countdown ends once the noise stops`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        viewModel.startLevel()
+        emitSession(NOISE)
+        advanceTimeBy(1_000)
+        assertNotNull(viewModel.state.value.countdown)
+
+        emitSession(SPOT_READY)
         runCurrent()
 
         assertNull(viewModel.state.value.countdown)
@@ -894,6 +925,38 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `the countdown of a spot stops once another device plays the noise of the volume step`() = runTest {
+        val viewModel = started()
+        emitSession(SPOT_READY)
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        emitSession(NOISE)
+        advanceTimeBy(5_000)
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
+    fun `the countdown of a spot stops once another phone takes the microphone over`() = runTest {
+        val viewModel = started()
+        links.single().reply("""{"type":"ready"}""")
+        emitSession(SPOT_READY)
+        runCurrent()
+        viewModel.startCountdown()
+        advanceTimeBy(1_000)
+
+        links.single().server.trySend(CaptureInbound.Closed(1000, ""))
+        advanceTimeBy(5_000)
+
+        assertTrue(viewModel.state.value.yielded)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).isEmpty())
+        assertNull(viewModel.state.value.countdown)
+    }
+
+    @Test
     fun `leaving the front during the countdown of a spot starts no spot`() = runTest {
         val viewModel = started()
         emitSession(SPOT_READY)
@@ -1170,6 +1233,7 @@ class RoomCorrectionViewModelTest {
         const val COMPUTING = """{"session_id": "s1", "state": "computing"}"""
         const val SPOT_READY =
             """{"session_id": "s1", "state": "ready", "phone_checked": true, "can_measure": true}"""
+        const val NOISE = """{"session_id": "s1", "state": "level", "phone_checked": true, "can_measure": true}"""
         const val VOLUME_BETWEEN_SPOTS =
             """{"session_id": "s1", "state": "spot_done", "phone_checked": true, "can_set_volume": true}"""
         const val RESULT = """{"session_id": "s1", "state": "result", "result": {"recommended": "detailed"}}"""

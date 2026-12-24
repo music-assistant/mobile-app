@@ -95,6 +95,7 @@ internal class RoomCorrectionViewModel(
     private var counting: Job? = null
     private var returnCheck: Job? = null
     private var onCountdownCancel: () -> Unit = {}
+    private var countdownGoesOn: CountdownRule = { _, _ -> true }
     private var closed = false
 
     // The setup page was left while a start was on its way.
@@ -133,6 +134,10 @@ internal class RoomCorrectionViewModel(
                 _state.update { it.copy(microphone = capture, yielded = it.yielded || takenOver) }
             }
         }
+        scope.launch {
+            // The other phone measures from here on. Noise that plays is for its reading now, so this one leaves it on.
+            state.map { it.yielded }.distinctUntilChanged().filter { it }.collect { endCountdown() }
+        }
     }
 
     fun openSetup() {
@@ -170,7 +175,7 @@ internal class RoomCorrectionViewModel(
                 stopLevelAway(session.sessionId)
                 return@send
             }
-            countDown(QUIET_COUNTDOWN_SECONDS, onCancel = ::stopLevel)
+            countDown(QUIET_COUNTDOWN_SECONDS, goesOn = ::quietLasts, onCancel = ::stopLevel)
         })
     }
 
@@ -181,7 +186,7 @@ internal class RoomCorrectionViewModel(
     }
 
     /** Measures the next spot once a countdown of a few seconds ends. */
-    fun startCountdown() = countDown(SPOT_COUNTDOWN_SECONDS, then = ::measure)
+    fun startCountdown() = countDown(SPOT_COUNTDOWN_SECONDS, goesOn = ::sameSpotNext, then = ::measure)
 
     /** Makes the kept spot [index] the next one to measure. */
     fun measureAgain(index: Int) = sessionCommand({ Request.RoomCorrection.measureAgain(it, index) })
@@ -253,8 +258,7 @@ internal class RoomCorrectionViewModel(
 
     fun cancelCountdown() {
         if (counting?.isActive == true) onCountdownCancel()
-        counting?.cancel()
-        _state.update { it.copy(countdown = null) }
+        endCountdown()
     }
 
     /** Also after a refused volume, which must not keep the noise playing. */
@@ -493,24 +497,25 @@ internal class RoomCorrectionViewModel(
         if (recording && recorded) {
             _spotRecorded.tryEmit(Unit)
         }
-        // A new volume needs the microphone check first, so the countdown to a spot ends.
-        val uncheckedNow = before?.phoneChecked == true && !session.phoneChecked
         _state.update { current ->
             current.copy(
                 session = session,
                 settingVolume = current.settingVolume && session.canSetVolume,
-                // A spot the analysis asks for again comes first, and the countdown was for another one.
-                countdown = current.countdown?.takeIf {
-                    session.keepsCountdown && session.nextSpot == current.session?.nextSpot &&
-                        (!uncheckedNow || session.state == RoomCorrectionState.LEVEL)
-                },
+                countdown = current.countdown?.takeIf { current.session?.let { countdownGoesOn(it, session) } == true },
             )
         }
         if (state.value.countdown == null) counting?.cancel()
     }
 
-    private fun countDown(from: Int, onCancel: () -> Unit = {}, then: () -> Unit = {}) {
+    /** Counts down until a session follows that [goesOn] refuses, [onCancel] being for the user who cancels. */
+    private fun countDown(
+        from: Int,
+        goesOn: CountdownRule,
+        onCancel: () -> Unit = {},
+        then: () -> Unit = {},
+    ) {
         if (counting?.isActive == true) return
+        countdownGoesOn = goesOn
         onCountdownCancel = onCancel
         counting = scope.launch {
             for (seconds in from downTo 1) {
@@ -522,6 +527,11 @@ internal class RoomCorrectionViewModel(
             _state.update { it.copy(countdown = null) }
             then()
         }
+    }
+
+    private fun endCountdown() {
+        counting?.cancel()
+        _state.update { it.copy(countdown = null) }
     }
 
     private fun loadOpen() {
@@ -651,9 +661,24 @@ private val SessionState.remote: Boolean?
         else -> null
     }
 
-/** The next spot can still start, or the noise of the volume step has given no reading yet. */
-private val RoomCorrectionSession.keepsCountdown: Boolean
-    get() = canMeasure || (state == RoomCorrectionState.LEVEL && liveLevel == null)
+/** Whether a countdown goes on once the session changes. */
+private typealias CountdownRule = (before: RoomCorrectionSession, now: RoomCorrectionSession) -> Boolean
+
+/** The noise of the volume step has given no reading yet. A session from before the noise can still arrive. */
+private fun quietLasts(before: RoomCorrectionSession, now: RoomCorrectionSession): Boolean =
+    if (now.state == RoomCorrectionState.LEVEL) {
+        now.liveLevel == null
+    } else {
+        now.canMeasure && before.state != RoomCorrectionState.LEVEL
+    }
+
+/**
+ * The spot counted down to can still start. A spot the analysis asks for again comes first, and the noise of the
+ * volume step or a new volume needs the microphone check first.
+ */
+private fun sameSpotNext(before: RoomCorrectionSession, now: RoomCorrectionSession): Boolean =
+    now.canMeasure && now.state != RoomCorrectionState.LEVEL && now.nextSpot == before.nextSpot &&
+        (now.phoneChecked || !before.phoneChecked)
 
 /** A measurement or a result that was not saved, which the player's room correction offers to continue. */
 private val RoomCorrectionSession.reopens: Boolean
