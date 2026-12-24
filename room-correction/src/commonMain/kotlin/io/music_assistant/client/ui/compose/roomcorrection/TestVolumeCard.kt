@@ -28,21 +28,25 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The volume of the test tones. While [live], every change is sent as the slider moves, not only on release. */
+/**
+ * The volume of the test tones, [volume] until the user moves it. While [live], every change is sent as the slider moves,
+ * not only on release.
+ */
 @Composable
 internal fun TestVolumeCard(
     session: RoomCorrectionSession,
     error: CommandError?,
+    volume: Int,
     enabled: Boolean,
     onChange: (Int) -> Unit,
     live: Boolean = false,
 ) {
     // The dragged volume shows until the session reports it, so the thumb never jumps back while it is sent.
     var dragged by remember(session.sessionId) { mutableStateOf<Int?>(null) }
-    LaunchedEffect(session.volume, error) {
-        if (error != null || dragged == session.volume) dragged = null
+    LaunchedEffect(volume, error) {
+        if (error != null || dragged == volume) dragged = null
     }
-    val shown = dragged ?: session.volume
+    val shown = dragged ?: volume
     StepCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -55,19 +59,19 @@ internal fun TestVolumeCard(
         // The touch gesture keeps the callbacks it started with, so they read what changes from these states.
         val current by rememberUpdatedState(shown)
         val sendWhileDragging by rememberUpdatedState(live)
-        val reported by rememberUpdatedState(session.volume)
-        val drag = { volume: Int ->
-            if (volume != dragged) {
-                dragged = volume
-                if (sendWhileDragging) onChange(volume)
+        val reported by rememberUpdatedState(volume)
+        val drag = { to: Int ->
+            if (to != dragged) {
+                dragged = to
+                if (sendWhileDragging) onChange(to)
             }
         }
         val release = { dragged?.takeIf { it != reported }?.let(onChange) ?: run { dragged = null } }
         val step = { by: Int ->
-            val volume = (current + by).coerceIn(MIN_TEST_VOLUME, MAX_TEST_VOLUME)
-            if (volume != current) {
-                dragged = volume
-                onChange(volume)
+            val next = (current + by).coerceIn(MIN_TEST_VOLUME, MAX_TEST_VOLUME)
+            if (next != current) {
+                dragged = next
+                onChange(next)
             }
         }
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
