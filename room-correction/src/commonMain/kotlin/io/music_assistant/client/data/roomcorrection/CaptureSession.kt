@@ -118,12 +118,14 @@ internal suspend fun runCapture(
         outcome.await()
     } finally {
         coroutineContext.cancelChildren()
-        withContext(NonCancellable) { runCatching { link.close() } }
+        // A lost connection can keep the close from ever returning.
+        withContext(NonCancellable) { withTimeoutOrNull(CLOSE_TIMEOUT) { runCatching { link.close() } } }
     }
 }
 
 private val HANDSHAKE_TIMEOUT = 15.seconds
 private val CLOSE_REASON_TIMEOUT = 2.seconds
+private val CLOSE_TIMEOUT = 2.seconds
 
 // Longer than the 10 s the server waits for audio before it gives a recording up.
 private val SILENT_LINK_TIMEOUT = 12.seconds

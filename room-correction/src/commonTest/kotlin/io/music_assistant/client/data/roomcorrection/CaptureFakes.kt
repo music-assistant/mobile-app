@@ -25,6 +25,9 @@ internal class FakeCaptureLink : CaptureLink {
     /** Thrown by every binary send once set, as a send on a closed link does. */
     var sendFailure: Exception? = null
 
+    /** Makes [close] wait forever, as on a connection that is gone. */
+    var closeHangs = false
+
     override val inbound: Flow<CaptureInbound> = server.consumeAsFlow()
 
     override suspend fun sendText(text: String) {
@@ -38,6 +41,7 @@ internal class FakeCaptureLink : CaptureLink {
 
     override suspend fun close() {
         closed = true
+        if (closeHangs) awaitCancellation()
     }
 
     fun reply(json: String) = server.trySend(CaptureInbound.Text(json))

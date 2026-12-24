@@ -3,6 +3,7 @@ package io.music_assistant.client.data.roomcorrection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -90,6 +91,31 @@ class CaptureSessionTest {
 
         assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
         assertTrue(currentTime < SERVER_AUDIO_WAIT_MS)
+    }
+
+    @Test
+    fun `a link that never finishes closing still reports the failure`() = runTest {
+        link.closeHangs = true
+        val result = start()
+        link.reply("""{"type":"ready"}""")
+        runCurrent()
+
+        link.server.close(IllegalStateException("connection reset"))
+
+        assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+        assertTrue(currentTime < SERVER_AUDIO_WAIT_MS)
+    }
+
+    @Test
+    fun `a capture can be cancelled while its link never finishes closing`() = runTest {
+        link.closeHangs = true
+        val result = start()
+        link.reply("""{"type":"ready"}""")
+        runCurrent()
+
+        result.cancelAndJoin()
+
+        assertTrue(link.closed)
     }
 
     @Test
