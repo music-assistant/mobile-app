@@ -19,6 +19,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
@@ -42,7 +43,11 @@ class DspSettingsViewModel(
             val presets: List<DspConfigPreset>,
             val appliedPresetKey: Pair<String?, String>? = null,
             val saving: Boolean = false,
-        ) : DspDialogState()
+            /** False from a lost connection until the config is read again, because a save replaces all of it. */
+            val upToDate: Boolean = true,
+        ) : DspDialogState() {
+            val editable get() = upToDate && !saving
+        }
 
         data object Error : DspDialogState()
     }
@@ -71,7 +76,13 @@ class DspSettingsViewModel(
                 }
             }
             // Events sent while the connection was down are lost, so every reconnect reads the config again.
-            apiClient.isReadyForCommands.filter { it }.collect { read(playerId) }
+            apiClient.isReadyForCommands.collectLatest { ready ->
+                if (ready) {
+                    read(playerId)
+                } else {
+                    _state.update { (it as? DspDialogState.Content)?.copy(upToDate = false) ?: it }
+                }
+            }
         }
     }
 
@@ -82,7 +93,7 @@ class DspSettingsViewModel(
 
     fun toggleEnabled(playerId: String) {
         // A save sends the whole config, so one that starts before the last answer could drop that change.
-        val current = (_state.value as? DspDialogState.Content)?.takeUnless { it.saving } ?: return
+        val current = (_state.value as? DspDialogState.Content)?.takeIf { it.editable } ?: return
         // Newer servers keep the active preset across an on/off toggle; older ones clear it on any save.
         val keepPreset = supportsDspToggleKeepsPreset(schemaVersion())
         val newConfig = current.config.copy(
@@ -117,7 +128,7 @@ class DspSettingsViewModel(
     }
 
     fun applyPreset(playerId: String, preset: DspConfigPreset) {
-        val current = (_state.value as? DspDialogState.Content)?.takeUnless { it.saving } ?: return
+        val current = (_state.value as? DspDialogState.Content)?.takeIf { it.editable } ?: return
         val presetId = preset.presetId
         val useApplyPreset = presetId != null && supportsDspApplyPreset(schemaVersion())
         eventConfig = null
