@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.home.players
 
 import io.music_assistant.client.api.APICommands
+import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.EventType
@@ -74,6 +75,34 @@ class DspSettingsViewModelTest {
         runCurrent()
 
         assertEquals(DspDialogState.Content(kept, emptyList()), viewModel.state.value)
+    }
+
+    @Test
+    fun nothingIsSavedFromALostConnectionUntilTheConfigIsReadAgain() = runTest {
+        val viewModel = opened()
+        val changed = STORED.copy(outputGain = -6.0)
+        val answered = CompletableDeferred<Unit>()
+        client.results[APICommands.CONFIG_PLAYERS_DSP_GET] = json(changed)
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_GET] = answered
+
+        client.ready.value = false
+        runCurrent()
+        viewModel.toggleEnabled(PLAYER)
+        client.ready.value = true
+        runCurrent()
+        viewModel.applyPreset(PLAYER, preset("room", "Room"))
+        runCurrent()
+        assertEquals(0, client.sent.count { it.command == APICommands.CONFIG_PLAYERS_DSP_SAVE })
+
+        answered.complete(Unit)
+        runCurrent()
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+
+        assertEquals(
+            Request.Dsp.savePlayerConfig(PLAYER, changed.copy(enabled = false)).args,
+            client.sent.single { it.command == APICommands.CONFIG_PLAYERS_DSP_SAVE }.args,
+        )
     }
 
     @Test

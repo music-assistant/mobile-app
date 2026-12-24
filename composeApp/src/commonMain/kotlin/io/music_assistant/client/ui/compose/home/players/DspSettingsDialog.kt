@@ -129,7 +129,7 @@ private fun DspContent(
                 Switch(
                     checked = state.config.enabled,
                     onCheckedChange = { onToggleEnabled() },
-                    enabled = !state.saving,
+                    enabled = state.editable,
                 )
             }
         }
@@ -153,7 +153,7 @@ private fun DspContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !state.saving) { onApplyPreset(preset) }
+                        .clickable(enabled = state.editable) { onApplyPreset(preset) }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
