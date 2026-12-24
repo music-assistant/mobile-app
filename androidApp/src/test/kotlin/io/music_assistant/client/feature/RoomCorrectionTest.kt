@@ -179,6 +179,21 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `the same link opened again checks again after an error`() {
+        val link = "musicassistant://app/room-correction?player_id=${player.playerId}"
+        serviceClient.extraScopes -= Scope.CONFIG_PLAYERS_WRITE
+        launchLoggedInApp(composeTestRule, serviceClient)
+        deepLinkBus.handle(link)
+        val page = RoomCorrectionPage(composeTestRule)
+            .assertShows("Your account on this server is not allowed to change speaker settings.")
+
+        serviceClient.extraScopes += Scope.CONFIG_PLAYERS_WRITE
+        deepLinkBus.handle(link)
+
+        page.assertAsksToMeasure(player.displayName)
+    }
+
+    @Test
     fun `a link on an older server asks for an update and closes`() {
         serviceClient.schemaVersion = ROOM_CORRECTION_MIN_SCHEMA - 1
         val home = launchLoggedInApp(composeTestRule, serviceClient)
