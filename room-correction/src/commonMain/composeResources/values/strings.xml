@@ -86,7 +86,7 @@
   <string name="room_correction_progress_minutes_left">About %1$d min left</string>
   <string name="room_correction_progress_seconds_left">About %1$d s left</string>
   <string name="room_correction_quiet_measuring">Measuring how quiet the room is. Stay still.</string>
-  <string name="room_correction_quiet_measuring_mark">Measuring how quiet the room is. Quiet enough while the bar stays left of the mark.</string>
+  <string name="room_correction_quiet_measuring_mark">Measuring how quiet the room is. Quiet enough while the bar does not reach the mark.</string>
   <string name="room_correction_quiet_noise">The microphone listens to the room first. Stay quiet.</string>
   <string name="room_correction_quiet_title">Quiet from now: %1$d</string>
   <string name="room_correction_rename">Rename</string>
