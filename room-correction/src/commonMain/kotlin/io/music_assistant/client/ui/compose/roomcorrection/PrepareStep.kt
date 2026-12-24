@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Asks to take the case off and turn the phone over, which it waits for. A link skips this for another microphone. */
 @Composable
-internal fun PrepareStep(upsideDown: Boolean, onElsewhere: () -> Unit) {
+internal fun PrepareStep(turnedOver: Boolean, onElsewhere: () -> Unit) {
     StepLayout(
         actions = {
             TextButton(onClick = onElsewhere, modifier = Modifier.fillMaxWidth()) {
@@ -44,7 +44,7 @@ internal fun PrepareStep(upsideDown: Boolean, onElsewhere: () -> Unit) {
             stringResource(Res.string.room_correction_prepare_title),
             stringResource(Res.string.room_correction_prepare_intro),
         )
-        val turn by animateFloatAsState(if (upsideDown) HALF_TURN_DEGREES else 0f, label = "phone")
+        val turn by animateFloatAsState(if (turnedOver) HALF_TURN_DEGREES else 0f, label = "phone")
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,7 +63,7 @@ internal fun PrepareStep(upsideDown: Boolean, onElsewhere: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (upsideDown) {
+                if (turnedOver) {
                     Text(
                         stringResource(Res.string.room_correction_prepare_turned),
                         style = MaterialTheme.typography.bodyMedium,

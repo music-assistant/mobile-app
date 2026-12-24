@@ -16,13 +16,14 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 @Composable
-internal actual fun rememberUpsideDown(enabled: Boolean): Boolean {
-    var upsideDown by remember { mutableStateOf(false) }
+internal actual fun rememberPhoneHold(enabled: Boolean): PhoneHold {
+    var hold by remember { mutableStateOf(PhoneHold()) }
+    val firstRotation = remember(enabled) { interfaceRotationDegrees() }
     AccelerometerEffect(enabled) { x, y, z ->
-        orientationDegrees(x, y, z)?.let { upsideDown = upsideDownAfter(upsideDown, it + interfaceRotationDegrees()) }
+        orientationDegrees(x, y, z)?.let { hold = hold.at(it, interfaceRotationDegrees(), firstRotation) }
     }
-    LaunchedEffect(enabled) { if (!enabled) upsideDown = false }
-    return enabled && upsideDown
+    LaunchedEffect(enabled) { if (!enabled) hold = PhoneHold() }
+    return hold.takeIf { enabled } ?: PhoneHold()
 }
 
 // Compose for iOS tracks the speed from the touch positions in the scrolled node, which turn with it.

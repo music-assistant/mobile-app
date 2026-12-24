@@ -12,21 +12,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
 @Composable
-internal actual fun rememberUpsideDown(enabled: Boolean): Boolean {
+internal actual fun rememberPhoneHold(enabled: Boolean): PhoneHold {
     val context = LocalContext.current
-    var upsideDown by remember { mutableStateOf(false) }
+    var hold by remember { mutableStateOf(PhoneHold()) }
     DisposableEffect(context, enabled) {
+        val firstRotation = displayRotationDegrees(context)
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(degrees: Int) {
                 if (degrees != ORIENTATION_UNKNOWN) {
-                    upsideDown = upsideDownAfter(upsideDown, degrees + displayRotationDegrees(context))
+                    hold = hold.at(degrees, displayRotationDegrees(context), firstRotation)
                 }
             }
         }
-        if (enabled) listener.enable() else upsideDown = false
+        if (enabled) listener.enable() else hold = PhoneHold()
         onDispose { listener.disable() }
     }
-    return enabled && upsideDown
+    return hold.takeIf { enabled } ?: PhoneHold()
 }
 
 internal actual val flingSpeedFromScreen: Boolean = true

@@ -70,8 +70,11 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
     }
     KeepScreenOn(enabled = page.microphone)
     // The steps of a measurement turn with a phone held upside down.
-    val upsideDown = rememberUpsideDown(enabled = page.stepNumber != null && state.phoneAtBottom)
-    LaunchedEffect(upsideDown, page == Page.PREPARE) { if (page == Page.PREPARE) viewModel.phoneTurned(upsideDown) }
+    val hold = rememberPhoneHold(enabled = page.stepNumber != null && state.phoneAtBottom)
+    val upsideDown = hold.upsideDownOnScreen
+    LaunchedEffect(hold.turnedOver, page == Page.PREPARE) {
+        if (page == Page.PREPARE) viewModel.phoneTurned(hold.turnedOver)
+    }
     val feedback = rememberFeedback()
     LaunchedEffect(viewModel) { viewModel.spotRecorded.collect { feedback.vibrate() } }
     // The BackHandler of the nav module does nothing on iOS.
@@ -137,7 +140,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                         )
 
                         shown == Page.PREPARE -> PrepareStep(
-                            upsideDown,
+                            hold.turnedOver,
                             onElsewhere = { viewModel.chooseMicrophone(Microphone.PHONE_ELSEWHERE) },
                         )
 
