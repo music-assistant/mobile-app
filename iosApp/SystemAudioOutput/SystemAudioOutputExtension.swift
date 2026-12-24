@@ -45,7 +45,7 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     private var active: Set<UUID> = []
     private var activatedAt = ContinuousClock.now
     private var isDiscovering = false
-    /// The devices that iOS knows from this discovery.
+    /// The devices that iOS lists. It keeps them after the end of a discovery.
     private var announced: [MediaOutputDevice] = []
     /// iOS starts and stops the delivery for each player, but one stream has the audio of all.
     private var deliveries = 0
@@ -69,13 +69,8 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     func startDeviceDiscovery() {
         // While a switch is under way, the stream of the last player still uses the output.
         if active.isEmpty, shutdown == nil { connect() }
-        guard output != nil else {
-            routingManager.discoveryFailed(MediaDeviceError(.discoveryFailed))
-            return
-        }
         isDiscovering = true
-        announced = []
-        announce()
+        announce(isNewDiscovery: true)
         loadPlayers()
     }
 
@@ -98,13 +93,14 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
         }
     }
 
-    /// iOS ignores an update of a device that it does not know from `foundDevice`.
-    private func announce() {
+    /// iOS ignores an update of a device that it does not know from `foundDevice`. And it lists a
+    /// device until `lostDevice`, so without a server, for example after a sign-out, all of them go.
+    private func announce(isNewDiscovery: Bool = false) {
         guard isDiscovering else { return }
         let devices = devices
         let current = Set(devices.map(\.id))
         announced.filter { !current.contains($0.id) }.forEach(routingManager.lostDevice)
-        let known = Set(announced.map(\.id))
+        let known = isNewDiscovery ? [] : Set(announced.map(\.id))
         devices.filter { !known.contains($0.id) }.forEach(routingManager.foundDevice)
         routingManager.updateDevices(devices)
         announced = devices
