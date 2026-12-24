@@ -41,6 +41,7 @@ import io.music_assistant.client.data.model.server.PlayMediaSupport
 import io.music_assistant.client.data.model.server.RefreshItemAccess
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.ServerCoreConfig
+import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.model.server.ServerPlayer
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
@@ -1062,7 +1063,7 @@ class MainDataSource(
             val request = when (favorite) {
                 true -> Request.Library.addFavorite(item.mediaUri ?: return@launch)
                 false -> Request.Library.setFavorite(item.mediaUri ?: return@launch, false)
-                null -> Request.Library.removeFavorite(item.itemId, item.mediaType)
+                null -> clearFavoriteRequest(item) ?: return@launch
             }
             setFavoriteOverride(item, favorite)
             apiClient.sendRequest(request).onFailure { setFavoriteOverride(item, item.favorite) }
@@ -1855,6 +1856,20 @@ class MainDataSource(
         val config = apiClient.sendRequest(Request.Config.coreGet(CORE_DOMAIN_PLAYERS))
             .resultAs<ServerCoreConfig>() ?: return
         _volumeStep.value = config.volumeStep
+    }
+
+    /**
+     * The request that clears the like or dislike of [item]. Null when there is none to send: the
+     * item has no URI on server 2.11, or an older server holds no library item for it.
+     */
+    private suspend fun clearFavoriteRequest(item: AppMediaItem): Request? {
+        if (dislikeSupported.value) return item.mediaUri?.let { Request.Library.setFavorite(it, null) }
+        // an older server clears a favorite only by its library id, which a provider item does not carry
+        val libraryItemId = item.itemId.takeIf { item.isLibraryItem }
+            ?: apiClient.sendRequest(Request.Library.libraryItem(item.mediaType, item.itemId, item.provider))
+                .resultAs<ServerMediaItem>()?.itemId
+            ?: return null
+        return Request.Library.removeFavorite(libraryItemId, item.mediaType)
     }
 
     fun close() {
