@@ -90,6 +90,14 @@ fun DspSettingsDialog(
                         }
 
                         is DspSettingsViewModel.DspDialogState.Content -> {
+                            if (s.saveFailed) {
+                                Text(
+                                    stringResource(Res.string.dsp_save_failed),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                                )
+                            }
                             DspContent(
                                 state = s,
                                 onToggleEnabled = { dspSettingsViewModel.toggleEnabled(playerId) },

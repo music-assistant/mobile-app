@@ -74,7 +74,21 @@ class DspSettingsViewModelTest {
         viewModel.toggleEnabled(PLAYER)
         runCurrent()
 
-        assertEquals(DspDialogState.Content(kept, emptyList()), viewModel.state.value)
+        assertEquals(DspDialogState.Content(kept, emptyList(), saveFailed = true), viewModel.state.value)
+    }
+
+    @Test
+    fun theNextChangeClearsTheFailedOne() = runTest {
+        val viewModel = opened()
+        client.failures += APICommands.CONFIG_PLAYERS_DSP_SAVE
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+        client.failures.clear()
+
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+
+        assertFalse((viewModel.state.value as DspDialogState.Content).saveFailed)
     }
 
     @Test
