@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.roomcorrection.CommandError
 import musicassistantclient.room_correction.generated.resources.Res
@@ -68,6 +70,7 @@ internal fun TestVolumeCard(
                 onChange(volume)
             }
         }
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         Box {
             Slider(
                 value = shown.toFloat(),
@@ -78,9 +81,8 @@ internal fun TestVolumeCard(
             )
             // The slider jumps to a touched point, so this layer over it takes every touch and leaves keys and accessibility to it.
             Box(
-                Modifier.matchParentSize().pointerInput(enabled) {
+                Modifier.matchParentSize().pointerInput(enabled, rtl) {
                     if (!enabled) return@pointerInput
-                    val steps = MAX_TEST_VOLUME - MIN_TEST_VOLUME
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         val start = current
@@ -93,14 +95,12 @@ internal fun TestVolumeCard(
                             dragging = dragging || abs(moved.x) > viewConfiguration.touchSlop
                             if (dragging) {
                                 change.consume()
-                                val volume = (start + moved.x * steps / size.width).roundToInt()
-                                drag(volume.coerceIn(MIN_TEST_VOLUME, MAX_TEST_VOLUME))
+                                drag(volumeAfterDrag(start, moved.x, size.width, rtl))
                             }
                             if (!change.pressed) {
-                                val thumbX = (start - MIN_TEST_VOLUME) * size.width.toFloat() / steps
                                 if (!dragging) {
                                     change.consume()
-                                    step(if (down.position.x < thumbX) -1 else 1)
+                                    step(stepAfterTap(start, down.position.x, size.width, rtl))
                                 }
                                 break
                             }
@@ -113,5 +113,18 @@ internal fun TestVolumeCard(
     }
 }
 
+/** The volume after the thumb moved by [movedX] of the slider's [width]. The quiet end is on the right in [rtl]. */
+internal fun volumeAfterDrag(start: Int, movedX: Float, width: Int, rtl: Boolean): Int {
+    val louder = if (rtl) -movedX else movedX
+    return (start + louder * VOLUME_STEPS / width).roundToInt().coerceIn(MIN_TEST_VOLUME, MAX_TEST_VOLUME)
+}
+
+/** One step towards the side of the thumb of [volume] that a tap at [x] hit. */
+internal fun stepAfterTap(volume: Int, x: Float, width: Int, rtl: Boolean): Int {
+    val fromQuietEnd = if (rtl) width - x else x
+    return if (fromQuietEnd < (volume - MIN_TEST_VOLUME) * width.toFloat() / VOLUME_STEPS) -1 else 1
+}
+
 private const val MIN_TEST_VOLUME = 1
 private const val MAX_TEST_VOLUME = 100
+private const val VOLUME_STEPS = MAX_TEST_VOLUME - MIN_TEST_VOLUME
