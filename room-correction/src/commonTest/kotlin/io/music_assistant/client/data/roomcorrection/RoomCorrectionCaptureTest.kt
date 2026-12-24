@@ -2,6 +2,7 @@ package io.music_assistant.client.data.roomcorrection
 
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -96,6 +97,19 @@ class RoomCorrectionCaptureTest {
 
         assertEquals(CaptureState(failed = true, failure = MIC_INTERRUPTED_FAILURE), capture.state.value)
         assertTrue(links.isEmpty())
+    }
+
+    @Test
+    fun `a link that Ktor cancels while it opens fails the capture`() = runTest {
+        val capture = RoomCorrectionCapture(backgroundScope, client, microphone) {
+            throw CancellationException("socket is dead")
+        }
+
+        capture.open("s1")
+        runCurrent()
+
+        assertEquals(CaptureState(failed = true, failure = LINK_FAILURE), capture.state.value)
+        assertEquals(0, microphone.open)
     }
 
     @Test

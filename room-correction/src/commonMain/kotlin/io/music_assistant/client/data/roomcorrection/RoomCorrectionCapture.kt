@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -102,9 +103,9 @@ internal class RoomCorrectionCapture(
                     val hello = captureHelloMessage(sessionId, microphone.platform, microphone.model)
                     val link = try {
                         connect(url)
-                    } catch (e: CancellationException) {
-                        throw e
                     } catch (e: Exception) {
+                        // As in runCapture: a cancellation that is not ours is a lost connection.
+                        if (e is CancellationException) ensureActive()
                         log.e(e) { "Capture link did not open" }
                         return@coroutineScope CaptureOutcome.Failed(LINK_FAILURE)
                     }
