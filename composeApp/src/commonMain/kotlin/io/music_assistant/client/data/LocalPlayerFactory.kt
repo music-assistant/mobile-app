@@ -65,6 +65,8 @@ class SendspinLocalPlayerFactory(
             ),
             clock = sendspinClock,
             encoders = encoders,
+            // How the server recognizes this player as one of Music Assistant's own clients.
+            applicationRoles = listOf("_ma_builtin_client@v1"),
         ),
         scope = scope,
     )

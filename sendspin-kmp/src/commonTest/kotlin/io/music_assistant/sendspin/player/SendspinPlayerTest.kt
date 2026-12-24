@@ -83,6 +83,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         source: SourceConfig?,
         volume: VolumeControl?,
         private val encoders: EncoderFactory?,
+        private val applicationRoles: List<String>,
         private val create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi,
     ) {
         val crypto = CryptographyKotlinNoiseCrypto()
@@ -133,6 +134,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
                 deviceInfo = DeviceInfo(productName = "Test", manufacturer = "Tests", softwareVersion = "1.2.3"),
                 clock = clock,
                 encoders = encoders,
+                applicationRoles = applicationRoles,
             )
             player = create(config, deps, scope.backgroundScope)
             scope.backgroundScope.launch { player.events.collect { events.trySend(it) } }
@@ -200,11 +202,12 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         source: SourceConfig? = null,
         volume: VolumeControl? = null,
         encoders: EncoderFactory? = null,
+        applicationRoles: List<String> = emptyList(),
         create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi =
             { config, deps, scope -> SendspinPlayer(config, deps, scope) },
         block: suspend TestScope.(Harness) -> Unit,
     ) = runTest {
-        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, create)
+        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, applicationRoles, create)
         h.start()
         block(h)
     }

@@ -241,7 +241,9 @@ Clients should keep the same `Endpoint` instance while the endpoint did not chan
 | `VolumeControl` | Optional, in `LocalPlayerConfig.volume`. The output level that the server may set. |
 
 `SendspinDeps` also takes the application's `HttpClient`, an `online` flow, an `approvePairing`
-call, the audio dispatcher, the `DeviceInfo` for `client/hello`, and an optional clock.
+call, the audio dispatcher, the `DeviceInfo` for `client/hello`, and an optional clock. Its
+optional `applicationRoles` adds application-specific role ids (`_name@version`) to the
+`supported_roles` of `client/hello`. The library only advertises them.
 
 A decoder can be a **pass-through**: it returns `outputCodec != PCM`, and the sink decodes the
 bytes itself. iOS works this way. The scheduler then treats the bytes as opaque. It cannot trim,
@@ -476,7 +478,9 @@ way:
   in `Endpoint.WebSocket` is the Music Assistant access token. Over Remote Access, the
   application opens a data channel on its WebRTC peer connection.
 - **Device info.** The application reports the product name "Mobile Application", the
-  manufacturer "Music Assistant", and the application version.
+  manufacturer "Music Assistant", and the application version. It also advertises the
+  application role `_ma_builtin_client@v1`, by which the server recognizes it as one of Music
+  Assistant's own players.
 - **Pairing.** `approvePairing` sends the token in the `sendspin/pair_web_player` command over
   the API connection of the application.
 - **Encryption.** The encrypted protocol needs Music Assistant schema 45 or newer. For a server
