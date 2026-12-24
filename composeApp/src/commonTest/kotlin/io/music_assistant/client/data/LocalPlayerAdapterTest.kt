@@ -335,6 +335,64 @@ class LocalPlayerAdapterTest {
         assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
     }
 
+    /** Paused and confirmed, then the session and the link are both gone. */
+    private suspend fun pausedWhileEverythingReconnects() {
+        pausedWhileTheLinkReconnects()
+        client.isReadyForCommands.value = false
+    }
+
+    private fun press(action: PlayerAction) =
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), action)
+
+    @Test
+    fun aSecondPlayWhileOneWaitsIsIgnored() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.Play)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        press(PlayerAction.Play) // an earbud or a notification shows "paused" and sends Play again
+
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PLAY, client.nextSent().command)
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "one Play, not two")
+    }
+
+    @Test
+    fun aPlayAfterAPauseIsNotLostToThePlayThePauseDropped() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        press(PlayerAction.TogglePlayPause) // Pause: drops the first Play
+        press(PlayerAction.TogglePlayPause) // Play again: waits on its own
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true)
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command, "the queued pause")
+        assertEquals(PAUSE, client.nextSent().command, "the resync of a Play that lifts the hold")
+        assertEquals(PLAY, client.nextSent().command, "the last press wins")
+    }
+
+    @Test
+    fun aFocusLossCancelsAWaitingPlayAndTheRegainResumesIt() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.Play)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        player.emit(PlayerEvent.PlaybackStopped(StopCause.FocusLost)) // a phone call
+        await { adapter.localPlayerData.value?.pendingPlay?.takeUnless { it } }
+
+        player.emit(PlayerEvent.FocusRegained)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command, "the queued pause of the interruption")
+        assertEquals(PAUSE, client.nextSent().command, "the resync of a Play that lifts the hold")
+        assertEquals(PLAY, client.nextSent().command, "the call is over: the Play goes out")
+    }
+
     @Test
     fun preparingAnOwnedQueueLiftsTheHoldAndWaitsForTheConnection() = runBlocking<Unit> {
         val local = playing()

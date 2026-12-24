@@ -69,7 +69,6 @@ import musicassistantclient.composeapp.generated.resources.sendspin_failed_setup
 import musicassistantclient.composeapp.generated.resources.sendspin_failed_unauthorized
 import musicassistantclient.composeapp.generated.resources.sendspin_failed_unpaired
 import org.jetbrains.compose.resources.getString
-import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import io.music_assistant.sendspin.api.SendspinPlayer as SendspinPlayerApi
 
@@ -120,7 +119,15 @@ class LocalPlayerAdapter(
      * old state of the other. [held] mirrors the hold this adapter set on [player]; it masks the
      * server's stale "playing", and it outlives the data ([clearState] keeps it).
      */
-    private data class LocalState(val data: PlayerData? = null, val held: Boolean = false)
+    private data class LocalState(
+        val data: PlayerData? = null,
+        val held: Boolean = false,
+        /**
+         * The resume Play that waits to be sent. It owns the pending state until it is sent, dropped,
+         * or replaced by a user's Pause, and a second Play while it waits is ignored.
+         */
+        val waitingResume: Any? = null,
+    )
 
     private val localState = MutableStateFlow(LocalState())
 
@@ -219,13 +226,6 @@ class LocalPlayerAdapter(
     )
     private var pendingPlayTimeoutJob: Job? = null
 
-    /** The latest resume Play; a dropped earlier one leaves the pending state to it. */
-    @Volatile
-    private var latestResume: Any? = null
-
-    /** A resume Play that waits to be sent. It owns the pending state until it is sent or dropped. */
-    @Volatile
-    private var waitingResume: Any? = null
     private var pausedByInterruption = false
 
     private val outputHeld: Boolean get() = localState.value.held
@@ -332,7 +332,8 @@ class LocalPlayerAdapter(
                 }
 
                 StopCause.FocusLost -> {
-                    pausedByInterruption = localPlayerData.value?.player?.isPlaying == true
+                    val state = localState.value
+                    pausedByInterruption = state.data?.player?.isPlaying == true || state.waitingResume != null
                     log.i { "Playback stopped: audio focus lost, resume=$pausedByInterruption" }
                     pauseLocalIfPlaying()
                 }
@@ -360,13 +361,12 @@ class LocalPlayerAdapter(
             is PlayerEvent.StreamStartedWhileHeld -> {
                 log.i { "Server started a stream while held: pausing ${event.playerId}" }
                 // A Play that waits for this reconnect still wins, so it stays pending.
-                optimisticPause(keepWaitingPlay = waitingResume != null)
+                optimisticPause(byApp = true)
                 launch {
-                    // Not a user pause: a Play that waits for this reconnect still wins.
+                    // Not a user pause, so not counted: a Play that waits for this reconnect still wins.
                     commands.sendOrQueue(
                         PlayerAction.Pause,
                         Request.Player.simpleCommand(playerId = event.playerId, command = "pause"),
-                        userIntent = false,
                     )
                 }
             }
@@ -389,10 +389,11 @@ class LocalPlayerAdapter(
             return
         }
         applyOptimisticUpdate(data, resolved)
-        launch {
-            val request = playerRequestFactory.buildRequest(data, resolved) ?: return@launch
-            commands.sendOrQueue(resolved, request)
-        }
+        val request = playerRequestFactory.buildRequest(data, resolved) ?: return
+        // Counted now: a waiting Play drops, and a later one waits until this pause is queued or sent.
+        val counted = resolved.endsPlayback
+        if (counted) commands.countPause()
+        launch { commands.sendOrQueue(resolved, request, counted) }
     }
 
     /**
@@ -409,31 +410,53 @@ class LocalPlayerAdapter(
         val request = playerRequestFactory.buildRequest(data, action) ?: return
         val resync = playerRequestFactory.buildRequest(data, PlayerAction.Pause)
             .takeIf { action == PlayerAction.Play && outputHeld }
-        val appliedNow = apiClient.isReadyForCommands.value
-        if (appliedNow) applyOptimisticUpdate(data, action)
         // A resume after an outage (an earbud Play) is worth a reconnect; a late skip or seek is not.
         val resume = action == PlayerAction.Play
+        val token = Any()
+        if (resume && !claimResume(token)) {
+            // A second press on a device that shows "paused" while the first Play waits.
+            log.i { "A Play already waits for the reconnect; this one is ignored" }
+            return
+        }
+        val appliedNow = apiClient.isReadyForCommands.value
+        if (appliedNow) applyOptimisticUpdate(data, action)
+        // The wait itself is bounded; the confirmation timeout starts when the Play is sent.
+        if (resume) cancelPendingPlayTimeout()
         // Taken now: a Pause given before the launch runs must still drop this command.
         val pausesBefore = commands.pauseMark
-        val token = Any()
-        if (resume) {
-            latestResume = token
-            waitingResume = token
-            markPlayPending()
-        }
         launch {
             val wait = if (resume) DropWait.WHILE_RECONNECTING else DropWait.SHORT
             val sent = commands.sendOrDrop(listOfNotNull(resync, request), wait, pausesBefore) {
-                if (resume && waitingResume === token) waitingResume = null
+                if (resume) releaseResume(token, dropped = false)
                 if (!appliedNow) applyOptimisticUpdate(data, action)
                 if (resume) armPendingPlayTimeout()
             }
-            if (resume && !sent) {
-                if (waitingResume === token) waitingResume = null
-                // A later Play owns the pending state once it started.
-                if (latestResume === token) clearPendingPlay()
+            if (resume && !sent) releaseResume(token, dropped = true)
+        }
+    }
+
+    /** Makes [token] the waiting resume Play and shows it pending, unless a Play already waits. */
+    private fun claimResume(token: Any): Boolean {
+        var claimed = false
+        localState.update { state ->
+            claimed = state.waitingResume == null
+            if (claimed) state.copy(waitingResume = token, data = state.data?.copy(pendingPlay = true)) else state
+        }
+        return claimed
+    }
+
+    /** The resume Play [token] is sent or dropped. A dropped one clears the pending state that it still owns. */
+    private fun releaseResume(token: Any, dropped: Boolean) {
+        var owned = false
+        localState.update { state ->
+            owned = state.waitingResume === token
+            when {
+                !owned -> state
+                dropped -> state.copy(waitingResume = null, data = state.data?.copy(pendingPlay = false))
+                else -> state.copy(waitingResume = null)
             }
         }
+        if (owned && dropped) cancelPendingPlayTimeout()
     }
 
     /** The local player is addressed by its player id, by its own queue id, or by the queue it is synced to. */
@@ -494,17 +517,6 @@ class LocalPlayerAdapter(
     private fun cancelPendingPlayTimeout() {
         pendingPlayTimeoutJob?.cancel()
         pendingPlayTimeoutJob = null
-    }
-
-    /** A Play waits to be sent: pending with no timeout, because the wait itself is bounded. The hold stays. */
-    private fun markPlayPending() {
-        cancelPendingPlayTimeout()
-        updateData { current -> current?.copy(pendingPlay = true) }
-    }
-
-    private fun clearPendingPlay() {
-        cancelPendingPlayTimeout()
-        updateData { current -> current?.copy(pendingPlay = false) }
     }
 
     private fun applyOptimisticUpdate(data: PlayerData, action: PlayerAction) {
@@ -610,14 +622,18 @@ class LocalPlayerAdapter(
      * Silences the output before the request leaves: the server may be
      * unreachable or slow, and the buffer can hold minutes of audio.
      */
-    private fun optimisticPause(keepWaitingPlay: Boolean = false) {
+    private fun optimisticPause(byApp: Boolean = false) {
         hold(true)
         // A waiting Play has no timeout yet; it arms its own when it is sent.
-        if (!keepWaitingPlay) cancelPendingPlayTimeout()
-        updateData { current ->
-            current?.copy(
-                player = current.player.copy(isPlaying = false),
-                pendingPlay = keepWaitingPlay && current.pendingPlay,
+        if (!byApp) cancelPendingPlayTimeout()
+        // A user's pause replaces a waiting Play; a pause that the app sends on its own keeps it.
+        localState.update { state ->
+            val keepsWaiting = byApp && state.waitingResume != null
+            state.copy(
+                waitingResume = state.waitingResume.takeIf { keepsWaiting },
+                data = state.data?.let {
+                    it.copy(player = it.player.copy(isPlaying = false), pendingPlay = keepsWaiting && it.pendingPlay)
+                },
             )
         }
     }
@@ -721,7 +737,7 @@ class LocalPlayerAdapter(
      * The hold stays: a pause lost here is sent again on the next stream/start while held.
      */
     fun clearState() {
-        updateData { null }
+        localState.update { it.copy(data = null, waitingResume = null) }
         launch { commands.clear() }
     }
 
@@ -736,8 +752,12 @@ class LocalPlayerAdapter(
         }
     }
 
+    /** Pauses a playing player, and cancels a Play that waits, like a user's Pause. */
     private fun pauseLocalIfPlaying() {
-        localPlayerData.value?.takeIf { it.player.isPlaying }?.let { handleLocalCommand(it, PlayerAction.Pause) }
+        val waiting = localState.value.waitingResume != null
+        localPlayerData.value
+            ?.takeIf { it.player.isPlaying || waiting }
+            ?.let { handleLocalCommand(it, PlayerAction.Pause) }
     }
 
     private fun PlayerData.withNowPlayingFallback(): PlayerData {

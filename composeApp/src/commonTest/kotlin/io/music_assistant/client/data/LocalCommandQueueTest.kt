@@ -228,11 +228,26 @@ class LocalCommandQueueTest {
         recovering.value = true
         val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
         advanceTimeBy(15_000)
-        queue.sendOrQueue(PlayerAction.Pause, request("pause"))
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
         ready.value = true
         settle()
         assertFalse(play.await())
         assertEquals(listOf("pause"), sent, "the later pause wins")
+    }
+
+    @Test
+    fun aPlayGivenAfterACountedPauseWaitsForThatPause() = runTest {
+        val queue = queue(backgroundScope)
+        queue.countPause() // the user's pause is given; its send runs a moment later
+        val play = async { queue.sendOrDrop(listOf(request("play"))) }
+        runCurrent()
+        assertEquals(emptyList(), sent, "the play must not overtake the earlier pause")
+
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
+        settle()
+        assertTrue(play.await())
+        assertEquals(listOf("pause", "play"), sent)
     }
 
     @Test
@@ -241,7 +256,8 @@ class LocalCommandQueueTest {
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Pause, request("pause"))
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
         ready.value = true
         settle()
         assertFalse(play.await())
@@ -254,7 +270,8 @@ class LocalCommandQueueTest {
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Stop, request("stop"))
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Stop, request("stop"), counted = true)
         ready.value = true
         settle()
         assertFalse(play.await())
@@ -278,7 +295,7 @@ class LocalCommandQueueTest {
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Pause, request("resync"), userIntent = false)
+        queue.sendOrQueue(PlayerAction.Pause, request("resync")) // the app's own pause is not counted
         ready.value = true
         settle()
         assertTrue(play.await())
