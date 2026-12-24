@@ -56,7 +56,23 @@ public class SendspinDeps(
     public val clock: MonotonicClock = SystemMonotonicClock,
     /** Encoders for the source role. Without a factory, or without a FLAC encoder, the source sends PCM. */
     public val encoders: EncoderFactory? = null,
-)
+    /**
+     * Application-specific role ids, such as `_myapp_display@v1`, advertised in `client/hello`
+     * after the library's own roles. The library sends no support object and no message for
+     * them. Each id starts with `_` and carries an explicit version after `@`.
+     */
+    public val applicationRoles: List<String> = emptyList(),
+) {
+    init {
+        applicationRoles.forEach { id ->
+            require(APPLICATION_ROLE.matches(id)) { "application role must look like _name@version: $id" }
+        }
+    }
+
+    private companion object {
+        val APPLICATION_ROLE = Regex("_[^@\\s]+@[^@\\s]+")
+    }
+}
 
 /**
  * Local monotonic time in microseconds. Injected so tests can drive it. A production clock

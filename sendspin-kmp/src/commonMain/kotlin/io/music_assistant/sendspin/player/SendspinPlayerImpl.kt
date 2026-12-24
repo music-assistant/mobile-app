@@ -310,7 +310,8 @@ internal class SendspinPlayerImpl(
                     softwareVersion = softwareVersion,
                 )
             },
-            roles = listOfNotNull(VersionedRole.PLAYER_V1, VersionedRole.SOURCE_V1.takeIf { key.source != null }),
+            roles = listOfNotNull(VersionedRole.PLAYER_V1, VersionedRole.SOURCE_V1.takeIf { key.source != null }) +
+                deps.applicationRoles.map(::VersionedRole),
             sourceSupport = key.source?.let { sourceSupportFor(key.endpoint.wire) },
         )
 

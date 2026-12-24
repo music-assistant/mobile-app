@@ -27,6 +27,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -249,6 +250,26 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
         server.sendAudio(4, currentTime * 1_000, h.pcm(10))
         runCurrent()
         assertEquals(1, h.sink.handles.size, "aiosendspin 10.x streams without declaring playback")
+    }
+
+    @Test
+    fun applicationRolesAreOfferedAfterTheLibraryRoles() = playerTest(
+        wire = WireVersion.SPEC_1_0_RC2,
+        source = SourceConfig(FakeCapture()),
+        applicationRoles = listOf("_example_display@v1"),
+    ) { h ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        val hello = server.helloPayload()
+        assertEquals(listOf("player@v1", "source@v1", "_example_display@v1"), hello.roles())
+        assertFalse(hello.containsKey("_example_display@v1_support"))
+    }
+
+    @Test
+    fun anApplicationRoleWithoutUnderscoreOrVersionIsRefused() {
+        listOf("display@v1", "_display", "_display@", "_display@v1@v2").forEach { id ->
+            assertFailsWith<IllegalArgumentException>(id) { playerTest(applicationRoles = listOf(id)) {} }
+        }
     }
 
     // --- source@v1 ---
