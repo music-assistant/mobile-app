@@ -15,6 +15,7 @@ import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.utils.SessionState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -255,25 +256,29 @@ internal class RoomCorrectionViewModel(
         if (state.value.busy) return
         startLeft = false
         _state.update { it.copy(busy = true, error = null) }
+        val started = follow()
         scope.launch {
             val answer = apiClient.sendRequest(Request.RoomCorrection.start(playerId, state.value.mode, replace))
                 .getOrNull()
             val error = commandError(answer)
+            if (startLeft || error != null) following?.cancel()
             if (startLeft) {
                 if (error == null) answer?.resultAs<RoomCorrectionSession>()?.let(::release)
                 _state.update { it.copy(busy = false) }
                 return@launch
             }
             val exists = error?.code == SESSION_EXISTS_ERROR
-            if (error == null) answer?.let(::begin)
+            if (error == null) answer?.let { begin(it, started) }
             _state.update {
                 it.copy(busy = false, confirmReplace = exists, error = error.takeUnless { exists } ?: it.error)
             }
         }
     }
 
-    private fun begin(answer: Answer) {
+    /** Shows the session of [answer]. [started] is what [follow] returned before the command was sent. */
+    private fun begin(answer: Answer, started: CompletableDeferred<String>) {
         val session = answer.resultAs<RoomCorrectionSession>() ?: run {
+            following?.cancel()
             _state.update { it.copy(error = CommandError("")) }
             return
         }
@@ -283,7 +288,7 @@ internal class RoomCorrectionViewModel(
         }
         _state.update { it.copy(interrupted = false, yielded = false, returning = false) }
         showSession(session)
-        follow(session.sessionId)
+        started.complete(session.sessionId)
     }
 
     /** Cancels a measurement that has not ended, which gives the player back its DSP and volume. */
@@ -292,15 +297,18 @@ internal class RoomCorrectionViewModel(
         leaving += scope.launch { apiClient.sendRequest(Request.RoomCorrection.cancel(session.sessionId)) }
     }
 
-    private fun follow(sessionId: String) {
+    /**
+     * Shows the updates of the session whose id completes the result. Listens before it returns, because an update that
+     * the server sends right after the session's first answer is not sent again. Until then the updates wait.
+     */
+    private fun follow(): CompletableDeferred<String> {
+        val started = CompletableDeferred<String>()
         following?.cancel()
         following = scope.launch {
-            // Followed before any get below is sent.
-            followEvents(
-                apiClient.events
-                    .filterIsInstance<RoomCorrectionSessionUpdatedEvent>()
-                    .filter { it.objectId == sessionId },
-            ) { showSession(it.data) }
+            followEvents(apiClient.events.filterIsInstance<RoomCorrectionSessionUpdatedEvent>()) {
+                if (it.objectId == started.await()) showSession(it.data)
+            }
+            val sessionId = started.await()
             // Events sent while the connection was down are lost.
             apiClient.isReadyForCommands.drop(1).filter { it }.collect {
                 val answer = apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()
@@ -314,6 +322,7 @@ internal class RoomCorrectionViewModel(
                 }
             }
         }
+        return started
     }
 
     // The session events carry the new state. A command's answer can be older than an event.
