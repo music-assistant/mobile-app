@@ -110,6 +110,9 @@ class FakeServiceClient : ServiceClient {
     /** The measurement that is still open on the server, which the app offers to continue. */
     var openRoomCorrectionSession: RoomCorrectionSession? = null
 
+    /** The queries searched so far. */
+    val searchQueries = mutableListOf<String>()
+
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
@@ -283,6 +286,7 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.MUSIC_SEARCH -> {
+                searchQueries += request.getArg("search_query")
                 val mediaTypes =
                     (request.args!!["media_types"] as JsonArray).map { (it as JsonPrimitive).content }
                 val libraryOnly = request.getArgOrNull("library_only") == "true" ||
@@ -757,6 +761,20 @@ class FakeServiceClient : ServiceClient {
                 } else {
                     open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
                 }
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW -> {
+                val session = checkNotNull(openRoomCorrectionSession)
+                    .copy(preview = request.getArgOrNull("variant"))
                 openRoomCorrectionSession = session
                 emitEvent(
                     RoomCorrectionSessionUpdatedEvent(
