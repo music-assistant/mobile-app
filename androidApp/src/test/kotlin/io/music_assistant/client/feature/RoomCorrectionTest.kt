@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.PlayerFeature
+import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
@@ -269,6 +270,16 @@ class RoomCorrectionTest {
     @Test
     fun `the chosen player volume stays while the player has not reported it yet`() {
         openResult().assertVolume(20).setVolume(60).assertVolume(60)
+    }
+
+    @Test
+    fun `radio that plays for a result is stopped instead of paused`() {
+        val page = openResult()
+        serviceClient.playOnServer(player, ServerMediaItemFixtures.radio())
+
+        page.scrollAndTapIcon("Stop")
+
+        composeTestRule.waitUntil("the radio stopped") { serviceClient.getState(player.playerId) == PlayerState.IDLE }
     }
 
     @Test

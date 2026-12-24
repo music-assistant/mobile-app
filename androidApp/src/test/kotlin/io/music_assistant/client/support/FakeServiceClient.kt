@@ -606,6 +606,15 @@ class FakeServiceClient : ServiceClient {
                 Result.success(Answer(JsonObject(emptyMap())))
             }
 
+            APICommands.playersCmd("stop") -> {
+                val playerId = request.getArg("player_id")
+                updatePlayer({ it.playerId == playerId }) {
+                    it.copy(state = PlayerState.IDLE)
+                }
+
+                Result.success(Answer(JsonObject(emptyMap())))
+            }
+
             APICommands.PLAYERS_SLEEP_TIMER_SET -> {
                 val playerId = request.getArg("player_id")
                 val seconds = request.getArg("seconds").toInt()

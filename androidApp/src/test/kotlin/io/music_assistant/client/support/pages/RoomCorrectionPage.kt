@@ -51,6 +51,12 @@ class RoomCorrectionPage(composeTestRule: ComposeTestRule) : ComposePage(compose
         return this
     }
 
+    /** Taps the button that shows its [action] only as an icon. */
+    fun scrollAndTapIcon(action: String): RoomCorrectionPage {
+        waitForNode(hasContentDescription(action) and hasClickAction() and isEnabled()).performScrollTo().performClick()
+        return this
+    }
+
     fun setVolume(volume: Int): RoomCorrectionPage {
         composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { it(volume.toFloat()) }

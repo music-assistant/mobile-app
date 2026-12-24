@@ -29,35 +29,36 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import io.music_assistant.client.data.model.client.Player
+import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.imageloader.rememberArtworkRequest
+import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.icons.AlbumIcon
-import io.music_assistant.client.ui.compose.common.icons.PauseIcon
-import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
+import io.music_assistant.client.ui.compose.home.players.MainButton
+import io.music_assistant.client.ui.compose.home.players.mainTransport
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.action_pause
-import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.room_correction_choose_music
 import musicassistantclient.composeapp.generated.resources.room_correction_nothing_playing
 import musicassistantclient.composeapp.generated.resources.room_correction_playing_on
 import org.jetbrains.compose.resources.stringResource
 
-/** The music the player plays, with its artwork as a button that plays or pauses it, and a picker for other music. */
+/** The music the player plays, with its artwork as the main transport button, and a picker for other music. */
 @Composable
-internal fun NowPlaying(player: Player?, playerName: String, onPlayOrPause: () -> Unit, onPick: (String) -> Unit) {
-    val playing = player?.isPlaying == true
-    val media = player?.currentMedia
+internal fun NowPlaying(player: PlayerData?, playerName: String, onTransport: () -> Unit, onPick: (String) -> Unit) {
+    val transport = player?.mainTransport()
+    val button = transport?.button ?: MainButton.PLAY
+    val enabled = transport?.enabled == true
+    val media = player?.player?.currentMedia
     var choosingMusic by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val playLabel = stringResource(if (playing) Res.string.action_pause else Res.string.action_play)
+        val label = stringResource(button.label)
         Box(
             Modifier
                 .size(ARTWORK_SIZE)
                 .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(onClickLabel = playLabel, role = Role.Button, onClick = onPlayOrPause)
-                .semantics { contentDescription = playLabel },
+                .clickable(enabled, onClickLabel = label, role = Role.Button, onClick = onTransport)
+                .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
             media?.imageUrl?.let {
@@ -77,7 +78,7 @@ internal fun NowPlaying(player: Player?, playerName: String, onPlayOrPause: () -
                 )
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ARTWORK_SCRIM)))
-            Icon(if (playing) PauseIcon else PlayIcon, contentDescription = null, tint = Color.White)
+            Icon(button.icon, contentDescription = null, tint = Color.White.alphaOn(enabled))
         }
         Column(Modifier.weight(1f)) {
             Text(
