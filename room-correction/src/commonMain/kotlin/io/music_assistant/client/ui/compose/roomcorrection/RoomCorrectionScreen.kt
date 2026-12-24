@@ -54,8 +54,11 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
     val page = state.page
     var confirmStop by remember { mutableStateOf(false) }
     val toastState = rememberToastState()
-    val error = (state.error ?: profilesState.error)?.let { errorText(it) }
-    LaunchedEffect(error) { error?.let { toastState.showToast(it, ToastDuration.LONG) } }
+    // Each shows on its own, because the error of a measurement stays until the next command.
+    val measurementError = state.error?.let { errorText(it) }
+    LaunchedEffect(measurementError) { measurementError?.let { toastState.showToast(it, ToastDuration.LONG) } }
+    val profilesError = profilesState.error?.let { errorText(it) }
+    LaunchedEffect(profilesError) { profilesError?.let { toastState.showToast(it, ToastDuration.LONG) } }
 
     LifecycleStartEffect(viewModel) {
         viewModel.setForeground(true)
