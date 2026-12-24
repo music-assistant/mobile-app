@@ -72,6 +72,7 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
             // A microphone plugged in later is one the recording should move to.
             if (external && connected == null) deviceWatch = watchConnected(rerouted)
             emit(MeasurementCapture.Started(routed?.toCaptureInput()))
+            var inputKnown = routed != null
             val stamp = AudioTimestamp()
             var framesRead = 0L
             while (currentCoroutineContext().isActive) {
@@ -85,6 +86,13 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
                 // A silenced recorder keeps reading, and what it reads is zeros.
                 if (silenced.get()) throw MicrophoneFailure(MIC_INTERRUPTED_FAILURE)
                 if (rerouted.get()) throw MicrophoneFailure(MIC_ROUTE_CHANGED_FAILURE)
+                // The system can need a moment after the start to tell the input.
+                if (!inputKnown) {
+                    record.routedDevice?.let {
+                        inputKnown = true
+                        emit(MeasurementCapture.InputKnown(it.toCaptureInput()))
+                    }
+                }
                 emit(MeasurementCapture.Samples(chunk, captureTime(record, stamp, framesRead)))
                 framesRead += CHUNK_SAMPLES
             }

@@ -96,4 +96,4 @@ microphone only.
 A calibrated microphone, connected to the phone, gets a step of its own (`Page.CALIBRATION`). Its calibration files
 are stored on the server (`room_correction/calibration/*`), and the session uses one through
 `session/set_calibration`. While a session has one, each recording refuses the microphone of the phone
-(`Recording.calibrated`). The calibration step keeps a refused recording open until a microphone is connected.
+(`Recording.calibrated`), and waits a moment when Android does not know its input yet. The calibration step keeps a refused recording open until a microphone is connected.

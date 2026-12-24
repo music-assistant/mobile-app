@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [failure] is the server's error code or close reason, or one of this client's `*_FAILURE` codes. [input] is the
@@ -99,13 +100,21 @@ internal class RoomCorrectionCapture(
             coroutineScope {
                 val samples = Channel<MeasurementCapture.Samples>(Channel.UNLIMITED)
                 val started = CompletableDeferred<Unit>()
+                // The platform can need a moment to tell the input.
+                val input = CompletableDeferred<CaptureInput>()
                 val recorder = launch {
                     try {
                         microphone.record(wanted.calibrated).collect { capture ->
                             when (capture) {
                                 is MeasurementCapture.Started -> {
                                     _state.update { it.copy(input = capture.input) }
+                                    capture.input?.let(input::complete)
                                     started.complete(Unit)
+                                }
+
+                                is MeasurementCapture.InputKnown -> {
+                                    _state.update { it.copy(input = capture.input) }
+                                    input.complete(capture.input)
                                 }
 
                                 is MeasurementCapture.Samples -> samples.send(capture)
@@ -117,11 +126,12 @@ internal class RoomCorrectionCapture(
                     } catch (e: Exception) {
                         samples.close(e)
                         started.completeExceptionally(e)
+                        input.completeExceptionally(e)
                     }
                 }
                 try {
                     started.await()
-                    if (wanted.calibrated && state.value.input?.builtIn != false) {
+                    if (wanted.calibrated && withTimeoutOrNull(INPUT_WAIT_MS) { input.await() }?.builtIn != false) {
                         _state.update { it.copy(failed = true, failure = BUILT_IN_MIC_FAILURE) }
                         // Connecting a microphone ends the unsent recording with a route change.
                         if (waiting.value) samples.consumeEach { }
@@ -153,5 +163,6 @@ internal class RoomCorrectionCapture(
         /** The app reaches the server over a remote connection, which cannot carry the microphone. */
         const val NO_SERVER_FAILURE = "no_server"
         private const val CAPTURE_PATH = "/room_correction/capture"
+        private const val INPUT_WAIT_MS = 2_000L
     }
 }
