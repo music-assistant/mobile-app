@@ -74,6 +74,7 @@ internal fun LevelStep(
         TestVolumeCard(
             session,
             state.error,
+            volume = state.volumeToRetry ?: session.volume,
             enabled = session.canSetVolume,
             onChange = viewModel::setVolume,
             live = playing,
