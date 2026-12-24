@@ -1505,6 +1505,25 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `an option change still updates once a precision picked right after it is heard`() = runTest {
+        val viewModel = started()
+        emitSession(ADVANCED_RESULT)
+        runCurrent()
+        val designed = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = designed
+
+        viewModel.preview.setOptions(mapOf("ringing_correction" to true, "dip_lift" to true))
+        viewModel.preview.selectVariant("detailed")
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.switching)
+        assertTrue(viewModel.preview.state.value.updating)
+
+        designed.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.updating)
+    }
+
+    @Test
     fun `reset puts the offered options and the version back to the recommended ones and keeps the sound`() = runTest {
         val viewModel = started()
         emitSession(ADVANCED_RESULT)
