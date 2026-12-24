@@ -211,6 +211,11 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `the chosen player volume stays while the player has not reported it yet`() {
+        openResult().assertVolume(20).setVolume(60).assertVolume(60)
+    }
+
+    @Test
     fun `the note about a quieter correction stays while the preview plays without it`() {
         val note = "Your music plays a little quieter than before."
         openResult(CorrectionResult(quieterDb = mapOf(STANDARD_VARIANT to 3.0)))
