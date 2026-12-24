@@ -23,6 +23,7 @@ import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.combineState
 import io.music_assistant.client.utils.mapState
 import io.music_assistant.sendspin.api.AudioCodec
@@ -194,8 +195,19 @@ class LocalPlayerAdapter(
             ready && state is PlayerState.Connected
         }
 
+    /** The session and the player are connected or on their way back; a stopped one gives false. */
+    private val recovering: StateFlow<Boolean> =
+        apiClient.sessionState.combineState(player.state) { session, state ->
+            val sessionComing = session is SessionState.Connected || session is SessionState.Connecting ||
+                session is SessionState.Reconnecting
+            val playerComing = state is PlayerState.Connected || state is PlayerState.Connecting ||
+                state is PlayerState.Reconnecting
+            sessionComing && playerComing
+        }
+
     private val commands = LocalCommandQueue(
         isReady = isReadyForCommands,
+        recovering = recovering,
         send = apiClient::sendRequest,
         scope = this,
         onRejected = ::revertOptimisticToggle,
@@ -384,7 +396,9 @@ class LocalPlayerAdapter(
         val appliedNow = apiClient.isReadyForCommands.value
         if (appliedNow) applyOptimisticUpdate(data, action)
         launch {
-            commands.sendOrDrop(listOfNotNull(resync, request)) {
+            // A resume after an outage (an earbud Play) is worth a reconnect; a late skip or seek is not.
+            val wait = if (action == PlayerAction.Play) DropWait.WHILE_RECONNECTING else DropWait.SHORT
+            commands.sendOrDrop(listOfNotNull(resync, request), wait) {
                 if (!appliedNow) applyOptimisticUpdate(data, action)
             }
         }

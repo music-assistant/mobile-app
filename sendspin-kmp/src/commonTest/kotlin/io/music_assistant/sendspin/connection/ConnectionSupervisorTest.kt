@@ -1,5 +1,6 @@
 package io.music_assistant.sendspin.connection
 
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.MonotonicClock
@@ -36,6 +37,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -268,6 +270,60 @@ class ConnectionSupervisorTest {
         h.job.cancel()
         assertTrue(opened >= 4, "opened $opened channels")
         assertEquals(opened, h.statesOf { it is ConnectionState.Connecting }.size)
+    }
+
+    /** Each attempt's [ChannelRequest]; the first attempt goes silent after [silentAfterMillis]. */
+    private suspend fun TestScope.requestsAfterFirstAttempt(
+        bringUp: Boolean,
+        silentAfterMillis: Long = 90_000,
+        endFirst: (FakeTransport) -> Unit = {},
+    ): List<ChannelRequest> {
+        val requests = mutableListOf<ChannelRequest>()
+        val opened = mutableListOf<FakeTransport>()
+        var companions = 0
+        val h = harness(
+            endpoint = Endpoint.WebRtc(WireVersion.LEGACY_9) { request ->
+                requests += request
+                FakeTransport().also { opened += it }
+            },
+            companion = {
+                if (companions++ == 0) {
+                    delay(silentAfterMillis)
+                    throw ServerSilentException()
+                }
+                awaitCancellation()
+            },
+        )
+        if (bringUp) h.server(opened.single()).bringUp()
+        runCurrent()
+        endFirst(opened.single())
+        advanceTimeBy(silentAfterMillis + 5_000)
+        runCurrent()
+        h.job.cancel()
+        return requests
+    }
+
+    @Test
+    fun aStallAfterAnActiveAttemptReachesTheNextChannelRequest() = runTest {
+        val requests = requestsAfterFirstAttempt(bringUp = true)
+        assertTrue(requests.size >= 2, "a second attempt opened a channel")
+        assertNull(requests[0].stalledAfterMillis, "the first attempt follows no stall")
+        val stalledAfter = requests[1].stalledAfterMillis ?: error("the stall is not reported")
+        assertTrue(stalledAfter in 89_000..90_000, "active for $stalledAfter ms")
+    }
+
+    @Test
+    fun aSilenceBeforeTheAttemptWasActiveIsNoStallOfTheLink() = runTest {
+        val requests = requestsAfterFirstAttempt(bringUp = false)
+        assertTrue(requests.size >= 2)
+        assertNull(requests[1].stalledAfterMillis, "the link never carried a session")
+    }
+
+    @Test
+    fun anActiveAttemptThatEndsInAnotherWayIsNoStall() = runTest {
+        val requests = requestsAfterFirstAttempt(bringUp = true, endFirst = { it.serverDrops() })
+        assertTrue(requests.size >= 2)
+        assertNull(requests[1].stalledAfterMillis, "a dropped link is not a stalled one")
     }
 
     @Test

@@ -237,10 +237,10 @@ sealed interface io.music_assistant.sendspin.api/Endpoint { // io.music_assistan
     }
 
     final class WebRtc : io.music_assistant.sendspin.api/Endpoint { // io.music_assistant.sendspin.api/Endpoint.WebRtc|null[0]
-        constructor <init>(io.music_assistant.sendspin.api/WireVersion, kotlin.coroutines/SuspendFunction0<io.music_assistant.sendspin.api/SendspinTransport>) // io.music_assistant.sendspin.api/Endpoint.WebRtc.<init>|<init>(io.music_assistant.sendspin.api.WireVersion;kotlin.coroutines.SuspendFunction0<io.music_assistant.sendspin.api.SendspinTransport>){}[0]
+        constructor <init>(io.music_assistant.sendspin.api/WireVersion, kotlin.coroutines/SuspendFunction1<io.music_assistant.sendspin.api/ChannelRequest, io.music_assistant.sendspin.api/SendspinTransport>) // io.music_assistant.sendspin.api/Endpoint.WebRtc.<init>|<init>(io.music_assistant.sendspin.api.WireVersion;kotlin.coroutines.SuspendFunction1<io.music_assistant.sendspin.api.ChannelRequest,io.music_assistant.sendspin.api.SendspinTransport>){}[0]
 
         final val openChannel // io.music_assistant.sendspin.api/Endpoint.WebRtc.openChannel|{}openChannel[0]
-            final fun <get-openChannel>(): kotlin.coroutines/SuspendFunction0<io.music_assistant.sendspin.api/SendspinTransport> // io.music_assistant.sendspin.api/Endpoint.WebRtc.openChannel.<get-openChannel>|<get-openChannel>(){}[0]
+            final fun <get-openChannel>(): kotlin.coroutines/SuspendFunction1<io.music_assistant.sendspin.api/ChannelRequest, io.music_assistant.sendspin.api/SendspinTransport> // io.music_assistant.sendspin.api/Endpoint.WebRtc.openChannel.<get-openChannel>|<get-openChannel>(){}[0]
         final val wire // io.music_assistant.sendspin.api/Endpoint.WebRtc.wire|{}wire[0]
             final fun <get-wire>(): io.music_assistant.sendspin.api/WireVersion // io.music_assistant.sendspin.api/Endpoint.WebRtc.wire.<get-wire>|<get-wire>(){}[0]
     }
@@ -545,6 +545,19 @@ final class io.music_assistant.sendspin.api/CapturedAudio { // io.music_assistan
         final fun <get-captureTimeMicros>(): kotlin/Long // io.music_assistant.sendspin.api/CapturedAudio.captureTimeMicros.<get-captureTimeMicros>|<get-captureTimeMicros>(){}[0]
     final val pcm // io.music_assistant.sendspin.api/CapturedAudio.pcm|{}pcm[0]
         final fun <get-pcm>(): kotlin/ByteArray // io.music_assistant.sendspin.api/CapturedAudio.pcm.<get-pcm>|<get-pcm>(){}[0]
+}
+
+final class io.music_assistant.sendspin.api/ChannelRequest { // io.music_assistant.sendspin.api/ChannelRequest|null[0]
+    constructor <init>(kotlin/Long? = ...) // io.music_assistant.sendspin.api/ChannelRequest.<init>|<init>(kotlin.Long?){}[0]
+
+    final val stalledAfterMillis // io.music_assistant.sendspin.api/ChannelRequest.stalledAfterMillis|{}stalledAfterMillis[0]
+        final fun <get-stalledAfterMillis>(): kotlin/Long? // io.music_assistant.sendspin.api/ChannelRequest.stalledAfterMillis.<get-stalledAfterMillis>|<get-stalledAfterMillis>(){}[0]
+
+    final fun component1(): kotlin/Long? // io.music_assistant.sendspin.api/ChannelRequest.component1|component1(){}[0]
+    final fun copy(kotlin/Long? = ...): io.music_assistant.sendspin.api/ChannelRequest // io.music_assistant.sendspin.api/ChannelRequest.copy|copy(kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/ChannelRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/ChannelRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.music_assistant.sendspin.api/ChannelRequest.toString|toString(){}[0]
 }
 
 final class io.music_assistant.sendspin.api/DeviceInfo { // io.music_assistant.sendspin.api/DeviceInfo|null[0]

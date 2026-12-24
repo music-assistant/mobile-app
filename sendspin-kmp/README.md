@@ -32,7 +32,10 @@ The module does not do this work:
 - **No control plane.** Play, pause, seek, and queue commands go over the control API of the
   server, in the application. The module sends `player@v1` and `source@v1` messages only.
 - **No WebRTC.** For a data-channel connection the application supplies
-  `Endpoint.WebRtc(openChannel)`, and the module calls it once per attempt.
+  `Endpoint.WebRtc(openChannel)`, and the module calls it once per attempt. The call gets a
+  `ChannelRequest`. Its `stalledAfterMillis` gives how long the previous attempt was active
+  when the server stopped answering, so the application can open the next channel on a new
+  peer. It is null after any other end and after a restart for a new config.
 - **No iOS audio.** `AudioSink` and `DecoderFactory` are ports. The module includes Android
   implementations of them, see [Android ports](#android-ports). An iOS application implements
   them itself.

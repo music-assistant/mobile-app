@@ -49,13 +49,24 @@ public sealed interface Endpoint {
 
     /**
      * WebRTC data channel. Every connection attempt calls [openChannel]; the app
-     * renegotiates inside it when needed. A channel is single-use.
+     * renegotiates inside it when needed. A channel is single-use. The [ChannelRequest]
+     * says how the previous attempt of the connection ended.
      */
     public class WebRtc(
         public val wire: WireVersion,
-        public val openChannel: suspend () -> SendspinTransport,
+        public val openChannel: suspend (ChannelRequest) -> SendspinTransport,
     ) : Endpoint
 }
+
+/**
+ * What the player knows when it asks [Endpoint.WebRtc.openChannel] for a channel.
+ *
+ * [stalledAfterMillis] is set when the previous attempt of this connection reached the
+ * server and then stopped hearing it (the liveness watchdog ended it). It gives how long
+ * that attempt was active. It is null for the first attempt, for the first attempt after a
+ * restart for a new config, and after an attempt that ended in any other way.
+ */
+public data class ChannelRequest(val stalledAfterMillis: Long? = null)
 
 /**
  * Frames in and out over ONE connection. No reconnect, no epochs: when the
