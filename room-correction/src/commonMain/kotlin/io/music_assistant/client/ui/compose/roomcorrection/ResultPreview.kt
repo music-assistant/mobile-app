@@ -46,6 +46,9 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
     private var designsAsked = 0
     private var designsAnswered = 0
 
+    /** A sound change is on its way. Every request ends in an answer or an error, so this ends too. */
+    private val designing: Boolean get() = designsAnswered < designsAsked
+
     init {
         scope.launch {
             for ((id, request) in previews) {
@@ -87,8 +90,8 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
                 pending -> current.copy(comparingElsewhere = session.preview == HIDDEN_VARIANT)
                 else -> current.following(session)
             }
-            val designing = !fresh && designsAnswered < designsAsked
-            shown.copy(sound = if (designing) current.sound else session.result?.design?.sound ?: Sound()).settled()
+            val sound = if (designing && !fresh) current.sound else session.result?.design?.sound ?: Sound()
+            shown.copy(sound = sound).settled()
         }
     }
 
@@ -97,7 +100,7 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         val session = session ?: return
         if (state.value.comparingElsewhere) return
         val variant = if (on) session.result?.selected ?: return else NO_CORRECTION_VARIANT
-        _state.update { it.copy(on = on, switching = true, updating = false, error = null) }
+        _state.update { it.copy(on = on, switching = true, updating = designing, error = null) }
         previews.trySend(++asked to Request.RoomCorrection.preview(session.sessionId, variant))
     }
 
@@ -120,7 +123,7 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         answered.first { it >= id }
     }
 
-    private fun State.settled(): State = copy(updating = updating && (designsAnswered < designsAsked || switching))
+    private fun State.settled(): State = copy(updating = designing || (updating && switching))
 
     private fun State.following(session: RoomCorrectionSession): State = copy(
         on = when (session.preview) {

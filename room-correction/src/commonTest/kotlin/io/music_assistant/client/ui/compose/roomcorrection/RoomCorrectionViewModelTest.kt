@@ -1329,6 +1329,63 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a sound change still updates once the correction is switched off and that is heard`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val designed = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = designed
+
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        viewModel.preview.select(false)
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.switching)
+        assertTrue(viewModel.preview.state.value.updating)
+
+        designed.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.updating)
+    }
+
+    @Test
+    fun `a sound change that waits for an earlier one still updates once the earlier one is designed`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val first = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = first
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        runCurrent()
+        val second = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = second
+        viewModel.preview.setSound(Sound(preset = SOUND_NEUTRAL))
+        viewModel.preview.select(false)
+
+        first.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.preview.state.value.updating)
+
+        second.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.preview.state.value.updating)
+    }
+
+    @Test
+    fun `a sound change that gets no answer stops updating and tells the error`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        client.failures += APICommands.ROOM_CORRECTION_SESSION_DESIGN
+
+        viewModel.preview.setSound(Sound(preset = SOUND_WARM))
+        runCurrent()
+
+        assertFalse(viewModel.preview.state.value.updating)
+        assertFalse(viewModel.preview.state.value.switching)
+        assertNotNull(viewModel.preview.state.value.error)
+    }
+
+    @Test
     fun `the sound shows the change made here until it is designed and then the sound of the server`() = runTest {
         val viewModel = started()
         emitSession(RESULT)
