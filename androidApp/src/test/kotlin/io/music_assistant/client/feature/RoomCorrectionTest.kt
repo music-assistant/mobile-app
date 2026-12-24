@@ -211,6 +211,33 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `the music for a result is searched once the query is submitted`() {
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(track)
+
+        openResult()
+            .tap("Choose music")
+            .typeQuery(track.name.dropLast(1))
+            .typeQuery(track.name.takeLast(1))
+            .submitQuery(track.name)
+            .assertListed(track.name)
+
+        assertEquals(listOf(track.name), serviceClient.searchQueries)
+    }
+
+    @Test
+    fun `a query that was not submitted is not searched when the music picker opens again`() {
+        openResult()
+            .tap("Choose music")
+            .typeQuery("Unfinished")
+            .closeSheet()
+            .tap("Choose music")
+            .submitQuery("Unfinished")
+
+        assertEquals(listOf("Unfinished"), serviceClient.searchQueries)
+    }
+
+    @Test
     fun `the chosen player volume stays while the player has not reported it yet`() {
         openResult().assertVolume(20).setVolume(60).assertVolume(60)
     }

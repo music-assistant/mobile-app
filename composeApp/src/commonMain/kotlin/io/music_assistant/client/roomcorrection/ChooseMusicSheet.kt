@@ -54,7 +54,12 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val search = koinViewModel<SearchViewModel>(key = "room-correction-music")
     val state by search.state.collectAsStateWithLifecycle()
     val recentSearches by search.recentSearches.collectAsStateWithLifecycle()
-    LaunchedEffect(search) { search.onFiltersChanged(SEARCHED_TYPES, libraryOnly = false, sources = null) }
+    LaunchedEffect(search) {
+        // Setting the types also searches, which a sheet opened again must not do on its own.
+        if (state.searchState.selectedMediaTypes.toSet() != SEARCHED_TYPES) {
+            search.onFiltersChanged(SEARCHED_TYPES.toList(), libraryOnly = false, sources = null)
+        }
+    }
     val query = state.searchState.query
     val pick: (AppMediaItem) -> Unit = { item ->
         item.mediaUri?.let {
@@ -78,10 +83,8 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             Text(stringResource(Res.string.room_correction_choose_music), style = MaterialTheme.typography.titleLarge)
             SearchInput(
                 query = query,
-                onQueryChanged = {
-                    search.onQueryChanged(it)
-                    search.onSearch()
-                },
+                onQueryChanged = search::onQueryChanged,
+                onSearchAction = search::onSearch,
                 placeholder = stringResource(Res.string.search_query_label),
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -148,4 +151,4 @@ private fun CenteredText(text: String) {
     }
 }
 
-private val SEARCHED_TYPES = listOf(MediaType.TRACK, MediaType.ALBUM, MediaType.PLAYLIST)
+private val SEARCHED_TYPES = setOf(MediaType.TRACK, MediaType.ALBUM, MediaType.PLAYLIST)
