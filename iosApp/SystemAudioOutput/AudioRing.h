@@ -8,8 +8,6 @@
 
 #define AUDIO_RING_SLOT_FRAMES 1024
 #define AUDIO_RING_CHANNELS 2
-/// Bytes AudioRingRead can write: packed 24-bit stereo.
-#define AUDIO_RING_SLOT_BYTES (AUDIO_RING_SLOT_FRAMES * AUDIO_RING_CHANNELS * 3)
 
 typedef struct AudioRing *AudioRingRef;
 
@@ -21,8 +19,5 @@ void AudioRingWrite(AudioRingRef _Nonnull ring, const float *_Nonnull stereo, ui
 
 /// Consumer thread. Writes one slot as little-endian 24-bit PCM and returns its frames, 0 when empty.
 uint32_t AudioRingRead(AudioRingRef _Nonnull ring, uint8_t *_Nonnull out, uint64_t *_Nonnull hostTime, bool *_Nonnull silent);
-
-/// Consumer thread. Discards everything queued.
-void AudioRingClear(AudioRingRef _Nonnull ring);
 
 uint64_t AudioRingDroppedFrames(AudioRingRef _Nonnull ring);

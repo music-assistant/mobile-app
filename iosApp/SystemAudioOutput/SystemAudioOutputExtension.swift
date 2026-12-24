@@ -67,7 +67,8 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     // MARK: Discovery
 
     func startDeviceDiscovery() {
-        if active.isEmpty { connect() }
+        // While a switch is under way, the stream of the last player still uses the output.
+        if active.isEmpty, shutdown == nil { connect() }
         guard output != nil else {
             routingManager.discoveryFailed(MediaDeviceError(.discoveryFailed))
             return
@@ -82,6 +83,7 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
 
     /// The process can live longer than the server that the app is connected to.
     private func connect() {
+        output?.close()
         output = AudioOutput.companion.create(accessGroup: Self.info("MASharedKeychainGroup"))
         players = output?.knownPlayers().map(Route.init) ?? []
     }
@@ -187,7 +189,6 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
         shutdown?.cancel()
         shutdown = Task {
             guard (try? await Task.sleep(for: Self.switchTime)) != nil else { return }
-            shutdown = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.goodbyeSeconds) { exit(0) }
             pump?.stop()
             output?.stop { exit(0) }

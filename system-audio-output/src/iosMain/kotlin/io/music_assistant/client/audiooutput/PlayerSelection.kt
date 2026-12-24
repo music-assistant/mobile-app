@@ -81,9 +81,8 @@ internal class PlayerSelection(
         val queued = pendingVolumes.put(playerId, volume) != null
         if (queued) return
         commands.trySend {
-            pendingVolumes.remove(
-                playerId,
-            )?.let { sendNow(Request.Player.setVolume(playerId, it.toDouble()), attempts = 1) }
+            val latest = pendingVolumes.remove(playerId) ?: return@trySend
+            sendNow(Request.Player.setVolume(playerId, latest.toDouble()), attempts = 1)
         }
     }
 

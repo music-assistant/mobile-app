@@ -19,12 +19,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
  * The system audio output, for the Swift extension. Call it on the main thread, except [push].
@@ -119,6 +121,12 @@ class AudioOutput private constructor(
         }
     }
 
+    /** Ends an output that has no selected player. Nothing works after it. */
+    fun close() {
+        scope.cancel()
+        http.close()
+    }
+
     private suspend fun <T> attempt(what: String, block: suspend () -> T): T? = try {
         block()
     } catch (e: CancellationException) {
@@ -156,4 +164,4 @@ class AudioOutput private constructor(
 
 /** An entry with an unexpected shape must not hide the others. */
 internal inline fun <reified T> JsonElement.decodeEach(): List<T> = (this as? JsonArray).orEmpty()
-    .mapNotNull { runCatching { myJson.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), it) }.getOrNull() }
+    .mapNotNull { runCatching { myJson.decodeFromJsonElement<T>(it) }.getOrNull() }

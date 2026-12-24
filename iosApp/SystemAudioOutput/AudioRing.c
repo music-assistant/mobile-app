@@ -72,10 +72,6 @@ uint32_t AudioRingRead(AudioRingRef ring, uint8_t *out, uint64_t *hostTime, bool
     return frames;
 }
 
-void AudioRingClear(AudioRingRef ring) {
-    atomic_store_explicit(&ring->read, atomic_load_explicit(&ring->written, memory_order_acquire), memory_order_release);
-}
-
 uint64_t AudioRingDroppedFrames(AudioRingRef ring) {
     return atomic_load_explicit(&ring->droppedFrames, memory_order_relaxed);
 }
