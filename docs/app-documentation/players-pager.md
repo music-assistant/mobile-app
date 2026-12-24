@@ -108,7 +108,7 @@ A badge shows only if the server supports its feature.
 
 Below the progress bar, the expanded view can show these items:
 
-- **Quality badge** (**LQ**, **SQ**, **HQ** or **HR**): Tap it to open the **Audio chain** dialog. The dialog shows the input and the output format of the stream. On server 2.11 or later, it also shows the container that the item plays from, for example an album or a playlist. Tap the container to open it.
+- **Quality badge** (**LQ**, **SQ**, **HQ** or **HR**): Tap it to open the **Audio pipeline** dialog. The dialog shows the input and the output format of the stream. On server 2.11 or later, it also shows the container that the item plays from, for example an album or a playlist. Tap the container to open it.
 - **Playback speed**: For an audiobook or a podcast episode, the speed shows instead of the quality badge, for example `1.25x`. Tap it to open the **Playback speed** dialog. Select a speed from 0.5x to 3x.
 - **Ambient sound**: Shows while an ambient sound plays with the queue. Tap it to change the ambient sound.
 
