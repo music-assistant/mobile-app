@@ -259,6 +259,46 @@ class LocalPlayerAdapterTest {
         assertEquals(PLAY, client.nextSent().command)
     }
 
+    /** Paused and confirmed by the server, then the audio link drops: nothing wants the session. */
+    private suspend fun pausedWhileTheLinkReconnects() {
+        val local = playing()
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = false))
+        await { adapter.wantsSession.value.takeUnless { it } }
+        player.state.value = PlayerState.Reconnecting(attempt = 1, nextRetryAtMs = null, audio = AudioStatus.IDLE)
+    }
+
+    @Test
+    fun aWaitingPlayStaysPendingAndKeepsTheSessionWanted() = runBlocking<Unit> {
+        pausedWhileTheLinkReconnects()
+
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Play)
+
+        assertTrue(await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } })
+        assertTrue(adapter.wantsSession.value, "a background teardown in the wait would drop the Play")
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "nothing before the player is connected")
+
+        player.connect()
+        assertEquals(PLAY, client.nextSent().command)
+    }
+
+    @Test
+    fun aSecondTapWhileAPlayWaitsIsAPauseThatDropsIt() = runBlocking<Unit> {
+        pausedWhileTheLinkReconnects()
+        client.isReadyForCommands.value = false // the session is gone too: no optimistic update yet
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true)
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command)
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "the pause dropped the waiting play")
+    }
+
     @Test
     fun preparingAnOwnedQueueLiftsTheHoldAndWaitsForTheConnection() = runBlocking<Unit> {
         val local = playing()

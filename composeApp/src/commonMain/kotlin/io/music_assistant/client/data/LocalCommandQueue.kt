@@ -67,6 +67,9 @@ internal class LocalCommandQueue(
     @Volatile
     private var pauses = 0
 
+    /** The count of Pause and Stop so far; take it when the command is given, before any launch. */
+    val pauseMark: Int get() = pauses
+
     private data class Entry(val action: PlayerAction, val request: Request)
 
     init {
@@ -103,15 +106,15 @@ internal class LocalCommandQueue(
      * for the session (and asks for it back) and for the queued commands to go first, so
      * an offline pause still lands before it; [wait] can extend that while a reconnect is
      * under way. Then [beforeSend] runs and the requests are sent; a failure drops the rest.
-     * A Pause or Stop that arrives while it waits drops it too.
+     * A Pause or Stop given after [pausesBefore] ([pauseMark] when the command was given) drops it too.
      * Returns true when every request was sent.
      */
     suspend fun sendOrDrop(
         requests: List<Request>,
         wait: DropWait = DropWait.SHORT,
+        pausesBefore: Int = pauses,
         beforeSend: () -> Unit = {},
     ): Boolean {
-        val pausesBefore = pauses
         if (!isReady.value) requestRecovery()
         val command = requests.lastOrNull()?.command
         val clear = awaitClear(wait, command)
