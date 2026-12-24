@@ -235,8 +235,11 @@ jobs:
 
           git fetch origin main
           git checkout -b "$BRANCH" origin/main
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${NEXT_BUILD}" iosApp/iosApp/Info.plist
-          git add iosApp/iosApp/Info.plist
+          # An extension must have the build number of its app.
+          for PLIST in iosApp/iosApp/Info.plist iosApp/SystemAudioOutput/Info.plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${NEXT_BUILD}" "$PLIST"
+            git add "$PLIST"
+          done
           git commit -m "chore: bump iOS build number to ${NEXT_BUILD}"
           git push origin "$BRANCH"
 
