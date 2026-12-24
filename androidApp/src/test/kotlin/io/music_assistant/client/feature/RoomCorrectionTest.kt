@@ -133,6 +133,29 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `finishing with all recommended spots does not ask again`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.OK)),
+            nextSpot = 2,
+            spotsRecommended = 2,
+            spotsMax = 2,
+            phoneChecked = true,
+            canFinish = true,
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Continue")
+            .tap("Finish now")
+            .assertShows("Working out the correction")
+    }
+
+    @Test
     fun `a spot is measured again when both speakers changed their sound`() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)

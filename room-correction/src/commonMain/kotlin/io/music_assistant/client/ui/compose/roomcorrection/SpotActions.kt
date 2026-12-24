@@ -22,7 +22,7 @@ internal fun SpotActions(
     session: RoomCorrectionSession,
     state: RoomCorrectionViewModel.State,
     viewModel: RoomCorrectionViewModel,
-    onFinishEarly: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     val ready = !state.busy && state.countdown == null
     val retry = session.idle && session.spotToRepeat != null
@@ -56,7 +56,7 @@ internal fun SpotActions(
         }
     } else {
         TextButton(
-            onClick = onFinishEarly,
+            onClick = onFinish,
             enabled = session.canFinish && ready,
             modifier = Modifier.fillMaxWidth(),
         ) {

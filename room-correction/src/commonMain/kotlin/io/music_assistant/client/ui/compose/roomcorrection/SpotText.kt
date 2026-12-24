@@ -82,12 +82,12 @@ internal fun shownIssues(session: RoomCorrectionSession): List<RoomCorrectionSes
     }
 
 /**
- * The index of the kept spot that the issues of [session] are about. Null while a spot waits to be measured again,
- * and when more than one kept spot has these issues.
+ * The index of the kept spot that the issues of [session] are about, the last one when several have the same issues.
+ * Null while a spot waits to be measured again.
  */
 internal fun keptSpotWithIssues(session: RoomCorrectionSession): Int? = session.spots
     .takeIf { spots -> session.issues.isNotEmpty() && spots.none { it.status == SpotStatus.REPEAT } }
-    ?.singleOrNull { it.status == SpotStatus.OK && it.issues == session.issues }
+    ?.lastOrNull { it.status == SpotStatus.OK && it.issues == session.issues }
     ?.index
 
 /** The spot to measure next was measured before, so the user goes back to it. */
