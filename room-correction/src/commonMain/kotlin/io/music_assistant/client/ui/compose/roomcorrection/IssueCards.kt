@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One card for each of [issues], a note for an info issue. [room] and [canSetVolume] pick the texts that depend on
- * them. [onMeasureAgain] adds a button below the note that the phone moved.
+ * them. [onMeasureAgain] adds one button below the last note that advises to measure a kept spot again.
  */
 @Composable
 internal fun IssueCards(
@@ -25,14 +25,16 @@ internal fun IssueCards(
     onMeasureAgain: (() -> Unit)? = null,
 ) {
     // Only the texts that name a speaker differ per speaker.
-    issues.distinctBy { issueText(it, room, canSetVolume) to it.severity }.forEach { issue ->
+    val shown = issues.distinctBy { issueText(it, room, canSetVolume) to it.severity }
+    val advisesAgain = shown.lastOrNull { it.code == PHONE_UNSTEADY || it.code == SPEAKER_CHANGED }
+    shown.forEach { issue ->
         val text = issueString(issueText(issue, room, canSetVolume))
         if (issue.severity == SEVERITY_INFO) {
             NoticeCard(text, Icons.Outlined.Info, NoticeTone.INFO)
         } else {
             NoticeCard(text, Icons.Outlined.ReportProblem, NoticeTone.WARNING)
         }
-        onMeasureAgain?.takeIf { issue.code == PHONE_UNSTEADY }?.let {
+        onMeasureAgain?.takeIf { issue === advisesAgain }?.let {
             OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.room_correction_measure_again))
             }
