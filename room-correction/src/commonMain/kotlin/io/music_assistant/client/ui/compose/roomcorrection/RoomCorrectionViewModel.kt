@@ -15,6 +15,7 @@ import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
 import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.data.roomcorrection.needsMicrophone
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -211,8 +212,10 @@ internal class RoomCorrectionViewModel(
         )
     }
 
+    /** Not on a remote connection while the measurement still records. */
     fun continueOpen() {
         val open = state.value.open ?: return
+        if (state.value.remote && open.needsMicrophone) return
         // Only reading it, so a screen that closed meanwhile leaves the measurement to the device that runs it.
         sendAndFollow(
             Request.RoomCorrection.get(open.sessionId),
