@@ -38,6 +38,8 @@ class DspSettingsViewModel(
     private val apiClient: ServiceClient,
 ) : ViewModel() {
     sealed class DspDialogState {
+        open val saveFailed: Boolean get() = false
+
         data object Loading : DspDialogState()
         data class Content(
             val config: DspConfig,
@@ -46,12 +48,12 @@ class DspSettingsViewModel(
             val saving: Boolean = false,
             /** False from a lost connection until the config is read again, because a save replaces all of it. */
             val upToDate: Boolean = true,
-            val saveFailed: Boolean = false,
+            override val saveFailed: Boolean = false,
         ) : DspDialogState() {
             val editable get() = upToDate && !saving
         }
 
-        data object Error : DspDialogState()
+        data class Error(override val saveFailed: Boolean = false) : DspDialogState()
     }
 
     private val log = Logger.withTag("DspSettingsViewModel")
@@ -185,23 +187,23 @@ class DspSettingsViewModel(
             val config = eventConfig ?: stored
             if (config != null) {
                 val uniquePresets = presets.distinctBy { it.presetId to it.name }
-                val shown = _state.value as? DspDialogState.Content
+                val shown = _state.value
                 _state.value = DspDialogState.Content(
                     config = config,
                     presets = uniquePresets,
                     // Servers with apply_preset support report the active preset id in the
                     // config. Older servers never set it, so this is simply null there.
                     appliedPresetKey = appliedDspPresetKey(config, uniquePresets),
-                    saving = shown?.saving == true,
-                    saveFailed = shown?.saveFailed == true,
+                    saving = (shown as? DspDialogState.Content)?.saving == true,
+                    saveFailed = shown.saveFailed,
                 )
             } else {
-                _state.value = DspDialogState.Error
+                _state.update { DspDialogState.Error(it.saveFailed) }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.value = DspDialogState.Error
+            _state.update { DspDialogState.Error(it.saveFailed) }
         }
     }
 
@@ -210,15 +212,16 @@ class DspSettingsViewModel(
         val config = getConfig(playerId)
         if (playerId != shownPlayerId) return
         _state.update { state ->
-            val content = state as? DspDialogState.Content ?: return@update state
-            config?.let {
-                content.copy(
-                    config = it,
-                    appliedPresetKey = appliedDspPresetKey(it, content.presets),
+            when {
+                state is DspDialogState.Loading -> state
+                state is DspDialogState.Content && config != null -> state.copy(
+                    config = config,
+                    appliedPresetKey = appliedDspPresetKey(config, state.presets),
                     saving = false,
                     saveFailed = true,
                 )
-            } ?: DspDialogState.Error
+                else -> DspDialogState.Error(saveFailed = true)
+            }
         }
     }
 

@@ -78,6 +78,23 @@ class DspSettingsViewModelTest {
     }
 
     @Test
+    fun aFailedSaveStaysNamedWhenTheConfigCannotBeReadEither() = runTest {
+        val viewModel = opened()
+        client.failures += listOf(APICommands.CONFIG_PLAYERS_DSP_SAVE, APICommands.CONFIG_PLAYERS_DSP_GET)
+
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+        assertEquals(DspDialogState.Error(saveFailed = true), viewModel.state.value)
+
+        client.failures.clear()
+        client.ready.value = false
+        runCurrent()
+        client.ready.value = true
+        runCurrent()
+        assertEquals(DspDialogState.Content(STORED, emptyList(), saveFailed = true), viewModel.state.value)
+    }
+
+    @Test
     fun theNextChangeClearsTheFailedOne() = runTest {
         val viewModel = opened()
         client.failures += APICommands.CONFIG_PLAYERS_DSP_SAVE
