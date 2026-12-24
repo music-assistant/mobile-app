@@ -29,6 +29,7 @@ import io.music_assistant.client.data.model.server.ServerProviderManifest
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
 import io.music_assistant.client.data.model.server.ServerShareItem
+import io.music_assistant.client.data.model.server.ServerSortOption
 import io.music_assistant.client.data.model.server.StreamDetails
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
@@ -99,6 +100,9 @@ class FakeServiceClient : ServiceClient {
 
     /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
     val coreSettings = mutableMapOf<String, String>()
+
+    /** What `music/sort_options` answers by listing (server 2.11); another listing gets no options. */
+    val sortOptions = mutableMapOf<String, List<ServerSortOption>>()
 
     val username = "user"
     val password = "password"
@@ -306,6 +310,10 @@ class FakeServiceClient : ServiceClient {
                         result = findItem(request).enrichLibraryItem(),
                     ),
                 )
+            }
+
+            APICommands.MUSIC_SORT_OPTIONS -> {
+                Result.success(answer(request, sortOptions[request.getArg("listing")].orEmpty()))
             }
 
             APICommands.MUSIC_ALBUMS_ALBUM_TRACKS -> {

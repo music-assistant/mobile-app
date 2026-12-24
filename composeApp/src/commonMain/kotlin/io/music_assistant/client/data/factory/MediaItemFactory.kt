@@ -86,7 +86,8 @@ class MediaItemFactory(
                 isPlayable = isPlayable == true,
                 artists = artists?.mapNotNull { create(it) as? Artist } ?: emptyList(),
                 album = album?.let { create(it) as? Album },
-                discNumber = discNumber,
+                // The server stores the single disc of a release as 0 or 1 and sorts both as disc 1.
+                discNumber = discNumber?.coerceAtLeast(1),
                 discSubtitle = discSubtitle,
                 trackNumber = trackNumber,
                 position = intPosition,
