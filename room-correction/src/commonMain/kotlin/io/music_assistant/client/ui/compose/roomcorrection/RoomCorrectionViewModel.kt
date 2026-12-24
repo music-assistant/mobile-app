@@ -298,9 +298,10 @@ internal class RoomCorrectionViewModel(
         }
     }
 
-    /** True while a saved correction being changed may differ from how it was saved. */
+    /** True while a saved correction being changed can be saved and may differ from how it was saved. */
     fun hasUnsavedChanges(): Boolean {
-        if (state.value.session?.profileId == null) return false
+        val session = state.value.session
+        if (session?.profileId == null || session.state != RoomCorrectionState.RESULT) return false
         // Changes continued from an earlier visit are not known here.
         val saved = adjustedFrom ?: return true
         val shown = preview.state.value

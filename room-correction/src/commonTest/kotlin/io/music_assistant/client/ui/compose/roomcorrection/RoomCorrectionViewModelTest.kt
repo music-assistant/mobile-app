@@ -1575,6 +1575,23 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `changes of a saved correction that can no longer be saved are not asked about`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
+        val viewModel = viewModel()
+        viewModel.adjust("p1")
+        runCurrent()
+        viewModel.preview.selectVariant("detailed")
+        runCurrent()
+        assertTrue(viewModel.hasUnsavedChanges())
+
+        emitSession(EDIT.replace(""""state": "result"""", """"state": "cancelled""""))
+        runCurrent()
+
+        assertEquals(Page.ENDED, viewModel.state.value.page)
+        assertFalse(viewModel.hasUnsavedChanges())
+    }
+
+    @Test
     fun `leaving an adjusted correction drops the changes`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
         val viewModel = viewModel()
