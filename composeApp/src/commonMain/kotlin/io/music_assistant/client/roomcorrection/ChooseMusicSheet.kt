@@ -19,7 +19,9 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -61,7 +63,8 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             search.onFiltersChanged(SEARCHED_TYPES.toList(), libraryOnly = false, sources = null)
         }
     }
-    val query = state.searchState.query
+    // Kept here because the search hands the text back a frame late, which on iOS puts the cursor before it.
+    var query by remember { mutableStateOf(state.searchState.query) }
     val pick: (AppMediaItem) -> Unit = { item ->
         item.mediaUri?.let {
             search.onResultOpened()
@@ -84,7 +87,10 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             Text(stringResource(Res.string.room_correction_choose_music), style = MaterialTheme.typography.titleLarge)
             SearchInput(
                 query = query,
-                onQueryChanged = search::onQueryChanged,
+                onQueryChanged = {
+                    query = it
+                    search.onQueryChanged(it)
+                },
                 onSearchAction = search::onSearch,
                 placeholder = stringResource(Res.string.search_query_label),
             )
@@ -93,7 +99,10 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                     is DataState.NoData -> RecentSearches(
                         recentSearches,
                         query,
-                        onClick = search::onRecentSearchClick,
+                        onClick = {
+                            query = it
+                            search.onRecentSearchClick(it)
+                        },
                         contentPadding = PaddingValues(0.dp),
                     )
 
