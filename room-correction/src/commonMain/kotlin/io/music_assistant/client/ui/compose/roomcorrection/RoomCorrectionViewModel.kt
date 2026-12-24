@@ -62,8 +62,13 @@ internal class RoomCorrectionViewModel(
         /** Back in front, the microphone waits until the session shows that no other phone records. */
         val returning: Boolean = false,
         val microphone: CaptureState = CaptureState(),
+        /** The volume the user chose last, when the server refused it. */
+        val refusedVolume: Int? = null,
     ) {
         internal val page: Page get() = pageOf(session, setup)
+
+        /** The refused volume that the next step asks for again. */
+        val volumeToRetry: Int? get() = refusedVolume?.takeIf { session?.canSetVolume == true }
 
         /** The session this screen records for: only on a page that records and while the app is in front. */
         val recordingFor: String?
@@ -83,7 +88,7 @@ internal class RoomCorrectionViewModel(
     private var startLeft = false
 
     // Sent one at a time and at most a few per second while the slider moves. Only the latest waiting one is sent.
-    private var pendingVolume: Request? = null
+    private var pendingVolume: Int? = null
     private var volumeSender: Job? = null
     private val volumeSending = Mutex()
     private val leaving = mutableListOf<Job>()
@@ -163,9 +168,9 @@ internal class RoomCorrectionViewModel(
 
     /** Not gated on busy, so the volume slider stays usable while the change is sent. */
     fun setVolume(volume: Int) {
-        val session = state.value.session ?: return
-        _state.update { it.copy(error = null) }
-        pendingVolume = Request.RoomCorrection.setVolume(session.sessionId, volume)
+        if (state.value.session == null) return
+        _state.update { it.copy(error = null, refusedVolume = null) }
+        pendingVolume = volume
         if (volumeSender?.isActive != true) {
             volumeSender = scope.launch {
                 while (sendPendingVolume()) delay(VOLUME_SEND_INTERVAL_MS)
@@ -369,7 +374,8 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(busy = true, error = null) }
         val stateBefore = state.value.session?.state
         scope.launch {
-            // A step runs at the volume the slider shows, so it does not start once that volume was refused.
+            // A step runs at the volume the slider shows, so it does not start while that volume is refused.
+            if (needsVolume) pendingVolume = pendingVolume ?: state.value.volumeToRetry
             sendPendingVolume()
             if (needsVolume && state.value.error != null) {
                 _state.update { it.copy(busy = false) }
@@ -392,14 +398,20 @@ internal class RoomCorrectionViewModel(
     private fun dropPendingVolume() {
         volumeSender?.cancel()
         pendingVolume = null
+        _state.update { it.copy(refusedVolume = null) }
     }
 
     /** Sends the volume still waiting once the one on its way is answered. False when none was waiting. */
     private suspend fun sendPendingVolume(): Boolean = volumeSending.withLock {
-        val request = pendingVolume ?: return false
+        val volume = pendingVolume ?: return false
+        val sessionId = state.value.session?.sessionId ?: return false
         pendingVolume = null
-        val answer = apiClient.sendRequest(request).getOrNull()
-        commandError(answer)?.let { error -> _state.update { it.copy(error = error) } }
+        val answer = apiClient.sendRequest(Request.RoomCorrection.setVolume(sessionId, volume)).getOrNull()
+        val error = commandError(answer)
+        _state.update {
+            val refused = error != null && it.session?.sessionId == sessionId
+            it.copy(refusedVolume = volume.takeIf { refused }, error = error ?: it.error)
+        }
         true
     }
 

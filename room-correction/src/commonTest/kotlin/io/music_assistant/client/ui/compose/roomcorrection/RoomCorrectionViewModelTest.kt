@@ -503,6 +503,46 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a volume refused before the noise starts is asked for again first`() = runTest {
+        val viewModel = started()
+        emitSession("""{"session_id": "s1", "state": "ready", "can_set_volume": true, "volume": 60}""")
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
+        viewModel.setVolume(20)
+        advanceTimeBy(300)
+        runCurrent()
+
+        viewModel.startLevel()
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).isEmpty())
+        assertEquals("invalid_volume", viewModel.state.value.error?.code)
+        assertEquals(20, viewModel.state.value.volumeToRetry)
+
+        client.errors.remove(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME)
+        viewModel.startLevel()
+        runCurrent()
+
+        assertEquals(listOf("20", "20", "20"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME, "volume"))
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).size)
+        assertNull(viewModel.state.value.error)
+        assertNull(viewModel.state.value.volumeToRetry)
+    }
+
+    @Test
+    fun `a volume refused in a step that has none does not hold the next command`() = runTest {
+        val viewModel = started()
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_state"
+        viewModel.setVolume(20)
+        advanceTimeBy(300)
+        runCurrent()
+
+        viewModel.startLevel()
+        runCurrent()
+
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).size)
+    }
+
+    @Test
     fun `the noise stops also when the volume before it was refused`() = runTest {
         val viewModel = started()
         client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
