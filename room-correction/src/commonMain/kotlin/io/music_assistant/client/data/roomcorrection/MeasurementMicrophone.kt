@@ -21,8 +21,11 @@ internal interface MeasurementMicrophone {
 internal data class CaptureInput(val name: String, val builtIn: Boolean)
 
 internal sealed interface MeasurementCapture {
-    /** [input] is null where the platform does not tell it. */
+    /** [input] is null where the platform does not tell it, or not yet, which [InputKnown] follows up. */
     class Started(val input: CaptureInput?) : MeasurementCapture
+
+    /** The platform told the [input] of the recording only after it started. */
+    class InputKnown(val input: CaptureInput) : MeasurementCapture
 
     /** [timestamp] is when the first sample was recorded in seconds on the recorder's clock, or NaN if unknown. */
     class Samples(val samples: FloatArray, val timestamp: Double) : MeasurementCapture

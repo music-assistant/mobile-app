@@ -149,7 +149,8 @@ internal fun CalibrationStep(
         }
         calibration.error?.let { NoticeCard(errorText(it), Icons.Outlined.ErrorOutline, NoticeTone.ERROR) }
         // The notice above tells that the phone's own microphone records.
-        val failed = state.microphone.failed && state.microphone.failure != BUILT_IN_MIC_FAILURE
+        val told = state.microphone.failure == BUILT_IN_MIC_FAILURE && input?.builtIn == true
+        val failed = state.microphone.failed && !told
         if (state.remote || state.yielded || state.interrupted || failed) {
             MicrophoneCard(session, state, onReconnect)
         }

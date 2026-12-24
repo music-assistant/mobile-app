@@ -130,10 +130,52 @@ class RoomCorrectionCaptureTest {
         val capture = capture()
 
         capture.open(Recording("s1", calibrated = true))
+        advanceTimeBy(5_000)
+
+        assertEquals(BUILT_IN_MIC_FAILURE, capture.state.value.failure)
+        assertTrue(links.isEmpty())
+    }
+
+    @Test
+    fun `a connected microphone that is known only after the start records`() = runTest {
+        microphone.input = null
+        val capture = capture()
+        capture.open(Recording("s1", calibrated = true), waitForMicrophone = true)
+        runCurrent()
+
+        microphone.identify(UMIK)
+        runCurrent()
+
+        assertEquals(CaptureState(input = UMIK), capture.state.value)
+        assertEquals(1, links.size)
+        assertEquals(listOf("open"), microphone.log)
+    }
+
+    @Test
+    fun `the phone's own microphone that is known only after the start is refused`() = runTest {
+        microphone.input = null
+        val capture = capture()
+        capture.open(Recording("s1", calibrated = true))
+        runCurrent()
+
+        microphone.identify(CaptureInput("Phone", builtIn = true))
         runCurrent()
 
         assertEquals(BUILT_IN_MIC_FAILURE, capture.state.value.failure)
         assertTrue(links.isEmpty())
+    }
+
+    @Test
+    fun `a microphone that changes before it is known fails with that reason`() = runTest {
+        microphone.input = null
+        val capture = capture()
+        capture.open(Recording("s1", calibrated = true))
+        runCurrent()
+
+        microphone.reroute(UMIK)
+        runCurrent()
+
+        assertEquals(MIC_ROUTE_CHANGED_FAILURE, capture.state.value.failure)
     }
 
     @Test
@@ -169,6 +211,7 @@ class RoomCorrectionCaptureTest {
     }
 
     private companion object {
+        val UMIK = CaptureInput("UMIK-1", builtIn = false)
         val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
     }
 }
