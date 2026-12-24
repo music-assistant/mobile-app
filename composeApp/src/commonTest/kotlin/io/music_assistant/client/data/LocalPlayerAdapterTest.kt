@@ -299,6 +299,42 @@ class LocalPlayerAdapterTest {
         assertTrue(client.sent.tryReceive().isFailure, "the pause dropped the waiting play")
     }
 
+    /** Paused while the session is gone, so the hold waits for the server, then a Play waits too. */
+    private suspend fun aPlayWaitsBehindAnUnconfirmedPause(): Player {
+        val local = playing()
+        client.isReadyForCommands.value = false
+        player.state.value = PlayerState.Reconnecting(attempt = 1, nextRetryAtMs = null, audio = AudioStatus.IDLE)
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Pause)
+        await { player.held.value.takeIf { it } }
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        return local
+    }
+
+    @Test
+    fun aStaleServerPlayingKeepsAWaitingPlayPending() = runBlocking<Unit> {
+        val local = aPlayWaitsBehindAnUnconfirmedPause()
+
+        // The session is back, and the server never saw the pause.
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = true))
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true, "the held output makes that playing stale")
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
+    }
+
+    @Test
+    fun theAppsOwnPauseOfAHeldStreamKeepsAWaitingPlayPending() = runBlocking<Unit> {
+        aPlayWaitsBehindAnUnconfirmedPause()
+
+        player.emit(PlayerEvent.StreamStartedWhileHeld(PLAYER_ID))
+        delay(SETTLE_MS)
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true, "the waiting Play still wins")
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
+    }
+
     @Test
     fun preparingAnOwnedQueueLiftsTheHoldAndWaitsForTheConnection() = runBlocking<Unit> {
         val local = playing()

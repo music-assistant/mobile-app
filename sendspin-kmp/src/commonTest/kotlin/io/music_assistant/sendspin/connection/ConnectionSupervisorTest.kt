@@ -272,12 +272,12 @@ class ConnectionSupervisorTest {
         assertEquals(opened, h.statesOf { it is ConnectionState.Connecting }.size)
     }
 
-    /** Each attempt's [ChannelRequest]; the first attempt goes silent after [silentAfterMillis]. */
+    /** Each attempt's [ChannelRequest], and why the first attempt ended. It goes silent after [silentAfterMillis]. */
     private suspend fun TestScope.requestsAfterFirstAttempt(
         bringUp: Boolean,
         silentAfterMillis: Long = 90_000,
         endFirst: (FakeTransport) -> Unit = {},
-    ): List<ChannelRequest> {
+    ): Pair<List<ChannelRequest>, DropReason?> {
         val requests = mutableListOf<ChannelRequest>()
         val opened = mutableListOf<FakeTransport>()
         var companions = 0
@@ -300,12 +300,14 @@ class ConnectionSupervisorTest {
         advanceTimeBy(silentAfterMillis + 5_000)
         runCurrent()
         h.job.cancel()
-        return requests
+        val firstEnd = h.statesOf { it is ConnectionState.Backoff }.firstOrNull()?.first as? ConnectionState.Backoff
+        return requests to firstEnd?.reason
     }
 
     @Test
     fun aStallAfterAnActiveAttemptReachesTheNextChannelRequest() = runTest {
-        val requests = requestsAfterFirstAttempt(bringUp = true)
+        val (requests, firstEnd) = requestsAfterFirstAttempt(bringUp = true)
+        assertEquals(DropReason.Silent, firstEnd)
         assertTrue(requests.size >= 2, "a second attempt opened a channel")
         assertNull(requests[0].stalledAfterMillis, "the first attempt follows no stall")
         val stalledAfter = requests[1].stalledAfterMillis ?: error("the stall is not reported")
@@ -314,14 +316,17 @@ class ConnectionSupervisorTest {
 
     @Test
     fun aSilenceBeforeTheAttemptWasActiveIsNoStallOfTheLink() = runTest {
-        val requests = requestsAfterFirstAttempt(bringUp = false)
+        // Silent within the 30 s handshake step, so the watchdog, not a handshake timeout, ends it.
+        val (requests, firstEnd) = requestsAfterFirstAttempt(bringUp = false, silentAfterMillis = 10_000)
+        assertEquals(DropReason.Silent, firstEnd, "the case under test: silent before the attempt was active")
         assertTrue(requests.size >= 2)
         assertNull(requests[1].stalledAfterMillis, "the link never carried a session")
     }
 
     @Test
     fun anActiveAttemptThatEndsInAnotherWayIsNoStall() = runTest {
-        val requests = requestsAfterFirstAttempt(bringUp = true, endFirst = { it.serverDrops() })
+        val (requests, firstEnd) = requestsAfterFirstAttempt(bringUp = true, endFirst = { it.serverDrops() })
+        assertTrue(firstEnd != null && firstEnd != DropReason.Silent, "ended by $firstEnd")
         assertTrue(requests.size >= 2)
         assertNull(requests[1].stalledAfterMillis, "a dropped link is not a stalled one")
     }

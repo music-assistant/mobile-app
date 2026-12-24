@@ -222,6 +222,10 @@ class LocalPlayerAdapter(
     /** The latest resume Play; a dropped earlier one leaves the pending state to it. */
     @Volatile
     private var latestResume: Any? = null
+
+    /** A resume Play that waits to be sent. It owns the pending state until it is sent or dropped. */
+    @Volatile
+    private var waitingResume: Any? = null
     private var pausedByInterruption = false
 
     private val outputHeld: Boolean get() = localState.value.held
@@ -355,7 +359,8 @@ class LocalPlayerAdapter(
             // send it again. Built from the event's id, because the player data may be gone.
             is PlayerEvent.StreamStartedWhileHeld -> {
                 log.i { "Server started a stream while held: pausing ${event.playerId}" }
-                optimisticPause()
+                // A Play that waits for this reconnect still wins, so it stays pending.
+                optimisticPause(keepWaitingPlay = waitingResume != null)
                 launch {
                     // Not a user pause: a Play that waits for this reconnect still wins.
                     commands.sendOrQueue(
@@ -413,16 +418,21 @@ class LocalPlayerAdapter(
         val token = Any()
         if (resume) {
             latestResume = token
+            waitingResume = token
             markPlayPending()
         }
         launch {
             val wait = if (resume) DropWait.WHILE_RECONNECTING else DropWait.SHORT
             val sent = commands.sendOrDrop(listOfNotNull(resync, request), wait, pausesBefore) {
+                if (resume && waitingResume === token) waitingResume = null
                 if (!appliedNow) applyOptimisticUpdate(data, action)
                 if (resume) armPendingPlayTimeout()
             }
-            // A later Play owns the pending state once it started.
-            if (resume && !sent && latestResume === token) clearPendingPlay()
+            if (resume && !sent) {
+                if (waitingResume === token) waitingResume = null
+                // A later Play owns the pending state once it started.
+                if (latestResume === token) clearPendingPlay()
+            }
         }
     }
 
@@ -600,11 +610,15 @@ class LocalPlayerAdapter(
      * Silences the output before the request leaves: the server may be
      * unreachable or slow, and the buffer can hold minutes of audio.
      */
-    private fun optimisticPause() {
+    private fun optimisticPause(keepWaitingPlay: Boolean = false) {
         hold(true)
-        cancelPendingPlayTimeout()
+        // A waiting Play has no timeout yet; it arms its own when it is sent.
+        if (!keepWaitingPlay) cancelPendingPlayTimeout()
         updateData { current ->
-            current?.copy(player = current.player.copy(isPlaying = false), pendingPlay = false)
+            current?.copy(
+                player = current.player.copy(isPlaying = false),
+                pendingPlay = keepWaitingPlay && current.pendingPlay,
+            )
         }
     }
 
@@ -642,7 +656,8 @@ class LocalPlayerAdapter(
                     maskHandoffPause -> player.copy(isPlaying = true)
                     else -> player
                 },
-                pendingPlay = if (player.isPlaying) false else current.pendingPlay,
+                // A held output makes the server's "playing" stale: it is no answer to a Play.
+                pendingPlay = if (player.isPlaying && !outputHeld) false else current.pendingPlay,
             )
         }
     }
