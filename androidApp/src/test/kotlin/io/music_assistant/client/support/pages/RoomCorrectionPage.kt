@@ -2,6 +2,7 @@ package io.music_assistant.client.support.pages
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -65,6 +67,12 @@ class RoomCorrectionPage(composeTestRule: ComposeTestRule) : ComposePage(compose
 
     fun assertVolume(volume: Int): RoomCorrectionPage {
         waitForNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(volume.toFloat(), 0f..100f))).assertExists()
+        return this
+    }
+
+    fun assertVolumeDisabled(): RoomCorrectionPage {
+        waitForNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and isNotEnabled())
+            .assertExists()
         return this
     }
 
