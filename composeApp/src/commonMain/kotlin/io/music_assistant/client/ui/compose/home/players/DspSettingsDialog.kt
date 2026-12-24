@@ -94,6 +94,8 @@ fun DspSettingsDialog(
                                 state = s,
                                 onToggleEnabled = { dspSettingsViewModel.toggleEnabled(playerId) },
                                 onApplyPreset = { dspSettingsViewModel.applyPreset(playerId, it) },
+                                // Takes what the link below leaves over, and scrolls on a short screen.
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             EditInWebLine(playerId)
                         }
@@ -109,65 +111,67 @@ private fun DspContent(
     state: DspSettingsViewModel.DspDialogState.Content,
     onToggleEnabled: () -> Unit,
     onApplyPreset: (DspConfigPreset) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                stringResource(Res.string.dsp_enable),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Switch(
-                checked = state.config.enabled,
-                onCheckedChange = { onToggleEnabled() },
-                enabled = !state.saving,
-            )
+    LazyColumn(modifier = modifier.padding(top = 16.dp).heightIn(max = 400.dp)) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(Res.string.dsp_enable),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = state.config.enabled,
+                    onCheckedChange = { onToggleEnabled() },
+                    enabled = !state.saving,
+                )
+            }
         }
 
         if (state.presets.isNotEmpty()) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            item {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            Text(
-                stringResource(Res.string.dsp_presets),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                Text(
+                    stringResource(Res.string.dsp_presets),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
 
-            val iconSize = 20.dp
+            items(state.presets, key = { it.presetId to it.name }) { preset ->
+                val presetKey = preset.presetId to preset.name
+                val isApplied = state.appliedPresetKey == presetKey
+                val iconSize = 20.dp
 
-            LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                items(state.presets, key = { it.presetId to it.name }) { preset ->
-                    val presetKey = preset.presetId to preset.name
-                    val isApplied = state.appliedPresetKey == presetKey
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !state.saving) { onApplyPreset(preset) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(modifier = Modifier.size(iconSize)) {
-                            if (isApplied) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(Res.string.cd_applied),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(iconSize),
-                                )
-                            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !state.saving) { onApplyPreset(preset) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(modifier = Modifier.size(iconSize)) {
+                        if (isApplied) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = stringResource(Res.string.cd_applied),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(iconSize),
+                            )
                         }
-                        Text(
-                            preset.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
                     }
+                    Text(
+                        preset.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
