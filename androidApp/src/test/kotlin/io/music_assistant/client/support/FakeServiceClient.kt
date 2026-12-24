@@ -1206,6 +1206,11 @@ class FakeServiceClient : ServiceClient {
         play(requireNotNull(player.activeSource), listOf(track))
     }
 
+    /** Tells the app that the player with the id of [player] is now [player], for example when it is switched off. */
+    fun changeOnServer(player: ServerPlayer) = runBlocking {
+        updatePlayer({ it.playerId == player.playerId }) { player }
+    }
+
     /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
     fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
         val queueId = requireNotNull(player.activeSource)

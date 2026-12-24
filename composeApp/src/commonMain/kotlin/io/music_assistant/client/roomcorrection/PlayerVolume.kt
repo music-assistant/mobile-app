@@ -31,7 +31,7 @@ internal fun PlayerVolume(player: Player?, onVolume: (Int) -> Unit, onStep: (up:
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldLabel(stringResource(Res.string.room_correction_player_volume))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val enabled = player?.canSetVolume == true
+            val enabled = player?.volumeLevel != null && player.isVolumeSliderAccessible
             VolumeSliderBox(
                 modifier = Modifier.weight(1f),
                 enabled = enabled,
@@ -48,7 +48,7 @@ internal fun PlayerVolume(player: Player?, onVolume: (Int) -> Unit, onStep: (up:
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            VolumeValue(shown.roundToInt(), MaterialTheme.typography.labelLarge)
+            if (player?.volumeLevel != null) VolumeValue(shown.roundToInt(), MaterialTheme.typography.labelLarge)
         }
     }
 }

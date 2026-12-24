@@ -273,6 +273,27 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `the player volume cannot be changed while the player is off`() {
+        val page = openResult().assertVolume(20)
+        val features = player.supportedFeatures + PlayerFeature.POWER
+
+        serviceClient.changeOnServer(
+            player.copy(supportedFeatures = features, powerControl = "native", powered = false),
+        )
+
+        page.assertVolumeDisabled()
+    }
+
+    @Test
+    fun `an unknown player volume is not shown as zero`() {
+        val page = openResult().assertVolume(20)
+
+        serviceClient.changeOnServer(player.copy(volumeLevel = null))
+
+        page.assertVolumeDisabled().assertNotShown("0")
+    }
+
+    @Test
     fun `radio that plays for a result is stopped instead of paused`() {
         val page = openResult()
         serviceClient.playOnServer(player, ServerMediaItemFixtures.radio())
