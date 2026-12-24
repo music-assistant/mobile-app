@@ -35,10 +35,11 @@ private fun RoomCorrectionMenuItem(playerId: String, onOpen: () -> Unit, onClose
     ).MenuItem(onClose)
 }
 
-/** The profile that plays and whether grouping pauses it, Off, or why the profiles did not load. Null without any. */
+/** The profile that plays and whether grouping pauses it, Off, or why they did not load. Null without any. */
 @Composable
 private fun roomCorrectionSubtitle(state: RoomCorrectionProfilesViewModel.State): String? {
-    val profiles = state.profiles ?: return state.loadError?.let { errorText(it) }
+    val profiles = state.profiles.takeIf { state.loaded }
+        ?: return (state.loadError ?: state.settingError)?.let { errorText(it) }
     val paused = stringResource(Res.string.room_correction_paused_in_group).takeIf { state.pausedInGroup }
     return when {
         profiles.isEmpty() -> null

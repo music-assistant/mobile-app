@@ -36,4 +36,6 @@ update the server.
   collects its state.
 - The setting can name a different player as the owner of the profiles. So follow the events of the player and
   of the owner.
+- `State.loaded` is false until the list and the setting load. Until then, the menu entry and the page show no
+  profile and not "Off", because a correction can be active.
 - The answer of `room_correction/set` can be older than an event that arrives before it. The event wins.

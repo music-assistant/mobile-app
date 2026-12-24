@@ -30,18 +30,22 @@ internal class RoomCorrectionProfilesViewModel(
     private val players: StateFlow<List<RoomCorrectionPlayer>?>,
 ) : ViewModel() {
     /**
-     * [profileId] is kept while room correction is off, and [ownerId] is the player that owns the profiles.
-     * [loadError] tells why there are no [profiles].
+     * [profileId] is kept while room correction is off, and [ownerId] is the player that owns the profiles, null until
+     * the setting loads. [loadError] tells why there are no [profiles], and [settingError] why there is no setting.
      */
     data class State(
         val profiles: List<RoomCorrectionProfile>? = null,
         val loadError: CommandError? = null,
+        val settingError: CommandError? = null,
         val enabled: Boolean = false,
         val profileId: String? = null,
         val ownerId: String? = null,
         val pausedInGroup: Boolean = false,
         val error: CommandError? = null,
     ) {
+        /** Whether the profiles and the one that plays are known. Without profiles there is none to play. */
+        val loaded: Boolean get() = profiles != null && (ownerId != null || profiles.isEmpty())
+
         /** Null while room correction is off. */
         val active: RoomCorrectionProfile?
             get() = profiles?.firstOrNull { it.profileId == profileId }?.takeIf { enabled }
@@ -75,7 +79,7 @@ internal class RoomCorrectionProfilesViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), State())
 
     fun retry() {
-        _state.update { it.copy(loadError = null) }
+        _state.update { it.copy(loadError = null, settingError = null) }
         viewModelScope.launch { load() }
     }
 
@@ -149,12 +153,19 @@ internal class RoomCorrectionProfilesViewModel(
 
     private suspend fun loadSetting() {
         val answer = apiClient.sendRequest(Request.RoomCorrection.setting(playerId)).getOrNull()
-        answer?.takeIf { commandError(it) == null }?.resultAs<RoomCorrectionSetting>()?.let(::showSetting)
+        val error = commandError(answer)
+        answer?.takeIf { error == null }?.resultAs<RoomCorrectionSetting>()?.let(::showSetting)
+            ?: _state.update { it.copy(settingError = error ?: CommandError("")) }
     }
 
     private fun showSetting(setting: RoomCorrectionSetting) {
         _state.update {
-            it.copy(enabled = setting.enabled, profileId = setting.profileId, ownerId = setting.playerId)
+            it.copy(
+                enabled = setting.enabled,
+                profileId = setting.profileId,
+                ownerId = setting.playerId,
+                settingError = null,
+            )
         }
     }
 }

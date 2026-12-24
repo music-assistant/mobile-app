@@ -63,7 +63,8 @@ internal fun ProfilesStep(
     playerName: String,
     viewModel: RoomCorrectionProfilesViewModel,
 ) {
-    val profiles = state.profiles
+    val profiles = state.profiles.takeIf { state.loaded }
+    val loadError = state.loadError ?: state.settingError
     StepLayout {
         Text(
             stringResource(Res.string.room_correction_profiles_intro),
@@ -71,13 +72,13 @@ internal fun ProfilesStep(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when {
-            profiles == null && state.loadError?.code == CommandError.UNSUPPORTED -> NoticeCard(
+            profiles == null && loadError?.code == CommandError.UNSUPPORTED -> NoticeCard(
                 stringResource(Res.string.room_correction_update_server),
                 Icons.Outlined.CloudOff,
                 NoticeTone.ERROR,
             )
 
-            profiles == null && state.loadError != null -> {
+            profiles == null && loadError != null -> {
                 NoticeCard(
                     stringResource(Res.string.room_correction_load_failed),
                     Icons.Outlined.CloudOff,
