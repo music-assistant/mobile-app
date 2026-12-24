@@ -196,6 +196,32 @@ class CaptureSessionTest {
     }
 
     @Test
+    fun `a link that ends without a close is reported as a link failure`() = runTest {
+        val result = start()
+        link.reply("""{"type":"ready"}""")
+        runCurrent()
+
+        link.server.close()
+
+        assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+        assertTrue(link.closed)
+    }
+
+    @Test
+    fun `a send that fails before the link ends without a close is reported as a link failure`() = runTest {
+        val result = start()
+        link.reply("""{"type":"ready"}""")
+        runCurrent()
+        link.sendFailure = IllegalStateException("link closed")
+        samples.trySend(chunk(1f))
+        runCurrent()
+
+        link.server.close()
+
+        assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+    }
+
+    @Test
     fun `a send that fails as the server closes keeps the reason of the close`() = runTest {
         val result = start()
         link.reply("""{"type":"ready"}""")
