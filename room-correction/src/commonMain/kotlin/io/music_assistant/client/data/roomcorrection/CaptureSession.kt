@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,9 +62,10 @@ internal suspend fun runCapture(
                     }
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            // Ktor ends a dead Darwin socket with a CancellationException, here and in a send. Only the cancellation of
+            // this job ends it, any other one is a lost connection.
+            if (e is CancellationException) ensureActive()
             log.w(e) { "Capture link broke" }
             outcome.complete(CaptureOutcome.Failed(LINK_FAILURE))
         }
@@ -103,9 +105,8 @@ internal suspend fun runCapture(
                 }
                 link.sendBinary(chunk.toFrame())
             }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            if (e is CancellationException) ensureActive()
             log.w(e) { "Capture link failed" }
             // A send fails once the server closed the link, and the close that follows carries the reason.
             withTimeoutOrNull(CLOSE_REASON_TIMEOUT) { receiving.join() }

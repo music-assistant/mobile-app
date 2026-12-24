@@ -1,10 +1,12 @@
 package io.music_assistant.client.data.roomcorrection
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -64,6 +66,30 @@ class CaptureSessionTest {
         link.server.close(IllegalStateException("connection reset"))
 
         assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+    }
+
+    @Test
+    fun `a link that Ktor cancels before ready is reported as a link failure`() = runTest {
+        val result = start()
+        runCurrent()
+
+        link.server.close(CancellationException("socket is dead"))
+
+        assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+        assertEquals(0, currentTime)
+        assertTrue(link.closed)
+    }
+
+    @Test
+    fun `a send that Ktor cancels is reported before the server gives the audio up`() = runTest {
+        val result = start()
+        link.reply("""{"type":"ready"}""")
+        runCurrent()
+        link.sendFailure = CancellationException("socket is dead")
+        samples.trySend(chunk(1f))
+
+        assertEquals(CaptureOutcome.Failed(LINK_FAILURE), result.await())
+        assertTrue(currentTime < SERVER_AUDIO_WAIT_MS)
     }
 
     @Test
