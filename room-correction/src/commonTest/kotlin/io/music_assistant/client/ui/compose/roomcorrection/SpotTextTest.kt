@@ -7,8 +7,10 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_again
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_done_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_go_back
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_redo
 import musicassistantclient.room_correction.generated.resources.room_correction_where_room_first
 import musicassistantclient.room_correction.generated.resources.room_correction_where_seat
@@ -24,6 +26,7 @@ class SpotTextTest {
         state = RoomCorrectionState.SPOT_DONE,
         spots = spots,
         nextSpot = nextSpot,
+        spotsMax = 5,
     )
 
     @Test
@@ -55,6 +58,24 @@ class SpotTextTest {
         val spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.FAILED))
 
         assertEquals(Res.string.room_correction_spot_left_out, spotOutcome(done(spots, nextSpot = 2))?.text)
+    }
+
+    @Test
+    fun `the last spot does not ask to move on`() {
+        val kept = done(List(5) { Spot(it, SpotStatus.OK) }, nextSpot = 5)
+        val leftOut = kept.copy(spots = kept.spots.dropLast(1) + Spot(4, SpotStatus.FAILED))
+
+        assertEquals(Res.string.room_correction_spot_done_last, spotOutcome(kept)?.text)
+        assertEquals(Res.string.room_correction_spot_done_last, spotOutcome(kept.copy(mode = "room"))?.text)
+        assertEquals(Res.string.room_correction_spot_left_out_last, spotOutcome(leftOut)?.text)
+    }
+
+    @Test
+    fun `the map marks a kept spot that is measured again as the current one`() {
+        val spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.OK))
+
+        assertEquals(SpotState.CURRENT, spotStatus(done(spots, nextSpot = 0), 0))
+        assertEquals(SpotState.OK, spotStatus(done(spots, nextSpot = 2), 0))
     }
 
     @Test

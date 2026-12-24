@@ -107,10 +107,9 @@ internal fun MeasureStep(
 
 @Composable
 private fun spotHeading(session: RoomCorrectionSession, room: Boolean): String = when {
-    session.idle && session.nextSpot >= session.spotsMax && room ->
-        stringResource(Res.string.room_correction_last_spot_done)
+    session.allSpotsDone && room -> stringResource(Res.string.room_correction_last_spot_done)
 
-    session.idle && session.nextSpot >= session.spotsMax ->
+    session.allSpotsDone ->
         pluralStringResource(Res.plurals.room_correction_all_spots_done, session.spotsMax, session.spotsMax)
 
     // The hint of a room asks for a new place.

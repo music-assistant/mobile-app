@@ -8,9 +8,11 @@ import io.music_assistant.client.data.roomcorrection.spotToRepeat
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_again
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_done
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_done_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_done_room
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_go_back
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_redo
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_try_again
 import musicassistantclient.room_correction.generated.resources.room_correction_where_back
@@ -59,7 +61,9 @@ internal fun spotOutcome(session: RoomCorrectionSession): SpotOutcome? {
         // A later spot was measured while this one was still checked.
         repeat != null && session.spots.any { it.index > repeat.index } -> Res.string.room_correction_spot_go_back
         repeat != null -> Res.string.room_correction_spot_again
+        spot.status == SpotStatus.FAILED && session.allSpotsDone -> Res.string.room_correction_spot_left_out_last
         spot.status == SpotStatus.FAILED -> Res.string.room_correction_spot_left_out
+        session.allSpotsDone -> Res.string.room_correction_spot_done_last
         room -> Res.string.room_correction_spot_done_room
         else -> Res.string.room_correction_spot_done
     }
@@ -93,6 +97,10 @@ internal fun keptSpotWithIssues(session: RoomCorrectionSession): Int? = session.
 /** The spot to measure next was measured before, so the user goes back to it. */
 internal val RoomCorrectionSession.measuredBefore: Boolean
     get() = spots.any { it.index == nextSpot }
+
+/** No spot is left to measure. */
+internal val RoomCorrectionSession.allSpotsDone: Boolean
+    get() = idle && nextSpot >= spotsMax
 
 /** Spots count from 1 on screen. */
 internal fun currentSpot(session: RoomCorrectionSession): Int = minOf(session.nextSpot + 1, session.spotsMax)
