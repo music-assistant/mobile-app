@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +19,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,7 @@ import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.items.AlbumRowItem
 import io.music_assistant.client.ui.compose.common.items.PlaylistRowItem
 import io.music_assistant.client.ui.compose.common.items.TrackRowItem
-import io.music_assistant.client.ui.compose.common.items.lazyListKey
+import io.music_assistant.client.ui.compose.common.items.lazyListOccurrenceKeys
 import io.music_assistant.client.ui.compose.search.RecentSearches
 import io.music_assistant.client.ui.compose.search.SearchInput
 import io.music_assistant.client.ui.compose.search.SearchViewModel
@@ -113,8 +114,9 @@ private fun Results(results: SearchViewModel.SearchResults, onPick: (AppMediaIte
         CenteredText(stringResource(Res.string.search_no_results))
         return
     }
+    val keys = remember(items) { items.lazyListOccurrenceKeys() }
     LazyColumn(Modifier.fillMaxSize()) {
-        items(items, key = { it.lazyListKey() }) { item ->
+        itemsIndexed(items, key = { index, _ -> keys[index] }) { _, item ->
             when (item) {
                 is Track -> TrackRowItem(
                     item = item,
