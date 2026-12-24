@@ -42,8 +42,8 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.quality_dialog_input
 import musicassistantclient.composeapp.generated.resources.quality_dialog_open_origin
 import musicassistantclient.composeapp.generated.resources.quality_dialog_output
+import musicassistantclient.composeapp.generated.resources.quality_dialog_pipeline_title
 import musicassistantclient.composeapp.generated.resources.quality_dialog_played_from
-import musicassistantclient.composeapp.generated.resources.quality_dialog_title
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -67,7 +67,7 @@ fun AudioChainDialog(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = stringResource(Res.string.quality_dialog_title),
+                    text = stringResource(Res.string.quality_dialog_pipeline_title),
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
