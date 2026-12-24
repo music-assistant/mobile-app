@@ -47,6 +47,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.koin.compose.koinInject
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @Composable
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
@@ -304,8 +306,13 @@ private sealed interface Nav : NavKey {
     @Serializable
     data object Connect : Nav
 
+    /** [openingId] makes each opening an entry of its own, so a link opened again after an error checks again. */
+    @OptIn(ExperimentalUuidApi::class)
     @Serializable
-    data class RoomCorrection(val destination: RoomCorrectionDestination) : Nav
+    data class RoomCorrection(
+        val destination: RoomCorrectionDestination,
+        val openingId: String = Uuid.random().toString(),
+    ) : Nav
 }
 
 /**

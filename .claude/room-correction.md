@@ -20,7 +20,7 @@ feature is in the `:room-correction` module.
   `roomCorrectionMenuEntry` and `FieldLabel`, which the player controls of the app use on the result page. All other
   declarations are `internal`.
 - `RoomCorrection` is a page of the top level back stack (`Nav.RoomCorrection`). Its `RoomCorrectionDestination` is a
-  player or a link. Each destination is an entry of its own, and its view models live with that entry.
+  player or a link. Each opening is an entry of its own, and its view models live with that entry.
 
 ## Older servers
 

@@ -22,7 +22,7 @@ public sealed interface RoomCorrectionDestination {
     ) : RoomCorrectionDestination
 }
 
-/** The pages of room correction. [onOpen] replaces the back stack entry, so another destination gets new view models. */
+/** The pages of room correction. [onOpen] replaces the back stack entry, so each opening gets new view models. */
 @Composable
 public fun RoomCorrection(
     destination: RoomCorrectionDestination,
