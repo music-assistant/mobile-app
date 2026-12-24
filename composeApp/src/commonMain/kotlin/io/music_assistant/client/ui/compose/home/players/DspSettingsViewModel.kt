@@ -159,6 +159,7 @@ class DspSettingsViewModel(
                         } else {
                             presetId to preset.name
                         },
+                        saveFailed = false,
                     )
                     if (!useApplyPreset) {
                         // Legacy servers can't report the active preset; show a transient checkmark.

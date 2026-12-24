@@ -109,6 +109,20 @@ class DspSettingsViewModelTest {
     }
 
     @Test
+    fun anAppliedPresetClearsTheFailedChange() = runTest {
+        val viewModel = opened()
+        client.failures += APICommands.CONFIG_PLAYERS_DSP_SAVE
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+        client.failures.clear()
+
+        viewModel.applyPreset(PLAYER, preset("room", "Room"))
+        runCurrent()
+
+        assertFalse((viewModel.state.value as DspDialogState.Content).saveFailed)
+    }
+
+    @Test
     fun nothingIsSavedFromALostConnectionUntilTheConfigIsReadAgain() = runTest {
         val viewModel = opened()
         val changed = STORED.copy(outputGain = -6.0)
