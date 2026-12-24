@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.data.roomcorrection.needsMicrophone
 import io.music_assistant.client.ui.utils.rememberMicrophonePermission
 import kotlinx.coroutines.launch
 import musicassistantclient.room_correction.generated.resources.Res
@@ -37,11 +37,11 @@ internal fun ProfilesHeader(state: RoomCorrectionViewModel.State, viewModel: Roo
         OpenMeasurementCard(
             open,
             enabled = !state.busy,
-            canContinue = !state.remote || !open.measuring,
+            canContinue = !state.remote || !open.needsMicrophone,
             onContinue = {
                 scope.launch {
                     // A measurement goes on recording on this phone, so it asks for the microphone like a start.
-                    val granted = !open.measuring || permission.isGranted() || permission.request()
+                    val granted = !open.needsMicrophone || permission.isGranted() || permission.request()
                     refused = !granted
                     if (granted) viewModel.continueOpen()
                 }
