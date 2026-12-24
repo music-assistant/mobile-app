@@ -98,6 +98,43 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `an update that arrives before the answer of the start is handled is shown`() = runTest {
+        val viewModel = viewModel()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answered
+        viewModel.start()
+        runCurrent()
+
+        emitSession("""{"session_id": "s1", "state": "ready"}""")
+        answered.complete(Unit)
+        runCurrent()
+
+        assertEquals(RoomCorrectionState.READY, viewModel.state.value.session?.state)
+    }
+
+    @Test
+    fun `an update of another measurement during the start is not shown`() = runTest {
+        val viewModel = viewModel()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answered
+        viewModel.start()
+        runCurrent()
+
+        client.eventFlow.emit(
+            RoomCorrectionSessionUpdatedEvent(
+                EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                "s2",
+                myJson.decodeFromString("""{"session_id": "s2", "state": "ready"}"""),
+            ),
+        )
+        answered.complete(Unit)
+        runCurrent()
+
+        assertEquals("s1", viewModel.state.value.session?.sessionId)
+        assertEquals(RoomCorrectionState.WAITING_FOR_MIC, viewModel.state.value.session?.state)
+    }
+
+    @Test
     fun `the microphone opens on the volume step and not before a measurement starts`() = runTest {
         val viewModel = viewModel()
         viewModel.openSetup()
