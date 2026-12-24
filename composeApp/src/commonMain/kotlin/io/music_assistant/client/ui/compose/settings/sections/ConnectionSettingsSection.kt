@@ -22,7 +22,9 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ConnectionSettingsSection(viewModel: SettingsViewModel) {
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
-    (sessionState as? SessionState.Connected)?.let { KnownServers(viewModel, it) }
+    (sessionState as? SessionState.Connected)?.let {
+        KnownServers(viewModel, it)
+    }
 }
 
 /**
@@ -46,12 +48,14 @@ fun KnownServers(viewModel: SettingsViewModel, sessionState: SessionState) {
             onDisconnect = viewModel::disconnect,
         )
     }
+
     if (session != null && session.user == null) {
         SettingsSection {
             SettingsSectionTitle(stringResource(Res.string.auth_title))
             AuthenticationPanel(modifier = Modifier.fillMaxWidth())
         }
     }
+
     KnownServersSection(
         title = stringResource(
             if (current == null) Res.string.settings_known_servers else Res.string.settings_other_servers,

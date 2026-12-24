@@ -107,7 +107,7 @@ fun HomeScreen(
 
     TopBarLayout(
         topBar = {
-            LandingPageTopBar(
+            HomeTopBar(
                 editMode = editMode,
                 onRefresh = { homeScreenViewModel.loadData() },
                 onToggleEditMode = {
@@ -263,7 +263,7 @@ internal fun homeRowCandidates(
 private const val SHORTCUTS_CATEGORY_ID = "shortcuts"
 
 @Composable
-private fun LandingPageTopBar(
+private fun HomeTopBar(
     editMode: Boolean,
     onRefresh: () -> Unit,
     onToggleEditMode: () -> Unit,

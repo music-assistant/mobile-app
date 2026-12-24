@@ -26,14 +26,12 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
-import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.nav.SingleItemBackStack
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
-import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
-import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
 import io.music_assistant.client.utils.DataConnectionState
@@ -50,7 +48,6 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val serviceClient: ServiceClient = koinInject()
     val authManager: AuthenticationManager = koinInject()
     val serverSwitcher: ServerSwitcher = koinInject()
-    val settings: SettingsRepository = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
 
     // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
@@ -87,44 +84,40 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
     // Determine initial screen based on authentication state.
     //
-    // If auto-login is going to run on this cold launch, bias the initial screen to Main
-    // so the splash overlay covers Main while it loads. When auth resolves successfully
-    // splash dismisses and the user lands directly on Main — without this bias the
+    // If auto-login is going to run on this cold launch, bias the initial screen to Connected
+    // so the splash overlay covers Connected while it loads. When auth resolves successfully
+    // splash dismisses and the user lands directly on Connected — without this bias the
     // transition-less NavDisplay (workaround for the iOS SubcomposeLayout crash) would
-    // briefly flash Settings before the LaunchedEffect below navigates to Main.
+    // briefly flash Connect before the LaunchedEffect below navigates to Connected.
     // Auto-login failure is also covered: splash stays up until terminal state, and the
-    // LaunchedEffect below redirects Main → Settings in the same recomposition pass.
+    // LaunchedEffect below redirects Connected → Connect in the same recomposition pass.
     val initialScreen = when {
         sessionState is SessionState.Connected &&
                 (sessionState as SessionState.Connected).dataConnectionState is
-                        DataConnectionState.Authenticated -> Nav.Main(sessionState.origin())
+                        DataConnectionState.Authenticated ->
+            Nav.Connected((sessionState as SessionState.Connected).origin())
 
-        authManager.willAutoLoginOnLaunch -> Nav.Main(origin = null)
+        authManager.willAutoLoginOnLaunch -> Nav.Connected(origin = null)
         else -> Nav.Connect
     }
 
-    val backStack = rememberNavBackStack(
-        SavedStateConfiguration(
-            from = SavedStateConfiguration.DEFAULT,
-            builderAction = {
-                serializersModule = SerializersModule {
-                    polymorphic(NavKey::class) {
-                        subclass(Nav.Main::class, Nav.Main.serializer())
-                        subclass(Nav.Settings::class, Nav.Settings.serializer())
-                        subclass(Nav.Connect::class, Nav.Connect.serializer())
+    val backStack = SingleItemBackStack(
+        rememberNavBackStack(
+            SavedStateConfiguration(
+                from = SavedStateConfiguration.DEFAULT,
+                builderAction = {
+                    serializersModule = SerializersModule {
+                        polymorphic(NavKey::class) {
+                            subclass(Nav.Connected::class, Nav.Connected.serializer())
+                            subclass(Nav.Connect::class, Nav.Connect.serializer())
+                        }
                     }
-                }
-            },
+                },
+            ),
+            initialScreen,
         ),
-        initialScreen,
     )
 
-    // The Main entry serves one session origin, like the cache of MainDataSource. A session
-    // with another origin replaces the entry, so its screens get new ViewModels. The entry of
-    // the launch has no origin yet and takes the first one.
-    var mainOrigin by remember { mutableStateOf<SessionOrigin?>(null) }
-
-    // Monitor session state and navigate appropriately
     LaunchedEffect(sessionState) {
         when (sessionState) {
             is SessionState.Reconnecting -> {
@@ -137,10 +130,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 } else {
                     // Navigate to Connect for all other disconnected states
                     // This includes: ByUser, Initial, NoServerData, and Error (max attempts reached)
-                    if (backStack.last() !is Nav.Connect) {
-                        backStack.clear()
-                        backStack.add(Nav.Connect)
-                    }
+                    backStack.replaceIfDifferent(Nav.Connect)
                 }
             }
 
@@ -150,34 +140,11 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        val origin = connectedState.origin()
-                        val top = backStack.last()
-                        val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
-                        val settled = sameOrigin &&
-                                (top is Nav.Main || top is Nav.Settings && top.sendspinOnboarding)
-                        if (!settled) {
-                            val serverId = origin?.serverId
-                            val showOnboarding = opensSendspinSettingsAfterSignIn(
-                                wasAutoLogin = connectedState.wasAutoLogin,
-                                sendspinEnabled = settings.sendspinEnabled.value,
-                                onboardingSeen = serverId != null &&
-                                        settings.sendspinOnboardingSeen(serverId),
-                            )
-                            serverId?.let(settings::markSendspinOnboardingSeen)
-                            backStack.clear()
-                            backStack.add(Nav.Main(origin))
-                            if (showOnboarding) {
-                                backStack.add(Nav.Settings(sendspinOnboarding = true))
-                            }
-                        }
-                        origin?.let { mainOrigin = it }
+                        backStack.replaceIfDifferent(Nav.Connected(connectedState.origin()))
                     }
 
                     authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
-                        if (backStack.last() !is Nav.Connect) {
-                            backStack.clear()
-                            backStack.add(Nav.Connect)
-                        }
+                        backStack.replaceIfDifferent(Nav.Connect)
                     }
                 }
             }
@@ -194,7 +161,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         // Main navigation content
         NavDisplay(
             modifier = Modifier.fillMaxSize(),
-            backStack = backStack,
+            backStack = backStack.backstack,
             sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy),
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(
@@ -221,26 +188,8 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                     )
                 }
 
-                entry<Nav.Main> {
-                    MainNavigationRoot(
-                        goToSettings = { backStack.add(Nav.Settings()) },
-                    )
-                }
-
-                entry<Nav.Settings> { key ->
-                    SettingsNavRoot(
-                        onBack = { backStack.removeLastOrNull() },
-                        startAtSendspin = key.sendspinOnboarding,
-                        onSendspinOnboardingDone = if (key.sendspinOnboarding) {
-                            {
-                                if (backStack.lastOrNull() is Nav.Settings) {
-                                    backStack.removeLastOrNull()
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                    )
+                entry<Nav.Connected> {
+                    ConnectedNavRoot()
                 }
             },
         )
@@ -269,27 +218,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 }
 
 private sealed interface Nav : NavKey {
-    /** [origin] is the session that the entry was made for, or null for the entry of the launch. */
     @Serializable
-    data class Main(val origin: SessionOrigin?) : Nav
-
-    /**
-     * [sendspinOnboarding] opens the Sendspin Player settings right away, for a first manual
-     * sign-in while the local player is still off.
-     */
-    @Serializable
-    data class Settings(val sendspinOnboarding: Boolean = false) : Nav
+    data class Connected(val origin: SessionOrigin?) : Nav
 
     @Serializable
     data object Connect : Nav
 }
-
-/**
- * A server's first manual sign-in opens the local player settings while the Sendspin player
- * is off. The server keeps that this happened, so a later sign-in does not show it again.
- */
-internal fun opensSendspinSettingsAfterSignIn(
-    wasAutoLogin: Boolean,
-    sendspinEnabled: Boolean,
-    onboardingSeen: Boolean,
-): Boolean = !wasAutoLogin && !sendspinEnabled && !onboardingSeen

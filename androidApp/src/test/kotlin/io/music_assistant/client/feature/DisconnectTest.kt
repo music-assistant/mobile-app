@@ -6,7 +6,7 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.launchLoggedInApp
-import io.music_assistant.client.support.pages.clickSettings
+import io.music_assistant.client.support.pages.disconnect
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Rule
 import org.junit.Test
@@ -28,11 +28,6 @@ class DisconnectTest {
     @Test
     fun `can disconnect and reconnect`() {
         val homePage = launchLoggedInApp(composeTestRule, serviceClient)
-
-        homePage
-            .clickSettings()
-            .clickConnection()
-            .disconnect()
-            .connect(homePage)
+        homePage.disconnect().connect(homePage)
     }
 }

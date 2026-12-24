@@ -12,7 +12,6 @@ import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.settings.screens.AboutSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.CarSettingsScreen
-import io.music_assistant.client.ui.compose.settings.screens.ConnectionSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.InterfaceSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.LogsSettingsScreen
 import io.music_assistant.client.ui.compose.settings.screens.SendspinSettingsScreen
@@ -27,12 +26,10 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsNavRoot(
     onBack: () -> Unit,
     startAtSendspin: Boolean = false,
-    onSendspinOnboardingDone: (() -> Unit)? = null,
 ) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val sendspinSettingsViewModel = koinViewModel<SendspinSettingsViewModel>()
     val sendspinEnabled by sendspinSettingsViewModel.enabled.collectAsStateWithLifecycle()
-    val onboarding = startAtSendspin && onSendspinOnboardingDone != null
 
     val backStack = key(startAtSendspin) {
         AppSettingsNav.rememberBackStack(
@@ -63,16 +60,12 @@ fun SettingsNavRoot(
             AboutSettingsScreen(contentPadding = contentPadding)
         }
 
-        entry<AppSettingsNav.Connection> {
-            ConnectionSettingsScreen(contentPadding = contentPadding, viewModel = viewModel)
-        }
-
         entry<AppSettingsNav.Sendspin> {
             SendspinSettingsScreen(
                 contentPadding = contentPadding,
                 sendspinSettingsViewModel = sendspinSettingsViewModel,
-                saveAlwaysEnabled = onboarding,
-                onSaved = if (onboarding) onSendspinOnboardingDone else null,
+                saveAlwaysEnabled = startAtSendspin,
+                onSaved = if (startAtSendspin) onBack else null,
             )
         }
 
