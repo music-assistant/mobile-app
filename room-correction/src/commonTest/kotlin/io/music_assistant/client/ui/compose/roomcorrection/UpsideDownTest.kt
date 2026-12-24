@@ -23,4 +23,31 @@ class UpsideDownTest {
         assertEquals(true, upsideDownAfter(previous = false, degrees = 270 + 270))
         assertEquals(true, upsideDownAfter(previous = true, degrees = 270 + 180))
     }
+
+    @Test
+    fun `a phone stays turned over once its screen turned with it`() {
+        val turned = PhoneHold().at(180, screenRotation = 0, firstScreenRotation = 0)
+        assertEquals(PhoneHold(turnedOver = true, upsideDownOnScreen = true), turned)
+
+        assertEquals(
+            PhoneHold(turnedOver = true, upsideDownOnScreen = false),
+            turned.at(180, screenRotation = 180, firstScreenRotation = 0),
+        )
+    }
+
+    @Test
+    fun `a phone whose screen stays in landscape is turned over with its bottom up`() {
+        val landscape = PhoneHold().at(270, screenRotation = 90, firstScreenRotation = 90)
+        assertEquals(PhoneHold(), landscape)
+
+        assertEquals(true, landscape.at(180, screenRotation = 90, firstScreenRotation = 90).turnedOver)
+    }
+
+    @Test
+    fun `a tablet held in landscape is turned over at the other landscape`() {
+        assertEquals(
+            PhoneHold(turnedOver = true, upsideDownOnScreen = false),
+            PhoneHold().at(90, screenRotation = 270, firstScreenRotation = 90),
+        )
+    }
 }
