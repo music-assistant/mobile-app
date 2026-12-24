@@ -2,6 +2,7 @@
 <resources>
   <string name="room_correction_action">Room correction</string>
   <string name="room_correction_check_continue_note">If you continue anyway, the result may be less accurate.</string>
+  <string name="room_correction_check_done">Done</string>
   <string name="room_correction_check_failed">Not OK</string>
   <string name="room_correction_check_idle">The check takes a moment. Stay quiet while it runs.</string>
   <string name="room_correction_check_intro">A short check that the room is quiet enough and that the microphone hears the speaker.</string>

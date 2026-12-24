@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DoorFront
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -34,6 +35,7 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_check_continue_note
+import musicassistantclient.room_correction.generated.resources.room_correction_check_done
 import musicassistantclient.room_correction.generated.resources.room_correction_check_failed
 import musicassistantclient.room_correction.generated.resources.room_correction_check_idle
 import musicassistantclient.room_correction.generated.resources.room_correction_check_intro
@@ -65,7 +67,6 @@ internal fun PhoneCheckStep(
     viewModel: RoomCorrectionViewModel,
     onStop: () -> Unit,
 ) {
-    val running = session.state == RoomCorrectionState.PHONE_CHECK
     StepLayout(
         actions = {
             StepButtons(
@@ -109,12 +110,12 @@ internal fun PhoneCheckStep(
         CheckCard(
             Icons.Outlined.DoorFront,
             Res.string.room_correction_check_quiet,
-            checkStatus(session.checks.quiet?.ok, running),
+            quietCheckStatus(session),
         )
         CheckCard(
             Icons.Outlined.Mic,
             Res.string.room_correction_check_microphone,
-            checkStatus(session.checks.level?.ok, running),
+            microphoneTestStatus(session),
         )
         CheckStage(session)
         SessionErrorCard(session)
@@ -204,18 +205,31 @@ private fun noiseFraction(dbfs: Double): Float =
 private const val NOISE_FLOOR_DBFS = -90.0
 private const val NOISE_TOP_DBFS = -20.0
 
-private enum class CheckStatus(val label: StringResource) {
+internal enum class CheckStatus(val label: StringResource) {
     PENDING(Res.string.room_correction_check_pending),
     RUNNING(Res.string.room_correction_check_running),
+    DONE(Res.string.room_correction_check_done),
     OK(Res.string.room_correction_check_ok),
     FAILED(Res.string.room_correction_check_failed),
 }
 
-private fun checkStatus(ok: Boolean?, running: Boolean): CheckStatus = when {
-    running -> CheckStatus.RUNNING
-    ok == null -> CheckStatus.PENDING
-    ok -> CheckStatus.OK
-    else -> CheckStatus.FAILED
+/** The quiet check records first, and its result comes with that of the microphone test. */
+internal fun quietCheckStatus(session: RoomCorrectionSession): CheckStatus = when {
+    session.state != RoomCorrectionState.PHONE_CHECK -> checkResult(session.checks.quiet)
+    session.checks.quietLive != null -> CheckStatus.RUNNING
+    else -> CheckStatus.DONE
+}
+
+internal fun microphoneTestStatus(session: RoomCorrectionSession): CheckStatus = when {
+    session.state != RoomCorrectionState.PHONE_CHECK -> checkResult(session.checks.level)
+    session.checks.quietLive != null -> CheckStatus.PENDING
+    else -> CheckStatus.RUNNING
+}
+
+private fun checkResult(check: RoomCorrectionSession.Check?): CheckStatus = when (check?.ok) {
+    null -> CheckStatus.PENDING
+    true -> CheckStatus.OK
+    false -> CheckStatus.FAILED
 }
 
 /** A check with its [picture] and [title], and its [status] in a line of its own. */
@@ -256,6 +270,12 @@ private fun CheckCard(picture: ImageVector, title: StringResource, status: Check
                         Icons.Outlined.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = colors.outline,
+                    )
+
+                    CheckStatus.DONE -> Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
                     )
 
                     CheckStatus.OK -> Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colors.primary)
