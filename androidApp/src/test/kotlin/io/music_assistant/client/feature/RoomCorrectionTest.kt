@@ -236,6 +236,7 @@ class RoomCorrectionTest {
             .tap("Choose music")
             .submitQuery("Unfinished")
 
+        composeTestRule.waitUntil("the submitted query is searched") { serviceClient.searchQueries.isNotEmpty() }
         assertEquals(listOf("Unfinished"), serviceClient.searchQueries)
     }
 
