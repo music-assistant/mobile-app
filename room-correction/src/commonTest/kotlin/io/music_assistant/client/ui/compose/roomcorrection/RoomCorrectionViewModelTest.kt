@@ -529,6 +529,31 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a volume the server accepts clears the refusal of the one before it and starts the noise`() = runTest {
+        val viewModel = started()
+        val first = CompletableDeferred<Unit>()
+        val second = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = first
+        client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_volume"
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(35)
+        viewModel.startLevel()
+        client.errors.remove(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME)
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = second
+        first.complete(Unit)
+        runCurrent()
+        assertEquals("invalid_volume", viewModel.state.value.error?.code)
+
+        second.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("20", "35"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME, "volume"))
+        assertNull(viewModel.state.value.error)
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START).size)
+    }
+
+    @Test
     fun `a volume refused in a step that has none does not hold the next command`() = runTest {
         val viewModel = started()
         client.errors[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = "invalid_state"

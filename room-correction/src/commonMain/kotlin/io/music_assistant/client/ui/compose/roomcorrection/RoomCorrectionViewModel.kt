@@ -410,7 +410,9 @@ internal class RoomCorrectionViewModel(
         val error = commandError(answer)
         _state.update {
             val refused = error != null && it.session?.sessionId == sessionId
-            it.copy(refusedVolume = volume.takeIf { refused }, error = error ?: it.error)
+            // An error shown while a volume counts as refused is the one of that volume.
+            val shown = it.error.takeIf { _ -> it.refusedVolume == null }
+            it.copy(refusedVolume = volume.takeIf { refused }, error = error ?: shown)
         }
         true
     }
