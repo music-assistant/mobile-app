@@ -102,6 +102,23 @@ class RoomCorrectionProfilesViewModelTest {
     }
 
     @Test
+    fun `a setting that does not load is not shown as off until a retry loads it`() = runTest {
+        val viewModel = viewModel()
+        client.failures += APICommands.ROOM_CORRECTION_GET
+        show(viewModel)
+        assertFalse(viewModel.state.value.loaded)
+        assertEquals(CommandError.CONNECTION, viewModel.state.value.settingError?.code)
+
+        client.failures.clear()
+        viewModel.retry()
+        runCurrent()
+
+        assertTrue(viewModel.state.value.loaded)
+        assertNull(viewModel.state.value.settingError)
+        assertEquals("p2", viewModel.state.value.active?.profileId)
+    }
+
+    @Test
     fun `a profile the app cannot read leaves the others`() = runTest {
         val viewModel = viewModel()
         client.results[APICommands.ROOM_CORRECTION_PROFILES_LIST] = """[{"profile_id": "p1"}, $BED]"""
