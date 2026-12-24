@@ -9,6 +9,7 @@ import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionU
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
+import io.music_assistant.client.data.model.server.supportsKeepRecordings
 import io.music_assistant.client.data.roomcorrection.CaptureState
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.MIC_ROUTE_CHANGED_FAILURE
@@ -19,6 +20,7 @@ import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.data.roomcorrection.needsMicrophone
+import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -162,6 +164,9 @@ internal class RoomCorrectionViewModel(
         scope.launch {
             apiClient.sessionState.collect { session ->
                 _state.update { it.copy(remote = session.remote ?: it.remote) }
+                (session as? HasConnectionData)?.serverInfo?.let { server ->
+                    _state.update { it.copy(canKeepRecordings = supportsKeepRecordings(server.schemaVersion)) }
+                }
             }
         }
         scope.launch {
@@ -215,11 +220,6 @@ internal class RoomCorrectionViewModel(
 
     fun openSetup() {
         _state.update { it.copy(setup = true) }
-        scope.launch {
-            // The server does not say that it keeps recordings. Its first release with calibration files does.
-            val answer = apiClient.sendRequest(Request.RoomCorrection.calibrations()).getOrNull()
-            _state.update { it.copy(canKeepRecordings = commandError(answer) == null) }
-        }
     }
 
     fun closeSetup() {

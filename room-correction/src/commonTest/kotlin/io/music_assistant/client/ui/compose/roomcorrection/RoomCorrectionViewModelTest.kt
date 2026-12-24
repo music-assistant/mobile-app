@@ -2,6 +2,7 @@ package io.music_assistant.client.ui.compose.roomcorrection
 
 import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.KEEP_RECORDINGS_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
@@ -1082,18 +1083,24 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
-    fun `keeping the recordings is offered once the server lists its calibration files`() = runTest {
+    fun `keeping the recordings is offered by a server that can do it`() = runTest {
+        client.sessionState.value = directSession(KEEP_RECORDINGS_MIN_SCHEMA)
+        client.errors[APICommands.ROOM_CORRECTION_CALIBRATION_LIST] = "failed"
         val viewModel = viewModel()
-        client.unknown += APICommands.ROOM_CORRECTION_CALIBRATION_LIST
-        viewModel.openSetup()
-        runCurrent()
-        assertFalse(viewModel.state.value.canKeepRecordings)
-
-        client.unknown.clear()
         viewModel.openSetup()
         runCurrent()
 
         assertTrue(viewModel.state.value.canKeepRecordings)
+    }
+
+    @Test
+    fun `keeping the recordings is not offered by an older server`() = runTest {
+        client.sessionState.value = directSession(KEEP_RECORDINGS_MIN_SCHEMA - 1)
+        val viewModel = viewModel()
+        viewModel.openSetup()
+        runCurrent()
+
+        assertFalse(viewModel.state.value.canKeepRecordings)
     }
 
     @Test
