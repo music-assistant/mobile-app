@@ -64,7 +64,6 @@ kotlin {
             // Public API types: OverflowMenuEntry.
             api(project(":ui-utils"))
             implementation(project(":client"))
-            implementation(project(":nav"))
 
             // Public API types: @Composable.
             api(libs.compose.runtime)
@@ -76,6 +75,8 @@ kotlin {
             implementation(libs.material.icons.extended)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
+            // Brings navigationevent-compose, as in composeApp.
+            implementation(libs.androidx.navigation3.ui)
 
             // Public API types: Flow, StateFlow.
             api(libs.kotlinx.coroutines.core)
