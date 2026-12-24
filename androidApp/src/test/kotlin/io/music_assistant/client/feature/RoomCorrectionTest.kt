@@ -238,6 +238,19 @@ class RoomCorrectionTest {
     }
 
     @Test
+    fun `a search that finds the same track twice lists both`() {
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(track, track.copy(name = "${track.name} (live)"))
+
+        openResult()
+            .tap("Choose music")
+            .typeQuery(track.name)
+            .submitQuery(track.name)
+            .assertListed(track.name)
+            .assertListed("${track.name} (live)")
+    }
+
+    @Test
     fun `the chosen player volume stays while the player has not reported it yet`() {
         openResult().assertVolume(20).setVolume(60).assertVolume(60)
     }
