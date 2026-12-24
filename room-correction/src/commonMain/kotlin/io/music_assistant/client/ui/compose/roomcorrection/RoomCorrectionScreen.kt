@@ -23,8 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.music_assistant.client.data.roomcorrection.measuring
-import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.ui.utils.KeepScreenOn
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
@@ -65,7 +67,8 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
         onStopOrDispose { viewModel.setForeground(false) }
     }
     KeepScreenOn(enabled = page.microphone)
-    BackHandler {
+    // The BackHandler of the nav module does nothing on iOS.
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
         when {
             state.countdown != null -> viewModel.cancelCountdown()
             page == Page.PROFILES -> onClose()
