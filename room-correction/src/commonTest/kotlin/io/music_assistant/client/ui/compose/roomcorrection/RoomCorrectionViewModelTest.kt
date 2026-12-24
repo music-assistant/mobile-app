@@ -77,6 +77,12 @@ class RoomCorrectionViewModelTest {
         runCurrent()
     }
 
+    private fun TestScope.remoteViewModel(): RoomCorrectionViewModel {
+        val direct = client.sessionState.value as SessionState.Connected.Direct
+        client.sessionState.value = SessionState.Connected.WebRTC(REMOTE, direct.connectionData)
+        return viewModel()
+    }
+
     private fun sent(command: String) = client.sent.filter { it.command == command }
 
     private fun sentArgs(command: String, name: String) =
@@ -1137,6 +1143,44 @@ class RoomCorrectionViewModelTest {
         assertEquals(Page.MEASURING, viewModel.state.value.page)
         assertNull(viewModel.state.value.open)
         assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `an open measurement that still needs the microphone does not continue on a remote connection`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$OPEN]"
+        val viewModel = remoteViewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertNull(viewModel.state.value.session)
+        assertEquals("s1", viewModel.state.value.open?.sessionId)
+    }
+
+    @Test
+    fun `an open measurement continues on a remote connection once its result is computed`() = runTest {
+        val computing = OPEN.replace("spot_done", "computing")
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$computing]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = computing
+        val viewModel = remoteViewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertEquals(Page.COMPUTING, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `an open result continues on a remote connection`() = runTest {
+        val result = OPEN.replace("spot_done", "result")
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$result]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = result
+        val viewModel = remoteViewModel()
+
+        viewModel.continueOpen()
+        runCurrent()
+
+        assertEquals(Page.RESULT, viewModel.state.value.page)
     }
 
     @Test

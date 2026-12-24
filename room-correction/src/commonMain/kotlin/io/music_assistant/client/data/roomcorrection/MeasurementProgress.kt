@@ -8,6 +8,10 @@ import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 internal val RoomCorrectionSession.measuring: Boolean
     get() = state in MEASURING_STATES
 
+/** True while a measurement still records. Once the server computes the result, it needs no microphone. */
+internal val RoomCorrectionSession.needsMicrophone: Boolean
+    get() = measuring && state != RoomCorrectionState.COMPUTING
+
 private val MEASURING_STATES = setOf(
     RoomCorrectionState.WAITING_FOR_MIC,
     RoomCorrectionState.LEVEL,
