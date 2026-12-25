@@ -1062,10 +1062,14 @@ class MainDataSource(
             val request = when (favorite) {
                 true -> Request.Library.addFavorite(item.mediaUri ?: return@launch)
                 false -> Request.Library.setFavorite(item.mediaUri ?: return@launch, false)
-                null -> Request.Library.removeFavorite(item.itemId, item.mediaType)
+                null -> when (val clear = favoriteClear(item, dislikeSupported.value) { apiClient.sendRequest(it) }) {
+                    is FavoriteClear.Send -> clear.request
+                    FavoriteClear.NothingStored -> null
+                    FavoriteClear.Unavailable -> return@launch
+                }
             }
             setFavoriteOverride(item, favorite)
-            apiClient.sendRequest(request).onFailure { setFavoriteOverride(item, item.favorite) }
+            apiClient.sendRequest(request ?: return@launch).onFailure { setFavoriteOverride(item, item.favorite) }
         }
     }
 
