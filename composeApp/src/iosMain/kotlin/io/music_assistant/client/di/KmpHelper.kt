@@ -701,8 +701,8 @@ object KmpHelper : KoinComponent {
      * From server 2.11 ([MainDataSource.dislikeSupported]) a dislike is recorded as one;
      * an older server has no dislike, so there it removes an existing favorite. Writes
      * go through [MainDataSource.setFavorite], so the now-playing heart follows at once.
-     * A like and a dislike need a URI ([AppMediaItem.mediaUri]); removal works by
-     * id+mediaType.
+     * A like and a dislike need a URI ([AppMediaItem.mediaUri]); removing a favorite
+     * on an older server does not.
      *
      * Returns `true` synchronously when the request was dispatched, `false` when
      * the user's role lacks `library.write` or we couldn't form a valid request
