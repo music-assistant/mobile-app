@@ -1362,6 +1362,32 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     }
 
     data object RoomCorrection {
+        /** [replace] ends the session the player has, which the server refuses with `session_exists` otherwise. */
+        fun start(playerId: String, mode: String, replace: Boolean) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_START,
+            args = buildJsonObject {
+                put("player_id", JsonPrimitive(playerId))
+                put("mode", JsonPrimitive(mode))
+                put("replace", JsonPrimitive(replace))
+            },
+        )
+
+        fun get(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_GET, sessionId)
+
+        fun cancel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_CANCEL, sessionId)
+
+        fun startLevel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START, sessionId)
+
+        fun stopLevel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP, sessionId)
+
+        fun setVolume(sessionId: String, volume: Int) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("volume", JsonPrimitive(volume))
+            },
+        )
+
         fun profiles(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_PROFILES_LIST, playerId)
 
         fun renameProfile(profileId: String, name: String) = command(
@@ -1387,6 +1413,11 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 put("enabled", JsonPrimitive(enabled))
                 profileId?.let { put("profile_id", JsonPrimitive(it)) }
             },
+        )
+
+        private fun sessionCommand(command: String, sessionId: String) = command(
+            name = command,
+            args = buildJsonObject { put("session_id", JsonPrimitive(sessionId)) },
         )
 
         private fun playerCommand(command: String, playerId: String) = command(

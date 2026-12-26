@@ -28,6 +28,7 @@ import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueTimeUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
 import io.music_assistant.client.data.model.server.events.RoomCorrectionProfilesUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSettingUpdatedEvent
 import io.music_assistant.client.utils.myJson
 import kotlinx.serialization.SerializationException
@@ -77,6 +78,8 @@ data class Event(
             EventType.QUEUE_ITEMS_UPDATED -> myJson.decodeFromJsonElement<QueueItemsUpdatedEvent>(json)
             EventType.QUEUE_TIME_UPDATED -> myJson.decodeFromJsonElement<QueueTimeUpdatedEvent>(json)
             EventType.QUEUE_UPDATED -> myJson.decodeFromJsonElement<QueueUpdatedEvent>(json)
+            EventType.ROOM_CORRECTION_SESSION_UPDATED ->
+                myJson.decodeFromJsonElement<RoomCorrectionSessionUpdatedEvent>(json)
             EventType.ROOM_CORRECTION_PROFILES_UPDATED ->
                 myJson.decodeFromJsonElement<RoomCorrectionProfilesUpdatedEvent>(json)
             EventType.ROOM_CORRECTION_SETTING_UPDATED ->

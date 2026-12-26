@@ -1,0 +1,448 @@
+package io.music_assistant.client.ui.compose.roomcorrection
+
+import androidx.lifecycle.ViewModel
+import io.music_assistant.client.api.Answer
+import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.api.followEvents
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.roomcorrection.CaptureState
+import io.music_assistant.client.data.roomcorrection.CommandError
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
+import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
+import io.music_assistant.client.data.roomcorrection.commandError
+import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.utils.SessionState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Measures the room of [playerId] in a server session, and holds the microphone only while a page records. */
+internal class RoomCorrectionViewModel(
+    val playerId: String,
+    private val apiClient: ServiceClient,
+    capture: (CoroutineScope) -> RoomCorrectionCapture,
+) : ViewModel() {
+    // Leaving sends commands that are answered after the page clears its view models, so the work outlives them.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** [interrupted]: a step ended as the app left the front. [yielded]: another phone took the microphone over. */
+    data class State(
+        val mode: String = MODE_SEAT,
+        val session: RoomCorrectionSession? = null,
+        val setup: Boolean = false,
+        val busy: Boolean = false,
+        val error: CommandError? = null,
+        val confirmReplace: Boolean = false,
+        val countdown: Int? = null,
+        val remote: Boolean = false,
+        val foreground: Boolean = true,
+        val interrupted: Boolean = false,
+        val yielded: Boolean = false,
+        /** Back in front, the microphone waits until the session shows that no other phone records. */
+        val returning: Boolean = false,
+        val microphone: CaptureState = CaptureState(),
+        /** The volume the user chose last, when the server refused it. */
+        val refusedVolume: Int? = null,
+    ) {
+        internal val page: Page get() = pageOf(session, setup)
+
+        /** The refused volume that the next step asks for again. */
+        val volumeToRetry: Int? get() = refusedVolume?.takeIf { session?.canSetVolume == true }
+
+        /** The session this screen records for: only on a page that records and while the app is in front. */
+        val recordingFor: String?
+            get() = session?.sessionId?.takeIf { page.microphone && foreground && !yielded && !remote && !returning }
+    }
+
+    private val _state = MutableStateFlow(State(remote = apiClient.sessionState.value.remote == true))
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val microphone = capture(scope)
+    private var following: Job? = null
+    private var counting: Job? = null
+    private var returnCheck: Job? = null
+    private var closed = false
+
+    // The setup page was left while a start was on its way.
+    private var startLeft = false
+
+    // Sent one at a time and at most a few per second while the slider moves. Only the latest waiting one is sent.
+    private var pendingVolume: Int? = null
+    private var volumeSender: Job? = null
+    private val volumeSending = Mutex()
+    private val leaving = mutableListOf<Job>()
+
+    init {
+        scope.launch {
+            apiClient.sessionState.collect { session ->
+                _state.update { it.copy(remote = session.remote ?: it.remote) }
+            }
+        }
+        scope.launch {
+            state.map { it.recordingFor }.distinctUntilChanged().collect { sessionId ->
+                sessionId?.let(microphone::open) ?: microphone.close()
+            }
+        }
+        scope.launch {
+            microphone.state.collect { capture ->
+                val takenOver = capture.failure == TAKEN_OVER_FAILURE
+                _state.update { it.copy(microphone = capture, yielded = it.yielded || takenOver) }
+            }
+        }
+    }
+
+    fun openSetup() {
+        _state.update { it.copy(setup = true) }
+    }
+
+    fun closeSetup() {
+        startLeft = true
+        _state.update { it.copy(setup = false) }
+    }
+
+    fun selectMode(mode: String) {
+        _state.update { it.copy(mode = mode) }
+    }
+
+    /** Starts a measurement, and asks first when the player already has one. Not on a remote connection. */
+    fun start() {
+        if (state.value.remote) return
+        startNow(replace = false)
+    }
+
+    /** Starts after the question whether to end the player's measurement, when [confirmed]. */
+    fun replace(confirmed: Boolean) {
+        _state.update { it.copy(confirmReplace = false) }
+        if (confirmed) startNow(replace = true)
+    }
+
+    /** Plays noise so the user can set the test volume, counting down the quiet the microphone hears before it. */
+    fun startLevel() {
+        val session = state.value.session ?: return
+        if (counting?.isActive == true) return
+        _state.update { it.copy(interrupted = false) }
+        send(Request.RoomCorrection.startLevel(session.sessionId), onSuccess = {
+            if (!state.value.foreground) {
+                stopLevelAway(session.sessionId)
+                return@send
+            }
+            counting = scope.launch {
+                for (seconds in QUIET_COUNTDOWN_SECONDS downTo 1) {
+                    _state.update { it.copy(countdown = seconds) }
+                    delay(SECOND_MS)
+                }
+                _state.update { it.copy(countdown = null) }
+            }
+        })
+    }
+
+    fun cancelCountdown() {
+        if (counting?.isActive == true) stopLevel()
+        counting?.cancel()
+        _state.update { it.copy(countdown = null) }
+    }
+
+    /** Also after a refused volume, which must not keep the noise playing. */
+    fun stopLevel() = sessionCommand(Request.RoomCorrection::stopLevel, needsVolume = false)
+
+    /** Not gated on busy, so the volume slider stays usable while the change is sent. */
+    fun setVolume(volume: Int) {
+        if (state.value.session == null) return
+        _state.update { it.copy(error = null, refusedVolume = null) }
+        pendingVolume = volume
+        if (volumeSender?.isActive != true) {
+            volumeSender = scope.launch {
+                while (sendPendingVolume()) delay(VOLUME_SEND_INTERVAL_MS)
+            }
+        }
+    }
+
+    /** Away from the front the microphone closes, and a step that was running loses its recording. */
+    fun setForeground(foreground: Boolean) {
+        val recording = state.value.recordingFor != null
+        val running = recording && state.value.session?.state in RECORDING_STATES
+        returnCheck?.cancel()
+        _state.update {
+            it.copy(
+                foreground = foreground,
+                interrupted = it.interrupted || (!foreground && running),
+                returning = it.returning || (!foreground && recording),
+            )
+        }
+        if (foreground && state.value.returning) checkCaptureOnReturn()
+        val session = state.value.session
+        if (!foreground && recording && session?.state == RoomCorrectionState.LEVEL) {
+            counting?.cancel()
+            _state.update { it.copy(countdown = null) }
+            stopLevelAway(session.sessionId)
+        }
+    }
+
+    /** Opens the microphone again after it failed, also when that takes it back from another phone. */
+    fun reconnectMicrophone() {
+        when {
+            state.value.yielded -> _state.update { it.copy(yielded = false) }
+            state.value.returning -> checkCaptureOnReturn()
+            else -> microphone.reconnect()
+        }
+    }
+
+    /** Back to the setup, ending the measurement. */
+    fun restart() {
+        following?.cancel()
+        returnCheck?.cancel()
+        cancelCountdown()
+        dropPendingVolume()
+        state.value.session?.let(::release)
+        _state.update { it.copy(session = null, error = null, interrupted = false, yielded = false, returning = false) }
+    }
+
+    /** Ends the measurement on every device. A session that a pending start returns later is cancelled too. */
+    fun stop() {
+        if (closed) return
+        closed = true
+        following?.cancel()
+        counting?.cancel()
+        returnCheck?.cancel()
+        dropPendingVolume()
+        microphone.close()
+        state.value.session?.let(::release)
+    }
+
+    /** Leaves like [stop], then runs [then] once the commands that leaving sent are answered. */
+    fun leave(then: () -> Unit) {
+        stop()
+        scope.launch {
+            state.first { !it.busy }
+            leaving.joinAll()
+            then()
+        }
+    }
+
+    override fun onCleared() = leave { scope.cancel() }
+
+    /** The microphone stays closed when the check fails, because opening it takes the recording from another phone. */
+    private fun checkCaptureOnReturn() {
+        val sessionId = state.value.session?.sessionId ?: return
+        _state.update { it.copy(microphone = microphone.state.value) }
+        returnCheck?.cancel()
+        returnCheck = scope.launch {
+            microphone.capturing.first { !it }
+            var taken = captureConnected(sessionId)
+            if (taken == true) {
+                // The server can still count this phone's own microphone as connected right after it closed.
+                delay(CAPTURE_CLOSING_MS)
+                taken = captureConnected(sessionId)
+            }
+            _state.update {
+                when (taken) {
+                    null -> it.copy(microphone = CaptureState(failed = true, failure = CommandError.CONNECTION))
+                    else -> it.copy(returning = false, yielded = it.yielded || taken)
+                }
+            }
+        }
+    }
+
+    /** Null when the server did not tell. */
+    private suspend fun captureConnected(sessionId: String): Boolean? {
+        repeat(CAPTURE_CHECK_ATTEMPTS) {
+            apiClient.isReadyForCommands.first { it }
+            apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()?.let { answer ->
+                return answer.resultAs<RoomCorrectionSession>()?.let { it.capture?.connected == true }
+            }
+            // The connection can turn out to be lost only once the app is back in front and asks.
+            delay(CAPTURE_CHECK_RETRY_MS)
+        }
+        return null
+    }
+
+    private fun startNow(replace: Boolean) {
+        if (state.value.busy) return
+        startLeft = false
+        _state.update { it.copy(busy = true, error = null) }
+        val started = follow()
+        scope.launch {
+            val answer = apiClient.sendRequest(Request.RoomCorrection.start(playerId, state.value.mode, replace))
+                .getOrNull()
+            val error = commandError(answer)
+            if (startLeft || error != null) following?.cancel()
+            if (startLeft) {
+                if (error == null) answer?.resultAs<RoomCorrectionSession>()?.let(::release)
+                _state.update { it.copy(busy = false) }
+                return@launch
+            }
+            val exists = error?.code == SESSION_EXISTS_ERROR
+            if (error == null) answer?.let { begin(it, started) }
+            _state.update {
+                it.copy(busy = false, confirmReplace = exists, error = error.takeUnless { exists } ?: it.error)
+            }
+        }
+    }
+
+    /** Shows the session of [answer]. [started] is what [follow] returned before the command was sent. */
+    private fun begin(answer: Answer, started: CompletableDeferred<String>) {
+        val session = answer.resultAs<RoomCorrectionSession>() ?: run {
+            following?.cancel()
+            _state.update { it.copy(error = CommandError("")) }
+            return
+        }
+        if (closed) {
+            release(session)
+            return
+        }
+        _state.update { it.copy(interrupted = false, yielded = false, returning = false) }
+        // Not the failed check of the session before.
+        _state.update { it.copy(microphone = microphone.state.value) }
+        showSession(session)
+        started.complete(session.sessionId)
+    }
+
+    /** Cancels a measurement that has not ended, which gives the player back its DSP and volume. */
+    private fun release(session: RoomCorrectionSession) {
+        if (!session.measuring && session.state != RoomCorrectionState.UNKNOWN) return
+        leaving += scope.launch { apiClient.sendRequest(Request.RoomCorrection.cancel(session.sessionId)) }
+    }
+
+    /**
+     * Shows the updates of the session whose id completes the result. Listens before it returns, because an update that
+     * the server sends right after the session's first answer is not sent again. Until then the updates wait.
+     */
+    private fun follow(): CompletableDeferred<String> {
+        val started = CompletableDeferred<String>()
+        following?.cancel()
+        following = scope.launch {
+            followEvents(apiClient.events.filterIsInstance<RoomCorrectionSessionUpdatedEvent>()) {
+                if (it.objectId == started.await()) showSession(it.data)
+            }
+            val sessionId = started.await()
+            // Events sent while the connection was down are lost.
+            apiClient.isReadyForCommands.drop(1).filter { it }.collect {
+                val answer = apiClient.sendRequest(Request.RoomCorrection.get(sessionId)).getOrNull()
+                // The server forgets a session once it ends. One that ended before keeps its own reason.
+                if (commandError(answer)?.code == UNKNOWN_SESSION_ERROR) {
+                    state.value.session?.takeIf { state.value.page != Page.ENDED }?.let {
+                        showSession(it.copy(state = RoomCorrectionState.CANCELLED, error = UNKNOWN_SESSION_ERROR))
+                    }
+                } else {
+                    answer?.resultAs<RoomCorrectionSession>()?.let(::showSession)
+                }
+            }
+        }
+        return started
+    }
+
+    // The session events carry the new state. A command's answer can be older than an event.
+    private fun showSession(session: RoomCorrectionSession) {
+        _state.update { current ->
+            current.copy(session = session, countdown = current.countdown?.takeIf { session.keepsCountdown })
+        }
+        if (state.value.countdown == null) counting?.cancel()
+    }
+
+    private fun sessionCommand(request: (String) -> Request, needsVolume: Boolean = true) {
+        state.value.session?.let { send(request(it.sessionId), needsVolume) }
+    }
+
+    private fun send(
+        request: Request,
+        needsVolume: Boolean = true,
+        onSuccess: (Answer) -> Unit = {},
+        onError: (CommandError) -> Unit = {},
+    ) {
+        if (state.value.busy) return
+        _state.update { it.copy(busy = true, error = null) }
+        val stateBefore = state.value.session?.state
+        scope.launch {
+            // A step runs at the volume the slider shows, so it does not start while that volume is refused.
+            if (needsVolume) pendingVolume = pendingVolume ?: state.value.volumeToRetry
+            sendPendingVolume()
+            if (needsVolume && state.value.error != null) {
+                _state.update { it.copy(busy = false) }
+                return@launch
+            }
+            val answer = apiClient.sendRequest(request).getOrNull()
+            val error = commandError(answer)
+            // Another device moved the session on first, and its event shows where to.
+            val overtaken = error?.code == INVALID_STATE_ERROR && state.value.session?.state != stateBefore
+            _state.update { it.copy(busy = false, error = error.takeUnless { overtaken } ?: it.error) }
+            if (error == null) answer?.let(onSuccess) else onError(error)
+        }
+    }
+
+    /** Not gated on busy, so the noise stops also while another command is on its way. */
+    private fun stopLevelAway(sessionId: String) {
+        scope.launch { apiClient.sendRequest(Request.RoomCorrection.stopLevel(sessionId)) }
+    }
+
+    private fun dropPendingVolume() {
+        volumeSender?.cancel()
+        pendingVolume = null
+        _state.update { it.copy(refusedVolume = null) }
+    }
+
+    /** Sends the volume still waiting once the one on its way is answered. False when none was waiting. */
+    private suspend fun sendPendingVolume(): Boolean = volumeSending.withLock {
+        val volume = pendingVolume ?: return false
+        val sessionId = state.value.session?.sessionId ?: return false
+        pendingVolume = null
+        val answer = apiClient.sendRequest(Request.RoomCorrection.setVolume(sessionId, volume)).getOrNull()
+        val error = commandError(answer)
+        _state.update {
+            val refused = error != null && it.session?.sessionId == sessionId
+            // An error shown while a volume counts as refused is the one of that volume.
+            val shown = it.error.takeIf { _ -> it.refusedVolume == null }
+            it.copy(refusedVolume = volume.takeIf { refused }, error = error ?: shown)
+        }
+        true
+    }
+
+    companion object {
+        const val MODE_SEAT = "seat"
+        const val MODE_ROOM = "room"
+        private const val UNKNOWN_SESSION_ERROR = "unknown_session"
+        private const val INVALID_STATE_ERROR = "invalid_state"
+        private const val SESSION_EXISTS_ERROR = "session_exists"
+        private const val VOLUME_SEND_INTERVAL_MS = 250L
+        private const val QUIET_COUNTDOWN_SECONDS = 3
+        private const val SECOND_MS = 1000L
+        private const val CAPTURE_CLOSING_MS = 1000L
+        private const val CAPTURE_CHECK_ATTEMPTS = 3
+        private const val CAPTURE_CHECK_RETRY_MS = 1000L
+
+        /** The states in which the server records what the microphone sends. */
+        private val RECORDING_STATES = setOf(RoomCorrectionState.LEVEL)
+    }
+}
+
+/** True on a remote connection, false on a direct one and null while there is none. */
+private val SessionState.remote: Boolean?
+    get() = when (this) {
+        is SessionState.Connected.WebRTC, is SessionState.Reconnecting.WebRTC -> true
+        is SessionState.Connected.Direct, is SessionState.Reconnecting.Direct -> false
+        else -> null
+    }
+
+/** The noise of the volume step has given no reading yet. */
+private val RoomCorrectionSession.keepsCountdown: Boolean
+    get() = state == RoomCorrectionState.LEVEL && liveLevel == null
