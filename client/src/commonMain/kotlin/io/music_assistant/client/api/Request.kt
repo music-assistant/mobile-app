@@ -1365,15 +1365,17 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object RoomCorrection {
         /**
          * [replace] ends the session the player has, which the server refuses with `session_exists` otherwise.
-         * [mono] measures a stereo player as one speaker.
+         * [mono] measures a stereo player as one speaker. [keepRecordings] stores what the microphone records on the
+         * server.
          */
-        fun start(playerId: String, mode: String, replace: Boolean, mono: Boolean) = command(
+        fun start(playerId: String, mode: String, replace: Boolean, mono: Boolean, keepRecordings: Boolean) = command(
             name = APICommands.ROOM_CORRECTION_SESSION_START,
             args = buildJsonObject {
                 put("player_id", JsonPrimitive(playerId))
                 put("mode", JsonPrimitive(mode))
                 put("replace", JsonPrimitive(replace))
                 put("mono", JsonPrimitive(mono))
+                put("keep_recordings", JsonPrimitive(keepRecordings))
             },
         )
 

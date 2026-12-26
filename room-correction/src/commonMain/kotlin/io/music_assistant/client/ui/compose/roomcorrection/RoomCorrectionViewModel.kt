@@ -9,6 +9,7 @@ import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionU
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
+import io.music_assistant.client.data.model.server.supportsKeepRecordings
 import io.music_assistant.client.data.roomcorrection.CaptureState
 import io.music_assistant.client.data.roomcorrection.CommandError
 import io.music_assistant.client.data.roomcorrection.MIC_ROUTE_CHANGED_FAILURE
@@ -19,6 +20,7 @@ import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.commandError
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.data.roomcorrection.needsMicrophone
+import io.music_assistant.client.utils.HasConnectionData
 import io.music_assistant.client.utils.SessionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +72,9 @@ internal class RoomCorrectionViewModel(
         val prepared: Boolean = false,
         val measuringWith: Microphone = Microphone.PHONE_BOTTOM,
         val mono: Boolean = false,
+        val keepRecordings: Boolean = false,
+        /** An older server ignores the choice to keep the recordings, so it shows only where it works. */
+        val canKeepRecordings: Boolean = false,
         val busy: Boolean = false,
         val error: CommandError? = null,
         val open: RoomCorrectionSession? = null,
@@ -159,6 +164,9 @@ internal class RoomCorrectionViewModel(
         scope.launch {
             apiClient.sessionState.collect { session ->
                 _state.update { it.copy(remote = session.remote ?: it.remote) }
+                (session as? HasConnectionData)?.serverInfo?.let { server ->
+                    _state.update { it.copy(canKeepRecordings = supportsKeepRecordings(server.schemaVersion)) }
+                }
             }
         }
         scope.launch {
@@ -266,6 +274,10 @@ internal class RoomCorrectionViewModel(
 
     fun setMono(mono: Boolean) {
         _state.update { it.copy(mono = mono) }
+    }
+
+    fun keepRecordings(keep: Boolean) {
+        _state.update { it.copy(keepRecordings = keep) }
     }
 
     /** Starts a measurement, and asks first when the player already has one. Not on a remote connection. */
@@ -559,7 +571,7 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(busy = true, error = null) }
         val started = follow()
         scope.launch {
-            val start = state.value.run { Request.RoomCorrection.start(playerId, mode, replace, mono) }
+            val start = state.value.run { Request.RoomCorrection.start(playerId, mode, replace, mono, keepRecordings) }
             val answer = apiClient.sendRequest(start).getOrNull()
             val error = commandError(answer)
             if (startLeft || error != null) following?.cancel()
@@ -608,6 +620,7 @@ internal class RoomCorrectionViewModel(
                 intro = false,
                 prepared = false,
                 mono = false,
+                keepRecordings = false,
                 // The server goes on with the calibration it has, which needs that microphone.
                 measuringWith = if (session.calibration != null) Microphone.CALIBRATED else Microphone.PHONE_BOTTOM,
                 settingVolume = false,

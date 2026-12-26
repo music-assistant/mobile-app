@@ -1,6 +1,6 @@
 # Privacy Policy — Music Assistant Mobile App
 
-**Last updated: 22 December 2026**
+**Last updated: 24 December 2026**
 
 This policy applies to the official Music Assistant mobile app on **Android** and **iOS**.
 
@@ -54,7 +54,7 @@ The app saves a small amount of configuration and cache data in your device's st
 - **Library browsing and search** queries;
 - **Playback and queue commands** (play/pause, seek, volume, add/remove/reorder, favourite, mark played, etc.);
 - Your **playback preferences** (shuffle, repeat, playback speed, audio settings);
-- While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it. During a measurement, the app also reads the motion sensor to check whether you hold the phone upside down. These readings stay on your phone.
+- While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it, unless **Keep the recordings** is on for that measurement. The setting applies to the whole measurement, so if it was turned on from another device, your server also keeps what your phone records. It stores the recordings so that you can download them later, until you delete the corrections saved from that measurement, or for up to 7 days if you do not save one. During a measurement, the app also reads the motion sensor to check whether you hold the phone upside down. These readings stay on your phone.
 - When you measure with a calibrated microphone: the **calibration file** you add. Your server keeps it for your next measurement until you remove it.
 
 This server is **yours**. We don't operate it and we don't receive any of this data.
