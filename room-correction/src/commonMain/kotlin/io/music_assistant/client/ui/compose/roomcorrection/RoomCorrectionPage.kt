@@ -18,6 +18,7 @@ internal enum class Page(val stepNumber: Int? = null, val microphone: Boolean = 
     /** The server no longer reads the microphone once the spots are measured. */
     COMPUTING(stepNumber = 4),
     RESULT,
+    SOUND,
     NAME,
     ENDED,
 
@@ -33,6 +34,7 @@ internal fun pageOf(
     naming: Boolean,
     intro: Boolean = false,
     preparing: Boolean = false,
+    changingSound: Boolean = false,
 ): Page = when (session?.state) {
     null -> when {
         setup && intro -> Page.INTRO
@@ -40,7 +42,11 @@ internal fun pageOf(
         else -> Page.PROFILES
     }
     RoomCorrectionState.FAILED, RoomCorrectionState.CANCELLED -> Page.ENDED
-    RoomCorrectionState.RESULT, RoomCorrectionState.APPLIED -> if (naming) Page.NAME else Page.RESULT
+    RoomCorrectionState.RESULT, RoomCorrectionState.APPLIED -> when {
+        naming -> Page.NAME
+        changingSound -> Page.SOUND
+        else -> Page.RESULT
+    }
     RoomCorrectionState.COMPUTING -> Page.COMPUTING
     RoomCorrectionState.MEASURING -> Page.MEASURING
     RoomCorrectionState.LEVEL -> Page.LEVEL

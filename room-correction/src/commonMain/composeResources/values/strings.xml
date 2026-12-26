@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="room_correction_action">Room correction</string>
+  <string name="room_correction_adjust_sound">Adjust the sound</string>
   <plurals name="room_correction_all_spots_done">
     <item quantity="one">%1$d spot done</item>
     <item quantity="other">All %1$d spots done</item>
   </plurals>
+  <string name="room_correction_bass">Bass</string>
   <string name="room_correction_back">Back</string>
   <plurals name="room_correction_bass_only_note">
     <item quantity="one">With fewer than %1$d spot only the bass gets corrected.</item>
     <item quantity="other">With fewer than %1$d spots only the bass gets corrected.</item>
   </plurals>
   <string name="room_correction_change_volume">Change the test volume</string>
+  <string name="room_correction_character">Character</string>
   <string name="room_correction_check_continue_note">If you continue anyway, the result may be less accurate.</string>
   <string name="room_correction_check_done">Done</string>
   <string name="room_correction_check_failed">Not OK</string>
@@ -124,6 +127,7 @@
   <string name="room_correction_level_title">Set the test volume</string>
   <string name="room_correction_level_too_loud_title">Too loud for the microphone</string>
   <string name="room_correction_level_too_quiet_title">Too quiet</string>
+  <string name="room_correction_listen">Listen</string>
   <string name="room_correction_listening_title">Where do you listen?</string>
   <string name="room_correction_load_failed">Room correction could not be loaded.</string>
   <string name="room_correction_map_left">L</string>
@@ -190,7 +194,16 @@
   <string name="room_correction_save">Save</string>
   <string name="room_correction_save_and_use">Save and use</string>
   <string name="room_correction_save_it">Sounds good, save it</string>
+  <string name="room_correction_shelf_db">%1$s dB</string>
   <string name="room_correction_skip">Skip this spot</string>
+  <string name="room_correction_sound_bright">Bright</string>
+  <string name="room_correction_sound_bright_hint">clearer, crisper</string>
+  <string name="room_correction_sound_neutral">Neutral</string>
+  <string name="room_correction_sound_neutral_hint">even and balanced</string>
+  <string name="room_correction_sound_reference">Reference</string>
+  <string name="room_correction_sound_reference_hint">favored in listening tests</string>
+  <string name="room_correction_sound_warm">Warm</string>
+  <string name="room_correction_sound_warm_hint">fuller, softer</string>
   <string name="room_correction_speaker_all">speaker</string>
   <string name="room_correction_speaker_left">left speaker</string>
   <string name="room_correction_speaker_right">right speaker</string>
@@ -235,15 +248,18 @@
   <string name="room_correction_test_volume_advice_lower">The test tones were louder than needed. You can turn the volume down.</string>
   <string name="room_correction_test_volume_advice_raise">Turning the test volume up would measure more accurately.</string>
   <string name="room_correction_time_note">Measuring takes about 5 to 10 minutes. Pick a quiet moment.</string>
+  <string name="room_correction_tone">Bass and treble</string>
   <string name="room_correction_tone_bass">the bass</string>
   <string name="room_correction_tone_midrange">the midrange</string>
   <string name="room_correction_tone_treble">the treble</string>
+  <string name="room_correction_treble">Treble</string>
   <string name="room_correction_try_again">Try again</string>
   <string name="room_correction_under_a_minute_left">Less than a minute left</string>
   <string name="room_correction_unsaved_text">Continue to save it, or discard it.</string>
   <string name="room_correction_unsaved_title">Unsaved measurement</string>
   <string name="room_correction_update_app">This measurement needs a newer version of the app. Update the app.</string>
   <string name="room_correction_update_server">Your server does not have this yet. Update it.</string>
+  <string name="room_correction_updating">Updating. Some speakers take a few seconds to change.</string>
   <string name="room_correction_waiting_for_microphone">Waiting for the microphone</string>
   <string name="room_correction_where_back">About 20 cm (8 in) back</string>
   <string name="room_correction_where_forward">About 20 cm (8 in) forward</string>

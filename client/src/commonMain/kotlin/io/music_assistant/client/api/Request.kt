@@ -11,6 +11,7 @@ import io.music_assistant.client.data.model.server.PlaylistMatchPolicy
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.SortWire
+import io.music_assistant.client.data.model.server.roomcorrection.Sound
 import io.music_assistant.client.utils.myJson
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -1446,6 +1447,15 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             args = buildJsonObject {
                 put("session_id", JsonPrimitive(sessionId))
                 put("variant", JsonPrimitive(variant))
+            },
+        )
+
+        /** Designs the result for [sound], which a running preview then plays. */
+        fun design(sessionId: String, sound: Sound) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_DESIGN,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("sound", myJson.encodeToJsonElement(Sound.serializer(), sound))
             },
         )
 
