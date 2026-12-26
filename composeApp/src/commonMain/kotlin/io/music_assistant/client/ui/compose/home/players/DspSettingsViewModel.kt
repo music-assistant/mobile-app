@@ -8,7 +8,9 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.api.followEvents
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
+import io.music_assistant.client.data.model.server.events.PlayerDspAppliedEvent
 import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
+import io.music_assistant.client.data.model.server.supportsDspAppliedEvent
 import io.music_assistant.client.data.model.server.supportsDspApplyPreset
 import io.music_assistant.client.data.model.server.supportsDspToggleKeepsPreset
 import io.music_assistant.client.utils.HasConnectionData
@@ -22,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,10 @@ class DspSettingsViewModel(
     private val log = Logger.withTag("DspSettingsViewModel")
     private val _state = MutableStateFlow<DspDialogState>(DspDialogState.Loading)
     val state = _state.asStateFlow()
+    private val applying = DspApplying(viewModelScope)
+
+    /** Whether a change of the shown player is still on its way to the listener. */
+    val applyingShown = applying.shown
     private var following: Job? = null
     private var shownPlayerId: String? = null
     private var eventConfig: DspConfig? = null
@@ -66,18 +71,28 @@ class DspSettingsViewModel(
     fun load(playerId: String) {
         shownPlayerId = playerId
         following?.cancel()
+        applying.follow(playerId)
         _state.value = DspDialogState.Loading
         following = viewModelScope.launch {
             // Other clients change the config too. Followed before the config is read below.
             followEvents(
-                apiClient.events.filterIsInstance<PlayerDspConfigUpdatedEvent>().filter { it.objectId == playerId },
+                apiClient.events
+                    .filter { it is PlayerDspConfigUpdatedEvent || it is PlayerDspAppliedEvent }
+                    .filter { it.objectId == playerId },
             ) { event ->
-                eventConfig = event.data
-                _state.update { state ->
-                    (state as? DspDialogState.Content)?.copy(
-                        config = event.data,
-                        appliedPresetKey = appliedDspPresetKey(event.data, state.presets),
-                    ) ?: state
+                when (event) {
+                    is PlayerDspConfigUpdatedEvent -> {
+                        if (toldWhenHeard()) applying.changed()
+                        eventConfig = event.data
+                        _state.update { state ->
+                            (state as? DspDialogState.Content)?.copy(
+                                config = event.data,
+                                appliedPresetKey = appliedDspPresetKey(event.data, state.presets),
+                            ) ?: state
+                        }
+                    }
+
+                    is PlayerDspAppliedEvent -> event.data?.let(applying::heard)
                 }
             }
             // Events sent while the connection was down are lost, so every reconnect reads the config again.
@@ -93,6 +108,7 @@ class DspSettingsViewModel(
 
     fun close() {
         following?.cancel()
+        applying.stop()
         shownPlayerId = null
     }
 
@@ -114,7 +130,9 @@ class DspSettingsViewModel(
             )
         }
         viewModelScope.launch {
-            val saved = save(Request.Dsp.savePlayerConfig(playerId, newConfig))
+            val saved = applying.whileSaving(toldWhenHeard()) {
+                save(Request.Dsp.savePlayerConfig(playerId, newConfig))
+            }
             when {
                 saved == null -> reloadConfig(playerId)
                 playerId == shownPlayerId -> _state.update { state ->
@@ -140,10 +158,12 @@ class DspSettingsViewModel(
         eventConfig = null
         _state.value = current.copy(saving = true, saveFailed = false)
         viewModelScope.launch {
-            val saved = if (useApplyPreset) {
-                save(Request.Dsp.applyPreset(playerId, presetId))
-            } else {
-                save(Request.Dsp.savePlayerConfig(playerId, preset.config.copy(enabled = true)))
+            val saved = applying.whileSaving(toldWhenHeard()) {
+                if (useApplyPreset) {
+                    save(Request.Dsp.applyPreset(playerId, presetId))
+                } else {
+                    save(Request.Dsp.savePlayerConfig(playerId, preset.config.copy(enabled = true)))
+                }
             }
             when {
                 saved == null -> reloadConfig(playerId)
@@ -225,6 +245,8 @@ class DspSettingsViewModel(
             }
         }
     }
+
+    private fun toldWhenHeard(): Boolean = supportsDspAppliedEvent(schemaVersion())
 
     private fun schemaVersion(): Int? =
         (apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.schemaVersion

@@ -16,6 +16,12 @@ const val DSP_TOGGLE_KEEPS_PRESET_MIN_SCHEMA = 85
 fun supportsDspToggleKeepsPreset(schemaVersion: Int?): Boolean =
     schemaVersion != null && schemaVersion >= DSP_TOGGLE_KEEPS_PRESET_MIN_SCHEMA
 
+/** First server API schema that sends `player_dsp_applied` when a stored DSP config of a player is heard. */
+const val DSP_APPLIED_EVENT_MIN_SCHEMA = 135
+
+fun supportsDspAppliedEvent(schemaVersion: Int?): Boolean =
+    schemaVersion != null && schemaVersion >= DSP_APPLIED_EVENT_MIN_SCHEMA
+
 @Serializable
 data class DspConfig(
     @SerialName("enabled") val enabled: Boolean = false,
