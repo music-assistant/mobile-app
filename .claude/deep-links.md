@@ -7,7 +7,7 @@ This document is the developer reference for the links that open the app. The UR
 
 | Link | Handler | Purpose |
 |---|---|---|
-| `musicassistant://auth/callback?code=…&state=…` or `?error=…&error_description=…&state=…` | `AuthManager.handleOAuthCallbackUrl` | OAuth sign-in callback. Refer to `.claude/settings-screen.md`. |
+| `musicassistant://auth/callback?code=…&state=…` or `?error=…&error_description=…&state=…` | `AuthManager.handleOAuthCallbackUrl` | OAuth sign-in callback, for a sign-in that the app started. Without `state`, `code` is the access token. Refer to `.claude/settings-screen.md`. |
 | `musicassistant://app/<route>` | `DeepLinkBus.handle` | Page and play links (custom scheme). |
 | `https://www.music-assistant.io/app/<route>` | `DeepLinkBus.handle` | Page and play links (Android App Link, iOS Universal Link). |
 | Google App Actions `actions.intent.PLAY_MEDIA` | `VoicePlayDispatchActivity` | Voice playback on Android. Refer to `docs/ANDROID-AUTO.md`, section 4. |
@@ -21,7 +21,7 @@ This document is the developer reference for the links that open the app. The UR
      `.onContinueUserActivity(NSUserActivityTypeBrowsingWeb)` gets a Universal Link. Before `KmpState.isReady`,
      the URL waits in `PendingURL`.
 2. The entry point gives the URL to `handleOAuthCallbackUrl` first. If that function does not take the URL, the
-   entry point gives it to `DeepLinkBus.handle`.
+   entry point gives it to `DeepLinkBus.handle`. The log shows an incoming link without its query and fragment.
 3. `DeepLinkBus` (`composeApp/.../api/DeepLinkBus.kt`) parses the URL into a `DeepLinkDestination`. It ignores a
    URL that it does not know. It does not check the host, because the OS filters the domain.
 4. `MainNavRoot` applies the destination only while the session is `Authenticated`. Then it calls

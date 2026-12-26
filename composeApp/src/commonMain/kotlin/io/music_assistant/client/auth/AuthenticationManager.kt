@@ -126,8 +126,8 @@ class AuthenticationManager(
                             when (val authProcessState = dataConnectionState.authProcessState) {
                                 AuthProcessState.NotStarted -> {
                                     // A pending OAuth grant outranks the saved token: the user
-                                    // just completed an interactive login. A code is checked
-                                    // against the server of its sign-in when it is exchanged.
+                                    // just completed an interactive login. The grant is checked
+                                    // against the server of its sign-in when it is spent.
                                     val pending = pendingOAuthGrant
                                     if (pending != null) {
                                         log.i { "AwaitingAuth(NotStarted) — spending pending OAuth grant" }
@@ -344,13 +344,12 @@ class AuthenticationManager(
                         ?.let { SignInRefusedException(it) }
                         ?: Exception("No OAuth URL received"),
                 )
-            settings.pendingSignIn = pkce?.let {
-                val state = oauthUrl.state
-                if (state == null || serverId == null) {
-                    return Result.failure(Exception("No sign-in state received"))
-                }
-                PendingSignIn(state, it.verifier, serverId, provider.id, startedAt)
+            // Without a challenge, the callback has no `state`.
+            val state = pkce?.let { oauthUrl.state }
+            if (serverId == null || (pkce != null && state == null)) {
+                return Result.failure(Exception("No sign-in state received"))
             }
+            settings.pendingSignIn = PendingSignIn(serverId, provider.id, startedAt, state, pkce?.verifier)
             Result.success(url)
         } catch (e: CancellationException) {
             throw e
@@ -454,7 +453,7 @@ class AuthenticationManager(
     fun handleOAuthCallbackUrl(urlString: String): Boolean =
         when (val result = OAuthCallback.parse(urlString)) {
             is OAuthCallbackResult.Token -> {
-                handleOAuthCallback(result.token)
+                handleAccessToken(result.token)
                 true
             }
 
@@ -471,25 +470,27 @@ class AuthenticationManager(
             OAuthCallbackResult.NotOAuth -> false
         }
 
-    fun handleOAuthCallback(token: String) = acceptOAuthGrant(OAuthGrant.Token(token))
+    /** A token completes only a sign-in that this app started. Any other token is ignored. */
+    private fun handleAccessToken(token: String) {
+        val signIn = takePendingSignIn(state = null) ?: run {
+            log.w { "OAuth: access token ignored, no sign-in waits for it" }
+            return
+        }
+        acceptOAuthGrant(OAuthGrant.Token(token, signIn))
+    }
 
     /**
      * Only the app that started a sign-in can complete it, because only it holds the PKCE
      * verifier. A code for another sign-in can only fail.
      */
     private fun handleAuthorizationCode(code: String, state: String) {
-        val expired = Res.string.auth_error_sign_in_expired.toDisplayString()
-        val signIn = takePendingSignIn(state) ?: run {
+        val signIn = takePendingSignIn(state)
+        if (signIn?.codeVerifier == null) {
             log.w { "OAuth: authorization code for an unknown sign-in" }
-            endOAuthFlow(expired)
+            endOAuthFlow(Res.string.auth_error_sign_in_expired.toDisplayString())
             return
         }
-        if (signIn.isExpired(currentTimeMillis())) {
-            log.w { "OAuth: authorization code for an expired sign-in" }
-            refuseSignIn(expired)
-            return
-        }
-        acceptOAuthGrant(OAuthGrant.Code(code, signIn))
+        acceptOAuthGrant(OAuthGrant.Code(code, state, signIn.codeVerifier, signIn))
     }
 
     /** The reason shows after a restart too, but only for a sign-in that this app started. */
@@ -504,6 +505,11 @@ class AuthenticationManager(
 
     private fun acceptOAuthGrant(grant: OAuthGrant) {
         log.d { "OAuth callback received" }
+        if (grant.signIn.isExpired(currentTimeMillis())) {
+            log.w { "OAuth: callback for an expired sign-in" }
+            refuseSignIn(Res.string.auth_error_sign_in_expired.toDisplayString())
+            return
+        }
         // Clear synchronously (before the launch) so the foreground collector,
         // which fires after this on the success path, sees no pending flow.
         awaitingOAuthCallback = false
@@ -540,7 +546,8 @@ class AuthenticationManager(
      * Spend a deep-link OAuth grant. The grant is NOT cleared here: an attempt that the
      * transport aborts mid-round-trip leaves the session state untouched, so the next
      * `AwaitingAuth(NotStarted)` must be able to retry with it. Only a settled outcome
-     * (Authenticated, Failed, LoggedOut) or the watchdog clears it.
+     * (Authenticated, Failed, LoggedOut) or the watchdog clears it. The grant goes only to
+     * the server that the sign-in was started on.
      */
     private suspend fun spendOAuthGrant(grant: OAuthGrant) {
         if (spendingOAuthGrant) return
@@ -548,6 +555,13 @@ class AuthenticationManager(
         oauthGrantAttempted = true
         attemptedLogin = null
         try {
+            val serverId = connectedServerId() ?: return
+            if (serverId != grant.signIn.serverId) {
+                log.w { "OAuth: sign-in was started on another server" }
+                clearPendingOAuthGrant()
+                refuseSignIn(Res.string.auth_error_other_server.toDisplayString())
+                return
+            }
             val token = when (grant) {
                 is OAuthGrant.Token -> grant.token
                 is OAuthGrant.Code -> exchangeAuthorizationCode(grant) ?: return
@@ -569,20 +583,11 @@ class AuthenticationManager(
      *
      * The server accepts a code once, so the token replaces the grant: a retry after an
      * aborted `auth` spends the token and never repeats the exchange. A connection loss
-     * keeps the grant, because the request may not have reached the server. The code goes only
-     * to the server that the sign-in was started on.
+     * keeps the grant, because the request may not have reached the server.
      */
     private suspend fun exchangeAuthorizationCode(grant: OAuthGrant.Code): String? {
-        val signIn = grant.signIn
-        val serverId = connectedServerId() ?: return null
-        if (serverId != signIn.serverId) {
-            log.w { "OAuth: sign-in was started on another server" }
-            clearPendingOAuthGrant()
-            refuseSignIn(Res.string.auth_error_other_server.toDisplayString())
-            return null
-        }
         val answer = serviceClient.sendRequest(
-            Request.Auth.exchange(signIn.state, grant.code, signIn.codeVerifier, settings.deviceName.value),
+            Request.Auth.exchange(grant.state, grant.code, grant.codeVerifier, settings.deviceName.value),
         ).getOrElse {
             log.w(it) { "OAuth: code exchange not answered" }
             return null
@@ -591,7 +596,7 @@ class AuthenticationManager(
         if (pendingOAuthGrant != grant) return null
         val response = answer.resultAs<LoginResponse>()
         val token = response?.token?.takeIf { response.success && it.isNotBlank() } ?: run {
-            log.w { "OAuth: code exchange with ${signIn.providerId} refused: ${response?.error}" }
+            log.w { "OAuth: code exchange with ${grant.signIn.providerId} refused: ${response?.error}" }
             clearPendingOAuthGrant()
             refuseSignIn(
                 signInErrorText(response?.translationKey, response?.error)
@@ -599,7 +604,7 @@ class AuthenticationManager(
             )
             return null
         }
-        pendingOAuthGrant = OAuthGrant.Token(token)
+        pendingOAuthGrant = OAuthGrant.Token(token, grant.signIn)
         return token
     }
 
@@ -677,9 +682,16 @@ class AuthenticationManager(
 
     /** What an OAuth deep link carries to complete the sign-in. */
     private sealed interface OAuthGrant {
-        data class Token(val token: String) : OAuthGrant
+        val signIn: PendingSignIn
 
-        data class Code(val code: String, val signIn: PendingSignIn) : OAuthGrant
+        data class Token(val token: String, override val signIn: PendingSignIn) : OAuthGrant
+
+        data class Code(
+            val code: String,
+            val state: String,
+            val codeVerifier: String,
+            override val signIn: PendingSignIn,
+        ) : OAuthGrant
     }
 
     /** The server refused to start a sign-in. [text] tells the user why. */

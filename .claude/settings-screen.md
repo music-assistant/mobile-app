@@ -203,11 +203,16 @@ Over Remote Access, the app hides a redirect provider if the browser cannot come
 if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.
 `AuthenticationManager.getProviders` removes the provider, as the web frontend does.
 
-The app keeps the pending sign-in (`SettingsRepository.pendingSignIn`) in the `secrets` store: the state, the
-PKCE verifier, the server, the provider and the start time. So a sign-in completes after an app restart. It
-expires after 10 minutes, as on the server. The app sends the code only to the server that the sign-in was
-started on. The server accepts a code one time, so the token replaces the code after the exchange. A retry
-after a reconnect sends the token, and it does not send the exchange again.
+The app keeps a pending sign-in (`SettingsRepository.pendingSignIn`) in the `secrets` store for each browser
+sign-in that it starts: the server, the provider and the start time, and for the second form also the state and
+the PKCE verifier. So a sign-in completes after an app restart. It expires after 10 minutes, as on the server.
+
+A callback completes only a pending sign-in of the same form, and it uses the pending sign-in up. The app
+ignores an access token without one: it shows no error and does not change the session. The app sends the code
+or the token only to the server that the sign-in was started on.
+
+The server accepts a code one time, so the token replaces the code after the exchange. A retry after a reconnect
+sends the token, and it does not send the exchange again.
 
 `signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
 frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,
