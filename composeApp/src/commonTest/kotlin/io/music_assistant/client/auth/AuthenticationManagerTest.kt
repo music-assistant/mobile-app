@@ -15,6 +15,8 @@ import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.PendingSignIn
 import io.music_assistant.client.settings.SavedLogin
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
+import io.music_assistant.client.ui.compose.auth.hidesPasswordForm
 import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
@@ -1411,6 +1413,60 @@ class AuthenticationManagerTest {
         )
     }
 
+    @Test
+    fun `one method with a button is enough to hide the password form`() = runTest {
+        val direct = directAwaitingAuth(schemaVersion = 145)
+        val oneReturnsToTheApp = signInOptions(
+            false,
+            signInMethod("example--1", supportsRemoteApp = false),
+            signInMethod("example--2"),
+        )
+        val loaded = listOf(
+            loadedProviders(direct, signInOptions(false, signInMethod("homeassistant"))),
+            loadedProviders(direct, signInOptions(false, signInMethod("example--1"))),
+            loadedProviders(remoteAwaitingAuth(schemaVersion = 145), oneReturnsToTheApp),
+        )
+
+        assertEquals(
+            listOf(listOf("homeassistant"), listOf("example--1"), listOf("example--2")),
+            loaded.map { providers -> providers.map { it.id } },
+        )
+        assertTrue(loaded.all { it.hidesPasswordForm() }, "The panel offers the way to the form")
+    }
+
+    @Test
+    fun `the app opens no sign-in method by itself`() = runTest {
+        val client = StubServiceClient()
+        client.sessionState.value = directAwaitingAuth(schemaVersion = 145)
+        client.respond = { request ->
+            when (request.command) {
+                "auth/signin_methods" -> Result.success(
+                    answer(signInOptions(false, signInMethod("example--1"), autoLaunch = "example--1")),
+                )
+                "auth/authorization_url" -> authorizationUrlAnswer(state = "n.state-1")
+                else -> null
+            }
+        }
+        val handler = FakeOAuthHandler(reportsCancellation = true)
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        manager.oauthHandler = handler
+        try {
+            val viewModel = AuthenticationViewModel(manager, client.sessionState)
+            runCurrent()
+
+            assertEquals(listOf("example--1"), viewModel.providers.value.map { it.id })
+            assertEquals(listOf("auth/signin_methods"), client.requests.map { it.command })
+            assertTrue(handler.openedUrls.isEmpty(), "Nobody tapped a button")
+
+            viewModel.login(viewModel.providers.value.single())
+            runCurrent()
+
+            assertEquals(listOf("https://ha.example/auth/authorize"), handler.openedUrls)
+        } finally {
+            manager.close()
+        }
+    }
+
     private fun signInMethod(
         id: String,
         available: Boolean = true,
@@ -1427,10 +1483,14 @@ class AuthenticationManagerTest {
         put("supports_remote_app", supportsRemoteApp)
     }
 
-    private fun signInOptions(passwordEnabled: Boolean, vararg methods: JsonObject) = buildJsonObject {
+    private fun signInOptions(
+        passwordEnabled: Boolean,
+        vararg methods: JsonObject,
+        autoLaunch: String? = null,
+    ) = buildJsonObject {
         put("methods", JsonArray(methods.toList()))
         put("password_enabled", passwordEnabled)
-        put("auto_launch_provider_id", JsonNull)
+        put("auto_launch_provider_id", autoLaunch)
     }
 
     private suspend fun loadedProviders(session: SessionState, result: JsonElement): List<AuthProvider> {

@@ -172,6 +172,9 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 - `auth/signin_methods` also gives the sign-in policy. If `password_enabled` is false, only administrators
   can sign in with a password, and the panel does not show the Music Assistant tab. The tab stays if no other
   method has a button on this connection. An older server has no policy, so the tab always shows.
+- While the tab is hidden, "Sign in with a password or token" shows under the sign-in buttons. A tap adds the
+  tab to the list (`AuthenticationViewModel.showPasswordForm`), for administrators and for a long-lived token.
+  The tab stays when the app loads the list again, for as long as the screen is open.
 - The app does not open a method by itself. It ignores `auto_launch_provider_id`.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state. A refused browser sign-in stays after a retry and a

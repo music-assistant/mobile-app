@@ -338,6 +338,82 @@ class AuthenticationViewModelTest {
 
     // endregion
 
+    // region Hidden password form
+
+    @Test
+    fun `a requested password form stays after a retry and a reconnect`() = runTest {
+        auth.providersResult = Result.success(REDIRECT_PROVIDERS)
+
+        val vm = viewModel()
+        vm.providers.test {
+            assertEquals(emptyList(), awaitItem())
+
+            sessionState.value = connectedDirect(AuthProcessState.NotStarted)
+            assertEquals(REDIRECT_PROVIDERS, awaitItem())
+
+            vm.showPasswordForm()
+            assertEquals(listOf(BUILTIN_PROVIDER_FIXTURE) + REDIRECT_PROVIDERS, awaitItem())
+
+            // Each load gives another list, so the emission shows that the load is in.
+            auth.providersResult = Result.success(OTHER_REDIRECT_PROVIDERS)
+            vm.loadProviders()
+            assertEquals(listOf(BUILTIN_PROVIDER_FIXTURE) + OTHER_REDIRECT_PROVIDERS, awaitItem(), "Retry")
+
+            auth.providersResult = Result.success(REDIRECT_PROVIDERS)
+            sessionState.value = SessionState.Connecting
+            sessionState.value = connectedDirect(AuthProcessState.NotStarted)
+            assertEquals(listOf(BUILTIN_PROVIDER_FIXTURE) + REDIRECT_PROVIDERS, awaitItem(), "Reconnect")
+
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(3, auth.getProvidersCalls)
+    }
+
+    @Test
+    fun `a request during a load shows the password form after that load too`() = runTest {
+        auth.providersResult = Result.success(REDIRECT_PROVIDERS)
+
+        val vm = viewModel()
+        vm.providers.test {
+            assertEquals(emptyList(), awaitItem())
+
+            sessionState.value = connectedDirect(AuthProcessState.NotStarted)
+            assertEquals(REDIRECT_PROVIDERS, awaitItem())
+
+            val gate = CompletableDeferred<Unit>()
+            auth.providersGate = gate
+            auth.providersResult = Result.success(OTHER_REDIRECT_PROVIDERS)
+            vm.loadProviders()
+            vm.showPasswordForm()
+            assertEquals(listOf(BUILTIN_PROVIDER_FIXTURE) + REDIRECT_PROVIDERS, awaitItem())
+
+            gate.complete(Unit)
+            assertEquals(listOf(BUILTIN_PROVIDER_FIXTURE) + OTHER_REDIRECT_PROVIDERS, awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a request changes nothing while the password form shows`() = runTest {
+        auth.providersResult = Result.success(REMOTE_PROVIDERS)
+
+        val vm = viewModel()
+        vm.providers.test {
+            assertEquals(emptyList(), awaitItem())
+
+            sessionState.value = connectedDirect(AuthProcessState.NotStarted)
+            assertEquals(REMOTE_PROVIDERS, awaitItem())
+
+            vm.showPasswordForm()
+            expectNoEvents()
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // endregion
+
     // region Error path
 
     @Test
@@ -436,10 +512,13 @@ class AuthenticationViewModelTest {
             type = "builtin",
             requiresRedirect = false,
         )
-        private val REMOTE_PROVIDERS = listOf(
-            BUILTIN_PROVIDER_FIXTURE,
+        private val REDIRECT_PROVIDERS = listOf(
             AuthProvider(id = "homeassistant", type = "homeassistant", requiresRedirect = true),
         )
+        private val OTHER_REDIRECT_PROVIDERS = listOf(
+            AuthProvider(id = "example--1", type = "oidc", requiresRedirect = true, name = "Example ID"),
+        )
+        private val REMOTE_PROVIDERS = listOf(BUILTIN_PROVIDER_FIXTURE) + REDIRECT_PROVIDERS
     }
 
     // endregion

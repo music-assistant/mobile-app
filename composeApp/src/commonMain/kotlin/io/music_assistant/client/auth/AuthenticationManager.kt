@@ -52,6 +52,9 @@ sealed class AuthState {
     }
 }
 
+/** The username and password form, as `auth/providers` lists it. */
+internal val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
+
 private val log = Logger.withTag("Session.AuthMgr")
 
 class AuthenticationManager(
@@ -723,8 +726,5 @@ class AuthenticationManager(
          * foreground reconnect, including its backoff, not just a readiness check.
          */
         const val OAUTH_TOKEN_WAIT_MS = 20_000L
-
-        /** The username and password form, as `auth/providers` lists it. */
-        val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
     }
 }

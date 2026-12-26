@@ -5,6 +5,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.auth.AuthCoordinator
@@ -23,7 +24,11 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_authorize_ha
 import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
 import musicassistantclient.composeapp.generated.resources.auth_login
+import musicassistantclient.composeapp.generated.resources.auth_password
 import musicassistantclient.composeapp.generated.resources.auth_sign_in_with
+import musicassistantclient.composeapp.generated.resources.auth_sign_in_with_password_or_token
+import musicassistantclient.composeapp.generated.resources.auth_token
+import musicassistantclient.composeapp.generated.resources.auth_use_token
 import musicassistantclient.composeapp.generated.resources.auth_username
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,13 +69,59 @@ class AuthenticationPanelTest {
     }
 
     @Test
-    fun `without the password provider only the sign-in buttons show`() {
+    fun `without the password provider only the sign-in buttons and the way to the form show`() {
         setPanel(AuthProvider("example--1", "oidc", requiresRedirect = true, name = "Example ID"))
 
-        composeTestRule.onNodeWithText(Res.string.auth_sign_in_with.get("Example ID")).assertIsDisplayed()
+        val button = Res.string.auth_sign_in_with.get("Example ID")
+        val showForm = Res.string.auth_sign_in_with_password_or_token.get()
+        composeTestRule.onNodeWithText(button).assertIsDisplayed()
+        composeTestRule.onNodeWithText(showForm).assertIsDisplayed()
+        assertTrue(topOf(button) < topOf(showForm))
         composeTestRule.onNodeWithText("Music Assistant").assertDoesNotExist()
         composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertDoesNotExist()
         composeTestRule.onNodeWithText(Res.string.auth_login.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Home Assistant alone shows the way to the password form`() {
+        setPanel(AuthProvider("homeassistant", "homeassistant", requiresRedirect = true, name = "Home Assistant"))
+
+        composeTestRule.onNodeWithText(Res.string.auth_authorize_ha.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertDoesNotExist()
+
+        composeTestRule.onNodeWithText(Res.string.auth_sign_in_with_password_or_token.get()).performClick()
+
+        composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Home Assistant").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tap shows the hidden form, which also signs in with a token`() {
+        setPanel(AuthProvider("example--1", "oidc", requiresRedirect = true, name = "Example ID"))
+        val showForm = Res.string.auth_sign_in_with_password_or_token.get()
+
+        composeTestRule.onNodeWithText(showForm).performClick()
+
+        composeTestRule.onNodeWithText(showForm).assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.auth_sign_in_with.get("Example ID")).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.auth_password.get()).assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(Res.string.auth_use_token.get()).performClick()
+        composeTestRule.onNodeWithText(Res.string.auth_token.get()).performTextInput("long-lived")
+        composeTestRule.onNodeWithText(Res.string.auth_login.get()).performClick()
+        composeTestRule.runOnIdle { assertEquals(listOf("long-lived"), auth.tokenLogins) }
+    }
+
+    @Test
+    fun `no button for the password form when the form shows`() {
+        setPanel(
+            AuthProvider("builtin", "builtin", requiresRedirect = false),
+            AuthProvider("example--1", "oidc", requiresRedirect = true, name = "Example ID"),
+        )
+
+        composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.auth_sign_in_with_password_or_token.get()).assertDoesNotExist()
     }
 
     @Test
@@ -96,6 +147,7 @@ class AuthenticationPanelTest {
     private class FakeAuthCoordinator : AuthCoordinator {
         var providers: List<AuthProvider> = emptyList()
         val startedProviderIds = mutableListOf<String>()
+        val tokenLogins = mutableListOf<String>()
         override val authState = MutableStateFlow<AuthState>(AuthState.Idle)
 
         override suspend fun getProviders() = Result.success(providers)
@@ -103,7 +155,10 @@ class AuthenticationPanelTest {
         override suspend fun loginWithCredentials(providerId: String, username: String, password: String) =
             Result.success(Unit)
 
-        override suspend fun loginWithToken(token: String) = Result.success(Unit)
+        override suspend fun loginWithToken(token: String): Result<Unit> {
+            tokenLogins += token
+            return Result.success(Unit)
+        }
 
         override suspend fun getOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> {
             startedProviderIds += provider.id

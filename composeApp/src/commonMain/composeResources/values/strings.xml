@@ -172,6 +172,7 @@
   <string name="auth_show_password">Show password</string>
   <string name="auth_show_token">Show token</string>
   <string name="auth_sign_in_with">Sign in with %1$s</string>
+  <string name="auth_sign_in_with_password_or_token">Sign in with a password or token</string>
   <string name="auth_title">Authentication</string>
   <string name="auth_token">Access token</string>
   <string name="auth_token_hint">Create a long-lived token on your profile page in the web interface.</string>
