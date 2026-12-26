@@ -38,6 +38,7 @@ import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
 import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.Design
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
@@ -64,6 +65,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -112,6 +114,9 @@ class FakeServiceClient : ServiceClient {
 
     /** The queries searched so far. */
     val searchQueries = mutableListOf<String>()
+
+    /** The result an adjusted room correction opens with, which a design change updates. */
+    var roomCorrectionResult = RoomCorrectionSession.CorrectionResult()
 
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
@@ -808,11 +813,28 @@ class FakeServiceClient : ServiceClient {
                 ),
             )
 
+            APICommands.ROOM_CORRECTION_PROFILES_EDIT ->
+                Result.success(answer(request, adjustSession()))
+
+            APICommands.ROOM_CORRECTION_SESSION_DESIGN -> {
+                val design = myJson.decodeFromJsonElement<Design>(request.args!!)
+                roomCorrectionResult = roomCorrectionResult.copy(design = design)
+                Result.success(answer(request, adjustSession()))
+            }
+
             else -> {
                 Result.failure(UnsupportedOperationException())
             }
         }
     }
+
+    private fun adjustSession() = RoomCorrectionSession(
+        sessionId = "session",
+        playerId = roomCorrection.playerId,
+        state = RoomCorrectionState.RESULT,
+        result = roomCorrectionResult,
+        profileId = roomCorrections?.firstOrNull()?.profileId,
+    ).also { openRoomCorrectionSession = it }
 
     private suspend fun play(queueId: String, tracks: List<ServerMediaItem>) {
         updateQueue(

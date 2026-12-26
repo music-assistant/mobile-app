@@ -5,6 +5,7 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.roomcorrection.Design
 import io.music_assistant.client.data.model.server.roomcorrection.HIDDEN_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.NO_CORRECTION_VARIANT
+import io.music_assistant.client.data.model.server.roomcorrection.OPTION_VIRTUAL_BASS
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.STANDARD_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.Sound
@@ -137,10 +138,12 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
     /** Designs the result for the design [options] and plays it with the correction on. */
     fun setOptions(options: Map<String, Boolean>) = design(state.value.sound, options)
 
-    /** Puts the options the result offers and its version back to the recommended ones, keeping the sound. */
+    /** Puts the advanced options the result offers and its version back to the recommended ones, keeping the sound. */
     fun resetAdvanced() {
         val result = session?.result ?: return
-        val options = state.value.options + result.defaultOptions.filterKeys { it in result.availableOptions }
+        // Virtual bass is part of the sound.
+        val recommended = result.defaultOptions.filterKeys { it in result.availableOptions && it != OPTION_VIRTUAL_BASS }
+        val options = state.value.options + recommended
         if (options != state.value.options) setOptions(options)
         if (state.value.variant != result.recommended) selectVariant(result.recommended)
     }

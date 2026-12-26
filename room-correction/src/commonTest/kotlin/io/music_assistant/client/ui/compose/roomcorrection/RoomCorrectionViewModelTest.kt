@@ -1830,6 +1830,37 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `reset leaves virtual bass as it is`() = runTest {
+        val viewModel = started()
+        emitSession(VIRTUAL_BASS_RESULT)
+        runCurrent()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = CompletableDeferred()
+        viewModel.preview.setOptions(mapOf("dip_lift" to true, "virtual_bass" to false))
+
+        viewModel.preview.resetAdvanced()
+
+        assertEquals(mapOf("dip_lift" to false, "virtual_bass" to false), viewModel.preview.state.value.options)
+    }
+
+    @Test
+    fun `an adjusted correction has changes once its virtual bass is switched`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] =
+            VIRTUAL_BASS_RESULT.replace("\"state\"", "\"profile_id\": \"p1\", \"state\"")
+        val viewModel = viewModel()
+        viewModel.adjust("p1")
+        runCurrent()
+        assertFalse(viewModel.hasUnsavedChanges())
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = CompletableDeferred()
+
+        val saved = viewModel.preview.state.value.options
+        viewModel.preview.setOptions(saved + ("virtual_bass" to false))
+        assertTrue(viewModel.hasUnsavedChanges())
+
+        viewModel.preview.setOptions(saved)
+        assertFalse(viewModel.hasUnsavedChanges())
+    }
+
+    @Test
     fun `an adjusted correction starts at its own version and is saved in place under its name`() = runTest {
         client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] = EDIT
         val viewModel = viewModel()
@@ -2171,6 +2202,10 @@ class RoomCorrectionViewModelTest {
         const val ADVANCED_RESULT = """{"session_id": "s1", "state": "result", "result": {
             "available_options": ["ringing_correction", "dip_lift"],
             "default_options": {"ringing_correction": true, "dip_lift": false}}}"""
+        const val VIRTUAL_BASS_RESULT = """{"session_id": "s1", "player_id": "player", "state": "result", "result": {
+            "available_options": ["dip_lift", "virtual_bass"],
+            "default_options": {"dip_lift": false, "virtual_bass": true},
+            "design": {"options": {"dip_lift": false, "virtual_bass": true}}}}"""
 
         fun resultPreviewing(preview: String) =
             """{"session_id": "s1", "state": "result", "preview": "$preview", "result": {"selected": "detailed"}}"""

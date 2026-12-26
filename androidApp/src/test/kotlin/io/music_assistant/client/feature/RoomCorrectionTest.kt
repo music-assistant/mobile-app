@@ -12,6 +12,7 @@ import io.music_assistant.client.data.model.server.PlayerFeature
 import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
+import io.music_assistant.client.data.model.server.roomcorrection.Design
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.CorrectionResult
@@ -148,26 +149,38 @@ class RoomCorrectionTest {
     }
 
     @Test
-    fun `finishing with all recommended spots does not ask again`() {
-        shadowOf(ApplicationProvider.getApplicationContext<Application>())
-            .grantPermissions(Manifest.permission.RECORD_AUDIO)
-        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
-            "session",
-            player.playerId,
-            state = RoomCorrectionState.SPOT_DONE,
-            spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.OK)),
-            nextSpot = 2,
-            spotsRecommended = 2,
-            spotsMax = 2,
-            phoneChecked = true,
-            canFinish = true,
+    fun `the virtual bass of a saved correction is switched beside its sound`() {
+        val on = mapOf("dip_lift" to false, "virtual_bass" to true)
+        serviceClient.roomCorrections = listOf(RoomCorrectionProfile("p1", "Sofa"))
+        serviceClient.roomCorrectionResult = CorrectionResult(
+            design = Design(options = on),
+            availableOptions = listOf("dip_lift", "virtual_bass"),
+            defaultOptions = on,
         )
 
         expandPlayer()
             .openRoomCorrection()
-            .tap("Continue")
-            .tap("Finish now")
-            .assertShows("Working out the correction")
+            .adjustSound()
+            .assertSwitch("Virtual bass", on = true)
+            .toggle("Virtual bass")
+            .assertSwitch("Virtual bass", on = false)
+
+        assertEquals(on + ("virtual_bass" to false), serviceClient.roomCorrectionResult.design.options)
+    }
+
+    @Test
+    fun `a server without virtual bass offers no switch for it`() {
+        serviceClient.roomCorrections = listOf(RoomCorrectionProfile("p1", "Sofa"))
+        serviceClient.roomCorrectionResult = CorrectionResult(
+            availableOptions = listOf("dip_lift"),
+            defaultOptions = mapOf("dip_lift" to false),
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .adjustSound()
+            .assertShows("Bass and treble")
+            .assertNotShown("Virtual bass")
     }
 
     @Test
@@ -203,6 +216,29 @@ class RoomCorrectionTest {
 
         RoomCorrectionPage(composeTestRule).assertServerNeedsUpdate().clickDone()
         home.assertOnPage()
+    }
+
+    @Test
+    fun `finishing with all recommended spots does not ask again`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.OK)),
+            nextSpot = 2,
+            spotsRecommended = 2,
+            spotsMax = 2,
+            phoneChecked = true,
+            canFinish = true,
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Continue")
+            .tap("Finish now")
+            .assertShows("Working out the correction")
     }
 
     @Test
