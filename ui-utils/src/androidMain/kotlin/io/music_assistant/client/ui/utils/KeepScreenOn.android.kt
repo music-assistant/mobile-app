@@ -1,4 +1,4 @@
-package io.music_assistant.client.utils
+package io.music_assistant.client.ui.utils
 
 import android.app.Activity
 import android.content.Context

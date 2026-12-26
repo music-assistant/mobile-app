@@ -1,4 +1,4 @@
-package io.music_assistant.client.utils
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

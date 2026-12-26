@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalInspectionMode
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.player_dynamic_colors
 import org.jetbrains.compose.resources.stringResource
