@@ -12,12 +12,15 @@ import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.settings.KnownUser
+import io.music_assistant.client.settings.PendingSignIn
 import io.music_assistant.client.settings.SavedLogin
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.webrtc.DataChannelWrapper
 import io.music_assistant.client.webrtc.WebRTCHttpProxy
 import io.music_assistant.client.webrtc.model.RemoteId
@@ -41,6 +44,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.auth_error_idp_unreachable
+import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
+import musicassistantclient.composeapp.generated.resources.auth_error_other_server
+import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_expired
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -165,7 +173,7 @@ class AuthenticationManagerTest {
         val client = StubServiceClient()
         val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
         try {
-            // getOAuthUrl touches authState only for a failure Result, and job.isCancelled is
+            // getOAuthUrl shows an error only for a failure Result, and job.isCancelled is
             // true whether or not the body swallows the cancellation — so the discriminator is the
             // return value: a propagated cancellation yields no Result at all, while a
             // swallowed one is absorbed into Result.failure and assigned here.
@@ -457,7 +465,7 @@ class AuthenticationManagerTest {
             manager.cancelOAuthFlow("dismissed again")
 
             assertTrue(afterFirst is AuthState.Error)
-            assertEquals("dismissed", afterFirst.message)
+            assertEquals(AuthState.Error("dismissed"), afterFirst)
             assertEquals(
                 afterFirst,
                 manager.authState.value,
@@ -793,7 +801,256 @@ class AuthenticationManagerTest {
         }
     }
 
+    // --- Sign-in that returns to the app on a direct connection (schema 142) ---
+
+    @Test
+    fun `a direct sign-in returns to the app and exchanges the code with its verifier`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.getOAuthUrl(EXAMPLE_PROVIDER, OAuthCallback.RETURN_URL)
+            val start = checkNotNull(client.requests.single().args)
+            assertEquals("example--1", start.string("provider_id"))
+            assertEquals("server", start.string("redirect_target"))
+
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+
+            val exchange = checkNotNull(client.requests.last().args)
+            assertEquals("n.state-1", exchange.string("state"))
+            assertEquals("one-time-code", exchange.string("code"))
+            assertEquals(
+                start.string("code_challenge"),
+                Pkce.challengeOf(checkNotNull(exchange.string("code_verifier"))),
+            )
+            assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a direct sign-in below schema 142 spends the token of the callback`() = runTest {
+        val client = signInClient(directAwaitingAuth(schemaVersion = 141))
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL)
+            assertEquals(setOf("provider_id", "return_url"), client.requests.single().args?.keys)
+
+            manager.handleOAuthCallbackUrl("musicassistant://auth/callback?code=access-token")
+            runCurrent()
+
+            assertTrue(client.requests.none { it.command == "auth/exchange" })
+            assertEquals(listOf("access-token" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    // --- A pending sign-in across an app restart ---
+
+    @Test
+    fun `a sign-in started before a restart is completed after it`() = runTest {
+        val general = MapSettings()
+        val secrets = MapSettings()
+        val started = signInClient(directAwaitingAuth())
+        AuthenticationManager(started, SettingsRepository(general, secrets)).let { manager ->
+            manager.getOAuthUrl(EXAMPLE_PROVIDER, OAuthCallback.RETURN_URL)
+            manager.close()
+        }
+        assertTrue(
+            general.keys.none { general.getStringOrNull(it).orEmpty().contains("n.state-1") },
+            "The verifier stays in the secrets store",
+        )
+
+        val client = signInClient(SessionState.Disconnected.Initial)
+        val restarted = AuthenticationManager(client, SettingsRepository(general, secrets))
+        try {
+            restarted.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+            assertTrue(client.requests.isEmpty(), "Nothing to send before the app is connected")
+
+            client.sessionState.value = directAwaitingAuth()
+            runCurrent()
+
+            assertEquals(
+                started.requests.single().args?.string("code_challenge"),
+                Pkce.challengeOf(checkNotNull(client.requests.single().args?.string("code_verifier"))),
+            )
+            assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+
+            restarted.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+            assertEquals(1, client.requests.size, "A sign-in returns once")
+        } finally {
+            restarted.close()
+        }
+    }
+
+    @Test
+    fun `a sign-in older than 10 minutes has expired`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.pendingSignIn = pendingSignIn(age = PendingSignIn.LIFETIME_MS + 1000)
+        val manager = AuthenticationManager(client, settings)
+        try {
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_sign_in_expired.toDisplayString()),
+                manager.authState.value,
+            )
+            assertTrue(client.requests.isEmpty())
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a code never goes to another server than the one it was started on`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.pendingSignIn = pendingSignIn(serverId = "server-2")
+        val manager = AuthenticationManager(client, settings)
+        try {
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_other_server.toDisplayString()),
+                manager.authState.value,
+            )
+            assertTrue(client.requests.isEmpty())
+        } finally {
+            manager.close()
+        }
+    }
+
+    // --- Why a sign-in was refused ---
+
+    @Test
+    fun `a refused sign-in keeps its reason after a restart and a provider load`() = runTest {
+        val client = signInClient(SessionState.Disconnected.Initial)
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.pendingSignIn = pendingSignIn()
+        val manager = AuthenticationManager(client, settings)
+        val refused = AuthState.Error(Res.string.auth_error_idp_unreachable.toDisplayString())
+        try {
+            manager.handleOAuthCallbackUrl(
+                "musicassistant://auth/callback?error=idp_unreachable&error_description=Down&state=n.state-1",
+            )
+            assertEquals(refused, manager.authState.value)
+
+            client.sessionState.value = directAwaitingAuth()
+            assertTrue(manager.getProviders().isSuccess)
+            assertEquals(refused, manager.authState.value, "The user has not seen the reason yet")
+
+            manager.loginWithToken("typed")
+            manager.getProviders()
+            assertIs<AuthState.ProvidersLoaded>(manager.authState.value, "A new sign-in clears the reason")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a refusal of a sign-in this app did not start shows nothing`() = runTest {
+        val manager = AuthenticationManager(
+            signInClient(directAwaitingAuth()),
+            SettingsRepository(MapSettings(), MapSettings()),
+        )
+        try {
+            manager.handleOAuthCallbackUrl(
+                "musicassistant://auth/callback?error=x&error_description=Unexpected&state=n.other",
+            )
+
+            assertEquals(AuthState.Idle, manager.authState.value)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `the key of the server picks the text of a refused start and a refused exchange`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.getOAuthUrl(EXAMPLE_PROVIDER, OAuthCallback.RETURN_URL)
+            client.respond = { refusal("login_no_account") }
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_login_no_account.toDisplayString()),
+                manager.authState.value,
+            )
+
+            client.respond = { refusal("idp_unreachable") }
+            manager.getOAuthUrl(EXAMPLE_PROVIDER, OAuthCallback.RETURN_URL)
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_idp_unreachable.toDisplayString()),
+                manager.authState.value,
+            )
+        } finally {
+            manager.close()
+        }
+    }
+
+    /** Starts and completes every sign-in, and lists no providers. */
+    private fun signInClient(session: SessionState) = StubServiceClient().apply {
+        sessionState.value = session
+        respond = { request ->
+            when (request.command) {
+                "auth/authorization_url" -> authorizationUrlAnswer(state = "n.state-1")
+                "auth/exchange" -> loginAnswer("exchanged-token")
+                "auth/providers" ->
+                    Result.success(Answer(buildJsonObject { put("result", JsonArray(emptyList())) }))
+                else -> null
+            }
+        }
+    }
+
+    private fun refusal(key: String) = Result.success(
+        answer(
+            buildJsonObject {
+                put("success", false)
+                put("error", "The reason in English")
+                put("translation_key", key)
+            },
+        ),
+    )
+
+    private fun directAwaitingAuth(schemaVersion: Int = 142) =
+        awaitingAuth(serverInfo = ServerInfo(serverId = "server-1", schemaVersion = schemaVersion))
+
+    private fun pendingSignIn(serverId: String = "server-1", age: Long = 0) = PendingSignIn(
+        state = "n.state-1",
+        codeVerifier = "verifier",
+        serverId = serverId,
+        providerId = "example--1",
+        createdAt = currentTimeMillis() - age,
+    )
+
     // --- Login errors and unusable providers ---
+
+    @Test
+    fun `a tap on a sign-in method shows progress while the server prepares the sign-in`() = runTest {
+        val client = StubServiceClient()
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            val job = launch { manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL) }
+            runCurrent() // suspends inside serviceClient.sendRequest
+
+            assertEquals(
+                AuthState.Loading,
+                manager.authState.value,
+                "The buttons stay enabled until the state is Loading, so a second tap would start a second sign-in",
+            )
+            job.cancel()
+        } finally {
+            manager.close()
+        }
+    }
 
     @Test
     fun `a refused OAuth start shows the server error`() = runTest {
@@ -845,10 +1102,10 @@ class AuthenticationManagerTest {
                 ),
                 supportsRemoteApp = false,
             ),
-            "The server callback goes to the External URL",
+            "The server callback goes to the External URL, which only Home Assistant uses",
         )
         assertEquals(
-            listOf("builtin", "homeassistant"),
+            listOf("builtin", "homeassistant", "example--1"),
             loadedProviderIds(remoteAwaitingAuth(), supportsRemoteApp = true),
             "The sign-in returns to the app",
         )
@@ -857,7 +1114,7 @@ class AuthenticationManagerTest {
             loadedProviderIds(remoteAwaitingAuth(), supportsRemoteApp = false),
         )
         assertEquals(
-            listOf("builtin", "homeassistant"),
+            listOf("builtin", "homeassistant", "example--1"),
             loadedProviderIds(awaitingAuth(), supportsRemoteApp = false),
             "A direct session reaches the server callback itself",
         )
@@ -882,6 +1139,13 @@ class AuthenticationManagerTest {
                                     buildJsonObject {
                                         put("provider_id", "homeassistant")
                                         put("provider_type", "homeassistant")
+                                        put("requires_redirect", true)
+                                        put("supports_remote_app", supportsRemoteApp)
+                                    },
+                                    buildJsonObject {
+                                        put("provider_id", "example--1")
+                                        put("provider_type", "oidc")
+                                        put("name", "Example ID")
                                         put("requires_redirect", true)
                                         put("supports_remote_app", supportsRemoteApp)
                                     },
@@ -966,6 +1230,13 @@ class AuthenticationManagerTest {
         val SERVER_INFO = ServerInfo(serverId = "server-1")
         val USER = User(username = "daveb")
         val REMOTE_ID = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
+        const val CODE_CALLBACK = "musicassistant://auth/callback?code=one-time-code&state=n.state-1"
+        val EXAMPLE_PROVIDER = AuthProvider(
+            id = "example--1",
+            type = "oidc",
+            requiresRedirect = true,
+            name = "Example ID",
+        )
         val HA_PROVIDER = AuthProvider(
             id = "homeassistant",
             type = "homeassistant",

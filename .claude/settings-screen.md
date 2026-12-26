@@ -160,9 +160,12 @@ While nobody is signed in, `KnownServers` shows `AuthenticationPanel` under the 
 title "Authentication". The card shows the signed-in user and the Logout button.
 
 - The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
-  ("Home Assistant"). While the provider list is empty, it shows a Retry button.
+  ("Home Assistant"). Under the tabs, it shows a "Sign in with {name}" button for each other provider with
+  `requires_redirect`, in the order of the server. The server leaves out a method that is not available.
+  While the provider list is empty, the panel shows a Retry button.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
-  a new login attempt or a reconnect replaces the state.
+  a new login attempt or a reconnect replaces the state. A refused browser sign-in stays after a retry and a
+  reconnect (`signInRefusal`), because a return to the app reconnects.
 
 ### Password and token
 
@@ -173,9 +176,9 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 - The app saves the token of a server under its `server_id` (`SettingsRepository.setTokenForServer`). The next
   connection signs in with it.
 
-### OAuth (Home Assistant)
+### Browser sign-in (Home Assistant and other redirect providers)
 
-1. The user taps "Authorize with Home Assistant".
+1. The user taps "Authorize with Home Assistant" or "Sign in with {name}".
 2. The provider page opens. Android uses a Custom Tab (`CustomTabsOAuthHandler`). iOS uses an
    `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`).
 3. The browser opens `musicassistant://auth/callback`, and the app gets the deep link.
@@ -186,25 +189,30 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 The callback has two forms:
 
 - Without `state`: the server callback page completed the sign-in. The `code` parameter is the access token.
-- With `state` (server 2.11, Remote Access): the `code` parameter is a provider code. The app sends it to
-  `auth/exchange` with its PKCE verifier, and the server returns the access token.
+- With `state`: the app sends the `code` parameter to `auth/exchange` with its PKCE verifier, and the server
+  returns the access token. If the sign-in failed, the callback has `error` and `error_description` instead of
+  `code`.
 
-The app uses the second form if all of these conditions are true:
+The app uses the second form (`AuthenticationManager.appRedirectTarget`) in these cases:
 
-- The session is a Remote Access session.
-- The server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`).
-- `auth/providers` sets `supports_remote_app` for the provider.
+- Direct connection: the server schema is `DIRECT_APP_SIGN_IN_MIN_SCHEMA` (142) or higher.
+- Remote Access: the server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`), and
+  `auth/providers` sets `supports_remote_app` for the provider.
 
 Over Remote Access, the app hides a redirect provider if the browser cannot come back. The browser can come back
-if the app uses the second form, or if the server has an External URL. `AuthenticationManager.getProviders`
-removes the provider, as the web frontend does.
+if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.
+`AuthenticationManager.getProviders` removes the provider, as the web frontend does.
 
-Only the app run that started the sign-in has the PKCE verifier. A code for an unknown `state` fails with
-"This sign-in has expired. Please try again." The server accepts a code one time, so the token replaces the
-code after the exchange. A retry after a reconnect sends the token, and it does not send the exchange again.
+The app keeps the pending sign-in (`SettingsRepository.pendingSignIn`) in the `secrets` store: the state, the
+PKCE verifier, the server, the provider and the start time. So a sign-in completes after an app restart. It
+expires after 10 minutes, as on the server. The app sends the code only to the server that the sign-in was
+started on. The server accepts a code one time, so the token replaces the code after the exchange. A retry
+after a reconnect sends the token, and it does not send the exchange again.
 
-Other errors come from the server: the error of `auth/authorization_url`, of `auth/exchange`, or of the
-authorization.
+`signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
+frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,
+and for the `error` of the callback. For an unknown key, the app shows the reason that the server sends. The
+app shows the reason of a callback with a `state` only for its own pending sign-in.
 
 ### Logout
 

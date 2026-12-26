@@ -29,6 +29,7 @@ After you connect, the app asks you to sign in. Select one of these methods:
 | **Music Assistant** | Sign in with the username and the password of a Music Assistant user. |
 | **Music Assistant** with a token | Tap **Use a token instead**, then paste an **Access token**. Create a long-lived token on your profile page in the Music Assistant web interface. |
 | **Home Assistant** | Tap **Authorize with Home Assistant** to sign in with Home Assistant. The Home Assistant user must have a link to the Music Assistant server. |
+| Another sign-in method | Tap **Sign in with ...** to sign in with an identity provider that is set up on the server. Each method has its own button. A method shows only if it also works from outside your home network. |
 
 The **Home Assistant** tab shows only if the server offers Home Assistant sign-in.
 
