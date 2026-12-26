@@ -126,8 +126,8 @@ class AuthenticationManager(
                             when (val authProcessState = dataConnectionState.authProcessState) {
                                 AuthProcessState.NotStarted -> {
                                     // A pending OAuth grant outranks the saved token: the user
-                                    // just completed an interactive login, so no server-id
-                                    // check applies — the fresh grant defines the server.
+                                    // just completed an interactive login. A code is checked
+                                    // against the server of its sign-in when it is exchanged.
                                     val pending = pendingOAuthGrant
                                     if (pending != null) {
                                         log.i { "AwaitingAuth(NotStarted) — spending pending OAuth grant" }
@@ -312,6 +312,7 @@ class AuthenticationManager(
     /** A failure shows on the login screen, because the sign-in never reaches the browser. */
     override suspend fun getOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> {
         signInRefusal = null
+        _authState.value = AuthState.Loading
         return requestOAuthUrl(provider, returnUrl).onFailure {
             log.w(it) { "OAuth URL not received" }
             _authState.value = AuthState.Error(

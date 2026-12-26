@@ -11,7 +11,8 @@ fun supportsAppSignIn(schemaVersion: Int?): Boolean =
 /**
  * First server API schema where a sign-in on a direct connection can return the browser to the
  * app with a one-time code for `auth/exchange` (`redirect_target` "server" with a code
- * challenge). An older server ignores the challenge and returns an access token.
+ * challenge). An older server refuses a challenge there, so the app sends none and the callback
+ * of the server returns an access token.
  */
 const val DIRECT_APP_SIGN_IN_MIN_SCHEMA = 142
 

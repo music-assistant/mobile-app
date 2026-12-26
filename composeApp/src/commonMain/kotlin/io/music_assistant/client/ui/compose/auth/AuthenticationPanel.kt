@@ -69,7 +69,7 @@ fun AuthenticationPanel(
     // Shown while the error is the current state. A new login attempt replaces it. A retry of
     // the provider load and a reconnect replace it too, unless a browser sign-in was refused.
     val loginError = (authState as? AuthState.Error)?.message?.string()
-    val tabs = providers.filter { it.type == "builtin" || it.type == "homeassistant" }
+    val (tabs, others) = providers.partition { it.type == "builtin" || it.type == "homeassistant" }
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (tabs.isNotEmpty()) {
@@ -120,7 +120,7 @@ fun AuthenticationPanel(
             }
         }
 
-        (providers - tabs).filter { it.requiresRedirect }.forEach { provider ->
+        others.filter { it.requiresRedirect }.forEach { provider ->
             Button(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 onClick = { viewModel.login(provider) },
