@@ -70,7 +70,9 @@ private final class SystemVolumeButtonObserver: NSObject {
             let ownsSession = NowPlayingCoordinator.shared.ownsActiveSession
             // While we own the session (playing or paused) it is already active and
             // non-mixable; switching it to mixable would drop the lock screen widget.
-            if player?.isRenderingAudio != true && !ownsSession {
+            // A recording keeps it active too, and any other category would take its microphone away.
+            let isRecording = session.category == .playAndRecord
+            if player?.isRenderingAudio != true && !ownsSession && !isRecording {
                 try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
                 try session.setActive(true, options: [])
             }

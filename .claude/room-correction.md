@@ -46,3 +46,7 @@ update the server.
 over a `CaptureLink`. It sends the token, a hello, and then 24-bit PCM with the timestamps of the recorder. The
 audio starts at the `ready` message, because the server starts its timeline there. A close with code 1000 and no
 reason after `ready` means that a different phone took the recording over.
+
+The microphone is the `MeasurementMicrophone` Koin binding of the platform, with all voice processing off. A
+change of the input during a recording ends the capture (`mic_route_changed`), because the server measures one
+microphone only.
