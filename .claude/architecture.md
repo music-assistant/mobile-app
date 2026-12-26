@@ -855,8 +855,10 @@ actual class PlatformFeature {
   `SelectionKey` says which rows are the same item. A playlist can hold one item more than once, so
   its selection keys on the server `position`, and the other lists key on the uri. On an editable
   playlist, the menu also has "Remove from playlist". It asks for a confirmation, then it sends all
-  positions in one `remove_playlist_tracks` request. The server removes them from the highest position
-  down, so each position stays correct. Spotify removes by uri, so it removes every copy of a track.
+  positions, each with the uri of its item, in one `remove_playlist_tracks` request. The server removes
+  them from the highest position down, so each position stays correct. The uris let server 2.12 queue a
+  removal while another one is in progress. Without them it refuses the second removal. Spotify removes
+  by uri, so it removes every copy of a track.
 
 ## State Management
 
