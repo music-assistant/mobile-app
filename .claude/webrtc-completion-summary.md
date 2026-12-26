@@ -78,6 +78,11 @@ It works on Android and iOS. The server needs no open port.
      (`onPlayerConnected`). So a server that never connects does not interrupt the MA session in a loop.
      A settings change or a device audio share restarts the connection after the player connected, so
      that restart reopens and does not interrupt the MA session.
+  5. If the link stalled after it was active for 60 s or more, the next attempt renegotiates instead of
+     step 2. The module says so in the `ChannelRequest` of the call (`stalledAfterMillis`). It sets the
+     value only after its liveness watchdog ended an active attempt, never after a restart for a new
+     config. A channel reopened on such a peer finds the same stuck path. A stall after less than 60 s
+     reopens, because a young peer can still settle its ICE. This rebuild uses the same limit as step 4.
 - The peer keeps its negotiated channel after a reopen. A close on a weak link can hang, so the app
   remembers the spent negotiated channel and never uses it again.
 - See the Sendspin section of `.claude/architecture.md` for the player side.

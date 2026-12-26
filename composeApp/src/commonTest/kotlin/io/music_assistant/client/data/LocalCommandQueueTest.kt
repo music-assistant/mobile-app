@@ -24,6 +24,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalCommandQueueTest {
     private val ready = MutableStateFlow(true)
+    private val recovering = MutableStateFlow(false)
     private val sent = mutableListOf<String>()
     private var failSends = false
     private var answer = OK
@@ -31,7 +32,7 @@ class LocalCommandQueueTest {
     private var recoveries = 0
 
     private fun queue(scope: CoroutineScope) =
-        LocalCommandQueue(ready, ::record, scope, onRejected = { rejected += it }) { recoveries++ }
+        LocalCommandQueue(ready, recovering, ::record, scope, onRejected = { rejected += it }) { recoveries++ }
 
     private fun record(request: Request): Result<Answer> {
         sent += request.command
@@ -79,6 +80,7 @@ class LocalCommandQueueTest {
         var first = true
         val queue = LocalCommandQueue(
             ready,
+            recovering,
             { request ->
                 sent += request.command
                 if (first) {
@@ -158,12 +160,104 @@ class LocalCommandQueueTest {
     }
 
     @Test
+    fun aResumeWaitsPastTheShortBudgetWhileTheReconnectGoesOn() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        recovering.value = true
+        val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
+        advanceTimeBy(10_600) // the session came back 0.6 s too late for the short budget
+        ready.value = true
+        settle()
+        assertTrue(play.await())
+        assertEquals(listOf("play"), sent)
+    }
+
+    @Test
+    fun aShortWaitDropsAtTenSecondsEvenWhileReconnecting() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        recovering.value = true
+        val play = async { queue.sendOrDrop(listOf(request("next"))) }
+        advanceTimeBy(10_600)
+        ready.value = true
+        settle()
+        assertFalse(play.await(), "a late skip would move playback the user no longer expects")
+        assertEquals(emptyList(), sent)
+    }
+
+    @Test
+    fun aResumeIsDroppedAtTenSecondsWhenNothingReconnects() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
+        advanceTimeBy(10_001)
+        assertTrue(play.isCompleted)
+        assertFalse(play.await())
+    }
+
+    @Test
+    fun aReconnectThatStopsEndsTheLongWait() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        recovering.value = true
+        val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
+        advanceTimeBy(12_000)
+        recovering.value = false // the session failed for good
+        runCurrent()
+        assertTrue(play.isCompleted, "no wait for the rest of the budget")
+        assertFalse(play.await())
+    }
+
+    @Test
+    fun theLongWaitEndsAtThirtySeconds() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        recovering.value = true
+        val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
+        advanceTimeBy(29_999)
+        assertFalse(play.isCompleted)
+        advanceTimeBy(2)
+        assertFalse(play.await())
+        assertEquals(emptyList(), sent)
+    }
+
+    @Test
+    fun aPauseDuringTheLongWaitDropsTheResume() = runTest {
+        val queue = queue(backgroundScope)
+        ready.value = false
+        recovering.value = true
+        val play = async { queue.sendOrDrop(listOf(request("play")), DropWait.WHILE_RECONNECTING) }
+        advanceTimeBy(15_000)
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
+        ready.value = true
+        settle()
+        assertFalse(play.await())
+        assertEquals(listOf("pause"), sent, "the later pause wins")
+    }
+
+    @Test
+    fun aPlayGivenAfterACountedPauseWaitsForThatPause() = runTest {
+        val queue = queue(backgroundScope)
+        queue.countPause() // the user's pause is given; its send runs a moment later
+        val play = async { queue.sendOrDrop(listOf(request("play"))) }
+        runCurrent()
+        assertEquals(emptyList(), sent, "the play must not overtake the earlier pause")
+
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
+        settle()
+        assertTrue(play.await())
+        assertEquals(listOf("pause", "play"), sent)
+    }
+
+    @Test
     fun aPauseWhileAPlayWaitsDropsThePlay() = runTest {
         val queue = queue(backgroundScope)
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Pause, request("pause"))
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Pause, request("pause"), counted = true)
         ready.value = true
         settle()
         assertFalse(play.await())
@@ -176,7 +270,8 @@ class LocalCommandQueueTest {
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Stop, request("stop"))
+        queue.countPause()
+        queue.sendOrQueue(PlayerAction.Stop, request("stop"), counted = true)
         ready.value = true
         settle()
         assertFalse(play.await())
@@ -200,7 +295,7 @@ class LocalCommandQueueTest {
         ready.value = false
         val play = async { queue.sendOrDrop(listOf(request("play"))) }
         runCurrent()
-        queue.sendOrQueue(PlayerAction.Pause, request("resync"), userIntent = false)
+        queue.sendOrQueue(PlayerAction.Pause, request("resync")) // the app's own pause is not counted
         ready.value = true
         settle()
         assertTrue(play.await())
@@ -217,7 +312,7 @@ class LocalCommandQueueTest {
 
     @Test
     fun anOfflineCommandAsksForTheSessionBackAndDrainsWithoutAForegroundEvent() = runTest {
-        val queue = LocalCommandQueue(ready, ::record, backgroundScope) {
+        val queue = LocalCommandQueue(ready, recovering, ::record, backgroundScope) {
             recoveries++
             ready.value = true // the recovery the queue asked for lands
         }

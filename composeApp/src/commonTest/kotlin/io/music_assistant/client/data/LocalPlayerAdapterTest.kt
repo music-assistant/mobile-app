@@ -259,6 +259,140 @@ class LocalPlayerAdapterTest {
         assertEquals(PLAY, client.nextSent().command)
     }
 
+    /** Paused and confirmed by the server, then the audio link drops: nothing wants the session. */
+    private suspend fun pausedWhileTheLinkReconnects() {
+        val local = playing()
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = false))
+        await { adapter.wantsSession.value.takeUnless { it } }
+        player.state.value = PlayerState.Reconnecting(attempt = 1, nextRetryAtMs = null, audio = AudioStatus.IDLE)
+    }
+
+    @Test
+    fun aWaitingPlayStaysPendingAndKeepsTheSessionWanted() = runBlocking<Unit> {
+        pausedWhileTheLinkReconnects()
+
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Play)
+
+        assertTrue(await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } })
+        assertTrue(adapter.wantsSession.value, "a background teardown in the wait would drop the Play")
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "nothing before the player is connected")
+
+        player.connect()
+        assertEquals(PLAY, client.nextSent().command)
+    }
+
+    @Test
+    fun aSecondTapWhileAPlayWaitsIsAPauseThatDropsIt() = runBlocking<Unit> {
+        pausedWhileTheLinkReconnects()
+        client.isReadyForCommands.value = false // the session is gone too: no optimistic update yet
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true)
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command)
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "the pause dropped the waiting play")
+    }
+
+    /** Paused while the session is gone, so the hold waits for the server, then a Play waits too. */
+    private suspend fun aPlayWaitsBehindAnUnconfirmedPause(): Player {
+        val local = playing()
+        client.isReadyForCommands.value = false
+        player.state.value = PlayerState.Reconnecting(attempt = 1, nextRetryAtMs = null, audio = AudioStatus.IDLE)
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Pause)
+        await { player.held.value.takeIf { it } }
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        return local
+    }
+
+    @Test
+    fun aStaleServerPlayingKeepsAWaitingPlayPending() = runBlocking<Unit> {
+        val local = aPlayWaitsBehindAnUnconfirmedPause()
+
+        // The session is back, and the server never saw the pause.
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = true))
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true, "the held output makes that playing stale")
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
+    }
+
+    @Test
+    fun theAppsOwnPauseOfAHeldStreamKeepsAWaitingPlayPending() = runBlocking<Unit> {
+        aPlayWaitsBehindAnUnconfirmedPause()
+
+        player.emit(PlayerEvent.StreamStartedWhileHeld(PLAYER_ID))
+        delay(SETTLE_MS)
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true, "the waiting Play still wins")
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.TogglePlayPause)
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
+    }
+
+    /** Paused and confirmed, then the session and the link are both gone. */
+    private suspend fun pausedWhileEverythingReconnects() {
+        pausedWhileTheLinkReconnects()
+        client.isReadyForCommands.value = false
+    }
+
+    private fun press(action: PlayerAction) =
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), action)
+
+    @Test
+    fun aSecondPlayWhileOneWaitsIsIgnored() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.Play)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        press(PlayerAction.Play) // an earbud or a notification shows "paused" and sends Play again
+
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PLAY, client.nextSent().command)
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "one Play, not two")
+    }
+
+    @Test
+    fun aPlayAfterAPauseIsNotLostToThePlayThePauseDropped() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        press(PlayerAction.TogglePlayPause) // Pause: drops the first Play
+        press(PlayerAction.TogglePlayPause) // Play again: waits on its own
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true)
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command, "the queued pause")
+        assertEquals(PAUSE, client.nextSent().command, "the resync of a Play that lifts the hold")
+        assertEquals(PLAY, client.nextSent().command, "the last press wins")
+    }
+
+    @Test
+    fun aFocusLossCancelsAWaitingPlayAndTheRegainResumesIt() = runBlocking<Unit> {
+        pausedWhileEverythingReconnects()
+        press(PlayerAction.Play)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        player.emit(PlayerEvent.PlaybackStopped(StopCause.FocusLost)) // a phone call
+        await { adapter.localPlayerData.value?.pendingPlay?.takeUnless { it } }
+
+        player.emit(PlayerEvent.FocusRegained)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+        client.isReadyForCommands.value = true
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command, "the queued pause of the interruption")
+        assertEquals(PAUSE, client.nextSent().command, "the resync of a Play that lifts the hold")
+        assertEquals(PLAY, client.nextSent().command, "the call is over: the Play goes out")
+    }
+
     @Test
     fun preparingAnOwnedQueueLiftsTheHoldAndWaitsForTheConnection() = runBlocking<Unit> {
         val local = playing()
