@@ -40,6 +40,7 @@ These modules are also part of the build:
 
 - `sendspin-kmp`: the Sendspin player library. Refer to `sendspin-kmp/README.md`.
 - `nav` and `ui-utils`: shared navigation and UI helpers.
+- `room-correction`: the room correction pages. Refer to `room-correction/README.md`.
 - `shared-icons`: the icon sets.
 
 ## Tests and checks

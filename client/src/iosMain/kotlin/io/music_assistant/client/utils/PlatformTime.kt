@@ -5,8 +5,10 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
+import platform.Foundation.NSDateFormatterShortStyle
 import platform.Foundation.NSISO8601DateFormatter
 import platform.Foundation.NSLocale
+import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.preferredLanguages
 import platform.Foundation.timeIntervalSince1970
 import platform.posix.CLOCK_MONOTONIC
@@ -39,6 +41,11 @@ actual fun formatIsoDate(isoDate: String): String {
     }
     return formatter.stringFromDate(date)
 }
+
+actual fun formatLocalDateTime(epochSeconds: Double): String = NSDateFormatter().apply {
+    dateStyle = NSDateFormatterMediumStyle
+    timeStyle = NSDateFormatterShortStyle
+}.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochSeconds))
 
 actual fun platformLocale(): String =
     (NSLocale.preferredLanguages.firstOrNull() as? String).orEmpty()

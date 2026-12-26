@@ -14,6 +14,7 @@ import io.music_assistant.client.data.model.server.SortWire
 import io.music_assistant.client.utils.myJson
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -56,6 +57,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     @SerialName("command") val command: String,
     @SerialName("args") val args: JsonObject? = null,
     @SerialName("message_id") val messageId: String = Uuid.random().toString(),
+    /** The screen that sends it shows a refusal itself, so the server's text skips the [ErrorMessageBus]. */
+    @Transient val showsOwnError: Boolean = false,
 ) {
     data object Player {
         fun all() = Request(command = APICommands.PLAYERS_ALL)
@@ -1356,6 +1359,44 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
 
         fun getPresets() = Request(command = APICommands.CONFIG_DSP_PRESETS_GET)
+    }
+
+    data object RoomCorrection {
+        fun profiles(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_PROFILES_LIST, playerId)
+
+        fun renameProfile(profileId: String, name: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_RENAME,
+            args = buildJsonObject {
+                put("profile_id", JsonPrimitive(profileId))
+                put("name", JsonPrimitive(name))
+            },
+        )
+
+        fun deleteProfile(profileId: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_DELETE,
+            args = buildJsonObject { put("profile_id", JsonPrimitive(profileId)) },
+        )
+
+        fun setting(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_GET, playerId)
+
+        /** [profileId] null keeps the profile the player has. */
+        fun set(playerId: String, enabled: Boolean, profileId: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SET,
+            args = buildJsonObject {
+                put("player_id", JsonPrimitive(playerId))
+                put("enabled", JsonPrimitive(enabled))
+                profileId?.let { put("profile_id", JsonPrimitive(it)) }
+            },
+        )
+
+        private fun playerCommand(command: String, playerId: String) = command(
+            name = command,
+            args = buildJsonObject { put("player_id", JsonPrimitive(playerId)) },
+        )
+
+        /** The room correction pages show a refused command themselves. */
+        private fun command(name: String, args: JsonObject? = null) =
+            Request(command = name, args = args, showsOwnError = true)
     }
 
     /**

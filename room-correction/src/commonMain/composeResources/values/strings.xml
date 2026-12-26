@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="room_correction_action">Room correction</string>
+  <string name="room_correction_delete_text">This can't be undone.</string>
+  <string name="room_correction_delete_title">Delete %1$s?</string>
+  <string name="room_correction_empty">No correction yet.</string>
+  <string name="room_correction_error_connection">No connection to the server. Try again when the app is connected.</string>
+  <string name="room_correction_error_unknown">Something went wrong. Try again.</string>
+  <string name="room_correction_error_unknown_profile">This room correction was deleted.</string>
+  <string name="room_correction_load_failed">Room correction could not be loaded.</string>
+  <string name="room_correction_name">Name</string>
+  <string name="room_correction_off">Off</string>
+  <string name="room_correction_paused">Paused while grouped. Room correction comes back when you ungroup %1$s.</string>
+  <string name="room_correction_profiles_intro">Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.</string>
+  <string name="room_correction_rename">Rename</string>
+  <string name="room_correction_save">Save</string>
+  <string name="room_correction_try_again">Try again</string>
+  <string name="room_correction_update_server">Your server does not have this yet. Update it.</string>
+  <string name="room_correction_cancel">Cancel</string>
+  <string name="room_correction_close">Close</string>
+  <string name="room_correction_delete">Delete</string>
+  <string name="room_correction_experimental">Experimental</string>
+  <string name="room_correction_more">More</string>
+  <string name="room_correction_paused_in_group">Paused while grouped</string>
+</resources>

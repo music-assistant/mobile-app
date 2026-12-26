@@ -109,6 +109,7 @@ kotlin {
             api(project(":client"))
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
+            implementation(project(":room-correction"))
             implementation(project(":watch-contract"))
             implementation(project(":settings-ui"))
 

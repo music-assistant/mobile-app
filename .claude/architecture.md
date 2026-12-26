@@ -679,6 +679,9 @@ actual class PlatformFeature {
   target shows `DeviceAudioIcon` instead of the type icon. The target comes from the server:
   the player whose
   active source is the source uri, or the queue whose current item is the `AudioSource` with that uri.
+- **Room correction**: the feature is in the `:room-correction` module. See `.claude/room-correction.md` for the
+  session, the microphone and the ports that the app implements. `Request.showsOwnError` keeps the error of a
+  `room_correction/` command off the shared `ErrorMessageBus`, because the page shows it.
 - **AI Radio**: The client supports server schema 88 and higher only (`supportsAiRadio`). Both gates,
   `MainDataSource.aiRadioAvailable` and `aiRadioQueueDjAvailable`, need it. A station is a finite
   Radio item (`ai_radio://radio/<station_id>`, `ServerAiRadioStation.uri`). Play it through

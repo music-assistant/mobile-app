@@ -72,6 +72,7 @@ class PlayersPagerPageSplitTest {
                         navigateToItem = {},
                         onSelectPlayer = {},
                         onGroupPlayer = {},
+                        onOpenRoomCorrection = { _, _ -> },
                     )
                 }
             }
