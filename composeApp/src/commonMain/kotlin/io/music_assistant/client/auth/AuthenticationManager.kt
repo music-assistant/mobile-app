@@ -543,11 +543,11 @@ class AuthenticationManager(
     }
 
     /**
-     * Spend a deep-link OAuth grant. The grant is NOT cleared here: an attempt that the
-     * transport aborts mid-round-trip leaves the session state untouched, so the next
+     * Spend a deep-link OAuth grant. A grant that was sent is NOT cleared here: an attempt
+     * that the transport aborts mid-round-trip leaves the session state untouched, so the next
      * `AwaitingAuth(NotStarted)` must be able to retry with it. Only a settled outcome
      * (Authenticated, Failed, LoggedOut) or the watchdog clears it. The grant goes only to
-     * the server that the sign-in was started on.
+     * the server that the sign-in was started on; on another server it is dropped.
      */
     private suspend fun spendOAuthGrant(grant: OAuthGrant) {
         if (spendingOAuthGrant) return

@@ -21,7 +21,8 @@ This document is the developer reference for the links that open the app. The UR
      `.onContinueUserActivity(NSUserActivityTypeBrowsingWeb)` gets a Universal Link. Before `KmpState.isReady`,
      the URL waits in `PendingURL`.
 2. The entry point gives the URL to `handleOAuthCallbackUrl` first. If that function does not take the URL, the
-   entry point gives it to `DeepLinkBus.handle`. The log shows an incoming link without its query and fragment.
+   entry point gives it to `DeepLinkBus.handle`. On Android, the log shows an incoming link without its query
+   and fragment.
 3. `DeepLinkBus` (`composeApp/.../api/DeepLinkBus.kt`) parses the URL into a `DeepLinkDestination`. It ignores a
    URL that it does not know. It does not check the host, because the OS filters the domain.
 4. `MainNavRoot` applies the destination only while the session is `Authenticated`. Then it calls
