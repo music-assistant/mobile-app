@@ -38,6 +38,10 @@
   <string name="room_correction_check_start">Start check</string>
   <string name="room_correction_comparing_elsewhere">A comparison is running on another device.</string>
   <string name="room_correction_computing">Working out the correction</string>
+  <string name="room_correction_confirm_server">On the server %1$s.</string>
+  <string name="room_correction_confirm_server_address">On the server %1$s (%2$s).</string>
+  <string name="room_correction_confirm_start">Start</string>
+  <string name="room_correction_confirm_title">Measure the room for %1$s?</string>
   <string name="room_correction_continue">Continue</string>
   <string name="room_correction_continue_anyway">Continue anyway</string>
   <string name="room_correction_delete_text">This can't be undone.</string>
@@ -67,6 +71,7 @@
   <string name="room_correction_error_no_volume_control">This speaker has no volume control, so the test tones cannot play at a safe level.</string>
   <string name="room_correction_error_not_adjustable">This room correction can no longer be adjusted. Measure again to adjust it.</string>
   <string name="room_correction_error_playback_failed">The speaker did not play the test tones. Check that it is on, then measure this step again.</string>
+  <string name="room_correction_error_player_not_listed">This speaker is hidden in the user interface, or it is not on the server the app is connected to. To measure a hidden speaker, show it again in its player settings, then open the link again.</string>
   <string name="room_correction_error_replaced">Another device started or reopened a measurement for this speaker.</string>
   <string name="room_correction_error_too_few_spots">None of the spots could be used. Measure again.</string>
   <string name="room_correction_error_unknown">Something went wrong. Try again.</string>
@@ -128,7 +133,10 @@
   <string name="room_correction_issue_too_noisy">It is too noisy right now. Turn off fans or the TV and try again.</string>
   <string name="room_correction_issue_too_noisy_quiet_check">Something made a noise during the quiet check.</string>
   <string name="room_correction_issue_unknown">Something went wrong with this measurement. Try again.</string>
+  <string name="room_correction_join_confirm">Use this phone</string>
   <string name="room_correction_join_taking_over">Another phone is the microphone right now. It stops recording when you continue.</string>
+  <string name="room_correction_join_text">It records the test tones for the measurement of %1$s.</string>
+  <string name="room_correction_join_title">Use this phone as the microphone?</string>
   <string name="room_correction_keep_measuring">Keep measuring</string>
   <string name="room_correction_keep_open">Keep open</string>
   <string name="room_correction_keep_still">Measuring. Keep the microphone still.</string>
@@ -152,6 +160,11 @@
   <string name="room_correction_level_title">Set the test volume</string>
   <string name="room_correction_level_too_loud_title">Too loud for the microphone</string>
   <string name="room_correction_level_too_quiet_title">Too quiet</string>
+  <string name="room_correction_link_group">Room correction works on a single speaker. Open it from one of the speakers in this group.</string>
+  <string name="room_correction_link_loading">Still loading. This takes longer than usual.</string>
+  <string name="room_correction_link_open">Open</string>
+  <string name="room_correction_link_replace_text">The measurement on this screen stops.</string>
+  <string name="room_correction_link_replace_title">Open the link?</string>
   <string name="room_correction_listen">Listen</string>
   <string name="room_correction_listening_title">Where do you listen?</string>
   <string name="room_correction_load_failed">Room correction could not be loaded.</string>

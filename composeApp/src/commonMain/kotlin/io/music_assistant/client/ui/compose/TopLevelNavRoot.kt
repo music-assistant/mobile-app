@@ -33,7 +33,8 @@ import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
-import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionScreen
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrection
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
@@ -46,6 +47,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.koin.compose.koinInject
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @Composable
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
@@ -231,16 +234,17 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 entry<Nav.Main> {
                     MainNavigationRoot(
                         goToSettings = { backStack.add(Nav.Settings()) },
-                        goToRoomCorrection = { playerId, playerName ->
-                            backStack.add(Nav.RoomCorrection(playerId, playerName))
-                        },
+                        goToRoomCorrection = { destination -> backStack.add(Nav.RoomCorrection(destination)) },
                     )
                 }
 
                 entry<Nav.RoomCorrection> { key ->
-                    RoomCorrectionScreen(
-                        key.playerId,
-                        key.playerName,
+                    RoomCorrection(
+                        key.destination,
+                        onOpen = { destination ->
+                            backStack.remove(key)
+                            backStack.add(Nav.RoomCorrection(destination))
+                        },
                         onClose = { backStack.remove(key) },
                         playerControls = { playerId, playerName -> RoomCorrectionPlayerControls(playerId, playerName) },
                     )
@@ -302,8 +306,13 @@ private sealed interface Nav : NavKey {
     @Serializable
     data object Connect : Nav
 
+    /** [openingId] makes each opening an entry of its own, so a link opened again after an error checks again. */
+    @OptIn(ExperimentalUuidApi::class)
     @Serializable
-    data class RoomCorrection(val playerId: String, val playerName: String) : Nav
+    data class RoomCorrection(
+        val destination: RoomCorrectionDestination,
+        val openingId: String = Uuid.random().toString(),
+    ) : Nav
 }
 
 /**

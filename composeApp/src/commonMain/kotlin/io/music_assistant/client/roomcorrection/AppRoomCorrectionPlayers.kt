@@ -21,6 +21,7 @@ private fun List<PlayerData>.toRoomCorrectionPlayers(): List<RoomCorrectionPlaye
         RoomCorrectionPlayer(
             id = data.playerId,
             name = data.player.nameAndSuffix,
+            isGroup = data.player.isGroup,
             pausedInGroup = dsp?.state == AudioDspDetails.STATE_DISABLED_BY_UNSUPPORTED_GROUP,
         )
     }

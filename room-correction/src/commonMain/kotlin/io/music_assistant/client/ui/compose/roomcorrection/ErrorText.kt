@@ -14,12 +14,16 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_error_no_volume_control
 import musicassistantclient.room_correction.generated.resources.room_correction_error_not_adjustable
 import musicassistantclient.room_correction.generated.resources.room_correction_error_playback_failed
+import musicassistantclient.room_correction.generated.resources.room_correction_error_player_not_listed
 import musicassistantclient.room_correction.generated.resources.room_correction_error_replaced
 import musicassistantclient.room_correction.generated.resources.room_correction_error_too_few_spots
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_profile
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_session
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unsaved_result
+import musicassistantclient.room_correction.generated.resources.room_correction_link_group
+import musicassistantclient.room_correction.generated.resources.room_correction_needs_direct_connection
+import musicassistantclient.room_correction.generated.resources.room_correction_no_permission
 import musicassistantclient.room_correction.generated.resources.room_correction_update_server
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,4 +60,8 @@ private val ERRORS: Map<String, StringResource> = mapOf(
     "unsaved_result" to Res.string.room_correction_error_unsaved_result,
     "not_adjustable" to Res.string.room_correction_error_not_adjustable,
     RoomCorrectionViewModel.MEASURING_ERROR to Res.string.room_correction_error_invalid_state_adjust,
+    RoomCorrectionLinkViewModel.REMOTE_ERROR to Res.string.room_correction_needs_direct_connection,
+    RoomCorrectionLinkViewModel.NO_PERMISSION_ERROR to Res.string.room_correction_no_permission,
+    RoomCorrectionLinkViewModel.PLAYER_NOT_LISTED_ERROR to Res.string.room_correction_error_player_not_listed,
+    RoomCorrectionLinkViewModel.GROUP_ERROR to Res.string.room_correction_link_group,
 )

@@ -13,6 +13,7 @@ import io.music_assistant.client.data.roomcorrection.FakeCaptureLink
 import io.music_assistant.client.data.roomcorrection.FakeMicrophone
 import io.music_assistant.client.data.roomcorrection.FakeRoomCorrectionClient
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.directSession
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.myJson
@@ -72,10 +73,11 @@ class RoomCorrectionViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(
+        opening: RoomCorrectionLink? = null,
         main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
     ): RoomCorrectionViewModel {
         Dispatchers.setMain(main)
-        return RoomCorrectionViewModel("player", client) { scope ->
+        return RoomCorrectionViewModel("player", client, opening) { scope ->
             RoomCorrectionCapture(scope, client, microphone) { FakeCaptureLink().also { links += it } }
         }.also { runCurrent() }
     }
@@ -1706,6 +1708,63 @@ class RoomCorrectionViewModelTest {
         runCurrent()
 
         assertEquals(Page.RESULT, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a link to a measurement joins it without a new start and records only once the phone is turned`() = runTest {
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+
+        assertEquals("s1", viewModel.state.value.session?.sessionId)
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+        assertEquals(0, microphone.open)
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `a measurement a link joins keeps running when the screen closes before it arrives`() = runTest {
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_GET] = answer
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+
+        viewModel.stop()
+        answer.complete(Unit)
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_CANCEL).isEmpty())
+    }
+
+    @Test
+    fun `leaving the result of a joined measurement keeps the preview of the other device`() = runTest {
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+        emitSession(resultPreviewing("detailed"))
+        runCurrent()
+
+        viewModel.stop()
+        runCurrent()
+
+        assertTrue(sentVariants().isEmpty())
+    }
+
+    @Test
+    fun `leaving the result of a joined measurement ends the preview chosen here`() = runTest {
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+        emitSession(resultPreviewing("detailed"))
+        runCurrent()
+        viewModel.preview.select(false)
+        runCurrent()
+
+        viewModel.stop()
+        runCurrent()
+
+        assertEquals(listOf("off", null), sentVariants())
+    }
+
+    @Test
+    fun `a link to a player opens the setup of a new measurement`() = runTest {
+        val viewModel = viewModel(RoomCorrectionLink.Player("player"))
+
+        assertEquals(Page.SETUP, viewModel.state.value.page)
+        assertTrue(client.sent.none { it.command == APICommands.ROOM_CORRECTION_SESSION_START })
     }
 
     @Test

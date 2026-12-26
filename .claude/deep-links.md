@@ -45,10 +45,31 @@ stays on screen applies it once.
 sidebar holds the library categories. `MainNavRoot` gives its `DrawerState` to `AdaptiveNavigationBarLayout`.
 | `players[?player=]` | `Players` | Expands the players pager. `HomeScreenViewModel.selectPlayerByIdOrName` selects the player. |
 | `play?uri=[&player=][&option=]` | `Play` | `HomeScreenViewModel.playDeepLink`. Does not expand the pager. |
+| `room-correction?session_id=` or `?player_id=` | `RoomCorrection` | Opens the link page on top of the main page. Refer to [Room Correction Links](#room-correction-links). |
 
 `LIBRARY_ROUTES` in `DeepLinkBus` maps the category names. It is an explicit table, so a change to a UI enum does
 not change a public URL. A known route with an invalid argument (an unknown category, a play link without a media
 URI, an unknown `option`) is ignored, and the app does not go to a different page.
+
+## Room Correction Links
+
+The web app shows a QR code with a `musicassistant://app/room-correction` link. `DeepLinkBus` parses the
+`room-correction` route into `DeepLinkDestination.RoomCorrection`, which holds a
+`RoomCorrectionLink.Session` or a `RoomCorrectionLink.Player` of the `:room-correction` module.
+`session_id` wins over `player_id`, and a link with neither is ignored.
+
+- `MainNavRoot` hands the link to `TopLevelNavRoot`, which pushes `Nav.RoomCorrection` with a
+  `RoomCorrectionDestination.Link`. Room correction needs the full window, so its page is a top level destination and
+  not a `MainNav` entry.
+- `RoomCorrectionLinkScreen` shows what the link opens. `RoomCorrectionLinkViewModel` checks the schema, the
+  connection, the user's scopes (`auth/scopes`) and the player or session. It waits for the player list without a
+  timeout and tells the user when loading is slow.
+- The confirm step replaces the link entry with a `RoomCorrectionDestination.Player`, whose `opening` opens the setup
+  or joins the session. A session that needs no microphone (a result, or a measurement that computes its result)
+  opens the player's page at once, which offers it to continue.
+- While a room correction page or the link screen is on top, `MainNavRoot` is not composed. Those screens take the
+  room correction links themselves with `FollowRoomCorrectionLinks`, and ask first when the link would stop a
+  running measurement. The other links wait until the room correction page closes.
 
 ## Player Lookup
 
