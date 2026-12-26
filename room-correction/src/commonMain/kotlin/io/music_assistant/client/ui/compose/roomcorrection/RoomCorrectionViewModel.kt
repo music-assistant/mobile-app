@@ -62,6 +62,7 @@ internal class RoomCorrectionViewModel(
         val intro: Boolean = false,
         val prepared: Boolean = false,
         val measuringWith: Microphone = Microphone.PHONE_BOTTOM,
+        val mono: Boolean = false,
         val busy: Boolean = false,
         val error: CommandError? = null,
         val open: RoomCorrectionSession? = null,
@@ -197,6 +198,10 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(mode = mode) }
     }
 
+    fun setMono(mono: Boolean) {
+        _state.update { it.copy(mono = mono) }
+    }
+
     /** Starts a measurement, and asks first when the player already has one. Not on a remote connection. */
     fun start() {
         if (state.value.remote) return
@@ -257,7 +262,9 @@ internal class RoomCorrectionViewModel(
     /** Saves the selected version of the result as a profile named [name], which the player then plays. */
     fun save(name: String?) {
         val session = state.value.session ?: return
-        val variant = session.result?.selected ?: return
+        // A version the player still switches to is not yet the one the user hears.
+        if (preview.state.value.switching) return
+        val variant = preview.state.value.variant
         // The save ends the session on the server, which answers no further command for it.
         send(
             Request.RoomCorrection.saveProfile(session.sessionId, variant, name),
@@ -450,8 +457,8 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(busy = true, error = null) }
         val started = follow()
         scope.launch {
-            val answer = apiClient.sendRequest(Request.RoomCorrection.start(playerId, state.value.mode, replace))
-                .getOrNull()
+            val start = state.value.run { Request.RoomCorrection.start(playerId, mode, replace, mono) }
+            val answer = apiClient.sendRequest(start).getOrNull()
             val error = commandError(answer)
             if (startLeft || error != null) following?.cancel()
             if (startLeft) {
@@ -494,6 +501,7 @@ internal class RoomCorrectionViewModel(
                 changingSound = false,
                 intro = false,
                 prepared = false,
+                mono = false,
                 measuringWith = Microphone.PHONE_BOTTOM,
                 settingVolume = false,
                 interrupted = false,

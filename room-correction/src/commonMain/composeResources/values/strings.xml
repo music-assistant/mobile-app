@@ -2,6 +2,15 @@
 <resources>
   <string name="room_correction_action">Room correction</string>
   <string name="room_correction_adjust_sound">Adjust the sound</string>
+  <plurals name="room_correction_advanced_changed">
+    <item quantity="one">%1$d changed</item>
+    <item quantity="other">%1$d changed</item>
+  </plurals>
+  <string name="room_correction_advanced_collapse">Hide advanced settings</string>
+  <string name="room_correction_advanced_expand">Show advanced settings</string>
+  <string name="room_correction_advanced_reset">Reset advanced settings</string>
+  <string name="room_correction_advanced_settings">Advanced settings</string>
+  <string name="room_correction_advanced_settings_note">You do not need any of this for a good result.</string>
   <plurals name="room_correction_all_spots_done">
     <item quantity="one">%1$d spot done</item>
     <item quantity="other">All %1$d spots done</item>
@@ -32,6 +41,12 @@
   <string name="room_correction_continue_anyway">Continue anyway</string>
   <string name="room_correction_delete_text">This can't be undone.</string>
   <string name="room_correction_delete_title">Delete %1$s?</string>
+  <string name="room_correction_full_range">Correct more than the bass</string>
+  <string name="room_correction_full_range_hint">Corrects the higher notes too, even after only one or two spots.</string>
+  <string name="room_correction_strong_correction">Stronger correction</string>
+  <string name="room_correction_strong_correction_hint">Corrects every measured note and cuts deeper, also where the measurement is less sure.</string>
+  <string name="room_correction_dip_lift">Fill wide dips</string>
+  <string name="room_correction_dip_lift_hint">Fills wide dips a little more.</string>
   <string name="room_correction_discard">Discard</string>
   <string name="room_correction_discard_text">You have to measure again to get it back.</string>
   <string name="room_correction_discard_title">Discard this measurement?</string>
@@ -65,7 +80,10 @@
   <string name="room_correction_got_it">Got it</string>
   <string name="room_correction_headroom">Your music plays a little quieter than before.</string>
   <string name="room_correction_headroom_much">Your music plays noticeably quieter than before. Turn the volume up if you like.</string>
+  <string name="room_correction_high_cpu">Needs a fast server</string>
   <string name="room_correction_hold_still">Ear height, held comfortably, microphone up. Hold still.</string>
+  <string name="room_correction_ignore_mic_limits">Trust my microphone fully</string>
+  <string name="room_correction_ignore_mic_limits_hint">Corrects the highest notes too. Only for a measurement microphone you know is accurate.</string>
   <string name="room_correction_intro_hold">Away from your chest. Hold still.</string>
   <string name="room_correction_intro_hold_title">Ear height, held comfortably</string>
   <string name="room_correction_intro_quiet">Close the door and pause anything that hums.</string>
@@ -156,6 +174,8 @@
   <string name="room_correction_mode_room_description">Measure every spot where you listen.</string>
   <string name="room_correction_mode_seat">My seat</string>
   <string name="room_correction_mode_seat_description">Best sound where you usually sit.</string>
+  <string name="room_correction_mono">Mono speaker</string>
+  <string name="room_correction_mono_hint">Measures and corrects one channel only. For speakers that play mono.</string>
   <string name="room_correction_name">Name</string>
   <string name="room_correction_name_hint">Leave empty to name it by date.</string>
   <string name="room_correction_name_note">It becomes the active room correction of %1$s.</string>
@@ -167,8 +187,12 @@
   <string name="room_correction_on">On</string>
   <string name="room_correction_open_text">Continue it, or stop it.</string>
   <string name="room_correction_open_title">A measurement is still open</string>
+  <string name="room_correction_pair_cancel">Cancel ringing with both speakers</string>
+  <string name="room_correction_pair_cancel_hint">One speaker helps stop a note the other started.</string>
   <string name="room_correction_paused">Paused while grouped. Room correction comes back when you ungroup %1$s.</string>
   <string name="room_correction_phone_check">Microphone check</string>
+  <string name="room_correction_precision">Precision</string>
+  <string name="room_correction_precision_note">Each step builds on the one before it.</string>
   <string name="room_correction_prepare_intro">The microphone is at the bottom. It should point up, with nothing covering it.</string>
   <string name="room_correction_prepare_microphone">microphone</string>
   <string name="room_correction_prepare_skip">My microphone is somewhere else, skip</string>
@@ -189,7 +213,11 @@
   <string name="room_correction_replace_text">This speaker already has a measurement or an unsaved result. Starting a new one ends it.</string>
   <string name="room_correction_replace_title">Start a new measurement?</string>
   <string name="room_correction_replace_unsaved_text">Starting a new measurement discards the unsaved one.</string>
+  <string name="room_correction_respect_speaker_bass">Leave the speaker's own bass alone</string>
+  <string name="room_correction_respect_speaker_bass_hint">Does not fight what the speaker does on purpose.</string>
   <string name="room_correction_result_title">The correction is ready</string>
+  <string name="room_correction_ringing_correction">Tame ringing bass notes</string>
+  <string name="room_correction_ringing_correction_hint">Shortens notes that the room keeps going.</string>
   <string name="room_correction_room_noise_level">%1$d dB</string>
   <string name="room_correction_save">Save</string>
   <string name="room_correction_save_and_use">Save and use</string>
@@ -260,7 +288,14 @@
   <string name="room_correction_update_app">This measurement needs a newer version of the app. Update the app.</string>
   <string name="room_correction_update_server">Your server does not have this yet. Update it.</string>
   <string name="room_correction_updating">Updating. Some speakers take a few seconds to change.</string>
+  <string name="room_correction_variant_bass_timing">Bass timing</string>
+  <string name="room_correction_variant_bass_timing_description">The bass arrives together with the rest.</string>
+  <string name="room_correction_variant_detailed">More detail</string>
+  <string name="room_correction_variant_detailed_description">A finer correction that follows the room more closely.</string>
+  <string name="room_correction_variant_full_timing">Full timing</string>
+  <string name="room_correction_variant_full_timing_description">Low and high notes arrive together.</string>
   <string name="room_correction_waiting_for_microphone">Waiting for the microphone</string>
+  <string name="room_correction_what_gets_corrected">What gets corrected</string>
   <string name="room_correction_where_back">About 20 cm (8 in) back</string>
   <string name="room_correction_where_forward">About 20 cm (8 in) forward</string>
   <string name="room_correction_where_left">About 20 cm (8 in) to the left</string>

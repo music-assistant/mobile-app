@@ -33,7 +33,8 @@ internal fun ResultStep(
             StepButton(
                 StepAction(
                     stringResource(Res.string.room_correction_save_it),
-                    enabled = !state.busy && result != null && !preview.updating && !preview.comparingElsewhere,
+                    enabled = !state.busy && result != null && !preview.updating && !preview.switching &&
+                        !preview.comparingElsewhere,
                     onClick = onSave,
                 ),
                 filled = true,
@@ -61,10 +62,10 @@ internal fun ResultStep(
         StepCard {
             playerControls(session.playerId, playerName)
             CorrectionSwitch(preview, onSelect = onPreview)
-            if (preview.on != null && result.playsQuieter(result.selected)) {
+            if (preview.on != null && result.playsQuieter(preview.variant)) {
                 NoticeCard(
                     stringResource(
-                        if (result.playsMuchQuieter(result.selected)) {
+                        if (result.playsMuchQuieter(preview.variant)) {
                             Res.string.room_correction_headroom_much
                         } else {
                             Res.string.room_correction_headroom
