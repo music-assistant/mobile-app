@@ -94,10 +94,22 @@ private val SESSION_TRANSPORT_ACTIONS: Long =
 
 /**
  * [SESSION_TRANSPORT_ACTIONS] for [data]: no seek bar to drag where it cannot seek, and the
- * shuffle and repeat setters only where the queue accepts them.
+ * shuffle and repeat setters only where the queue accepts them. Long-form keeps standard
+ * Next/Previous advertised on every surface so headsets and Bluetooth car stereos still work.
  */
-internal fun sessionTransportActions(data: MediaNotificationData): Long {
+internal fun sessionTransportActions(
+    data: MediaNotificationData,
+    surface: MediaSurface = MediaSurface.PHONE,
+): Long {
     var actions = SESSION_TRANSPORT_ACTIONS
+    if (data.isLongFormContent && surface == MediaSurface.PHONE) {
+        // On the phone notification the seek pair owns the primary slots, but the
+        // standard buttons stay advertised on other surfaces for hardware remotes.
+        actions = actions and (
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+            ).inv()
+    }
     if (!data.isSeekable) actions = actions and PlaybackStateCompat.ACTION_SEEK_TO.inv()
     if (data.shuffleEnabled != null) actions = actions or PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE
     if (data.repeatMode != null) actions = actions or PlaybackStateCompat.ACTION_SET_REPEAT_MODE
@@ -578,9 +590,9 @@ class SharedMediaSessionManager(
     }
 
     /**
-     * In the car, the steering-wheel skip keys seek within an audiobook or a podcast episode. The
-     * on-screen Next and Previous (car, notification) are transport controls, not keys, so they
-     * still change the item. Null leaves the key to the default handling.
+     * Media-button skip keys (earbuds and steering wheels) seek within an audiobook or a podcast
+     * episode so the keys stay useful for long-form content. The on-screen Next and Previous
+     * controls still change the item. Null leaves the key to the default handling.
      */
     private fun wheelSeek(key: KeyEvent): PlayerAction.SeekBy? {
         val offset = when (key.keyCode) {
@@ -588,8 +600,7 @@ class SharedMediaSessionManager(
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
             else -> return null
         }
-        val longForm = autoHostActive.value &&
-            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
+        val longForm = currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
         return PlayerAction.SeekBy(offset).takeIf { longForm }
     }
 
@@ -657,8 +668,9 @@ class SharedMediaSessionManager(
         } else {
             PlaybackStateCompat.STATE_PAUSED
         }
+        val surface = if (autoHostActive.value) MediaSurface.CAR else MediaSurface.PHONE
         val playbackState = PlaybackStateCompat.Builder()
-            .setActions(sessionTransportActions(data))
+            .setActions(sessionTransportActions(data, surface))
             .setState(
                 state,
                 data.elapsedTime ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,

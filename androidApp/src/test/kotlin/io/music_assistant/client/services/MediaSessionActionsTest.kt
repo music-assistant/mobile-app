@@ -1,5 +1,6 @@
 package io.music_assistant.client.services
 
+import android.support.v4.media.session.PlaybackStateCompat
 import io.music_assistant.client.data.model.client.RepeatMode
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -18,13 +19,12 @@ import kotlin.test.assertTrue
  */
 class MediaSessionActionsTest {
     @Test
-    fun `switch player leads every multi player layout`() {
+    fun `switch player leads every multi player layout except long form`() {
         val layouts = listOf(
             data(multiplePlayers = true),
             data(multiplePlayers = true, isDynamic = true),
             data(multiplePlayers = true, isFavoritableTrack = false),
             data(multiplePlayers = true, isDynamic = true, isFavoritableTrack = false),
-            data(multiplePlayers = true, isLongFormContent = true),
         )
         layouts.forEach { layout ->
             assertEquals(
@@ -33,6 +33,10 @@ class MediaSessionActionsTest {
                 "switch-player must hold the leading slot for $layout",
             )
         }
+        assertEquals(
+            listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD, SessionAction.SWITCH_PLAYER),
+            sessionActions(data(multiplePlayers = true, isLongFormContent = true)),
+        )
     }
 
     @Test
@@ -97,7 +101,7 @@ class MediaSessionActionsTest {
             sessionActions(data(isLongFormContent = true, isFavoritableTrack = false)),
         )
         assertEquals(
-            listOf(SessionAction.SWITCH_PLAYER, SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD),
+            listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD, SessionAction.SWITCH_PLAYER),
             sessionActions(
                 data(
                     multiplePlayers = true,
@@ -203,13 +207,13 @@ class MediaSessionActionsTest {
     }
 
     @Test
-    fun `notification keeps the player switcher for multiple players`() {
+    fun `notification keeps both seek actions for multiple players`() {
         val actions = notificationActions(data(multiplePlayers = true, isLongFormContent = true))
-        assertEquals(listOf(SessionAction.SWITCH_PLAYER, SessionAction.SEEK_BACK), actions)
+        assertEquals(listOf(SessionAction.SEEK_BACK, SessionAction.SEEK_FORWARD), actions)
         val layout = notificationLayout(actions)
-        val buttons = listOf("prev", "play", "next", "switch", "back")
-        assertEquals(buttons, layout.order(buttons))
-        assertEquals(listOf(0, 1, 2), layout.compactIndices)
+        val buttons = listOf("prev", "play", "next", "back", "forward")
+        assertEquals(listOf("prev", "back", "play", "forward", "next"), layout.order(buttons))
+        assertEquals(listOf(0, 2, 4), layout.compactIndices)
     }
 
     @Test
@@ -220,6 +224,32 @@ class MediaSessionActionsTest {
         val buttons = listOf("prev", "play", "next", "shuffle", "favorite")
         assertEquals(buttons, layout.order(buttons))
         assertEquals(listOf(0, 1, 2), layout.compactIndices)
+    }
+
+    @Test
+    fun `phone card swaps standard skip keys for seek pair on long form`() {
+        val actions = sessionTransportActions(
+            data(isLongFormContent = true),
+            surface = MediaSurface.PHONE,
+        )
+        assertEquals(0L, actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT)
+        assertEquals(0L, actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS)
+    }
+
+    @Test
+    fun `car card keeps standard skip keys on long form`() {
+        val actions = sessionTransportActions(
+            data(isLongFormContent = true),
+            surface = MediaSurface.CAR,
+        )
+        assertEquals(
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT,
+            actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT,
+        )
+        assertEquals(
+            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS,
+            actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS,
+        )
     }
 
     private fun data(
