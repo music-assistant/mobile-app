@@ -1268,11 +1268,15 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             args = buildJsonObject { put("preferences", preferences) },
         )
 
-        /** A [codeChallenge] makes the browser return to the app, which then sends [exchange]. */
+        /**
+         * A [codeChallenge] makes the browser return to the app, which then sends [exchange].
+         * [redirectTarget] is "app" over Remote Access and "server" on a direct connection.
+         */
         fun authorizationUrl(
             providerId: String,
             returnUrl: String? = null,
             codeChallenge: String? = null,
+            redirectTarget: String? = null,
         ) = Request(
             command = APICommands.AUTH_AUTHORIZATION_URL,
             args = buildJsonObject {
@@ -1281,8 +1285,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 codeChallenge?.let {
                     put("code_challenge", JsonPrimitive(it))
                     put("code_challenge_method", JsonPrimitive("S256"))
-                    put("redirect_target", JsonPrimitive("app"))
                 }
+                redirectTarget?.let { put("redirect_target", JsonPrimitive(it)) }
             },
         )
 

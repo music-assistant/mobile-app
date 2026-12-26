@@ -50,6 +50,7 @@ import musicassistantclient.composeapp.generated.resources.auth_password
 import musicassistantclient.composeapp.generated.resources.auth_retry_providers
 import musicassistantclient.composeapp.generated.resources.auth_show_password
 import musicassistantclient.composeapp.generated.resources.auth_show_token
+import musicassistantclient.composeapp.generated.resources.auth_sign_in_with
 import musicassistantclient.composeapp.generated.resources.auth_token
 import musicassistantclient.composeapp.generated.resources.auth_token_hint
 import musicassistantclient.composeapp.generated.resources.auth_use_password
@@ -65,18 +66,19 @@ fun AuthenticationPanel(
 ) {
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
-    // Shown while the error is the current state. A retry of the provider load, a new
-    // login attempt and a reconnect all replace it.
-    val loginError = (authState as? AuthState.Error)?.message
+    // Shown while the error is the current state. A new login attempt replaces it. A retry of
+    // the provider load and a reconnect replace it too, unless a browser sign-in was refused.
+    val loginError = (authState as? AuthState.Error)?.message?.string()
+    val tabs = providers.filter { it.type == "builtin" || it.type == "homeassistant" }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (providers.isNotEmpty()) {
+        if (tabs.isNotEmpty()) {
             var selectedTab by remember(key1 = providers) { mutableIntStateOf(0) }
             // Provider tabs
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
             ) {
-                providers.forEachIndexed { index, provider ->
+                tabs.forEachIndexed { index, provider ->
                     when (provider.type) {
                         "builtin" -> Tab(
                             selected = index == selectedTab,
@@ -102,7 +104,7 @@ fun AuthenticationPanel(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Show provider-specific UI
-            providers.getOrNull(selectedTab)?.let { provider ->
+            tabs.getOrNull(selectedTab)?.let { provider ->
                 when (provider.type) {
                     "builtin" -> BuiltinAuthForm(viewModel, provider)
                     "homeassistant" -> Button(
@@ -116,7 +118,19 @@ fun AuthenticationPanel(
                     else -> Unit
                 }
             }
-        } else {
+        }
+
+        (providers - tabs).filter { it.requiresRedirect }.forEach { provider ->
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                onClick = { viewModel.login(provider) },
+                enabled = authState !is AuthState.Loading,
+            ) {
+                Text(stringResource(Res.string.auth_sign_in_with, provider.name ?: provider.id))
+            }
+        }
+
+        if (providers.isEmpty()) {
             // No providers loaded yet - show loading or retry
             Text(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),

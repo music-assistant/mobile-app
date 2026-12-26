@@ -43,7 +43,7 @@ class OAuthCallbackTest {
         assertEquals(
             OAuthCallbackResult.AuthorizationCode(code = "abc123", state = "n.xyz"),
             result,
-            "Only the app.music-assistant.io page adds a state, and its code is not a token",
+            "Only a sign-in with a code challenge has a state, and its code is not a token",
         )
     }
 
@@ -57,17 +57,16 @@ class OAuthCallbackTest {
             result is OAuthCallbackResult.Failed,
             "Silently ignoring an error callback leaves the user on a spinner nothing can clear",
         )
-        assertEquals("access_denied", result.reason)
+        assertEquals("access_denied", result.error)
     }
 
     @Test
-    fun `error_description is preferred over the error code`() {
+    fun `a refusal carries its key and its reason and the sign-in it is for`() {
         val result = OAuthCallback.parse(
-            "musicassistant://auth/callback?error=access_denied&error_description=User+said+no",
+            "musicassistant://auth/callback?error=idp_refused&error_description=User%20said%20no&state=n.xyz",
         )
 
-        assertTrue(result is OAuthCallbackResult.Failed)
-        assertEquals("User said no", result.reason)
+        assertEquals(OAuthCallbackResult.Failed("idp_refused", "User said no", "n.xyz"), result)
     }
 
     @Test

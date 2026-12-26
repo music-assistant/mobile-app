@@ -7,7 +7,7 @@ This document is the developer reference for the links that open the app. The UR
 
 | Link | Handler | Purpose |
 |---|---|---|
-| `musicassistant://auth/callback?code=…&state=…` | `AuthManager.handleOAuthCallbackUrl` | OAuth sign-in callback. Refer to `.claude/settings-screen.md`. |
+| `musicassistant://auth/callback?code=…&state=…` or `?error=…&error_description=…&state=…` | `AuthManager.handleOAuthCallbackUrl` | OAuth sign-in callback. Refer to `.claude/settings-screen.md`. |
 | `musicassistant://app/<route>` | `DeepLinkBus.handle` | Page and play links (custom scheme). |
 | `https://www.music-assistant.io/app/<route>` | `DeepLinkBus.handle` | Page and play links (Android App Link, iOS Universal Link). |
 | Google App Actions `actions.intent.PLAY_MEDIA` | `VoicePlayDispatchActivity` | Voice playback on Android. Refer to `docs/ANDROID-AUTO.md`, section 4. |

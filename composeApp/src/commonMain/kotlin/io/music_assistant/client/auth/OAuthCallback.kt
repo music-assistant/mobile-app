@@ -9,13 +9,21 @@ sealed interface OAuthCallbackResult {
     data class Token(val token: String) : OAuthCallbackResult
 
     /**
-     * The sign-in returned to the app (server 2.11, Remote Access). The app sends [code]
-     * with its PKCE verifier to `auth/exchange` for the access token.
+     * The sign-in returned to the app. The app sends [code] with its PKCE verifier to
+     * `auth/exchange` for the access token.
      */
     data class AuthorizationCode(val code: String, val state: String) : OAuthCallbackResult
 
-    /** The callback shape matched but carried a failure, or no code at all. */
-    data class Failed(val reason: String) : OAuthCallbackResult
+    /**
+     * The callback shape matched but carried a failure, or no code at all. [error] is a
+     * translation key of the server or an OAuth error, and [description] is the reason in
+     * words. [state] names the sign-in, if the callback has it.
+     */
+    data class Failed(
+        val error: String? = null,
+        val description: String? = null,
+        val state: String? = null,
+    ) : OAuthCallbackResult
 
     /** Not an OAuth callback — some other deep link, or not a URL at all. */
     data object NotOAuth : OAuthCallbackResult
@@ -58,18 +66,21 @@ object OAuthCallback {
             url.encodedPath.trimEnd('/') == PATH
         if (!isCallback) return OAuthCallbackResult.NotOAuth
 
-        // Only the app.music-assistant.io callback page adds `state`: the server's own
-        // callback page completes the sign-in and returns the access token alone.
-        url.parameters["code"]?.takeIf { it.isNotEmpty() }?.let { code ->
-            return url.parameters["state"]?.takeIf { it.isNotEmpty() }
-                ?.let { OAuthCallbackResult.AuthorizationCode(code, it) }
+        // Only a sign-in with a code challenge returns with `state`: without one, the server
+        // completes the sign-in and returns the access token alone.
+        val state = url.parameter("state")
+        url.parameter("code")?.let { code ->
+            return state?.let { OAuthCallbackResult.AuthorizationCode(code, it) }
                 ?: OAuthCallbackResult.Token(code)
         }
-
-        val error = url.parameters["error_description"]?.takeIf { it.isNotEmpty() }
-            ?: url.parameters["error"]?.takeIf { it.isNotEmpty() }
-        return OAuthCallbackResult.Failed(error ?: "No token in OAuth callback")
+        return OAuthCallbackResult.Failed(
+            error = url.parameter("error"),
+            description = url.parameter("error_description"),
+            state = state,
+        )
     }
+
+    private fun Url.parameter(name: String): String? = parameters[name]?.takeIf { it.isNotEmpty() }
 }
 
 private const val HOST = "auth"

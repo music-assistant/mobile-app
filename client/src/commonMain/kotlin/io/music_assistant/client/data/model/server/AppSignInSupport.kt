@@ -7,3 +7,13 @@ package io.music_assistant.client.data.model.server
  */
 fun supportsAppSignIn(schemaVersion: Int?): Boolean =
     schemaVersion != null && schemaVersion >= SERVER_2_11_SCHEMA
+
+/**
+ * First server API schema where a sign-in on a direct connection can return the browser to the
+ * app with a one-time code for `auth/exchange` (`redirect_target` "server" with a code
+ * challenge). An older server ignores the challenge and returns an access token.
+ */
+const val DIRECT_APP_SIGN_IN_MIN_SCHEMA = 142
+
+fun supportsDirectAppSignIn(schemaVersion: Int?): Boolean =
+    schemaVersion != null && schemaVersion >= DIRECT_APP_SIGN_IN_MIN_SCHEMA
