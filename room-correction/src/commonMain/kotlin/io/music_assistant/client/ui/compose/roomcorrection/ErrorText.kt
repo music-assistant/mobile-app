@@ -3,6 +3,7 @@ package io.music_assistant.client.ui.compose.roomcorrection
 import androidx.compose.runtime.Composable
 import io.music_assistant.client.data.roomcorrection.CommandError
 import musicassistantclient.room_correction.generated.resources.Res
+import musicassistantclient.room_correction.generated.resources.room_correction_error_analysis_failed
 import musicassistantclient.room_correction.generated.resources.room_correction_error_capture_lost
 import musicassistantclient.room_correction.generated.resources.room_correction_error_connection
 import musicassistantclient.room_correction.generated.resources.room_correction_error_grouped_player
@@ -12,6 +13,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_error_no_volume_control
 import musicassistantclient.room_correction.generated.resources.room_correction_error_playback_failed
 import musicassistantclient.room_correction.generated.resources.room_correction_error_replaced
+import musicassistantclient.room_correction.generated.resources.room_correction_error_too_few_spots
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_profile
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_session
@@ -39,6 +41,8 @@ private val ERRORS: Map<String, StringResource> = mapOf(
     "grouped_player" to Res.string.room_correction_error_grouped_player,
     "no_capture" to Res.string.room_correction_error_no_capture,
     "capture_lost" to Res.string.room_correction_error_capture_lost,
+    "analysis_failed" to Res.string.room_correction_error_analysis_failed,
+    "too_few_spots" to Res.string.room_correction_error_too_few_spots,
     "playback_failed" to Res.string.room_correction_error_playback_failed,
     "invalid_state" to Res.string.room_correction_error_invalid_state,
     "unknown_session" to Res.string.room_correction_error_unknown_session,
