@@ -11,21 +11,36 @@ data class RoomCorrectionSession(
     @SerialName("mode") val mode: String? = null,
     @SerialName("state") val state: RoomCorrectionState = RoomCorrectionState.UNKNOWN,
     @SerialName("channels") val channels: List<String> = emptyList(),
+    /** The spot to measure next, from 0. A spot whose analysis asked for a repeat comes first. */
+    @SerialName("next_spot") val nextSpot: Int = 0,
+    @SerialName("spots_recommended") val spotsRecommended: Int = 0,
+    /** The server computes the result by itself once this many spots are measured. */
+    @SerialName("spots_max") val spotsMax: Int = 0,
+    @SerialName("spot_hint") val spotHint: String? = null,
     /** The microphone check passed or the user went past it. */
     @SerialName("phone_checked") val phoneChecked: Boolean = false,
     @SerialName("can_measure") val canMeasure: Boolean = false,
     @SerialName("can_set_volume") val canSetVolume: Boolean = false,
     @SerialName("can_start_level") val canStartLevel: Boolean = false,
-    /** The microphone check was refused and the user may go on without it. */
+    @SerialName("can_skip") val canSkip: Boolean = false,
+    /** The microphone check or the current spot was refused and the user may go on without it. */
     @SerialName("can_continue_anyway") val canContinueAnyway: Boolean = false,
+    @SerialName("can_finish") val canFinish: Boolean = false,
     /** The volume the test tones play at, from 1 to 100. */
     @SerialName("volume") val volume: Int = 0,
+    /** How long measuring the recommended spots still takes, null before the microphone check passed. */
+    @SerialName("measurement_seconds_left") val measurementSecondsLeft: Int? = null,
     @SerialName("capture") val capture: Capture? = null,
     @SerialName("checks") val checks: Checks = Checks(),
     /** The issues of the latest step. */
     @SerialName("issues") val issues: List<Issue> = emptyList(),
+    @SerialName("spots") val spots: List<Spot> = emptyList(),
+    @SerialName("sweep") val sweep: Sweep? = null,
     /** How well the microphone hears the noise of the volume step, kept after the noise stops. */
     @SerialName("live_level") val liveLevel: LiveLevel? = null,
+    @SerialName("result") val result: CorrectionResult? = null,
+    /** The profile an edit session changes, null for a measurement. */
+    @SerialName("profile_id") val profileId: String? = null,
     /** What runs now that takes time. */
     @SerialName("progress") val progress: Progress? = null,
     /** An error code, also set for a step that can run again. */
@@ -57,21 +72,47 @@ data class RoomCorrectionSession(
         @SerialName("hint") val hint: String? = null,
     )
 
-    /** [rangesHz] is the low and high end of each band the issue concerns. */
+    /** [spot] is the earlier spot that a spot matches. [rangesHz] is the low and high end of each band it concerns. */
     @Serializable
     data class Issue(
         @SerialName("code") val code: String,
         @SerialName("severity") val severity: String? = null,
         @SerialName("channel") val channel: String? = null,
+        @SerialName("spot") val spot: Int? = null,
         @SerialName("cause") val cause: String? = null,
         @SerialName("ranges_hz") val rangesHz: List<List<Double>>? = null,
     )
 
-    /** [fraction] is from 0 to 1. [secondsLeft] is null without an estimate. */
+    @Serializable
+    data class Spot(
+        @SerialName("index") val index: Int,
+        @SerialName("status") val status: SpotStatus = SpotStatus.UNKNOWN,
+        @SerialName("issues") val issues: List<Issue> = emptyList(),
+    )
+
+    /** [repeat] counts from 0. [levelCheck] marks the quieter sweep each speaker plays at the first spot. */
+    @Serializable
+    data class Sweep(
+        @SerialName("channel") val channel: String,
+        @SerialName("repeat") val repeat: Int,
+        @SerialName("repeats") val repeats: Int,
+        @SerialName("level_check") val levelCheck: Boolean = false,
+    )
+
+    /** [fraction] is from 0 to 1. [stepSecondsLeft] counts to the end of the running recording or computing stage. */
     @Serializable
     data class Progress(
+        @SerialName("stage") val stage: String? = null,
         @SerialName("fraction") val fraction: Double = 0.0,
         @SerialName("seconds_left") val secondsLeft: Int? = null,
+        @SerialName("step_seconds_left") val stepSecondsLeft: Int? = null,
+    )
+
+    /** [quick] marks a result that corrects only the bass. */
+    @Serializable
+    data class CorrectionResult(
+        @SerialName("recommended") val recommended: String = STANDARD_VARIANT,
+        @SerialName("quick") val quick: Boolean = false,
     )
 
     /** [hint] is not_heard, too_quiet, good or too_loud. [timedOut] tells that the noise stopped on its own. */
@@ -97,6 +138,21 @@ enum class RoomCorrectionState {
     @SerialName("ready")
     READY,
 
+    @SerialName("measuring")
+    MEASURING,
+
+    @SerialName("spot_done")
+    SPOT_DONE,
+
+    @SerialName("computing")
+    COMPUTING,
+
+    @SerialName("result")
+    RESULT,
+
+    @SerialName("applied")
+    APPLIED,
+
     @SerialName("failed")
     FAILED,
 
@@ -106,3 +162,32 @@ enum class RoomCorrectionState {
     @SerialName("unknown")
     UNKNOWN,
 }
+
+/** A status this app does not know decodes as [UNKNOWN]. */
+@Serializable
+enum class SpotStatus {
+    /** Recorded, its analysis runs in the background. */
+    @SerialName("analyzing")
+    ANALYZING,
+
+    @SerialName("ok")
+    OK,
+
+    @SerialName("dropped")
+    DROPPED,
+
+    @SerialName("repeat")
+    REPEAT,
+
+    /** Refused, then left out of the result. */
+    @SerialName("failed")
+    FAILED,
+
+    @SerialName("unknown")
+    UNKNOWN,
+}
+
+const val STAGE_MEASURING = "measuring"
+
+/** The default correction. */
+const val STANDARD_VARIANT = "parametric"
