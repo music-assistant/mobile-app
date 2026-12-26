@@ -12,4 +12,11 @@ class AppSignInSupportTest {
         assertFalse(supportsDirectAppSignIn(141))
         assertTrue(supportsDirectAppSignIn(142))
     }
+
+    @Test
+    fun theSignInPolicyIsKnownFromSchema145() {
+        assertFalse(supportsSignInPolicy(null))
+        assertFalse(supportsSignInPolicy(144))
+        assertTrue(supportsSignInPolicy(145))
+    }
 }

@@ -147,6 +147,7 @@ object APICommands {
 
     // Auth commands
     const val AUTH_PROVIDERS = "auth/providers"
+    const val AUTH_SIGNIN_METHODS = "auth/signin_methods"
     const val AUTH_AUTHORIZATION_URL = "auth/authorization_url"
     const val AUTH_EXCHANGE = "auth/exchange"
     const val AUTH_LOGIN = "auth/login"

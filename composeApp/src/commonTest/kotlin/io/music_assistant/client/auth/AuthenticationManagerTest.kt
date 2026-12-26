@@ -38,6 +38,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -1306,6 +1307,139 @@ class AuthenticationManagerTest {
         val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
         return try {
             manager.getProviders().getOrThrow().map { it.id }
+        } finally {
+            manager.close()
+        }
+    }
+
+    // --- Sign-in policy ---
+
+    @Test
+    fun `the server schema picks the command that loads the sign-in methods`() = runTest {
+        val client = StubServiceClient()
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            listOf(144 to "auth/providers", 145 to "auth/signin_methods").forEach { (schema, command) ->
+                client.requests.clear()
+                client.sessionState.value = directAwaitingAuth(schemaVersion = schema)
+                val job = launch { manager.getProviders() }
+                runCurrent() // suspends inside serviceClient.sendRequest
+
+                assertEquals(listOf(command), client.requests.map { it.command }, "Schema $schema")
+                job.cancel()
+            }
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `both answers of the server give the same sign-in methods`() = runTest {
+        val expected = listOf(
+            AuthProvider("builtin", "builtin", requiresRedirect = false),
+            AuthProvider("example--1", "oidc", requiresRedirect = true, supportsRemoteApp = true, name = "Example ID"),
+        )
+        val passwordForm = buildJsonObject {
+            put("provider_id", "builtin")
+            put("provider_type", "builtin")
+            put("requires_redirect", false)
+        }
+        val method = buildJsonObject {
+            put("provider_id", "example--1")
+            put("provider_type", "oidc")
+            put("name", "Example ID")
+            put("icon", "openid")
+            put("requires_redirect", true)
+            put("supports_remote_app", true)
+        }
+
+        assertEquals(
+            expected,
+            loadedProviders(directAwaitingAuth(schemaVersion = 144), JsonArray(listOf(passwordForm, method))),
+        )
+        assertEquals(
+            expected,
+            loadedProviders(directAwaitingAuth(schemaVersion = 145), signInOptions(true, signInMethod("example--1"))),
+        )
+    }
+
+    @Test
+    fun `an unavailable sign-in method does not show`() = runTest {
+        val options = signInOptions(true, signInMethod("example--1", available = false), signInMethod("example--2"))
+
+        assertEquals(
+            listOf("builtin", "example--2"),
+            loadedProviders(directAwaitingAuth(schemaVersion = 145), options).map { it.id },
+        )
+    }
+
+    @Test
+    fun `the password form hides when passwords are off and a method has a button`() = runTest {
+        val options = signInOptions(false, signInMethod("homeassistant"), signInMethod("example--1"))
+
+        listOf(directAwaitingAuth(schemaVersion = 145), remoteAwaitingAuth(schemaVersion = 145)).forEach {
+            assertEquals(listOf("homeassistant", "example--1"), loadedProviders(it, options).map { it.id })
+        }
+    }
+
+    @Test
+    fun `the password form stays when passwords are off and no method has a button`() = runTest {
+        val direct = directAwaitingAuth(schemaVersion = 145)
+        assertEquals(
+            listOf("builtin"),
+            loadedProviders(direct, signInOptions(false)).map { it.id },
+            "The server has no method",
+        )
+        assertEquals(
+            listOf("builtin"),
+            loadedProviders(direct, signInOptions(false, signInMethod("example--1", available = false))).map { it.id },
+            "The only method is not available",
+        )
+        assertEquals(
+            listOf("builtin", "example--1"),
+            loadedProviders(direct, signInOptions(false, signInMethod("example--1", requiresRedirect = false)))
+                .map { it.id },
+            "The app has no button for a method without a redirect",
+        )
+        assertEquals(
+            listOf("builtin"),
+            loadedProviders(
+                remoteAwaitingAuth(schemaVersion = 145),
+                signInOptions(false, signInMethod("example--1", supportsRemoteApp = false)),
+            ).map { it.id },
+            "The browser cannot come back over Remote Access",
+        )
+    }
+
+    private fun signInMethod(
+        id: String,
+        available: Boolean = true,
+        requiresRedirect: Boolean = true,
+        supportsRemoteApp: Boolean = true,
+    ) = buildJsonObject {
+        put("provider_id", id)
+        put("provider_type", if (id == "homeassistant") id else "oidc")
+        put("name", "Example ID")
+        put("icon", "openid")
+        put("requires_redirect", requiresRedirect)
+        put("available", available)
+        put("unavailable_reason", if (available) null else "idp_unreachable")
+        put("supports_remote_app", supportsRemoteApp)
+    }
+
+    private fun signInOptions(passwordEnabled: Boolean, vararg methods: JsonObject) = buildJsonObject {
+        put("methods", JsonArray(methods.toList()))
+        put("password_enabled", passwordEnabled)
+        put("auto_launch_provider_id", JsonNull)
+    }
+
+    private suspend fun loadedProviders(session: SessionState, result: JsonElement): List<AuthProvider> {
+        val client = StubServiceClient()
+        client.sessionState.value = session
+        client.respond = { Result.success(Answer(buildJsonObject { put("result", result) })) }
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        return try {
+            manager.getProviders().getOrThrow()
         } finally {
             manager.close()
         }

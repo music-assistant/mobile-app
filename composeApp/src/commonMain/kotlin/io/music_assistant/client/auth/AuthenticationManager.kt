@@ -7,9 +7,11 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AuthProvider
 import io.music_assistant.client.data.model.server.LoginResponse
 import io.music_assistant.client.data.model.server.OauthUrl
+import io.music_assistant.client.data.model.server.SignInOptions
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.supportsAppSignIn
 import io.music_assistant.client.data.model.server.supportsDirectAppSignIn
+import io.music_assistant.client.data.model.server.supportsSignInPolicy
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.PendingSignIn
@@ -241,7 +243,11 @@ class AuthenticationManager(
     override suspend fun getProviders(): Result<List<AuthProvider>> {
         return try {
             _authState.value = signInRefusal ?: AuthState.Loading
-            val response = serviceClient.sendRequest(Request.Auth.providers())
+            val session = serviceClient.sessionState.value as? SessionState.Connected
+            val hasPolicy = supportsSignInPolicy(session?.serverInfo?.schemaVersion)
+            val response = serviceClient.sendRequest(
+                if (hasPolicy) Request.Auth.signInMethods() else Request.Auth.providers(),
+            )
 
             response.exceptionOrNull()?.let { cause ->
                 // The transport dropped the request, so a reconnect follows and the
@@ -253,7 +259,12 @@ class AuthenticationManager(
                 return Result.failure(Exception(error))
             }
 
-            response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)?.let { providers ->
+            val loaded = if (hasPolicy) {
+                response.resultAs<SignInOptions>()?.let(::providersToShow)
+            } else {
+                response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)
+            }
+            loaded?.let { providers ->
                 _authState.value = signInRefusal ?: AuthState.ProvidersLoaded(providers)
                 Result.success(providers)
             } ?: run {
@@ -388,6 +399,14 @@ class AuthenticationManager(
         return !provider.requiresRedirect ||
             appRedirectTarget(provider) != null ||
             (provider.type == "homeassistant" && !serverInfo.externalUrl.isNullOrBlank())
+    }
+
+    /** The methods that work on this connection, after the password form if the policy shows it. */
+    private fun providersToShow(options: SignInOptions): List<AuthProvider> {
+        val methods = options.methods.filter { it.available && canSignIn(it) }
+        // Only a redirect method has a button. Without one, the form keeps the panel from being empty.
+        val showsPasswordForm = options.passwordEnabled || methods.none { it.requiresRedirect }
+        return if (showsPasswordForm) listOf(PASSWORD_PROVIDER) + methods else methods
     }
 
     override fun startOAuthFlow(oauthUrl: String): Result<Unit> {
@@ -704,5 +723,8 @@ class AuthenticationManager(
          * foreground reconnect, including its backoff, not just a readiness check.
          */
         const val OAUTH_TOKEN_WAIT_MS = 20_000L
+
+        /** The username and password form, as `auth/providers` lists it. */
+        val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
     }
 }

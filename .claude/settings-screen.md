@@ -165,8 +165,14 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 
 - The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
   ("Home Assistant"). Under the tabs, it shows a "Sign in with {name}" button for each other provider with
-  `requires_redirect`, in the order of the server. The server leaves out a method that is not available.
+  `requires_redirect`, in the order of the server. A method that is not available has no button.
   While the provider list is empty, the panel shows a Retry button.
+- `AuthenticationManager.getProviders` loads the list from `auth/signin_methods` if the server schema is
+  `SIGN_IN_POLICY_MIN_SCHEMA` (145) or higher, and from `auth/providers` on an older server.
+- `auth/signin_methods` also gives the sign-in policy. If `password_enabled` is false, only administrators
+  can sign in with a password, and the panel does not show the Music Assistant tab. The tab stays if no other
+  method has a button on this connection. An older server has no policy, so the tab always shows.
+- The app does not open a method by itself. It ignores `auto_launch_provider_id`.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state. A refused browser sign-in stays after a retry and a
   reconnect (`signInRefusal`), because a return to the app reconnects.
@@ -201,7 +207,7 @@ The app uses the second form (`AuthenticationManager.appRedirectTarget`) in thes
 
 - Direct connection: the server schema is `DIRECT_APP_SIGN_IN_MIN_SCHEMA` (142) or higher.
 - Remote Access: the server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`), and
-  `auth/providers` sets `supports_remote_app` for the provider.
+  the server sets `supports_remote_app` for the provider.
 
 Over Remote Access, the app hides a redirect provider if the browser cannot come back. The browser can come back
 if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.

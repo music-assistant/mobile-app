@@ -18,3 +18,9 @@ const val DIRECT_APP_SIGN_IN_MIN_SCHEMA = 142
 
 fun supportsDirectAppSignIn(schemaVersion: Int?): Boolean =
     schemaVersion != null && schemaVersion >= DIRECT_APP_SIGN_IN_MIN_SCHEMA
+
+/** First server API schema with `auth/signin_methods`: the sign-in methods and the sign-in policy. */
+const val SIGN_IN_POLICY_MIN_SCHEMA = 145
+
+fun supportsSignInPolicy(schemaVersion: Int?): Boolean =
+    schemaVersion != null && schemaVersion >= SIGN_IN_POLICY_MIN_SCHEMA

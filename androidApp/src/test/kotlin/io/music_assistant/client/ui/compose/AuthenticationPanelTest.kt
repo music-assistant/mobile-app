@@ -24,6 +24,7 @@ import musicassistantclient.composeapp.generated.resources.auth_authorize_ha
 import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
 import musicassistantclient.composeapp.generated.resources.auth_login
 import musicassistantclient.composeapp.generated.resources.auth_sign_in_with
+import musicassistantclient.composeapp.generated.resources.auth_username
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,6 +61,16 @@ class AuthenticationPanelTest {
         composeTestRule.onNodeWithText("Home Assistant").performClick()
         composeTestRule.onNodeWithText(Res.string.auth_authorize_ha.get()).assertIsDisplayed()
         composeTestRule.onNodeWithText(first).assertIsDisplayed()
+    }
+
+    @Test
+    fun `without the password provider only the sign-in buttons show`() {
+        setPanel(AuthProvider("example--1", "oidc", requiresRedirect = true, name = "Example ID"))
+
+        composeTestRule.onNodeWithText(Res.string.auth_sign_in_with.get("Example ID")).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Music Assistant").assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.auth_username.get()).assertDoesNotExist()
+        composeTestRule.onNodeWithText(Res.string.auth_login.get()).assertDoesNotExist()
     }
 
     @Test

@@ -31,7 +31,7 @@ After you connect, the app asks you to sign in. Select one of these methods:
 | **Home Assistant** | Tap **Authorize with Home Assistant** to sign in with Home Assistant. The Home Assistant user must have a link to the Music Assistant server. |
 | Another sign-in method | Tap **Sign in with ...** to sign in with an identity provider that is set up on the server. Each method has its own button. A method shows only if it also works from outside your home network. |
 
-The **Home Assistant** tab shows only if the server offers Home Assistant sign-in.
+The **Home Assistant** tab shows only if the server offers Home Assistant sign-in. The **Music Assistant** tab does not show if an administrator turned off password sign-in and another sign-in method is available.
 
 ![Sign in with Music Assistant credentials](screenshots/connection-to-server-webrtc/sign-in-ma-user.jpeg)
 ![Sign in using Home Assistant](screenshots/connection-to-server-webrtc/sign-in-using-ha.jpeg)
