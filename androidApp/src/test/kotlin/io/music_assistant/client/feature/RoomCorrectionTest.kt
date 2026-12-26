@@ -142,7 +142,8 @@ class RoomCorrectionTest {
             .tap("Whole room")
             .tap("Start measuring")
             .tap("Got it")
-            .tap("My microphone is somewhere else, skip")
+            .tap("My microphone is somewhere else")
+            .tap("My phone's microphone is not at the bottom")
             .assertShows("Set the test volume")
     }
 

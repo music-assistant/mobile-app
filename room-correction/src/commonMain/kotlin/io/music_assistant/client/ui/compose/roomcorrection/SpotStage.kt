@@ -21,6 +21,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_pilot_note
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_continue_note
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_ready
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_ready_mic
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Stage { READY, COUNTDOWN, PLAYING, DONE }
@@ -41,7 +42,13 @@ internal fun SpotStage(session: RoomCorrectionSession, countdown: Int?) {
         variants = listOf(
             {
                 Text(
-                    stringResource(Res.string.room_correction_spot_ready),
+                    stringResource(
+                        if (session.calibration == null) {
+                            Res.string.room_correction_spot_ready
+                        } else {
+                            Res.string.room_correction_spot_ready_mic
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

@@ -11,6 +11,8 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import io.music_assistant.client.data.roomcorrection.CaptureState
 import io.music_assistant.client.data.roomcorrection.CommandError
+import io.music_assistant.client.data.roomcorrection.MIC_ROUTE_CHANGED_FAILURE
+import io.music_assistant.client.data.roomcorrection.Recording
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionCapture
 import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
@@ -90,8 +92,9 @@ internal class RoomCorrectionViewModel(
                 settingVolume,
                 naming,
                 intro,
-                preparing = !prepared && phoneAtBottom,
+                preparing = !prepared && measuringWith != Microphone.PHONE_ELSEWHERE,
                 changingSound = changingSound,
+                calibrated = measuringWith == Microphone.CALIBRATED,
             )
 
         /** The phone's own microphone at its bottom measures, so the phone is held upside down. */
@@ -103,13 +106,20 @@ internal class RoomCorrectionViewModel(
         /** The session this screen records for: only on a page that records and while the app is in front. */
         val recordingFor: String?
             get() = session?.sessionId?.takeIf { page.microphone && foreground && !yielded && !remote && !returning }
+
+        /** A session with a calibration, or one about to get it, records only from a connected microphone. */
+        internal val recording: Recording?
+            get() = recordingFor?.let { sessionId ->
+                val calibrated = measuringWith == Microphone.CALIBRATED || session?.calibration != null
+                Recording(sessionId, calibrated = calibrated)
+            }
     }
 
     private val _state = MutableStateFlow(State(remote = apiClient.sessionState.value.remote == true))
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** The phone's own microphone at its bottom or elsewhere. */
-    enum class Microphone { PHONE_BOTTOM, PHONE_ELSEWHERE }
+    /** The phone's own microphone at its bottom or elsewhere, or a calibrated microphone connected to it. */
+    enum class Microphone { PHONE_BOTTOM, PHONE_ELSEWHERE, CALIBRATED }
 
     private val microphone = capture(scope)
 
@@ -127,7 +137,11 @@ internal class RoomCorrectionViewModel(
     private var onCountdownCancel: () -> Unit = {}
     private var countdownGoesOn: CountdownRule = { _, _ -> true }
     private var closed = false
+    private var routeRetries = 0
     private var adjustedFrom: RoomCorrectionSession.CorrectionResult? = null
+
+    // The microphone that measured before another device set a calibration.
+    private var replacedMicrophone: Microphone? = null
 
     // The session of another device that a link opened here.
     private var joined: String? = null
@@ -158,12 +172,21 @@ internal class RoomCorrectionViewModel(
             apiClient.isReadyForCommands.filter { it }.collect { loadOpen() }
         }
         scope.launch {
-            state.map { it.recordingFor }.distinctUntilChanged().collect { sessionId ->
-                sessionId?.let(microphone::open) ?: microphone.close()
-            }
+            // The calibration step waits for a microphone to be connected.
+            state.map { it.recording to (it.page == Page.CALIBRATION) }.distinctUntilChanged()
+                .collect { (recording, waits) ->
+                    recording?.let { microphone.open(it, waitForMicrophone = waits) } ?: microphone.close()
+                }
         }
         scope.launch {
             microphone.state.collect { capture ->
+                // Connecting the microphone is what the calibration step waits for.
+                val calibrating = state.value.page == Page.CALIBRATION
+                if (capture.failure == MIC_ROUTE_CHANGED_FAILURE && calibrating && routeRetries < ROUTE_RETRIES) {
+                    routeRetries++
+                    microphone.reconnect()
+                    return@collect
+                }
                 val takenOver = capture.failure == TAKEN_OVER_FAILURE
                 _state.update { it.copy(microphone = capture, yielded = it.yielded || takenOver) }
             }
@@ -212,8 +235,29 @@ internal class RoomCorrectionViewModel(
         }
     }
 
+    /** The microphone that measures. Any other microphone takes the calibration off the session. */
     fun chooseMicrophone(microphone: Microphone) {
+        replacedMicrophone = null
         _state.update { it.copy(measuringWith = microphone) }
+        if (microphone == Microphone.CALIBRATED || state.value.session?.calibration == null) return
+        scope.launch {
+            // A command on its way would make this one a no-op.
+            state.first { !it.busy }
+            val session = state.value.session ?: return@launch
+            send(Request.RoomCorrection.setCalibration(session.sessionId, null), onError = {
+                // The session kept its calibration, which needs that microphone.
+                _state.update {
+                    if (it.session?.calibration != null) it.copy(measuringWith = Microphone.CALIBRATED) else it
+                }
+            })
+        }
+    }
+
+    /** Goes on to the volume step once the session has a calibration file and a connected microphone records. */
+    fun calibratedMicrophoneReady() {
+        val current = state.value
+        if (current.session?.calibration == null || !current.microphone.connectedRecords) return
+        _state.update { it.copy(prepared = true) }
     }
 
     fun selectMode(mode: String) {
@@ -419,6 +463,7 @@ internal class RoomCorrectionViewModel(
 
     /** Opens the microphone again after it failed, also when that takes it back from another phone. */
     fun reconnectMicrophone() {
+        routeRetries = 0
         when {
             state.value.yielded -> _state.update { it.copy(yielded = false) }
             state.value.returning -> checkCaptureOnReturn()
@@ -552,6 +597,9 @@ internal class RoomCorrectionViewModel(
             return
         }
         adjustedFrom = null
+        routeRetries = 0
+        // A measurement on its way skips the choice, so it needs a microphone when the calibration goes.
+        replacedMicrophone = Microphone.PHONE_BOTTOM.takeIf { session.calibration != null && session.underway }
         _state.update {
             it.copy(
                 open = null,
@@ -560,7 +608,8 @@ internal class RoomCorrectionViewModel(
                 intro = false,
                 prepared = false,
                 mono = false,
-                measuringWith = Microphone.PHONE_BOTTOM,
+                // The server goes on with the calibration it has, which needs that microphone.
+                measuringWith = if (session.calibration != null) Microphone.CALIBRATED else Microphone.PHONE_BOTTOM,
                 settingVolume = false,
                 interrupted = false,
                 yielded = false,
@@ -636,11 +685,26 @@ internal class RoomCorrectionViewModel(
         if (recording && recorded) {
             _spotRecorded.tryEmit(Unit)
         }
+        val sameSession = before?.sessionId == session.sessionId
+        val measuringWith = when {
+            // Another device set a calibration, which needs its microphone here too.
+            sameSession && before?.calibration == null && session.calibration != null -> {
+                if (state.value.measuringWith != Microphone.CALIBRATED) replacedMicrophone = state.value.measuringWith
+                Microphone.CALIBRATED
+            }
+            // It took the calibration off again, so the microphone from before measures.
+            sameSession && before?.calibration != null && session.calibration == null ->
+                replacedMicrophone.also { replacedMicrophone = null } ?: state.value.measuringWith
+            else -> state.value.measuringWith
+        }
+        // A calibrated microphone without a calibration is still a choice to finish.
+        val choosing = measuringWith == Microphone.CALIBRATED && session.calibration == null
         _state.update { current ->
             current.copy(
                 session = session,
+                measuringWith = measuringWith,
                 settingVolume = current.settingVolume && session.canSetVolume,
-                prepared = current.prepared || session.underway,
+                prepared = !choosing && (current.prepared || session.underway),
                 countdown = current.countdown?.takeIf { current.session?.let { countdownGoesOn(it, session) } == true },
             )
         }
@@ -794,6 +858,7 @@ internal class RoomCorrectionViewModel(
         private const val CAPTURE_CLOSING_MS = 1000L
         private const val CAPTURE_CHECK_ATTEMPTS = 3
         private const val CAPTURE_CHECK_RETRY_MS = 1000L
+        private const val ROUTE_RETRIES = 3
 
         /** The states in which the server records what the microphone sends. */
         private val RECORDING_STATES =

@@ -55,6 +55,7 @@ The app saves a small amount of configuration and cache data in your device's st
 - **Playback and queue commands** (play/pause, seek, volume, add/remove/reorder, favourite, mark played, etc.);
 - Your **playback preferences** (shuffle, repeat, playback speed, audio settings);
 - While you measure a room for room correction: the **sound your microphone records** and the **model name of your phone**. The server analyses the sound to work out the correction and does not keep it. During a measurement, the app also reads the motion sensor to check whether you hold the phone upside down. These readings stay on your phone.
+- When you measure with a calibrated microphone: the **calibration file** you add. Your server keeps it for your next measurement until you remove it.
 
 This server is **yours**. We don't operate it and we don't receive any of this data.
 
@@ -84,7 +85,7 @@ If you tap an external link — such as **"Learn More"** (which opens `music-ass
 
 - ❌ Analytics or usage statistics
 - ❌ Location data
-- ❌ Contacts, calendars, photos, or files
+- ❌ Contacts, calendars, photos, or files, except a microphone calibration file that you add yourself
 - ❌ Microphone audio, except a spoken announcement that you send yourself or a room measurement that you start (see below)
 - ❌ Advertising identifiers
 - ❌ Any personal profile about you

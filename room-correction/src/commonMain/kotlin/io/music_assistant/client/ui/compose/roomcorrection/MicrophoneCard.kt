@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.roomcorrection.BUILT_IN_MIC_FAILURE
 import io.music_assistant.client.data.roomcorrection.MIC_INTERRUPTED_FAILURE
 import io.music_assistant.client.data.roomcorrection.MIC_ROUTE_CHANGED_FAILURE
 import io.music_assistant.client.data.roomcorrection.NOT_ALLOWED_REASON
@@ -27,6 +28,7 @@ import io.music_assistant.client.data.roomcorrection.TAKEN_OVER_FAILURE
 import io.music_assistant.client.data.roomcorrection.TOO_MANY_CLIENTS_REASON
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_microphone_background
+import musicassistantclient.room_correction.generated.resources.room_correction_microphone_built_in
 import musicassistantclient.room_correction.generated.resources.room_correction_microphone_interrupted
 import musicassistantclient.room_correction.generated.resources.room_correction_microphone_level
 import musicassistantclient.room_correction.generated.resources.room_correction_microphone_lost
@@ -112,6 +114,7 @@ private val MICROPHONE_FAILURES: Map<String?, StringResource> = mapOf(
     TAKEN_OVER_FAILURE to Res.string.room_correction_microphone_taken_over,
     TOO_MANY_CLIENTS_REASON to Res.string.room_correction_microphone_too_many,
     NOT_ALLOWED_REASON to Res.string.room_correction_no_permission,
+    BUILT_IN_MIC_FAILURE to Res.string.room_correction_microphone_built_in,
 )
 
 /** Failures that trying again does not get past. */
