@@ -9,7 +9,7 @@ Your room changes how your speakers sound. Room correction measures this with th
 The room correction page of a player lists its saved corrections.
 
 - Select a correction to play it, or select **Off** to play without correction.
-- Open the menu of a correction to rename it or delete it.
+- Open the menu of a correction to rename it, delete it or adjust it.
 - While the player is grouped, its room correction is paused. It comes back when you ungroup the player.
 
 ## Measure Your Room
@@ -36,4 +36,8 @@ Before you save a result, tap **Adjust the sound** to change the character, the 
 
 ### A Measurement That Is Still Open
 
-Leaving the room correction page ends a measurement. If the system closes the app while it is in the background, the measurement stays open on the server, and so does a measurement that another device started. When you open the room correction page of the player again, it offers to continue the measurement or to stop it. An unsaved result stays until you save or discard it.
+Leaving the room correction page ends a measurement. If the system closes the app while it is in the background, the measurement stays open on the server, and so does a measurement that another device started. When you open the room correction page of the player again, it offers to continue the measurement or to stop it. An unsaved result stays until you save or discard it. If the system closes the app while you adjust a saved correction, your changes stay open in the same way.
+
+## Adjust a Saved Correction
+
+Open the menu of a saved correction, then tap **Adjust**. Change the sound or the advanced settings, then tap **Save changes**. If you leave without saving, the correction stays as it was.

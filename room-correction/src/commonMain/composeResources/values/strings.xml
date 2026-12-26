@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="room_correction_action">Room correction</string>
+  <string name="room_correction_adjust">Adjust</string>
   <string name="room_correction_adjust_sound">Adjust the sound</string>
   <plurals name="room_correction_advanced_changed">
     <item quantity="one">%1$d changed</item>
@@ -49,7 +50,9 @@
   <string name="room_correction_dip_lift_hint">Fills wide dips a little more.</string>
   <string name="room_correction_discard">Discard</string>
   <string name="room_correction_discard_text">You have to measure again to get it back.</string>
+  <string name="room_correction_discard_text_adjust">The saved correction stays as it is.</string>
   <string name="room_correction_discard_title">Discard this measurement?</string>
+  <string name="room_correction_discard_title_adjust">Discard the changes?</string>
   <string name="room_correction_done">Done</string>
   <string name="room_correction_empty">No correction yet.</string>
   <string name="room_correction_error_analysis_failed">Something went wrong while working out the result.</string>
@@ -57,15 +60,19 @@
   <string name="room_correction_error_connection">No connection to the server. Try again when the app is connected.</string>
   <string name="room_correction_error_grouped_player">This speaker plays in a group. Ungroup it first.</string>
   <string name="room_correction_error_idle_closed">The measurement closed after a long time without activity.</string>
+  <string name="room_correction_error_idle_closed_adjust">Adjusting closed after a long time without activity.</string>
   <string name="room_correction_error_invalid_state">That step is not possible right now. Wait for the current step to end.</string>
+  <string name="room_correction_error_invalid_state_adjust">This speaker is being measured right now. Finish or stop that first.</string>
   <string name="room_correction_error_no_capture">The microphone is not connected yet. Wait a moment, then try again.</string>
   <string name="room_correction_error_no_volume_control">This speaker has no volume control, so the test tones cannot play at a safe level.</string>
+  <string name="room_correction_error_not_adjustable">This room correction can no longer be adjusted. Measure again to adjust it.</string>
   <string name="room_correction_error_playback_failed">The speaker did not play the test tones. Check that it is on, then measure this step again.</string>
   <string name="room_correction_error_replaced">Another device started or reopened a measurement for this speaker.</string>
   <string name="room_correction_error_too_few_spots">None of the spots could be used. Measure again.</string>
   <string name="room_correction_error_unknown">Something went wrong. Try again.</string>
   <string name="room_correction_error_unknown_profile">This room correction was deleted.</string>
   <string name="room_correction_error_unknown_session">This measurement is no longer available.</string>
+  <string name="room_correction_error_unsaved_result">This speaker has an unsaved measurement. Continue or discard it first.</string>
   <string name="room_correction_finish">Finish now</string>
   <plurals name="room_correction_finish_confirm_text">
     <item quantity="one">The correction still works, but it is less accurate than with %1$d spot.</item>
@@ -213,6 +220,7 @@
   <string name="room_correction_replace_text">This speaker already has a measurement or an unsaved result. Starting a new one ends it.</string>
   <string name="room_correction_replace_title">Start a new measurement?</string>
   <string name="room_correction_replace_unsaved_text">Starting a new measurement discards the unsaved one.</string>
+  <string name="room_correction_replace_unsaved_text_adjust">A saved correction is being adjusted. Starting a new measurement discards the unsaved changes.</string>
   <string name="room_correction_respect_speaker_bass">Leave the speaker's own bass alone</string>
   <string name="room_correction_respect_speaker_bass_hint">Does not fight what the speaker does on purpose.</string>
   <string name="room_correction_result_title">The correction is ready</string>
@@ -221,6 +229,7 @@
   <string name="room_correction_room_noise_level">%1$d dB</string>
   <string name="room_correction_save">Save</string>
   <string name="room_correction_save_and_use">Save and use</string>
+  <string name="room_correction_save_changes">Save changes</string>
   <string name="room_correction_save_it">Sounds good, save it</string>
   <string name="room_correction_shelf_db">%1$s dB</string>
   <string name="room_correction_skip">Skip this spot</string>
@@ -270,6 +279,7 @@
   <string name="room_correction_stop_confirm_title">Stop measuring?</string>
   <string name="room_correction_stopped_elsewhere">Stopped on another device.</string>
   <string name="room_correction_stopped_title">Measurement stopped</string>
+  <string name="room_correction_stopped_title_adjust">Adjusting stopped</string>
   <string name="room_correction_switched">This is what you hear now.</string>
   <string name="room_correction_switching">Switching. Some speakers take a few seconds to change.</string>
   <string name="room_correction_test_volume">Test volume</string>
@@ -283,8 +293,10 @@
   <string name="room_correction_treble">Treble</string>
   <string name="room_correction_try_again">Try again</string>
   <string name="room_correction_under_a_minute_left">Less than a minute left</string>
-  <string name="room_correction_unsaved_text">Continue to save it, or discard it.</string>
+  <string name="room_correction_unsaved_from_text">The measurement from %1$s is not saved yet. Continue to compare and save it, or discard it.</string>
+  <string name="room_correction_unsaved_text_adjust">A saved correction was being adjusted. Continue, or discard the adjustment.</string>
   <string name="room_correction_unsaved_title">Unsaved measurement</string>
+  <string name="room_correction_unsaved_title_adjust">Unsaved changes</string>
   <string name="room_correction_update_app">This measurement needs a newer version of the app. Update the app.</string>
   <string name="room_correction_update_server">Your server does not have this yet. Update it.</string>
   <string name="room_correction_updating">Updating. Some speakers take a few seconds to change.</string>

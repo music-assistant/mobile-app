@@ -1464,7 +1464,13 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        /** [name] null lets the server name the profile by date. */
+        /** Opens the saved profile [profileId] as a session with its result, which saving changes in place. */
+        fun editProfile(profileId: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_EDIT,
+            args = buildJsonObject { put("profile_id", JsonPrimitive(profileId)) },
+        )
+
+        /** [name] null lets the server name the profile by date and keeps the name of an edited profile. */
         fun saveProfile(sessionId: String, variant: String, name: String?) = command(
             name = APICommands.ROOM_CORRECTION_PROFILES_SAVE,
             args = buildJsonObject {

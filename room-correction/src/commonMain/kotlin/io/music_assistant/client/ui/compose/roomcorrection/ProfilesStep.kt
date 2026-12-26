@@ -57,7 +57,10 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_update_server
 import org.jetbrains.compose.resources.stringResource
 
-/** Off or one of the player's saved corrections. [actions] are pinned below the list and [header] shows above it. */
+/**
+ * Off or one of the player's saved corrections. [actions] are pinned below the list, [header] shows above it and
+ * [profileOptions] adds entries to the menu of a correction.
+ */
 @Composable
 internal fun ProfilesStep(
     state: RoomCorrectionProfilesViewModel.State,
@@ -65,6 +68,7 @@ internal fun ProfilesStep(
     viewModel: RoomCorrectionProfilesViewModel,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     header: @Composable ColumnScope.() -> Unit = {},
+    profileOptions: @Composable (RoomCorrectionProfile) -> List<OverflowMenuOption> = { emptyList() },
 ) {
     val profiles = state.profiles.takeIf { state.loaded }
     val loadError = state.loadError ?: state.settingError
@@ -104,7 +108,7 @@ internal fun ProfilesStep(
                         NoticeTone.WARNING,
                     )
                 }
-                ProfileList(state, profiles, viewModel)
+                ProfileList(state, profiles, viewModel, profileOptions)
             }
         }
     }
@@ -115,6 +119,7 @@ private fun ProfileList(
     state: RoomCorrectionProfilesViewModel.State,
     profiles: List<RoomCorrectionProfile>,
     viewModel: RoomCorrectionProfilesViewModel,
+    profileOptions: @Composable (RoomCorrectionProfile) -> List<OverflowMenuOption>,
 ) {
     var renaming by remember { mutableStateOf<RoomCorrectionProfile?>(null) }
     var deleting by remember { mutableStateOf<RoomCorrectionProfile?>(null) }
@@ -131,7 +136,7 @@ private fun ProfileList(
                     selected = state.active?.profileId == profile.profileId,
                     menu = {
                         OverflowMenuButton(
-                            options = listOf(
+                            options = profileOptions(profile) + listOf(
                                 OverflowMenuOption(stringResource(Res.string.room_correction_rename)) {
                                     renaming = profile
                                 },

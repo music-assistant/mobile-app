@@ -202,6 +202,7 @@ object APICommands {
     const val ROOM_CORRECTION_SESSION_PREVIEW = "room_correction/session/preview"
     const val ROOM_CORRECTION_SESSION_DESIGN = "room_correction/session/design"
     const val ROOM_CORRECTION_PROFILES_SAVE = "room_correction/profiles/save"
+    const val ROOM_CORRECTION_PROFILES_EDIT = "room_correction/profiles/edit"
     const val ROOM_CORRECTION_PROFILES_LIST = "room_correction/profiles/list"
     const val ROOM_CORRECTION_PROFILES_RENAME = "room_correction/profiles/rename"
     const val ROOM_CORRECTION_PROFILES_DELETE = "room_correction/profiles/delete"
