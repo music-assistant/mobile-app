@@ -110,6 +110,9 @@ class FakeServiceClient : ServiceClient {
     /** The measurement that is still open on the server, which the app offers to continue. */
     var openRoomCorrectionSession: RoomCorrectionSession? = null
 
+    /** The queries searched so far. */
+    val searchQueries = mutableListOf<String>()
+
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
@@ -283,6 +286,7 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.MUSIC_SEARCH -> {
+                searchQueries += request.getArg("search_query")
                 val mediaTypes =
                     (request.args!!["media_types"] as JsonArray).map { (it as JsonPrimitive).content }
                 val libraryOnly = request.getArgOrNull("library_only") == "true" ||
@@ -602,6 +606,15 @@ class FakeServiceClient : ServiceClient {
                 Result.success(Answer(JsonObject(emptyMap())))
             }
 
+            APICommands.playersCmd("stop") -> {
+                val playerId = request.getArg("player_id")
+                updatePlayer({ it.playerId == playerId }) {
+                    it.copy(state = PlayerState.IDLE)
+                }
+
+                Result.success(Answer(JsonObject(emptyMap())))
+            }
+
             APICommands.PLAYERS_SLEEP_TIMER_SET -> {
                 val playerId = request.getArg("player_id")
                 val seconds = request.getArg("seconds").toInt()
@@ -757,6 +770,20 @@ class FakeServiceClient : ServiceClient {
                 } else {
                     open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
                 }
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW -> {
+                val session = checkNotNull(openRoomCorrectionSession)
+                    .copy(preview = request.getArgOrNull("variant"))
                 openRoomCorrectionSession = session
                 emitEvent(
                     RoomCorrectionSessionUpdatedEvent(
@@ -1177,6 +1204,11 @@ class FakeServiceClient : ServiceClient {
     /** Plays [track] on [player] from the server side, for example when a track ends. */
     fun playOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
         play(requireNotNull(player.activeSource), listOf(track))
+    }
+
+    /** Tells the app that the player with the id of [player] is now [player], for example when it is switched off. */
+    fun changeOnServer(player: ServerPlayer) = runBlocking {
+        updatePlayer({ it.playerId == player.playerId }) { player }
     }
 
     /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */

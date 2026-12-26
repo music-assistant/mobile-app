@@ -7,14 +7,18 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
+import io.music_assistant.client.data.model.server.PlayerFeature
+import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.CorrectionResult
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Issue
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Spot
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.model.server.roomcorrection.STANDARD_VARIANT
 import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
@@ -22,8 +26,11 @@ import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.ExpandedPlayerPage
+import io.music_assistant.client.support.pages.RoomCorrectionPage
 import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +38,7 @@ import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = Qualifiers.MEDIUM_PHONE)
@@ -43,6 +51,7 @@ class RoomCorrectionTest {
 
     private val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
     private val player = ServerPlayerFixtures.player()
+        .copy(volumeLevel = 20f, supportedFeatures = listOf(PlayerFeature.VOLUME_SET))
 
     @Before
     fun addPlayer() {
@@ -202,6 +211,117 @@ class RoomCorrectionTest {
             .tap("Continue")
             .scrollAndTap("Measure again")
             .assertShows("Go back to spot 1 and measure it again.")
+    }
+
+    @Test
+    fun `the music for a result is searched once the query is submitted`() {
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(track)
+
+        openResult()
+            .tap("Choose music")
+            .typeQuery(track.name.dropLast(1))
+            .typeQuery(track.name.takeLast(1))
+            .submitQuery(track.name)
+            .assertListed(track.name)
+
+        assertEquals(listOf(track.name), serviceClient.searchQueries)
+    }
+
+    @Test
+    fun `a query that was not submitted is not searched when the music picker opens again`() {
+        openResult()
+            .tap("Choose music")
+            .typeQuery("Unfinished")
+            .closeSheet()
+            .tap("Choose music")
+            .submitQuery("Unfinished")
+
+        composeTestRule.waitUntil("the submitted query is searched") { serviceClient.searchQueries.isNotEmpty() }
+        assertEquals(listOf("Unfinished"), serviceClient.searchQueries)
+    }
+
+    @Test
+    fun `a recent search in the music picker fills the search field and runs again`() {
+        val track = ServerMediaItemFixtures.track(name = "Onion")
+        serviceClient.addItems(track)
+        serviceClient.setPreference("search.recent", JsonArray(listOf(JsonPrimitive("onio"))))
+
+        openResult()
+            .tap("Choose music")
+            .tap("onio")
+            .assertListed(track.name)
+            .submitQuery("onio")
+    }
+
+    @Test
+    fun `a search that finds the same track twice lists both`() {
+        val track = ServerMediaItemFixtures.track()
+        serviceClient.addItems(track, track.copy(name = "${track.name} (live)"))
+
+        openResult()
+            .tap("Choose music")
+            .typeQuery(track.name)
+            .submitQuery(track.name)
+            .assertListed(track.name)
+            .assertListed("${track.name} (live)")
+    }
+
+    @Test
+    fun `the chosen player volume stays while the player has not reported it yet`() {
+        openResult().assertVolume(20).setVolume(60).assertVolume(60)
+    }
+
+    @Test
+    fun `the player volume cannot be changed while the player is off`() {
+        val page = openResult().assertVolume(20)
+        val features = player.supportedFeatures + PlayerFeature.POWER
+
+        serviceClient.changeOnServer(
+            player.copy(supportedFeatures = features, powerControl = "native", powered = false),
+        )
+
+        page.assertVolumeDisabled()
+    }
+
+    @Test
+    fun `an unknown player volume is not shown as zero`() {
+        val page = openResult().assertVolume(20)
+
+        serviceClient.changeOnServer(player.copy(volumeLevel = null))
+
+        page.assertVolumeDisabled().assertNotShown("0")
+    }
+
+    @Test
+    fun `radio that plays for a result is stopped instead of paused`() {
+        val page = openResult()
+        serviceClient.playOnServer(player, ServerMediaItemFixtures.radio())
+
+        page.scrollAndTapIcon("Stop")
+
+        composeTestRule.waitUntil("the radio stopped") { serviceClient.getState(player.playerId) == PlayerState.IDLE }
+    }
+
+    @Test
+    fun `the note about a quieter correction stays while the preview plays without it`() {
+        val note = "Your music plays a little quieter than before."
+        openResult(CorrectionResult(quieterDb = mapOf(STANDARD_VARIANT to 3.0)))
+            .scrollAndAssertShows(note)
+            .scrollAndTap("Off")
+            .assertPlays("Off")
+            .scrollAndAssertShows(note)
+    }
+
+    /** Continues the open [result] of a measurement. */
+    private fun openResult(result: CorrectionResult = CorrectionResult()): RoomCorrectionPage {
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.RESULT,
+            result = result,
+        )
+        return expandPlayer().openRoomCorrection().tap("Continue")
     }
 
     private fun expandPlayer(): ExpandedPlayerPage =

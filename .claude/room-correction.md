@@ -15,8 +15,8 @@ feature is in the `:room-correction` module.
 | `RoomCorrectionPlayers` | `AppRoomCorrectionPlayers` | Name and group state of the listed players |
 | `CaptureSocket` | `AppCaptureSocket` | WebSocket that takes the microphone, on the client of the announcements |
 
-- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen` and
-  `roomCorrectionMenuEntry`. All other declarations are `internal`.
+- The public API is `roomCorrectionModule` (Koin), the ports, `RoomCorrectionScreen`, `roomCorrectionMenuEntry` and
+  `FieldLabel`, which the player controls of the app use on the result page. All other declarations are `internal`.
 - `RoomCorrectionScreen` is a page of the top level back stack (`Nav.RoomCorrection`). Its view models live
   with its entry of the back stack.
 
@@ -57,8 +57,19 @@ sends the commands.
   open measurement continues on a remote connection only once the server computes its result.
 - The user holds the phone upside down, because its measuring microphone is at the bottom. `TurnableContent`
   turns the steps with the phone, and `Modifier.turnedOver` turns the dialogs.
-- When the user leaves the page, the measurement ends. A result stays unsaved on the server. The server answers these commands after the page clears
-  its view models. So the view model runs its work in a scope of its own, which ends after the answers.
+- When the user leaves the page, the measurement ends. An unsaved result stays on the server. The server answers
+  the commands of leaving after the page clears its view models. So the view model runs its work in a scope of its
+  own, which ends after the answers.
+
+## Result
+
+- `ResultPreview` plays the result with its correction or without it (`session/preview`). It sends one preview at
+  a time, and a newer choice replaces one that waits. Until the server answers its own previews, it ignores the
+  older ones that the events report.
+- When the user leaves a result, its preview ends. When the user continues it, the selected version plays again,
+  but not on a grouped player.
+- The music and the volume on the result page come from the app, through the `playerControls` slot of
+  `RoomCorrectionScreen` (`RoomCorrectionPlayerControls`).
 
 ## Capture
 

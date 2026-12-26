@@ -22,7 +22,7 @@ The server needs a direct connection to the app to measure. Measuring does not w
 4. Start the noise and set the test volume until the microphone hears the speaker well.
 5. The microphone check makes sure that the room is quiet enough and that the speaker plays the test tones.
 6. Hold the phone at each spot that the app shows. The phone vibrates when a spot is recorded.
-7. When the result is ready, save it.
+7. When the result is ready, listen to it with your own music. Then save it.
 
 Measuring takes about 5 to 10 minutes. Keep the room quiet while the test tones play.
 
