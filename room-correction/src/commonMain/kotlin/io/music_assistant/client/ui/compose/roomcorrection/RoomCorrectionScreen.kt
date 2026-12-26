@@ -1,9 +1,14 @@
 package io.music_assistant.client.ui.compose.roomcorrection
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -11,24 +16,67 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.ui.utils.KeepScreenOn
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.rememberToastState
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_action
+import musicassistantclient.room_correction.generated.resources.room_correction_replace
+import musicassistantclient.room_correction.generated.resources.room_correction_replace_text
+import musicassistantclient.room_correction.generated.resources.room_correction_replace_title
+import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
+import musicassistantclient.room_correction.generated.resources.room_correction_step_volume
+import musicassistantclient.room_correction.generated.resources.room_correction_stop
+import musicassistantclient.room_correction.generated.resources.room_correction_stop_confirm_text
+import musicassistantclient.room_correction.generated.resources.room_correction_stop_confirm_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+/** Room correction of one player: its saved corrections, and the steps of a measurement. */
 @Composable
 public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: () -> Unit) {
+    val viewModel = koinViewModel<RoomCorrectionViewModel> { parametersOf(playerId) }
     val profilesViewModel = koinViewModel<RoomCorrectionProfilesViewModel> { parametersOf(playerId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.state.collectAsStateWithLifecycle()
+    val session = state.session
+    val page = state.page
+    var confirmStop by remember { mutableStateOf(false) }
     val toastState = rememberToastState()
-    val error = profilesState.error?.let { errorText(it) }
-    LaunchedEffect(error) { error?.let { toastState.showToast(it, ToastDuration.LONG) } }
+    // Each shows on its own, because the error of a measurement stays until the next command.
+    val measurementError = state.error?.let { errorText(it) }
+    LaunchedEffect(measurementError) { measurementError?.let { toastState.showToast(it, ToastDuration.LONG) } }
+    val profilesError = profilesState.error?.let { errorText(it) }
+    LaunchedEffect(profilesError) { profilesError?.let { toastState.showToast(it, ToastDuration.LONG) } }
+
+    LifecycleStartEffect(viewModel) {
+        viewModel.setForeground(true)
+        onStopOrDispose { viewModel.setForeground(false) }
+    }
+    KeepScreenOn(enabled = page.microphone)
+    // The BackHandler of the nav module does nothing on iOS.
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+        when {
+            state.countdown != null -> viewModel.cancelCountdown()
+            page == Page.PROFILES -> onClose()
+            page == Page.SETUP -> viewModel.closeSetup()
+            session?.measuring == true -> confirmStop = true
+            else -> viewModel.restart()
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -36,12 +84,59 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                 RoomCorrectionTopBar(
                     title = stringResource(Res.string.room_correction_action),
                     subtitle = playerName,
-                    experimental = true,
-                    onClose = onClose,
+                    experimental = page == Page.PROFILES,
+                    onClose = {
+                        if (session?.measuring == true) {
+                            viewModel.cancelCountdown()
+                            confirmStop = true
+                        } else {
+                            onClose()
+                        }
+                    },
                 )
-                ProfilesStep(profilesState, playerName, profilesViewModel)
+                page.stepNumber?.let { current ->
+                    StepIndicator(current, labels = listOf(stringResource(Res.string.room_correction_step_volume)))
+                }
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    modifier = Modifier.padding(top = 8.dp),
+                    label = "step",
+                ) { shown ->
+                    // The page fading out still reads the latest session, so each page copes with any state.
+                    when {
+                        shown == Page.PROFILES -> ProfilesStep(profilesState, playerName, profilesViewModel)
+                        shown == Page.SETUP || session == null -> SetupStep(
+                            state,
+                            viewModel,
+                            onStart = viewModel::start,
+                        )
+                        shown == Page.LEVEL -> LevelStep(session, state, viewModel)
+                        shown == Page.UPDATE_APP -> UpdateAppStep(onDone = onClose)
+                        else -> EndedStep(session, onDone = onClose, onTryAgain = viewModel::restart)
+                    }
+                }
             }
             ToastHost(toastState)
         }
+    }
+    if (state.confirmReplace) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.room_correction_replace_title),
+            message = stringResource(Res.string.room_correction_replace_text),
+            confirmLabel = stringResource(Res.string.room_correction_replace),
+            onConfirm = { viewModel.replace(true) },
+            onDismiss = { viewModel.replace(false) },
+        )
+    }
+    if (confirmStop) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.room_correction_stop_confirm_title),
+            message = stringResource(Res.string.room_correction_stop_confirm_text),
+            confirmLabel = stringResource(Res.string.room_correction_stop),
+            onConfirm = onClose,
+            onDismiss = { confirmStop = false },
+            dismissLabel = stringResource(Res.string.room_correction_stay_here),
+        )
     }
 }
