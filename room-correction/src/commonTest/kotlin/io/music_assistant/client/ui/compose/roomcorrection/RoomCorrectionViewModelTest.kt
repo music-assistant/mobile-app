@@ -44,6 +44,7 @@ class RoomCorrectionViewModelTest {
             APICommands.ROOM_CORRECTION_SESSION_LEVEL_START to null,
             APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP to null,
             APICommands.ROOM_CORRECTION_SESSION_CANCEL to null,
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE to null,
         ),
     )
     private val microphone = FakeMicrophone()
@@ -444,6 +445,68 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `continue on the volume step starts the microphone check at once and leaves stopping the noise to the server`() =
+        runTest {
+            val viewModel = started()
+            emitSession("""{"session_id": "s1", "state": "level", "live_level": {"hint": "good"}}""")
+            runCurrent()
+
+            viewModel.measure()
+            runCurrent()
+
+            assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE).size)
+            assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).isEmpty())
+        }
+
+    @Test
+    fun `the volume step that was brought back closes once the volume can no longer change`() = runTest {
+        val viewModel = started()
+        emitSession(CHECKED)
+        runCurrent()
+        viewModel.changeVolume()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+
+        emitSession("""{"session_id": "s1", "state": "phone_check", "can_set_volume": false}""")
+        emitSession(
+            """{"session_id": "s1", "state": "ready", "checks": {"quiet": {"ok": true}}, "can_set_volume": false}""",
+        )
+        runCurrent()
+
+        assertFalse(viewModel.state.value.settingVolume)
+        assertEquals(Page.PHONE_CHECK, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `trying again after a refused microphone check goes back to the volume with its noise`() = runTest {
+        val viewModel = started()
+        emitSession(CHECKED)
+        runCurrent()
+
+        viewModel.retryFromVolume()
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START, "session_id"))
+        assertEquals(emptyList(), sent(APICommands.ROOM_CORRECTION_SESSION_MEASURE))
+    }
+
+    @Test
+    fun `leaving the front during the microphone check tells that it was cut short until it runs again`() = runTest {
+        val viewModel = started()
+        emitSession("""{"session_id": "s1", "state": "phone_check"}""")
+        runCurrent()
+
+        viewModel.setForeground(false)
+        viewModel.setForeground(true)
+        runCurrent()
+        assertTrue(viewModel.state.value.interrupted)
+
+        viewModel.measure()
+        runCurrent()
+        assertFalse(viewModel.state.value.interrupted)
+    }
+
+    @Test
     fun `a dragged volume reaches the server last and skips the volumes passed while one was sent`() = runTest {
         val viewModel = started()
         val answer = CompletableDeferred<Unit>()
@@ -755,6 +818,8 @@ class RoomCorrectionViewModelTest {
 
     private companion object {
         const val WAITING = """{"session_id": "s1", "state": "waiting_for_mic"}"""
+        const val CHECKED =
+            """{"session_id": "s1", "state": "ready", "checks": {"quiet": {"ok": true}}, "can_set_volume": true}"""
         val REMOTE = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
     }
 }

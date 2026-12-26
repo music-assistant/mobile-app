@@ -192,6 +192,8 @@ object APICommands {
     const val ROOM_CORRECTION_SESSION_LEVEL_START = "room_correction/session/level/start"
     const val ROOM_CORRECTION_SESSION_LEVEL_STOP = "room_correction/session/level/stop"
     const val ROOM_CORRECTION_SESSION_SET_VOLUME = "room_correction/session/set_volume"
+    const val ROOM_CORRECTION_SESSION_MEASURE = "room_correction/session/measure"
+    const val ROOM_CORRECTION_SESSION_CONTINUE_ANYWAY = "room_correction/session/continue_anyway"
     const val ROOM_CORRECTION_PROFILES_LIST = "room_correction/profiles/list"
     const val ROOM_CORRECTION_PROFILES_RENAME = "room_correction/profiles/rename"
     const val ROOM_CORRECTION_PROFILES_DELETE = "room_correction/profiles/delete"

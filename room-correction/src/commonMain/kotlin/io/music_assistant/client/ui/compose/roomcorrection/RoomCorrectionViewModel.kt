@@ -51,6 +51,7 @@ internal class RoomCorrectionViewModel(
         val mode: String = MODE_SEAT,
         val session: RoomCorrectionSession? = null,
         val setup: Boolean = false,
+        val settingVolume: Boolean = false,
         val busy: Boolean = false,
         val error: CommandError? = null,
         val confirmReplace: Boolean = false,
@@ -65,7 +66,7 @@ internal class RoomCorrectionViewModel(
         /** The volume the user chose last, when the server refused it. */
         val refusedVolume: Int? = null,
     ) {
-        internal val page: Page get() = pageOf(session, setup)
+        internal val page: Page get() = pageOf(session, setup, settingVolume)
 
         /** The refused volume that the next step asks for again. */
         val volumeToRetry: Int? get() = refusedVolume?.takeIf { session?.canSetVolume == true }
@@ -157,6 +158,26 @@ internal class RoomCorrectionViewModel(
         })
     }
 
+    /** Runs the microphone check, which also ends the noise of the volume step. */
+    fun measure() {
+        _state.update { it.copy(settingVolume = false, interrupted = false) }
+        sessionCommand(Request.RoomCorrection::measure)
+    }
+
+    /** Goes back to the volume step. */
+    fun changeVolume() {
+        _state.update { it.copy(settingVolume = true) }
+    }
+
+    /** Goes back to the volume step after a refused microphone check, with its noise playing. */
+    fun retryFromVolume() {
+        changeVolume()
+        startLevel()
+    }
+
+    /** Goes past a microphone check that was refused. */
+    fun continueAnyway() = sessionCommand(Request.RoomCorrection::continueAnyway)
+
     fun cancelCountdown() {
         if (counting?.isActive == true) stopLevel()
         counting?.cancel()
@@ -215,7 +236,16 @@ internal class RoomCorrectionViewModel(
         cancelCountdown()
         dropPendingVolume()
         state.value.session?.let(::release)
-        _state.update { it.copy(session = null, error = null, interrupted = false, yielded = false, returning = false) }
+        _state.update {
+            it.copy(
+                session = null,
+                error = null,
+                settingVolume = false,
+                interrupted = false,
+                yielded = false,
+                returning = false,
+            )
+        }
     }
 
     /** Ends the measurement on every device. A session that a pending start returns later is cancelled too. */
@@ -355,7 +385,11 @@ internal class RoomCorrectionViewModel(
     // The session events carry the new state. A command's answer can be older than an event.
     private fun showSession(session: RoomCorrectionSession) {
         _state.update { current ->
-            current.copy(session = session, countdown = current.countdown?.takeIf { session.keepsCountdown })
+            current.copy(
+                session = session,
+                settingVolume = current.settingVolume && session.canSetVolume,
+                countdown = current.countdown?.takeIf { session.keepsCountdown },
+            )
         }
         if (state.value.countdown == null) counting?.cancel()
     }
@@ -431,7 +465,7 @@ internal class RoomCorrectionViewModel(
         private const val CAPTURE_CHECK_RETRY_MS = 1000L
 
         /** The states in which the server records what the microphone sends. */
-        private val RECORDING_STATES = setOf(RoomCorrectionState.LEVEL)
+        private val RECORDING_STATES = setOf(RoomCorrectionState.LEVEL, RoomCorrectionState.PHONE_CHECK)
     }
 }
 
