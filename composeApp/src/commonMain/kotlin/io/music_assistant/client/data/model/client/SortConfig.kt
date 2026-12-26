@@ -6,9 +6,6 @@ import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.Track
 
-// SortField and SortOption live in :client (SortOption.kt): the request surface and the
-// server sort DTOs need them. Both are in this same package, so no import is required here.
-
 /** A field that a sort chip offers, and the direction that a new pick of it starts in. */
 data class SortOffer(
     val field: SortField,

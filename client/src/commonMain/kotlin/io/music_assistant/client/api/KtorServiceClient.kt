@@ -5,7 +5,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.pingInterval
 import io.ktor.client.webrtc.WebRtcClient
-import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.encodeURLQueryComponent
@@ -17,6 +16,9 @@ import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.imageloader.ARTWORK_DECODE_SIZE
+import io.music_assistant.client.imageloader.IMAGEPROXY_OPAQUE_SCHEMA
+import io.music_assistant.client.imageloader.buildHttpImageProxyUrl
+import io.music_assistant.client.imageloader.buildHttpOpaqueProxyUrl
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
@@ -257,25 +259,9 @@ class KtorServiceClient(
             else -> buildWebRTCImageProxyUrl(path, provider)
         }
 
-    // `base` is a complete origin plus any reverse-proxy base path, with no trailing slash, so the
-    // endpoint path is appended as a string. Parsing a component-less base and calling
-    // appendPathSegments() would leave the leading slash up to Ktor's normalization.
-    private fun buildHttpImageProxyUrl(base: String, path: String, provider: String): String =
-        URLBuilder("$base/imageproxy").apply {
-            parameters.apply {
-                append("path", path.encodeURLQueryComponent())
-                append("provider", provider)
-                append("checksum", "")
-            }
-        }.buildString()
-
-    private fun buildHttpOpaqueProxyUrl(base: String, proxyId: String): String =
-        URLBuilder("$base/imageproxy/${proxyId.encodeURLPathPart()}").apply {
-            parameters.apply {
-                append("size", IMAGEPROXY_SIZE.toString())
-                append("checksum", "")
-            }
-        }.buildString()
+    // The HTTP image-proxy URL builders are shared with the watch, in
+    // io.music_assistant.client.imageloader.ServerImageUrls (buildHttpImageProxyUrl /
+    // buildHttpOpaqueProxyUrl), so the one wire format is built in one place.
 
     // Synthetic URL routed through the shared artwork repository and WebRTC HTTP proxy.
     private fun buildWebRTCImageProxyUrl(path: String, provider: String): String =
@@ -989,9 +975,6 @@ class KtorServiceClient(
         // Backoff between silent re-auth retries, so a fast-failing attempt can't spin.
         private const val SILENT_REAUTH_RETRY_DELAY_MS = 1_000L
         private const val WEBRTC_PROXY_BASE = "mawebrtc://proxy"
-
-        // Server schema that introduced the opaque /imageproxy/{proxy_id} endpoint.
-        private const val IMAGEPROXY_OPAQUE_SCHEMA = 31
 
         // Bucketed proxy size we request; matches our fixed decode size so the server
         // can downscale before sending without any visual change. 512 is an allowed bucket.
