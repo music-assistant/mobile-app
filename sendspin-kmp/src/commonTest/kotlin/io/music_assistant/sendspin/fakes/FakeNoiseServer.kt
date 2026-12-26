@@ -294,12 +294,12 @@ internal class FakeNoiseServer(
     }
 
     /** Sends a `stream/start` for [codec] at [SAMPLE_RATE] Hz stereo [BIT_DEPTH]-bit. */
-    suspend fun startStream(codec: String = "flac") {
+    suspend fun startStream(codec: String = "flac", sampleRate: Int = SAMPLE_RATE) {
         sendJson(
             message("stream/start") {
                 putJsonObject("player") {
                     put("codec", codec)
-                    put("sample_rate", SAMPLE_RATE)
+                    put("sample_rate", sampleRate)
                     put("channels", 2)
                     put("bit_depth", BIT_DEPTH)
                 }

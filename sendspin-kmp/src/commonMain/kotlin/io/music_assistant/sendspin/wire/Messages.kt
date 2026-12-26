@@ -274,7 +274,11 @@ internal data class PairAbortMessage(
 ) : SendspinMessage
 
 @Serializable
-internal data class PairAbortPayload(val reason: String)
+internal data class PairAbortPayload(
+    val reason: String,
+    /** Spec wires, client to server only: the same count as [ClientPairInitPayload.pairingIndex]. */
+    @SerialName("pairing_index") val pairingIndex: Int? = null,
+)
 
 // MARK: - Clock sync
 

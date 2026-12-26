@@ -13,6 +13,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
   current one. Select the wire from the server version instead of a retry on a refusal: a server
   of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
+- `WarningCode` has the new subtype `StreamFormatRejected`. Add a branch for it to each `when`
+  over `WarningCode` that has no `else`.
 
 ### Fixes
 
@@ -22,6 +24,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   reconnect sent the burst again, and the player ran dry and stopped.
 - The WebSocket transport sends no Ktor ping any more. Its pong waited behind the same burst, and
   the plugin closed the socket on the late pong. The clock probes are the liveness watchdog.
+- A `pair/abort` from the client carries the `pairing_index` on the spec wires. Sendspin spec
+  1.0.0-rc3 needs it. A server uses it to discard a late abort of an earlier attempt.
 
 ### API
 
@@ -31,6 +35,14 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   connection on a `group_id` that is not 43 base64url characters, or on a `server/hello` name over
   64 bytes or a `languages` list outside 1 to 8 tags of 35 bytes. `WireVersion.isSpec` is true for
   both spec wires.
+- `SPEC_1_0_RC2` also obeys three receiver rules of Sendspin spec 1.0.0-rc3. The player closes the
+  connection on a `stream/start` format that is not in its `supported_formats`. It closes the
+  connection on a FLAC `codec_header` that is not 42 bytes, or whose STREAMINFO does not agree with
+  the format. It closes with `unauthorized` on a `server/activate` role that is not in its
+  `supported_roles`. The other wires do not change.
+- `WarningCode.StreamFormatRejected` reports a refused stream with its format and a
+  `FormatRejection` reason: `NotListed` or `InvalidCodecHeader`. The player connects again after
+  the refusal. A server that keeps the format gets the same refusal on each attempt.
 
 - `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
