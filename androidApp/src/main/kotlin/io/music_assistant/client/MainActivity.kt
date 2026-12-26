@@ -147,7 +147,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun handleIncomingUri(intent: Intent?) {
         val data = intent?.data ?: return
-        Logger.withTag("MainActivity").d("Deep link received: $data")
+        Logger.withTag("MainActivity")
+            .d("Deep link received: ${data.toString().substringBefore('?').substringBefore('#')}")
 
         // musicassistant://auth/callback?code=...
         if (authManager.handleOAuthCallbackUrl(data.toString())) return
