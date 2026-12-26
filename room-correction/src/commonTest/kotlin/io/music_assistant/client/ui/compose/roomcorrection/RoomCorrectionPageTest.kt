@@ -15,6 +15,7 @@ class RoomCorrectionPageTest {
         canSetVolume: Boolean = true,
         phoneChecked: Boolean = false,
         naming: Boolean = false,
+        preparing: Boolean = false,
     ) = pageOf(
         RoomCorrectionSession(
             "s1",
@@ -26,12 +27,22 @@ class RoomCorrectionPageTest {
         setup = false,
         settingVolume = settingVolume,
         naming = naming,
+        preparing = preparing,
     )
 
     @Test
-    fun `without a session the profiles show until the setup is opened`() {
-        assertEquals(Page.PROFILES, pageOf(null, setup = false, settingVolume = false, naming = false))
+    fun `without a session the profiles show until the setup is opened and the intro follows the setup`() {
+        assertEquals(Page.PROFILES, pageOf(null, setup = false, settingVolume = false, naming = false, intro = true))
         assertEquals(Page.SETUP, pageOf(null, setup = true, settingVolume = false, naming = false))
+        assertEquals(Page.INTRO, pageOf(null, setup = true, settingVolume = false, naming = false, intro = true))
+    }
+
+    @Test
+    fun `turning the phone over shows before the volume step and not once a check ran`() {
+        assertEquals(Page.PREPARE, page(RoomCorrectionState.WAITING_FOR_MIC, preparing = true))
+        assertEquals(Page.PREPARE, page(RoomCorrectionState.READY, preparing = true))
+        assertEquals(Page.PHONE_CHECK, page(RoomCorrectionState.READY, checked, preparing = true))
+        assertEquals(Page.LEVEL, page(RoomCorrectionState.LEVEL, preparing = true))
     }
 
     @Test

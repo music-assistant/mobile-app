@@ -4,13 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -28,6 +24,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.data.roomcorrection.measuring
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionViewModel.Microphone
 import io.music_assistant.client.ui.utils.KeepScreenOn
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
@@ -41,6 +38,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_unsaved_text
 import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
 import musicassistantclient.room_correction.generated.resources.room_correction_step_measure
+import musicassistantclient.room_correction.generated.resources.room_correction_step_prepare
 import musicassistantclient.room_correction.generated.resources.room_correction_step_volume
 import musicassistantclient.room_correction.generated.resources.room_correction_stop
 import musicassistantclient.room_correction.generated.resources.room_correction_stop_confirm_text
@@ -71,6 +69,12 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
         onStopOrDispose { viewModel.setForeground(false) }
     }
     KeepScreenOn(enabled = page.microphone)
+    // The steps of a measurement turn with a phone held upside down.
+    val hold = rememberPhoneHold(enabled = page.stepNumber != null && state.phoneAtBottom)
+    val upsideDown = hold.upsideDownOnScreen
+    LaunchedEffect(hold.turnedOver, page == Page.PREPARE) {
+        if (page == Page.PREPARE) viewModel.phoneTurned(hold.turnedOver)
+    }
     val feedback = rememberFeedback()
     LaunchedEffect(viewModel) { viewModel.spotRecorded.collect { feedback.vibrate() } }
     // The BackHandler of the nav module does nothing on iOS.
@@ -79,6 +83,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
             state.countdown != null -> viewModel.cancelCountdown()
             page == Page.PROFILES -> onClose()
             page == Page.SETUP -> viewModel.closeSetup()
+            page == Page.INTRO -> viewModel.showIntro(false)
             page == Page.NAME -> viewModel.nameResult(false)
             session?.measuring == true -> confirmStop = true
             else -> viewModel.restart()
@@ -86,7 +91,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        TurnableContent(upsideDown) {
             Column(Modifier.fillMaxSize()) {
                 RoomCorrectionTopBar(
                     title = stringResource(Res.string.room_correction_action),
@@ -105,6 +110,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                     StepIndicator(
                         current,
                         labels = listOf(
+                            stringResource(Res.string.room_correction_step_prepare),
                             stringResource(Res.string.room_correction_step_volume),
                             stringResource(Res.string.room_correction_phone_check),
                             stringResource(Res.string.room_correction_step_measure),
@@ -126,11 +132,18 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
                             actions = { MeasureEntry(state, profilesState.profiles, viewModel::openSetup) },
                             header = { ProfilesHeader(state, viewModel) },
                         )
+                        shown == Page.INTRO -> IntroStep(state.mode, state.busy, onGotIt = viewModel::start)
                         shown == Page.SETUP || session == null -> SetupStep(
                             state,
                             viewModel,
-                            onStart = viewModel::start,
+                            onStart = { viewModel.showIntro(true) },
                         )
+
+                        shown == Page.PREPARE -> PrepareStep(
+                            hold.turnedOver,
+                            onElsewhere = { viewModel.chooseMicrophone(Microphone.PHONE_ELSEWHERE) },
+                        )
+
                         shown == Page.LEVEL -> LevelStep(session, state, viewModel)
                         shown == Page.PHONE_CHECK ->
                             PhoneCheckStep(session, state, viewModel, onStop = { confirmStop = true })
@@ -175,6 +188,7 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
             confirmLabel = stringResource(Res.string.room_correction_stop),
             onConfirm = onClose,
             onDismiss = { confirmStop = false },
+            modifier = Modifier.turnedOver(upsideDown),
             dismissLabel = stringResource(Res.string.room_correction_stay_here),
         )
     }

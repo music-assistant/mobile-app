@@ -58,6 +58,9 @@ internal class RoomCorrectionViewModel(
         val setup: Boolean = false,
         val settingVolume: Boolean = false,
         val naming: Boolean = false,
+        val intro: Boolean = false,
+        val prepared: Boolean = false,
+        val measuringWith: Microphone = Microphone.PHONE_BOTTOM,
         val busy: Boolean = false,
         val error: CommandError? = null,
         val open: RoomCorrectionSession? = null,
@@ -73,7 +76,11 @@ internal class RoomCorrectionViewModel(
         /** The volume the user chose last, when the server refused it. */
         val refusedVolume: Int? = null,
     ) {
-        internal val page: Page get() = pageOf(session, setup, settingVolume, naming)
+        internal val page: Page
+            get() = pageOf(session, setup, settingVolume, naming, intro, preparing = !prepared && phoneAtBottom)
+
+        /** The phone's own microphone at its bottom measures, so the phone is held upside down. */
+        val phoneAtBottom: Boolean get() = measuringWith == Microphone.PHONE_BOTTOM
 
         /** The refused volume that the next step asks for again. */
         val volumeToRetry: Int? get() = refusedVolume?.takeIf { session?.canSetVolume == true }
@@ -86,7 +93,11 @@ internal class RoomCorrectionViewModel(
     private val _state = MutableStateFlow(State(remote = apiClient.sessionState.value.remote == true))
     val state: StateFlow<State> = _state.asStateFlow()
 
+    /** The phone's own microphone at its bottom or elsewhere. */
+    enum class Microphone { PHONE_BOTTOM, PHONE_ELSEWHERE }
+
     private val microphone = capture(scope)
+    private var turning: Job? = null
     private val _spotRecorded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Emits once the recording of a spot ended while this phone recorded it. */
@@ -99,7 +110,7 @@ internal class RoomCorrectionViewModel(
     private var countdownGoesOn: CountdownRule = { _, _ -> true }
     private var closed = false
 
-    // The setup page was left while a start was on its way.
+    // The setup or the intro was left while a start was on its way.
     private var startLeft = false
 
     // Sent one at a time and at most a few per second while the slider moves. Only the latest waiting one is sent.
@@ -148,6 +159,26 @@ internal class RoomCorrectionViewModel(
     fun closeSetup() {
         startLeft = true
         _state.update { it.copy(setup = false) }
+    }
+
+    /** Shows how measuring works, or the setup again for false. */
+    fun showIntro(shown: Boolean) {
+        if (!shown) startLeft = true
+        _state.update { it.copy(intro = shown) }
+    }
+
+    /** The phone was turned over, or back. Turned for a moment, it goes on to the volume step. */
+    fun phoneTurned(turned: Boolean) {
+        turning?.cancel()
+        if (!turned) return
+        turning = scope.launch {
+            delay(TURNED_PAUSE_MS)
+            _state.update { it.copy(prepared = true) }
+        }
+    }
+
+    fun chooseMicrophone(microphone: Microphone) {
+        _state.update { it.copy(measuringWith = microphone) }
     }
 
     fun selectMode(mode: String) {
@@ -434,6 +465,9 @@ internal class RoomCorrectionViewModel(
             it.copy(
                 open = null,
                 naming = false,
+                intro = false,
+                prepared = false,
+                measuringWith = Microphone.PHONE_BOTTOM,
                 settingVolume = false,
                 interrupted = false,
                 yielded = false,
@@ -509,6 +543,7 @@ internal class RoomCorrectionViewModel(
             current.copy(
                 session = session,
                 settingVolume = current.settingVolume && session.canSetVolume,
+                prepared = current.prepared || session.underway,
                 countdown = current.countdown?.takeIf { current.session?.let { countdownGoesOn(it, session) } == true },
             )
         }
@@ -649,6 +684,9 @@ internal class RoomCorrectionViewModel(
         private const val VOLUME_SEND_INTERVAL_MS = 250L
         private const val QUIET_COUNTDOWN_SECONDS = 3
         private const val SPOT_COUNTDOWN_SECONDS = 3
+
+        // A moment to see that the turn was noticed before the next step shows.
+        private const val TURNED_PAUSE_MS = 800L
         private const val SECOND_MS = 1000L
         private const val CAPTURE_CLOSING_MS = 1000L
         private const val CAPTURE_CHECK_ATTEMPTS = 3
@@ -668,6 +706,11 @@ private val SessionState.remote: Boolean?
         is SessionState.Connected.Direct, is SessionState.Reconnecting.Direct -> false
         else -> null
     }
+
+/** The volume step was reached, also on another device. */
+private val RoomCorrectionSession.underway: Boolean
+    get() = (state != RoomCorrectionState.WAITING_FOR_MIC && state != RoomCorrectionState.READY) || phoneChecked ||
+        liveLevel != null || checks.quiet != null || checks.level != null || spots.isNotEmpty()
 
 /** Whether a countdown goes on once the session changes. */
 private typealias CountdownRule = (before: RoomCorrectionSession, now: RoomCorrectionSession) -> Boolean
