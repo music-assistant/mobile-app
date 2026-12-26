@@ -173,7 +173,7 @@ class AuthenticationManagerTest {
         val client = StubServiceClient()
         val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
         try {
-            // getOAuthUrl touches authState only for a failure Result, and job.isCancelled is
+            // getOAuthUrl shows an error only for a failure Result, and job.isCancelled is
             // true whether or not the body swallows the cancellation — so the discriminator is the
             // return value: a propagated cancellation yields no Result at all, while a
             // swallowed one is absorbed into Result.failure and assigned here.
@@ -1032,6 +1032,25 @@ class AuthenticationManagerTest {
     )
 
     // --- Login errors and unusable providers ---
+
+    @Test
+    fun `a tap on a sign-in method shows progress while the server prepares the sign-in`() = runTest {
+        val client = StubServiceClient()
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            val job = launch { manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL) }
+            runCurrent() // suspends inside serviceClient.sendRequest
+
+            assertEquals(
+                AuthState.Loading,
+                manager.authState.value,
+                "The buttons stay enabled until the state is Loading, so a second tap would start a second sign-in",
+            )
+            job.cancel()
+        } finally {
+            manager.close()
+        }
+    }
 
     @Test
     fun `a refused OAuth start shows the server error`() = runTest {
