@@ -967,6 +967,9 @@ See `sendspin-kmp/README.md` for the player module.
 - If code reads the `value` of a derived `StateFlow` after it writes the source, derive it with `mapState`
   (`utils/StateFlowExt.kt`). Do not use `map { }.stateIn(scope)` for it, because that value updates on
   another coroutine and the read can get the old value.
+- A ViewModel that needs the events in order with its requests reads `ServiceClient.events` through `followEvents`
+  (`client` module). The coroutine that emits the events also reads the answers, so a collector on a stalled main
+  thread holds up every request.
 - Use Kotlin-like idioms (e.g., prefer `let`, `also`, `apply` for scoping).
 - Instead of `if-else` chains, prefer `when` expressions for better readability.
 - Instead of `if-else` for nullable variable, use safe calls and the Elvis operator, or `?.let{} ?: run {}` expression.

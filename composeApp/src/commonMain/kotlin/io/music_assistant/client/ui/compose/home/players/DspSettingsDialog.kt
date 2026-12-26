@@ -25,17 +25,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.ktor.http.encodeURLPathPart
+import io.music_assistant.client.connection.ConnectionManager
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import musicassistantclient.composeapp.generated.resources.*
 import musicassistantclient.composeapp.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun DspSettingsDialog(
@@ -43,8 +48,9 @@ fun DspSettingsDialog(
     dspSettingsViewModel: DspSettingsViewModel,
     onDismissRequest: () -> Unit,
 ) {
-    LaunchedEffect(playerId) {
+    DisposableEffect(playerId) {
         dspSettingsViewModel.load(playerId)
+        onDispose { dspSettingsViewModel.close() }
     }
 
     val state by dspSettingsViewModel.state.collectAsStateWithLifecycle()
@@ -61,6 +67,15 @@ fun DspSettingsDialog(
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
+
+                    if (state.saveFailed) {
+                        Text(
+                            stringResource(Res.string.dsp_save_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        )
+                    }
 
                     when (val s = state) {
                         is DspSettingsViewModel.DspDialogState.Loading -> {
@@ -88,7 +103,10 @@ fun DspSettingsDialog(
                                 state = s,
                                 onToggleEnabled = { dspSettingsViewModel.toggleEnabled(playerId) },
                                 onApplyPreset = { dspSettingsViewModel.applyPreset(playerId, it) },
+                                // Takes what the link below leaves over, and scrolls on a short screen.
+                                modifier = Modifier.weight(1f, fill = false),
                             )
+                            EditInWebLine(playerId)
                         }
                     }
                 }
@@ -102,66 +120,87 @@ private fun DspContent(
     state: DspSettingsViewModel.DspDialogState.Content,
     onToggleEnabled: () -> Unit,
     onApplyPreset: (DspConfigPreset) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                stringResource(Res.string.dsp_enable),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Switch(
-                checked = state.config.enabled,
-                onCheckedChange = { onToggleEnabled() },
-            )
+    LazyColumn(modifier = modifier.padding(top = 16.dp).heightIn(max = 400.dp)) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(Res.string.dsp_enable),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = state.config.enabled,
+                    onCheckedChange = { onToggleEnabled() },
+                    enabled = state.editable,
+                )
+            }
         }
 
         if (state.presets.isNotEmpty()) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            item {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            Text(
-                stringResource(Res.string.dsp_presets),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                Text(
+                    stringResource(Res.string.dsp_presets),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
 
-            val iconSize = 20.dp
+            items(state.presets, key = { it.presetId to it.name }) { preset ->
+                val presetKey = preset.presetId to preset.name
+                val isApplied = state.appliedPresetKey == presetKey
+                val iconSize = 20.dp
 
-            LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                items(state.presets, key = { it.presetId to it.name }) { preset ->
-                    val presetKey = preset.presetId to preset.name
-                    val isApplied = state.appliedPresetKey == presetKey
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onApplyPreset(preset) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(modifier = Modifier.size(iconSize)) {
-                            if (isApplied) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(Res.string.cd_applied),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(iconSize),
-                                )
-                            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = state.editable) { onApplyPreset(preset) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(modifier = Modifier.size(iconSize)) {
+                        if (isApplied) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = stringResource(Res.string.cd_applied),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(iconSize),
+                            )
                         }
-                        Text(
-                            preset.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
                     }
+                    Text(
+                        preset.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
     }
+}
+
+/** Opens the server's DSP page of [playerId], left out on a connection without a server address. */
+@Composable
+private fun EditInWebLine(playerId: String) {
+    val baseUrl by koinInject<ConnectionManager>().serverBaseUrl.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val url = baseUrl?.let { "$it/#/settings/editplayer/${playerId.encodeURLPathPart()}/dsp" } ?: return
+    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    Text(
+        stringResource(Res.string.dsp_edit_in_web),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { uriHandler.openUri(url) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }

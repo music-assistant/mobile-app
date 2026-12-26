@@ -4,6 +4,7 @@ import io.music_assistant.client.data.model.server.EventType
 import io.music_assistant.client.data.model.server.events.CommunityCatalogUpdatedEvent
 import io.music_assistant.client.data.model.server.events.CoreStateUpdatedEvent
 import io.music_assistant.client.data.model.server.events.GenericEvent
+import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerRemovedEvent
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
@@ -186,6 +187,31 @@ class EventTest {
         val currentItem = decoded.data.currentItem
         assertNotNull(currentItem)
         assertEquals("Alela Diane - About Farewell", currentItem.name)
+    }
+
+    @Test
+    fun decodesPlayerDspConfigUpdatedEvent() {
+        // The payload is the whole DSPConfig of the server.
+        val raw = """{
+            "event": "player_dsp_config_updated",
+            "object_id": "pl1",
+            "data": {
+                "enabled": true,
+                "input_gain": -3.0,
+                "output_gain": 1.5,
+                "filters": [{"type": "tone_control", "enabled": true, "bass_level": 2.0}],
+                "preset_id": "room"
+            }
+        }"""
+
+        val decoded = parse(raw).event()
+
+        assertTrue(decoded is PlayerDspConfigUpdatedEvent)
+        assertEquals("pl1", decoded.objectId)
+        assertEquals(-3.0, decoded.data.inputGain)
+        assertEquals(1.5, decoded.data.outputGain)
+        assertEquals("room", decoded.data.presetId)
+        assertEquals(1, decoded.data.filters.size)
     }
 
     @Test
