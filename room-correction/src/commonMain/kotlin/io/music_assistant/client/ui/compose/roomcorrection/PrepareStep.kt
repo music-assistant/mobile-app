@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,12 +36,14 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Asks to take the case off and turn the phone over, which it waits for. A link offers [onMicrophone] the other
+ * Asks to take the case off and turn the phone over, and tells [onTurned]. A link offers [onMicrophone] the other
  * microphones to measure with.
  */
 @Composable
-internal fun PrepareStep(turnedOver: Boolean, onMicrophone: (Microphone) -> Unit) {
+internal fun PrepareStep(turnedOver: Boolean, onTurned: (Boolean) -> Unit, onMicrophone: (Microphone) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
+    // Plugging in a microphone can turn the phone, so a turn does not count while the choices are open.
+    LaunchedEffect(turnedOver, choosing) { onTurned(turnedOver && !choosing) }
     StepLayout(
         actions = {
             TextButton(

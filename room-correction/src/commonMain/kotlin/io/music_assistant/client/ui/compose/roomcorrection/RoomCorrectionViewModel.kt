@@ -237,13 +237,16 @@ internal class RoomCorrectionViewModel(
         if (!turned) return
         turning = scope.launch {
             delay(TURNED_PAUSE_MS)
-            _state.update { it.copy(prepared = true).keepingOtherMicrophone(it) }
+            _state.update {
+                if (it.page == Page.PREPARE) it.copy(prepared = true).keepingOtherMicrophone(it) else it
+            }
         }
     }
 
     /** The microphone that measures. Any other microphone takes the calibration off the session. */
     fun chooseMicrophone(microphone: Microphone) {
         replacedMicrophone = null
+        turning?.cancel()
         _state.update { it.copy(measuringWith = microphone) }
         if (microphone == Microphone.CALIBRATED || state.value.session?.calibration == null) return
         scope.launch {

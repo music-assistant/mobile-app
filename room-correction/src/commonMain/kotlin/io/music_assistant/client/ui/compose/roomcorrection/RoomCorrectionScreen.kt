@@ -94,9 +94,6 @@ internal fun RoomCorrectionScreen(
     // The steps of a measurement turn with a phone held upside down.
     val hold = rememberPhoneHold(enabled = page.stepNumber != null && state.phoneAtBottom)
     val upsideDown = hold.upsideDownOnScreen
-    LaunchedEffect(hold.turnedOver, page == Page.PREPARE) {
-        if (page == Page.PREPARE) viewModel.phoneTurned(hold.turnedOver)
-    }
     val feedback = rememberFeedback()
     LaunchedEffect(viewModel) { viewModel.spotRecorded.collect { feedback.vibrate() } }
     // The BackHandler of the nav module does nothing on iOS.
@@ -184,6 +181,7 @@ internal fun RoomCorrectionScreen(
 
                         shown == Page.PREPARE -> PrepareStep(
                             hold.turnedOver,
+                            onTurned = { if (page == Page.PREPARE) viewModel.phoneTurned(it) },
                             onMicrophone = viewModel::chooseMicrophone,
                         )
 

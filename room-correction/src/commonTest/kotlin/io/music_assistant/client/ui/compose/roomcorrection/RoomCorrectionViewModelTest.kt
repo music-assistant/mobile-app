@@ -247,6 +247,22 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a phone turned while another microphone is chosen does not skip its setup`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        turnPhone(viewModel, turned = true, forMs = 400)
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.CALIBRATED)
+        advanceTimeBy(1000)
+        runCurrent()
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+
+        turnPhone(viewModel, turned = true, forMs = 1000)
+        assertEquals(Page.CALIBRATION, viewModel.state.value.page)
+    }
+
+    @Test
     fun `a measurement that is underway does not ask to turn the phone over`() = runTest {
         val underway = """{"session_id": "s1", "player_id": "player", "state": "level"}"""
         client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$underway]"
