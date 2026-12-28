@@ -586,6 +586,25 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `the noise stops without waiting for a volume that is still on its way`() = runTest {
+        val viewModel = started()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME] = answer
+        viewModel.setVolume(20)
+        runCurrent()
+        viewModel.setVolume(35)
+
+        viewModel.stopLevel()
+        runCurrent()
+        assertEquals(1, sent(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP).size)
+
+        answer.complete(Unit)
+        advanceTimeBy(300)
+        runCurrent()
+        assertEquals(listOf("20", "35"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME, "volume"))
+    }
+
+    @Test
     fun `a command another device made pointless shows no error`() = runTest {
         val viewModel = started()
         val answer = CompletableDeferred<Unit>()

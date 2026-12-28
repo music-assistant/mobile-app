@@ -375,11 +375,13 @@ internal class RoomCorrectionViewModel(
         val stateBefore = state.value.session?.state
         scope.launch {
             // A step runs at the volume the slider shows, so it does not start while that volume is refused.
-            if (needsVolume) pendingVolume = pendingVolume ?: state.value.volumeToRetry
-            sendPendingVolume()
-            if (needsVolume && state.value.error != null) {
-                _state.update { it.copy(busy = false) }
-                return@launch
+            if (needsVolume) {
+                pendingVolume = pendingVolume ?: state.value.volumeToRetry
+                sendPendingVolume()
+                if (state.value.error != null) {
+                    _state.update { it.copy(busy = false) }
+                    return@launch
+                }
             }
             val answer = apiClient.sendRequest(request).getOrNull()
             val error = commandError(answer)
