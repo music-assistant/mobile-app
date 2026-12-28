@@ -477,6 +477,24 @@ class AudioPipelineTest {
     }
 
     @Test
+    fun aThrowingDecoderEndsTheStreamAndTheNextOnePlays() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.decoders.throwing = true
+        repeat(5) { h.feed(it * 10L) }
+        runCurrent()
+        assertEquals(AudioEvent.DecoderFailed("flac"), h.events.tryReceive().getOrNull())
+        assertEquals(StreamPhase.Ended, h.pipeline.phase)
+
+        h.decoders.throwing = false
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(100)
+        runCurrent()
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
+    }
+
+    @Test
     fun sinkFocusLossEndsTheStream() = pipelineTest { h ->
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
