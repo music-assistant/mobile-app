@@ -46,12 +46,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      # Use the Temurin 21 of the runner image. setup-java looks for it under "aarch64", but the
+      # image has it under "arm64", so setup-java asks the Adoptium API on each run.
       - name: Set up JDK 21
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_21_arm64:?no JDK 21 on this image}" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_arm64/bin" >> "$GITHUB_PATH"
 
       - name: Restore simulator build caches
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}

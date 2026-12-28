@@ -34,7 +34,7 @@
   <string name="action_lyrics">Songtekst</string>
   <string name="action_mark_played">Als afgespeeld markeren</string>
   <string name="action_mark_unplayed">Als niet afgespeeld markeren</string>
-  <string name="action_ok">OK</string>
+  <string name="action_ok">Oké</string>
   <string name="action_open">Openen</string>
   <string name="action_pause">Pauzeren</string>
   <string name="action_play">Afspelen</string>
@@ -513,6 +513,7 @@
   <string name="quality_dialog_input">Invoer</string>
   <string name="quality_dialog_open_origin">Open %1$s</string>
   <string name="quality_dialog_output">Uitvoer</string>
+  <string name="quality_dialog_pipeline_title">Audiopijplijn</string>
   <string name="quality_dialog_played_from">Speelt vanaf %1$s</string>
   <string name="quality_dialog_title">Audioketen</string>
   <string name="queue_autoplay_disable">Autoplay uitschakelen</string>
@@ -549,7 +550,7 @@
   <string name="schema_incompatible_dialog_exit">Afsluiten</string>
   <string name="schema_incompatible_dialog_message">Deze app is te oud om verbinding te maken met deze server. Werk de app bij om door te gaan.</string>
   <string name="schema_incompatible_dialog_title">Update vereist</string>
-  <string name="schema_version_dialog_confirm">OK</string>
+  <string name="schema_version_dialog_confirm">Oké</string>
   <string name="schema_version_dialog_message">Deze server maakt gebruik van een nieuwere versie van het gegevensformaat dan deze app. Sommige functies werken mogelijk niet correct. Overweeg om de app bij te werken.</string>
   <string name="schema_version_dialog_title">App-update aanbevolen</string>
   <string name="search_error">Fout bij laden zoekresultaten</string>
@@ -646,7 +647,7 @@
   <string name="settings_error_offline_ios">De server kon niet worden bereikt. Controleer of het adres correct is en of je apparaat online is en zich op hetzelfde netwerk bevindt als de server. Probeer het daarna opnieuw.</string>
   <string name="settings_exit_app">APP AFSLUITEN</string>
   <string name="settings_forget_server">Server vergeten</string>
-  <string name="settings_forget_server_message">Wil je %1$s, de bijbehorende gebruikers en hun opgeslagen aanmeldingsgegevens van dit apparaat verwijderen?</string>
+  <string name="settings_forget_server_message">Wil je %1$s, de bijbehorende gebruikers en hun opgeslagen inloggegevens van dit apparaat verwijderen?</string>
   <string name="settings_forget_user">Gebruiker vergeten</string>
   <string name="settings_hi_res_audio">24-bits audio</string>
   <string name="settings_hi_res_audio_hint">Gebruikt 50% meer bandbreedte dan 16-bits audio</string>

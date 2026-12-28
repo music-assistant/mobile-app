@@ -15,6 +15,9 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
 - `WarningCode` has the new subtype `StreamFormatRejected`. Add a branch for it to each `when`
   over `WarningCode` that has no `else`.
+- Signature change: `Endpoint.WebRtc.openChannel` takes a `ChannelRequest`. Change the function
+  that you give to `Endpoint.WebRtc` to accept it. To keep the behavior of 0.2.0, ignore the
+  parameter. See [`ChannelRequest`](README.md).
 
 ### Fixes
 
@@ -29,6 +32,11 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### API
 
+- `ChannelRequest` is the parameter of `Endpoint.WebRtc.openChannel`. Its `stalledAfterMillis`
+  gives how long the previous attempt was active when the liveness watchdog ended it. It is null
+  after any other end, for the first attempt, and after a restart for a new config. Use it to open
+  the next channel on a new peer connection: a channel opened on a peer that stopped carrying data
+  can stall again.
 - `WireVersion.SPEC_1_0_RC2` for Sendspin spec 1.0.0-rc2 (aiosendspin 11 and newer). It sends the
   messages of `SPEC_1_0`, and it obeys the rc2 rules that an rc1 server breaks: the player ignores
   `stream/start` and audio while the connection has no `playback` activity, and it closes the

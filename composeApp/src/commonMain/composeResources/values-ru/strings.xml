@@ -521,6 +521,7 @@
   <string name="quality_dialog_input">Вход</string>
   <string name="quality_dialog_open_origin">Открыть %1$s</string>
   <string name="quality_dialog_output">Выход</string>
+  <string name="quality_dialog_pipeline_title">Аудиоконвейер</string>
   <string name="quality_dialog_played_from">Воспроизводится с %1$s</string>
   <string name="quality_dialog_title">Аудиоцепочка</string>
   <string name="queue_autoplay_disable">Отключить автовоспроизведение</string>

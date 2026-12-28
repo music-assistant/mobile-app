@@ -1,6 +1,7 @@
 package io.music_assistant.sendspin.connection
 
 import co.touchlab.kermit.Logger
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.MonotonicClock
@@ -74,6 +75,8 @@ internal class ConnectionSupervisor(
         var attempt = 0
         var consecutiveRejections = 0
         var lastReason: DropReason = DropReason.ServerClosed
+        // A run starts fresh: a restart for a new config is not a stall of the link.
+        var channelRequest = ChannelRequest()
         // A check while the attempt is active belongs to the liveness probe; one before that ends the next backoff.
         var seenChecks = connectionChecks.value
         try {
@@ -89,7 +92,15 @@ internal class ConnectionSupervisor(
                 }
                 _state.value = ConnectionState.Connecting(attempt)
                 var activeSinceMicros: Long? = null
-                val reason = runAttempt(endpoint, sessionConfig, companion, handler, silentPairing, goodbyeOnCancel) {
+                val reason = runAttempt(
+                    endpoint,
+                    channelRequest,
+                    sessionConfig,
+                    companion,
+                    handler,
+                    silentPairing,
+                    goodbyeOnCancel,
+                ) {
                     if (activeSinceMicros == null) logger.i { "Attempt $attempt active" }
                     activeSinceMicros = activeSinceMicros ?: clock.nowMicros()
                     seenChecks = connectionChecks.value
@@ -97,6 +108,11 @@ internal class ConnectionSupervisor(
                 logger.i { "Attempt $attempt ended: $reason" }
                 lastReason = reason
                 val stableMicros = activeSinceMicros?.let { clock.nowMicros() - it } ?: 0L
+                channelRequest = ChannelRequest(
+                    stalledAfterMillis = (stableMicros / 1_000).takeIf {
+                        reason == DropReason.Silent && activeSinceMicros != null
+                    },
+                )
                 if (stableMicros >= ReconnectPolicy.STABLE_ACTIVE_MILLIS * 1_000) attempt = 0
                 consecutiveRejections = if (reason is DropReason.Rejected) consecutiveRejections + 1 else 0
 
@@ -138,6 +154,7 @@ internal class ConnectionSupervisor(
 
     private suspend fun runAttempt(
         endpoint: Endpoint,
+        channelRequest: ChannelRequest,
         sessionConfig: SessionConfig,
         companion: suspend CoroutineScope.(NoiseSession) -> Unit,
         handler: SessionHandler,
@@ -146,7 +163,7 @@ internal class ConnectionSupervisor(
         onActive: () -> Unit,
     ): DropReason {
         val transport = try {
-            connector.connect(endpoint, trustStore.clientId)
+            connector.connect(endpoint, trustStore.clientId, channelRequest)
         } catch (e: TimeoutCancellationException) {
             // A timeout inside connect() is a failed attempt, not this coroutine being cancelled;
             // rethrowing it would end the retry loop for good.

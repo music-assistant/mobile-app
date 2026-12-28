@@ -1143,12 +1143,12 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
 
         fun removeFavorite(
-            itemId: String,
+            libraryItemId: String,
             mediaType: MediaType,
         ) = Request(
             command = APICommands.MUSIC_FAVORITES_REMOVE_ITEM,
             args = buildJsonObject {
-                put("library_item_id", JsonPrimitive(itemId))
+                put("library_item_id", JsonPrimitive(libraryItemId))
                 put("media_type", JsonPrimitive(mediaType.serverValue))
             },
         )
@@ -1168,6 +1168,16 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         /** Any item by type and provider. Answers the item that an external item was found as (server 2.11). */
         fun item(mediaType: MediaType, itemId: String, providerInstanceIdOrDomain: String) = Request(
             command = APICommands.MUSIC_ITEM,
+            args = buildJsonObject {
+                put("media_type", JsonPrimitive(mediaType.serverValue))
+                put("item_id", JsonPrimitive(itemId))
+                put("provider_instance_id_or_domain", JsonPrimitive(providerInstanceIdOrDomain))
+            },
+        )
+
+        /** The library item of a provider item. Answers null when the library does not hold it. */
+        fun libraryItem(mediaType: MediaType, itemId: String, providerInstanceIdOrDomain: String) = Request(
+            command = APICommands.MUSIC_GET_LIBRARY_ITEM,
             args = buildJsonObject {
                 put("media_type", JsonPrimitive(mediaType.serverValue))
                 put("item_id", JsonPrimitive(itemId))
