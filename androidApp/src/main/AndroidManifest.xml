@@ -53,7 +53,7 @@
                     android:host="auth"
                     android:path="/callback" />
             </intent-filter>
-            <!-- In-app deep links: musicassistant://app/home|library|search|players[?player=<id|name>]|play?uri=<uri>[&player=<id|name|local>][&option=<queue option>] -->
+            <!-- In-app deep links: musicassistant://app/home|library|search|players[?player=<id|name|local>]|play?uri=<uri>[&player=<id|name|local>][&option=<queue option>] -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -272,6 +272,7 @@
   <string name="connection_lost">Disconnected — reconnecting…</string>
   <string name="deep_link_no_player_selected">No player is selected, so the link played nothing</string>
   <string name="deep_link_player_not_found">Player %1$s not found, so the link played nothing</string>
+  <string name="deep_link_player_not_selected">Player %1$s not found, so the selected player did not change</string>
   <string name="default_click_dialog_save">Save</string>
   <string name="default_click_dialog_title">Default click action</string>
   <string name="delete_bookmark">Delete bookmark</string>

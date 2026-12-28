@@ -191,7 +191,7 @@ actual class PlatformFeature {
   deep link. Play Media
   takes a media uri or a play link (`DeepLinkBus.parse`). Control Playback sends a `PlayerAction` through
   `MainDataSource.playerAction` and does not change the selected player. Open Page opens the app and sends a
-  page link to `DeepLinkBus`. A shortcut keeps the built-in player as `local`. The intent ends when the
+  page link to `DeepLinkBus`, with the player if the user set one. A shortcut keeps the built-in player as `local`. The intent ends when the
   command is sent, because `PlayDispatcher` does not wait for the server. See `.claude/deep-links.md`.
 - **Favorites**: from server 2.11 (`sendsFavoriteUpdates`), a favorite belongs to one user. The server
   sends null `favorite` in every `media_item_*` event, and sends the state of the user in `favorite_updated`.

@@ -26,10 +26,19 @@ Use the `www` host. The app does not claim `music-assistant.io` without `www`.
 | `/app/library/<category>` | Opens one library list, for example Albums. |
 | `/app/search` | Opens Search. |
 | `/app/players` | Opens the players pager over the current tab. |
-| `/app/players?player=<player>` | Opens the players pager and selects the player. |
 | `/app/play?uri=<uri>` | Plays a media item. Refer to [Play a Media Item](#play-a-media-item). |
 
 A link to Home, the library or Search closes the players pager if it is open, so the page shows.
+
+Add `?player=<player>` to a page link to select a player also. For example, this link opens the Albums list and
+selects the player Kitchen:
+
+```
+musicassistant://app/library/albums?player=Kitchen
+```
+
+Without `player`, the selected player does not change. The app waits up to 10 seconds for the player. If the player
+does not come, the app opens the page, shows a message and keeps the selected player.
 
 The library categories are `artists`, `albums`, `tracks`, `playlists`, `audiobooks`, `podcasts`, `radios` and
 `genres`. The app ignores a link with a different category.
