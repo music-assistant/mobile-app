@@ -11,7 +11,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.ListSerializer
 import platform.Foundation.CFBridgingRetain
 import platform.Security.kSecAttrAccessGroup
 import platform.Security.kSecAttrAccessible
@@ -37,6 +36,15 @@ data class AudioOutputServer(
     val appVersion: String,
 )
 
+/** The players that the extension gave to iOS last, and their server. */
+@Serializable
+data class OutputMenu(
+    val serverId: String,
+    val host: String,
+    val port: Int,
+    val players: List<OutputPlayer>,
+)
+
 /**
  * What the app and the extension share. The sandbox of the extension refuses writes to an App
  * Group container, so the store is the Keychain, in an access group that only the two have.
@@ -45,20 +53,24 @@ class AudioOutputStore(private val settings: Settings) {
     /** Null while the user has the feature off, or while the app has no session that the extension can use. */
     var server: AudioOutputServer?
         get() = read(KEY_SERVER, AudioOutputServer.serializer())
-        set(value) {
-            if (value?.serverId != server?.serverId) settings.remove(KEY_PLAYERS)
-            write(KEY_SERVER, AudioOutputServer.serializer(), value)
-        }
+        set(value) = write(KEY_SERVER, AudioOutputServer.serializer(), value)
 
     /** True if a tap on a second player adds it. iOS then never switches to it. */
     var allowsGrouping: Boolean
         get() = settings.getBoolean(KEY_GROUPING, false)
         set(value) = settings.putBoolean(KEY_GROUPING, value)
 
-    /** The last known players, so the AirPlay menu lists them at once. */
-    internal var players: List<OutputPlayer>
-        get() = read(KEY_PLAYERS, ListSerializer(OutputPlayer.serializer())).orEmpty()
-        set(value) = write(KEY_PLAYERS, ListSerializer(OutputPlayer.serializer()), value)
+    /**
+     * The last menu of the extension. It stays after a sign-out, because iOS keeps its players in a
+     * cache of its own until the extension takes them out.
+     */
+    var menu: OutputMenu?
+        get() = read(KEY_MENU, OutputMenu.serializer())
+        set(value) = write(KEY_MENU, OutputMenu.serializer(), value)
+
+    /** The players of the last menu, if it was a menu of [server]. */
+    internal fun playersOf(server: AudioOutputServer): List<OutputPlayer> =
+        menu?.takeIf { it.serverId == server.serverId }?.players.orEmpty()
 
     /**
      * The Sendspin identity of the extension. It is not the identity of the local player: the two
@@ -87,7 +99,7 @@ class AudioOutputStore(private val settings: Settings) {
 
     companion object {
         private const val KEY_SERVER = "server"
-        private const val KEY_PLAYERS = "players"
+        private const val KEY_MENU = "menu"
         private const val KEY_GROUPING = "grouping"
         private const val KEY_SENDSPIN = "sendspin."
 

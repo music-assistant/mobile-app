@@ -753,6 +753,12 @@ actual class PlatformFeature {
     local player. It pairs with `sendspin/pair_web_player`. The server pairs only a player, so the
     source has the player role until it is paired.
   - The local player of the phone is not in the menu: it would play its own sound.
+  - iOS starts each menu with the players of the last one, from a cache of its own, also after a
+    sign-out. It takes a player out only if the same discovery first found it (`foundDevice`) and
+    then lost it (`lostDevice`). So the extension keeps its last menu in the store (`OutputMenu`)
+    and takes out the players that are gone at the start of the next discovery.
+  - iOS can keep one discovery for several openings of the menu. So the extension looks for a change
+    of the store each second during a discovery. Its sandbox refuses Darwin notifications.
   - The extension ends its process after the last player. iOS cannot connect a second audio device
     from the same process.
   - The extension links the release build of its framework in each configuration.

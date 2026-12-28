@@ -48,8 +48,8 @@ class AudioOutput private constructor(
     val port: Int = server.port
     val allowsGrouping: Boolean = store.allowsGrouping
 
-    /** The players from the last time. */
-    fun knownPlayers(): List<OutputPlayer> = store.players
+    /** The players from the last time, so the AirPlay menu lists them at once. */
+    fun knownPlayers(): List<OutputPlayer> = store.playersOf(server)
 
     /** Gives the players that the server has now, or null if it does not answer. */
     fun loadPlayers(done: (List<OutputPlayer>?) -> Unit) {
@@ -57,7 +57,7 @@ class AudioOutput private constructor(
             val players = attempt("players") {
                 outputPlayers(api.send(Request.Player.all()).decodeEach<ServerPlayer>(), server.ownPlayerId)
             }
-            players?.let { store.players = it }
+            players?.let { store.menu = OutputMenu(server.serverId, host, port, it) }
             done(players)
         }
     }
@@ -142,10 +142,7 @@ class AudioOutput private constructor(
         private const val PAIR_WEB_PLAYER_COMMAND = "sendspin/pair_web_player"
 
         /** Null while the app has the feature off, or has no server that the extension can use. */
-        fun create(accessGroup: String): AudioOutput? {
-            val store = AudioOutputStore.keychain(accessGroup)
-            return store.server?.let { AudioOutput(store, it) }
-        }
+        fun create(store: AudioOutputStore): AudioOutput? = store.server?.let { AudioOutput(store, it) }
 
         /** Sends the log lines to [write]. The default writer makes each line private in the system log. */
         fun logTo(write: (String) -> Unit) = Logger.setLogWriters(

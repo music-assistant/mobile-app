@@ -29,6 +29,7 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     /// A switch deactivates one player and then activates the next one. The stream lives on meanwhile.
     private static let switchTime: Duration = .seconds(1)
     private static let goodbyeSeconds = 1.5
+    private static let storeCheckInterval: Duration = .seconds(1)
 
     /// `media-device-protocol.<bundle id of the app>`, as in the entitlement and in the Info.plist.
     private static func info(_ key: String) -> String {
@@ -39,14 +40,22 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     var supportsSimultaneousSessions: Bool { false }
     lazy var routingManager: MediaDeviceRoutingManager = .routingManager(for: self)
 
+    /// What the app and the extension share.
+    private let store = AudioOutputStore.companion.keychain(accessGroup: info("MASharedKeychainGroup"))
+    /// What the app wrote when `output` was made.
+    private var server: AudioOutputServer?
+    private var allowsGrouping = false
     /// Null while the feature is off, or while the app is not signed in to a server on a direct connection.
     private var output: AudioOutput?
     private var players: [Route] = []
     private var active: Set<UUID> = []
     private var activatedAt = ContinuousClock.now
-    private var isDiscovering = false
-    /// The devices that iOS lists. It keeps them after the end of a discovery.
-    private var announced: [MediaOutputDevice] = []
+    /// Looks for a change by the app while iOS searches for devices.
+    private var discovery: Task<Void, Never>?
+    /// The devices of the last menu. The first ones are from the process before this one.
+    private lazy var announced: [MediaOutputDevice] = store.menu.map {
+        Self.devices($0.players.map(Route.init), host: $0.host, port: $0.port)
+    } ?? []
     /// iOS starts and stops the delivery for each player, but one stream has the audio of all.
     private var deliveries = 0
     private var shutdown: Task<Void, Never>?
@@ -67,19 +76,42 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
     // MARK: Discovery
 
     func startDeviceDiscovery() {
-        // While a switch is under way, the stream of the last player still uses the output.
-        if active.isEmpty, shutdown == nil { connect() }
-        isDiscovering = true
-        announce(isNewDiscovery: true)
-        loadPlayers()
+        discovery?.cancel()
+        discovery = Task {
+            while (try? await Task.sleep(for: Self.storeCheckInterval)) != nil { refreshAfterChange() }
+        }
+        refresh(isNewDiscovery: true)
     }
 
-    func stopDeviceDiscovery() { isDiscovering = false }
+    func stopDeviceDiscovery() {
+        discovery?.cancel()
+        discovery = nil
+    }
+
+    /// iOS can keep one discovery for several openings of the menu, and starts no other one after a
+    /// sign-in or a sign-out in the app. The sandbox of the extension refuses Darwin notifications, so
+    /// the extension looks for the change.
+    private func refreshAfterChange() {
+        guard active.isEmpty, shutdown == nil,
+              store.server != server || store.allowsGrouping != allowsGrouping else { return }
+        logger.notice("The app changed the server")
+        refresh()
+    }
+
+    private func refresh(isNewDiscovery: Bool = false) {
+        // While a switch is under way, the stream of the last player still uses the output.
+        if active.isEmpty, shutdown == nil { connect() }
+        announce(isNewDiscovery: isNewDiscovery)
+        if output == nil { store.menu = nil }
+        loadPlayers()
+    }
 
     /// The process can live longer than the server that the app is connected to.
     private func connect() {
         output?.close()
-        output = AudioOutput.companion.create(accessGroup: Self.info("MASharedKeychainGroup"))
+        server = store.server
+        allowsGrouping = store.allowsGrouping
+        output = AudioOutput.companion.create(store: store)
         players = output?.knownPlayers().map(Route.init) ?? []
     }
 
@@ -93,31 +125,43 @@ final class SystemAudioOutputExtension: MediaDeviceExtension, RealtimeSampleHand
         }
     }
 
-    /// iOS ignores an update of a device that it does not know from `foundDevice`. And it lists a
-    /// device until `lostDevice`, so without a server, for example after a sign-out, all of them go.
+    /// iOS ignores an update of a device that it does not know from `foundDevice`.
+    ///
+    /// It starts each menu with the devices of the last one, from a cache of its own. It takes such a
+    /// device out only if this discovery found it before it lost it. So a new discovery also finds the
+    /// devices that are gone, for example all of them after a sign-out.
     private func announce(isNewDiscovery: Bool = false) {
-        guard isDiscovering else { return }
+        guard discovery != nil else { return }
         let devices = devices
         let current = Set(devices.map(\.id))
-        announced.filter { !current.contains($0.id) }.forEach(routingManager.lostDevice)
+        let gone = announced.filter { !current.contains($0.id) }
+        if isNewDiscovery { gone.forEach(routingManager.foundDevice) }
+        gone.forEach(routingManager.lostDevice)
         let known = isNewDiscovery ? [] : Set(announced.map(\.id))
         devices.filter { !known.contains($0.id) }.forEach(routingManager.foundDevice)
         routingManager.updateDevices(devices)
         announced = devices
-        logger.notice("\(devices.count) players in the menu")
+        logger.notice("\(devices.count) players in the menu, \(gone.count) taken out")
     }
 
     private var devices: [MediaOutputDevice] {
+        guard let output else { return [] }
+        return Self.devices(players, host: output.host, port: output.port, allowsGrouping: output.allowsGrouping)
+    }
+
+    private static func devices(
+        _ routes: [Route], host: String, port: Int32, allowsGrouping: Bool = false
+    ) -> [MediaOutputDevice] {
         // iOS checks that it can reach the endpoint, and drops the route if it cannot.
-        guard let output, let port = NWEndpoint.Port(rawValue: UInt16(clamping: output.port)) else { return [] }
-        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(output.host), port: port)
-        return players.compactMap { route in
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { return [] }
+        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: port)
+        return routes.compactMap { route in
             MediaOutputDevice(
                 id: route.id,
                 displayName: route.displayName,
                 capabilities: [.realtimeAudioStreaming],
                 // With true, a tap on a second player always adds it, and never switches to it.
-                canGroupWithCurrentlyActivatedDevices: output.allowsGrouping,
+                canGroupWithCurrentlyActivatedDevices: allowsGrouping,
                 deviceType: route.deviceType,
                 volumeControl: route.volume == nil ? .none : .absolute,
                 canMute: route.muted != nil,
