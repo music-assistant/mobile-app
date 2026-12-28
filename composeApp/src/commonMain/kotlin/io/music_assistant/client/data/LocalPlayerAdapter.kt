@@ -123,8 +123,9 @@ class LocalPlayerAdapter(
         val data: PlayerData? = null,
         val held: Boolean = false,
         /**
-         * The resume Play that waits to be sent. It owns the pending state until it is sent, dropped,
-         * or replaced by a user's Pause, and a second Play while it waits is ignored.
+         * The resume Play that waits to be sent, until it is sent, dropped, or replaced by a user's
+         * Pause. While it waits, the player shows a pending Play and wants the session, whatever
+         * the server reports, and a second Play is ignored.
          */
         val waitingResume: Any? = null,
     )
@@ -132,7 +133,11 @@ class LocalPlayerAdapter(
     private val localState = MutableStateFlow(LocalState())
 
     /** The now-playing surfaces read `player.currentMedia`; fall back to the queued track before the first Play. */
-    val localPlayerData: StateFlow<PlayerData?> = localState.mapState { it.data?.withNowPlayingFallback() }
+    val localPlayerData: StateFlow<PlayerData?> = localState.mapState { state ->
+        state.data
+            ?.let { data -> if (state.waitingResume != null) data.copy(pendingPlay = true) else data }
+            ?.withNowPlayingFallback()
+    }
 
     private inline fun updateData(transform: (PlayerData?) -> PlayerData?) {
         localState.update { it.copy(data = transform(it.data)) }
@@ -171,7 +176,7 @@ class LocalPlayerAdapter(
      * so the MA session must keep reconnecting instead of being torn down in the background.
      * A stop forced by an empty buffer during an outage is such a pause, like a user's.
      *
-     * Also true while a Play is pending: it can wait for a reconnect ([DropWait.WHILE_RECONNECTING]),
+     * Also true while a Play waits: it can wait for a reconnect ([DropWait.WHILE_RECONNECTING]),
      * and a background teardown in that wait would drop it.
      *
      * Also true while the device audio is shared. The user is then in the app that plays, not
@@ -179,7 +184,8 @@ class LocalPlayerAdapter(
      * the stop that ends it, and for the audio channel of a remote connection.
      */
     val wantsSession: StateFlow<Boolean> = localState.combineState(config) { state, config ->
-        state.data?.let { it.player.isPlaying || it.pendingPlay || state.held } == true || config?.source != null
+        state.data?.let { it.player.isPlaying || state.held } == true ||
+            state.waitingResume != null || config?.source != null
     }
 
     val player: SendspinPlayerApi = playerFactory.create(config, ::approvePairing, this)
@@ -407,6 +413,8 @@ class LocalPlayerAdapter(
      * session stays wanted. The confirmation timeout starts when the Play is sent.
      */
     private fun sendOrDrop(data: PlayerData, action: PlayerAction) {
+        // Taken first: a Pause given from now on, on any thread, must drop this command.
+        val pausesBefore = commands.pauseMark
         val request = playerRequestFactory.buildRequest(data, action) ?: return
         val resync = playerRequestFactory.buildRequest(data, PlayerAction.Pause)
             .takeIf { action == PlayerAction.Play && outputHeld }
@@ -422,8 +430,6 @@ class LocalPlayerAdapter(
         if (appliedNow) applyOptimisticUpdate(data, action)
         // The wait itself is bounded; the confirmation timeout starts when the Play is sent.
         if (resume) cancelPendingPlayTimeout()
-        // Taken now: a Pause given before the launch runs must still drop this command.
-        val pausesBefore = commands.pauseMark
         launch {
             val wait = if (resume) DropWait.WHILE_RECONNECTING else DropWait.SHORT
             val sent = commands.sendOrDrop(listOfNotNull(resync, request), wait, pausesBefore) {
@@ -435,17 +441,17 @@ class LocalPlayerAdapter(
         }
     }
 
-    /** Makes [token] the waiting resume Play and shows it pending, unless a Play already waits. */
+    /** Makes [token] the waiting resume Play, unless a Play already waits. */
     private fun claimResume(token: Any): Boolean {
         var claimed = false
         localState.update { state ->
             claimed = state.waitingResume == null
-            if (claimed) state.copy(waitingResume = token, data = state.data?.copy(pendingPlay = true)) else state
+            if (claimed) state.copy(waitingResume = token) else state
         }
         return claimed
     }
 
-    /** The resume Play [token] is sent or dropped. A dropped one clears the pending state that it still owns. */
+    /** The resume Play [token] is sent or dropped. A dropped one also clears the pending flag of its optimistic update. */
     private fun releaseResume(token: Any, dropped: Boolean) {
         var owned = false
         localState.update { state ->
@@ -624,16 +630,12 @@ class LocalPlayerAdapter(
      */
     private fun optimisticPause(byApp: Boolean = false) {
         hold(true)
-        // A waiting Play has no timeout yet; it arms its own when it is sent.
-        if (!byApp) cancelPendingPlayTimeout()
+        cancelPendingPlayTimeout()
         // A user's pause replaces a waiting Play; a pause that the app sends on its own keeps it.
         localState.update { state ->
-            val keepsWaiting = byApp && state.waitingResume != null
             state.copy(
-                waitingResume = state.waitingResume.takeIf { keepsWaiting },
-                data = state.data?.let {
-                    it.copy(player = it.player.copy(isPlaying = false), pendingPlay = keepsWaiting && it.pendingPlay)
-                },
+                waitingResume = state.waitingResume.takeIf { byApp },
+                data = state.data?.let { it.copy(player = it.player.copy(isPlaying = false), pendingPlay = false) },
             )
         }
     }
@@ -672,8 +674,7 @@ class LocalPlayerAdapter(
                     maskHandoffPause -> player.copy(isPlaying = true)
                     else -> player
                 },
-                // A held output makes the server's "playing" stale: it is no answer to a Play.
-                pendingPlay = if (player.isPlaying && !outputHeld) false else current.pendingPlay,
+                pendingPlay = if (player.isPlaying) false else current.pendingPlay,
             )
         }
     }

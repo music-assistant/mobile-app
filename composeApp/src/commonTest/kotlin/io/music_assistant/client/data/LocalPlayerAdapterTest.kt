@@ -260,11 +260,12 @@ class LocalPlayerAdapterTest {
     }
 
     /** Paused and confirmed by the server, then the audio link drops: nothing wants the session. */
-    private suspend fun pausedWhileTheLinkReconnects() {
+    private suspend fun pausedWhileTheLinkReconnects(): Player {
         val local = playing()
         adapter.onServerPlayerUpdate(local.copy(isPlaying = false))
         await { adapter.wantsSession.value.takeUnless { it } }
         player.state.value = PlayerState.Reconnecting(attempt = 1, nextRetryAtMs = null, audio = AudioStatus.IDLE)
+        return local
     }
 
     @Test
@@ -343,6 +344,25 @@ class LocalPlayerAdapterTest {
 
     private fun press(action: PlayerAction) =
         adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), action)
+
+    @Test
+    fun serverUpdatesWhileAPlayWaitsForThePlayerKeepItPendingAndCancellable() = runBlocking<Unit> {
+        val local = pausedWhileTheLinkReconnects() // the session is ready: the Play lifts the hold at once
+        press(PlayerAction.TogglePlayPause)
+        await { adapter.localPlayerData.value?.pendingPlay?.takeIf { it } }
+
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = true)) // stale
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = false))
+
+        assertTrue(adapter.localPlayerData.value?.pendingPlay == true, "the Play still waits")
+        assertTrue(adapter.wantsSession.value, "and still keeps the session")
+        press(PlayerAction.TogglePlayPause)
+        assertFalse(adapter.localPlayerData.value?.pendingPlay == true, "the second tap is a Pause")
+        player.connect()
+        assertEquals(PAUSE, client.nextSent().command)
+        delay(SETTLE_MS)
+        assertTrue(client.sent.tryReceive().isFailure, "the pause dropped the waiting play")
+    }
 
     @Test
     fun aSecondPlayWhileOneWaitsIsIgnored() = runBlocking<Unit> {
