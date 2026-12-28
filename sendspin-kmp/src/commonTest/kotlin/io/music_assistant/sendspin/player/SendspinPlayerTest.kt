@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.music_assistant.sendspin.SendspinPlayer
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioPhase
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.DeviceInfo
 import io.music_assistant.sendspin.api.EncoderFactory
 import io.music_assistant.sendspin.api.Endpoint
@@ -92,7 +93,9 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         val sink = FakeSink { clock.nowMicros() }
         val transports = Channel<FakeTransport>(Channel.UNLIMITED)
         val handedOut = mutableListOf<FakeTransport>()
-        val endpoint = Endpoint.WebRtc(wire) {
+        val channelRequests = mutableListOf<ChannelRequest>()
+        val endpoint = Endpoint.WebRtc(wire) { request ->
+            channelRequests += request
             FakeTransport().also {
                 handedOut += it
                 transports.trySend(it)
@@ -558,6 +561,45 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         h.connectServer()
         h.awaitConnected()
         assertEquals(2, h.handedOut.size, "reconnected once the server answers")
+    }
+
+    @Test
+    fun theChannelAfterAStallSaysHowLongTheLinkWasActive() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500) // the third silent burst ends the attempt
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.connectServer()
+        h.awaitConnected()
+        assertNull(h.channelRequests[0].stalledAfterMillis)
+        val stalledAfter = h.channelRequests[1].stalledAfterMillis ?: error("the stall is not reported")
+        assertTrue(stalledAfter in 1_000..10_000, "active for $stalledAfter ms")
+    }
+
+    @Test
+    fun aConfigRestartDuringAStallBackoffAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500)
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(ChannelRequest(), h.channelRequests.last(), "a new config is not a stall of the link")
+    }
+
+    @Test
+    fun aConfigRestartOfAWorkingLinkAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer()
+        h.awaitConnected()
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(listOf(ChannelRequest(), ChannelRequest()), h.channelRequests)
     }
 
     @Test

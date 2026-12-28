@@ -16,6 +16,7 @@ import io.music_assistant.client.webrtc.DataChannelInbound
 import io.music_assistant.client.webrtc.DataChannelState
 import io.music_assistant.client.webrtc.DataChannelWrapper
 import io.music_assistant.client.webrtc.WebRTCConnectionManager
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.Frame
 import io.music_assistant.sendspin.api.SendspinTransport
@@ -139,7 +140,7 @@ class LocalPlayerEndpoints(
     @Volatile
     private var usedChannelConnected = false
 
-    /** Spent by a peer rebuild after a failed reopened channel, given back when the player connects. */
+    /** Spent by a peer rebuild, given back when the player connects. */
     @Volatile
     private var rebuildAllowed = true
 
@@ -152,16 +153,22 @@ class LocalPlayerEndpoints(
     /**
      * The negotiated channel if no attempt used it yet, else a new channel on the live peer,
      * else a renegotiated peer connection. Only the last one interrupts the MA session.
-     * A peer that stays connected can still lose its throughput, and every channel reopened on
-     * it then fails. So a reopened channel on which the player never connected renegotiates
-     * instead of reopening again, once until the player connects, so a server that never
-     * connects does not interrupt the session in a loop.
+     *
+     * A peer that stays connected can still stop carrying data, and every channel reopened on
+     * it then fails, so two cases renegotiate at once ([Rebuild]). A peer rebuild happens once
+     * until the player connects, so a server that never connects does not interrupt the
+     * session in a loop.
      */
-    private suspend fun openFreshChannel(): SendspinTransport {
-        val rebuild = usedChannelSource == ChannelSource.REOPENED && !usedChannelConnected && rebuildAllowed
+    private suspend fun openFreshChannel(request: ChannelRequest): SendspinTransport {
+        val rebuild = when {
+            !rebuildAllowed -> null
+            request.stalledAfterMillis?.let { it >= STALLED_LINK_MIN_ACTIVE_MILLIS } == true -> Rebuild.STALLED_LINK
+            usedChannelSource == ChannelSource.REOPENED && !usedChannelConnected -> Rebuild.UNCONNECTED_REOPEN
+            else -> null
+        }
         var source = ChannelSource.NEGOTIATED
         val fresh = unusedNegotiatedChannel()
-            ?: (if (rebuild) null else reopenedChannel()?.also { source = ChannelSource.REOPENED })
+            ?: (if (rebuild != null) null else reopenedChannel()?.also { source = ChannelSource.REOPENED })
             ?: renegotiatedChannel(rebuild)
         withTimeout(CHANNEL_TIMEOUT_MILLIS) { fresh.state.first { it == DataChannelState.Open } }
         usedChannel = fresh
@@ -190,14 +197,12 @@ class LocalPlayerEndpoints(
             ?.also { log.i { "Sendspin data channel reopened on the live peer" } }
     }
 
-    private suspend fun renegotiatedChannel(rebuild: Boolean): DataChannelWrapper {
+    private suspend fun renegotiatedChannel(rebuild: Rebuild?): DataChannelWrapper {
         val current = apiClient.webrtcSendspinChannel
-        if (rebuild) {
+        rebuild?.let {
             rebuildAllowed = false
-            log.i { "Reopened Sendspin data channel never connected; rebuilding the WebRTC peer" }
-        } else {
-            log.i { "Sendspin data channel spent; renegotiating WebRTC" }
-        }
+            log.i { "${it.cause}; rebuilding the WebRTC peer" }
+        } ?: log.i { "Sendspin data channel spent; renegotiating WebRTC" }
         apiClient.forceWebRTCReconnect()
         withTimeout(CHANNEL_TIMEOUT_MILLIS) {
             apiClient.sessionState.first {
@@ -209,7 +214,21 @@ class LocalPlayerEndpoints(
 
     private enum class ChannelSource { NEGOTIATED, REOPENED }
 
+    /** Why a lost channel renegotiates the peer instead of reopening on it. */
+    private enum class Rebuild(val cause: String) {
+        /**
+         * The link stalled after it was active for [STALLED_LINK_MIN_ACTIVE_MILLIS]. A channel
+         * reopened on such a peer finds the same stuck path; a reopen helps only on a young peer
+         * whose ICE still settles.
+         */
+        STALLED_LINK("Sendspin link stalled on a settled peer"),
+
+        /** The player never connected on a reopened channel. */
+        UNCONNECTED_REOPEN("Reopened Sendspin data channel never connected"),
+    }
+
     private companion object {
+        const val STALLED_LINK_MIN_ACTIVE_MILLIS = 60_000L
         const val CHANNEL_TIMEOUT_MILLIS = 30_000L
         const val SPENT_CLOSE_TIMEOUT_MILLIS = 2_000L
     }

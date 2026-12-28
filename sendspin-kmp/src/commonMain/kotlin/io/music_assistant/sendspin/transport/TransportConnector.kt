@@ -2,6 +2,7 @@ package io.music_assistant.sendspin.transport
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.SendspinTransport
@@ -16,9 +17,14 @@ internal class TransportConnector(
     private val openWebSocket: suspend (url: String) -> SendspinTransport,
     private val release: () -> Unit = {},
 ) {
-    suspend fun connect(endpoint: Endpoint, clientId: String): SendspinTransport = when (endpoint) {
+    /** [request] reaches a WebRTC endpoint only; a WebSocket opens the same way after any attempt. */
+    suspend fun connect(
+        endpoint: Endpoint,
+        clientId: String,
+        request: ChannelRequest = ChannelRequest(),
+    ): SendspinTransport = when (endpoint) {
         is Endpoint.Unsupported -> error(endpoint.reason)
-        is Endpoint.WebRtc -> endpoint.openChannel()
+        is Endpoint.WebRtc -> endpoint.openChannel(request)
         is Endpoint.WebSocket -> openWebSocket(endpoint.url).also { ws ->
             endpoint.authToken?.let { token ->
                 try {
