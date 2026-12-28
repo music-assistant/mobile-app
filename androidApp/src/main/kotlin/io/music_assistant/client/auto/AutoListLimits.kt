@@ -48,18 +48,25 @@ internal fun <T> groupByNameBucket(items: List<T>, nameOf: (T) -> String?): List
 internal fun namePreview(names: List<String>, count: Int = PREVIEW_NAMES): String =
     names.take(count).joinToString(" · ") + if (names.size > count) " …" else ""
 
-/** The longest prefix of the list whose parcel fits in [budgetBytes]. */
-internal fun List<MediaItem>.withinBinderBudget(budgetBytes: Int = CAR_LIST_BYTE_BUDGET): List<MediaItem> {
+/** The longest prefix of the list whose parcel fits in [CAR_LIST_BYTE_BUDGET]. */
+internal fun List<MediaItem>.withinBinderBudget(): List<MediaItem> {
+    val count = countWithinBinderBudget()
+    if (count == size) return this
+    androidAutoLog.w { "Car list cut to $count of $size loaded items to fit the binder budget" }
+    return take(count)
+}
+
+/** True when [withinBinderBudget] cuts the list, so more rows after these can never show. */
+internal fun List<MediaItem>.exceedsBinderBudget(): Boolean = countWithinBinderBudget() < size
+
+private fun List<MediaItem>.countWithinBinderBudget(): Int {
     val parcel = Parcel.obtain()
     try {
         forEachIndexed { index, item ->
             item.writeToParcel(parcel, 0)
-            if (parcel.dataSize() > budgetBytes) {
-                androidAutoLog.w { "Car list cut to $index of $size items to fit the binder budget" }
-                return take(index)
-            }
+            if (parcel.dataSize() > CAR_LIST_BYTE_BUDGET) return index
         }
-        return this
+        return size
     } finally {
         parcel.recycle()
     }

@@ -32,10 +32,13 @@ fun Request.paged(limit: Int, offset: Int): Request = Request(
 /**
  * Fetches every page of a `limit`/`offset` listing through [fetchPage], stopping at the first
  * page shorter than [pageSize]. Returns null when the first page fails; a later failure returns
- * what was collected so far, so callers still get a usable (if truncated) list.
+ * what was collected so far, so callers still get a usable (if truncated) list. A caller that
+ * shows only the head of the list stops the walk with [isEnough], which gets the items so far
+ * after each full page.
  */
 suspend fun <T> Request.fetchAllPages(
     pageSize: Int = SERVER_PAGE_SIZE,
+    isEnough: (List<T>) -> Boolean = { false },
     fetchPage: suspend (Request) -> List<T>?,
 ): List<T>? {
     val items = mutableListOf<T>()
@@ -45,7 +48,7 @@ suspend fun <T> Request.fetchAllPages(
                 logger.w { "$command: page $page failed, returning ${items.size} items" }
             }
         items += chunk
-        if (chunk.size < pageSize) return items
+        if (chunk.size < pageSize || isEnough(items)) return items
     }
     logger.w { "$command: hit MAX_PAGES ($MAX_PAGES); list truncated at ${items.size} items" }
     return items

@@ -78,6 +78,8 @@ class AutoListLimitsTest {
 
         val fitted = items.withinBinderBudget()
 
+        assertTrue(items.exceedsBinderBudget())
+        assertTrue(!fitted.exceedsBinderBudget())
         assertTrue(fitted.size in 1 until items.size, "kept ${fitted.size} of ${items.size}")
         assertEquals(items.take(fitted.size), fitted)
         assertTrue(parcelSize(fitted) <= CAR_LIST_BYTE_BUDGET, "parcel ${parcelSize(fitted)} bytes")
