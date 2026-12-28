@@ -78,7 +78,7 @@ internal class FlacDecoder : AudioDecoder {
             format.sampleRate,
             format.channels,
         ).apply {
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, flacMaxInputSize(format, codecHeader))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 // The framework converts to the requested encoding, so float is what arrives.
                 floatOutput = format.bitDepth == 24
@@ -204,13 +204,33 @@ internal class FlacDecoder : AudioDecoder {
     }
 
     private companion object {
-        const val MAX_INPUT_SIZE = 32_768
         const val TIMEOUT_US = 10_000L
         const val MAX_INPUT_RETRIES = 3
 
         /** Bound on waiting for a queued frame's output; one FLAC block is ~96 ms of audio. */
         const val OUTPUT_WAIT_US = 100_000L
     }
+}
+
+/** Largest input without a codec header; also the floor, the stock decoder's own default. */
+private const val MIN_FLAC_INPUT_SIZE = 32_768
+
+/** Frame header, subframe headers and CRC of a frame, for up to 8 channels. */
+private const val FLAC_FRAME_OVERHEAD = 64
+
+/** Where STREAMINFO holds its 16-bit maximum block size, after `fLaC` and the block header. */
+private const val FLAC_MAX_BLOCK_OFFSET = 10
+
+/**
+ * The bytes that one FLAC frame of the stream can need: its largest block, stored uncompressed.
+ * The block grows with the sample rate (16384 samples at 176.4 and 192 kHz), and noisy audio,
+ * such as converted DSD, hardly compresses.
+ */
+internal fun flacMaxInputSize(format: AudioFormatSpec, codecHeader: ByteArray?): Int {
+    val maxBlock = codecHeader?.takeIf { it.size >= FLAC_MAX_BLOCK_OFFSET + Short.SIZE_BYTES }
+        ?.let { ByteBuffer.wrap(it).getShort(FLAC_MAX_BLOCK_OFFSET).toInt() and 0xFFFF }
+        ?: 0
+    return maxOf(MIN_FLAC_INPUT_SIZE, maxBlock * format.channels * format.bitDepth / 8 + FLAC_FRAME_OVERHEAD)
 }
 
 /**

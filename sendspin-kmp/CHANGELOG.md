@@ -21,6 +21,11 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### Fixes
 
+- High-resolution FLAC no longer stops the player on Android. The decoder takes its input size
+  from the maximum block size in the codec header. Before, a frame of more than 32 KB, usual from
+  88.2 kHz, threw a `BufferOverflowException`.
+- A decoder that throws no longer ends the player. The player drops the chunk, and it ends the
+  stream after 5 failures in a row, like for a decoder that gives no output.
 - A seek and a hold no longer click on Android. The player ramps up the first 10 ms of PCM after a
   discontinuity, and `AudioTrackSink.pause` waits 50 ms for the fade of the mixer, because the
   flush that follows cut it.
