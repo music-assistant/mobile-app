@@ -107,7 +107,7 @@ import musicassistantclient.composeapp.generated.resources.settings_webrtc_discl
 import musicassistantclient.composeapp.generated.resources.settings_webrtc_info
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.getKoin
+import org.koin.compose.currentKoinScope
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -618,8 +618,8 @@ private fun WebRTCConnectionContent(
     val isConnected = sessionState is SessionState.Connected.WebRTC
     val isConnecting = sessionState is SessionState.Connecting
     var showQrDialog by remember { mutableStateOf(false) }
-    val koin = getKoin()
-    val qrScanner = remember(koin) { koin.getOrNull<QrScanner>() }
+    val koinScope = currentKoinScope()
+    val qrScanner = remember(koinScope) { koinScope.getOrNull<QrScanner>() }
     val focusManager = LocalFocusManager.current
 
     Text(
