@@ -67,7 +67,7 @@ MORE
 • Deep links that open a page or play an item
 
 PRIVACY
-The app talks to your server only. It stores your sign-in and your settings on your device, and it sends nothing to anybody else.
+The app has no analytics, ads or tracking. It stores your sign-in and your settings on your device. Your library and your playback commands go to your own server. Remote access uses the Music Assistant signaling server to set up the connection, and an encrypted relay if no direct path exists. In remote access, some artwork loads directly from public image hosts.
 
 REQUIREMENTS
 • Music Assistant server 2.10 or newer
@@ -150,7 +150,7 @@ MORE
 • Deep links and Universal Links that open a page or play an item
 
 PRIVACY
-The app talks to your server only. It stores your sign-in and your settings on your device, and it sends nothing to anybody else.
+The app has no analytics, ads or tracking. It stores your sign-in and your settings on your device. Your library and your playback commands go to your own server. Remote access uses the Music Assistant signaling server to set up the connection, and an encrypted relay if no direct path exists. In remote access, some artwork loads directly from public image hosts.
 
 REQUIREMENTS
 • Music Assistant server 2.10 or newer
