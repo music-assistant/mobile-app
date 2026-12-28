@@ -29,12 +29,14 @@ import io.music_assistant.client.utils.mapState
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.FailureCause
+import io.music_assistant.sendspin.api.FormatRejection
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.StopCause
 import io.music_assistant.sendspin.api.VolumeControl
+import io.music_assistant.sendspin.api.WarningCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -68,6 +70,8 @@ import musicassistantclient.composeapp.generated.resources.sendspin_failed_serve
 import musicassistantclient.composeapp.generated.resources.sendspin_failed_setup
 import musicassistantclient.composeapp.generated.resources.sendspin_failed_unauthorized
 import musicassistantclient.composeapp.generated.resources.sendspin_failed_unpaired
+import musicassistantclient.composeapp.generated.resources.sendspin_format_bad_header
+import musicassistantclient.composeapp.generated.resources.sendspin_format_not_offered
 import org.jetbrains.compose.resources.getString
 import kotlin.coroutines.CoroutineContext
 import io.music_assistant.sendspin.api.SendspinPlayer as SendspinPlayerApi
@@ -234,6 +238,9 @@ class LocalPlayerAdapter(
 
     private var pausedByInterruption = false
 
+    /** The refused stream format that the user was told about, until a stream plays. */
+    private var announcedRejection: WarningCode.StreamFormatRejected? = null
+
     private val outputHeld: Boolean get() = localState.value.held
 
     private fun hold(held: Boolean) {
@@ -310,6 +317,22 @@ class LocalPlayerAdapter(
             FailureCause.IncompatibleProtocol -> Res.string.sendspin_failed_incompatible_protocol
         }
 
+    /**
+     * The player refuses the stream and connects again, and the server sends the same format on
+     * every attempt. So the user hears about one format once, until a stream plays.
+     */
+    private suspend fun announceRejection(rejected: WarningCode.StreamFormatRejected) {
+        if (rejected == announcedRejection) return
+        announcedRejection = rejected
+        val message = when (rejected.reason) {
+            FormatRejection.NotListed -> with(rejected) {
+                getString(Res.string.sendspin_format_not_offered, codec.uppercase(), sampleRate, bitDepth, channels)
+            }
+            FormatRejection.InvalidCodecHeader -> getString(Res.string.sendspin_format_bad_header)
+        }
+        errorBus.emit(message)
+    }
+
     private suspend fun approvePairing(pairingToken: String) {
         val request = Request(
             command = PAIR_WEB_PLAYER_COMMAND,
@@ -325,6 +348,7 @@ class LocalPlayerAdapter(
         when (event) {
             is PlayerEvent.PlaybackStarted -> {
                 pausedByInterruption = false
+                announcedRejection = null
                 localPlayerData.value?.queueInfo?.id?.let(positionTracker::confirmPlaying)
                 confirmLocalPlaying()
             }
@@ -377,7 +401,10 @@ class LocalPlayerAdapter(
                 }
             }
 
-            is PlayerEvent.Warning -> log.w { "Local player warning: ${event.code}" }
+            is PlayerEvent.Warning -> {
+                log.w { "Local player warning: ${event.code}" }
+                (event.code as? WarningCode.StreamFormatRejected)?.let { announceRejection(it) }
+            }
         }
     }
 

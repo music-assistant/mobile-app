@@ -56,6 +56,17 @@ final enum class io.music_assistant.sendspin.api/FailureCause : kotlin/Enum<io.m
     final fun values(): kotlin/Array<io.music_assistant.sendspin.api/FailureCause> // io.music_assistant.sendspin.api/FailureCause.values|values#static(){}[0]
 }
 
+final enum class io.music_assistant.sendspin.api/FormatRejection : kotlin/Enum<io.music_assistant.sendspin.api/FormatRejection> { // io.music_assistant.sendspin.api/FormatRejection|null[0]
+    enum entry InvalidCodecHeader // io.music_assistant.sendspin.api/FormatRejection.InvalidCodecHeader|null[0]
+    enum entry NotListed // io.music_assistant.sendspin.api/FormatRejection.NotListed|null[0]
+
+    final val entries // io.music_assistant.sendspin.api/FormatRejection.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.music_assistant.sendspin.api/FormatRejection> // io.music_assistant.sendspin.api/FormatRejection.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.music_assistant.sendspin.api/FormatRejection // io.music_assistant.sendspin.api/FormatRejection.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.music_assistant.sendspin.api/FormatRejection> // io.music_assistant.sendspin.api/FormatRejection.values|values#static(){}[0]
+}
+
 final enum class io.music_assistant.sendspin.api/SampleRateRange : kotlin/Enum<io.music_assistant.sendspin.api/SampleRateRange> { // io.music_assistant.sendspin.api/SampleRateRange|null[0]
     enum entry HIGH // io.music_assistant.sendspin.api/SampleRateRange.HIGH|null[0]
     enum entry STANDARD // io.music_assistant.sendspin.api/SampleRateRange.STANDARD|null[0]
@@ -449,6 +460,31 @@ sealed interface io.music_assistant.sendspin.api/WarningCode { // io.music_assis
         final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/WarningCode.DecoderFailed.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.DecoderFailed.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // io.music_assistant.sendspin.api/WarningCode.DecoderFailed.toString|toString(){}[0]
+    }
+
+    final class StreamFormatRejected : io.music_assistant.sendspin.api/WarningCode { // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected|null[0]
+        constructor <init>(kotlin/String, kotlin/Int, kotlin/Int, kotlin/Int, io.music_assistant.sendspin.api/FormatRejection) // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.FormatRejection){}[0]
+
+        final val bitDepth // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.bitDepth|{}bitDepth[0]
+            final fun <get-bitDepth>(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.bitDepth.<get-bitDepth>|<get-bitDepth>(){}[0]
+        final val channels // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.channels|{}channels[0]
+            final fun <get-channels>(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.channels.<get-channels>|<get-channels>(){}[0]
+        final val codec // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.codec|{}codec[0]
+            final fun <get-codec>(): kotlin/String // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.codec.<get-codec>|<get-codec>(){}[0]
+        final val reason // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.reason|{}reason[0]
+            final fun <get-reason>(): io.music_assistant.sendspin.api/FormatRejection // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.reason.<get-reason>|<get-reason>(){}[0]
+        final val sampleRate // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.sampleRate|{}sampleRate[0]
+            final fun <get-sampleRate>(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.sampleRate.<get-sampleRate>|<get-sampleRate>(){}[0]
+
+        final fun component1(): kotlin/String // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.component2|component2(){}[0]
+        final fun component3(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.component3|component3(){}[0]
+        final fun component4(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.component4|component4(){}[0]
+        final fun component5(): io.music_assistant.sendspin.api/FormatRejection // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.component5|component5(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., io.music_assistant.sendspin.api/FormatRejection = ...): io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.copy|copy(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int;io.music_assistant.sendspin.api.FormatRejection){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.music_assistant.sendspin.api/WarningCode.StreamFormatRejected.toString|toString(){}[0]
     }
 
     final class UnsupportedFormat : io.music_assistant.sendspin.api/WarningCode { // io.music_assistant.sendspin.api/WarningCode.UnsupportedFormat|null[0]

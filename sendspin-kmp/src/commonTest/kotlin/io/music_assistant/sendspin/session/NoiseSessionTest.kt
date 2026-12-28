@@ -220,6 +220,11 @@ internal abstract class NoiseSessionScenarios(wire: WireVersion) : NoiseSessionT
         server.activate(activities = """["pairing"]""", activeRoles = "[]", pairing = """{"method":"static_pin"}""")
         val abort = SendspinJson.parseToJsonElement(server.receiveJson()).jsonObject
         assertEquals("pair/abort", abort.getValue("type").jsonPrimitive.content)
+        // The rejected activation counts too.
+        assertEquals(
+            "2".takeIf { wire.isSpec },
+            abort.getValue("payload").jsonObject["pairing_index"]?.jsonPrimitive?.content,
+        )
         assertFalse(f.transport.closed)
 
         server.sendJson("""{"type":"server/pair-finalize","payload":{}}""")
@@ -628,6 +633,18 @@ internal class Rc2NoiseSessionTest : NoiseSessionScenarios(WireVersion.SPEC_1_0_
         val languages = ('a'..'i').joinToString(",") { "\"$it\"" }
         server.sendJson("""{"type":"server/hello","payload":{"name":"Enc Server","languages":[$languages]}}""")
         assertIs<NoiseFraming.ProtocolException>(f.awaitFailure())
+    }
+
+    @Test
+    fun anActiveRoleThatTheClientDidNotListClosesWithUnauthorized() = sessionTest { f ->
+        val server = FakeServer(f, SendspinPsk.SENTINEL_PSK)
+        server.establish()
+        server.completeHelloExchange()
+        assertIs<Event.Ready>(f.nextEvent())
+
+        server.activate(activities = """["playback"]""", activeRoles = """["player@v1","metadata@v1"]""")
+        assertEquals("unauthorized", goodbyeReason(server.receiveJson()))
+        assertEquals("unauthorized", assertIs<SessionRejected>(f.awaitFailure()).reason)
     }
 }
 

@@ -1,12 +1,14 @@
 package io.music_assistant.sendspin.player
 
 import io.music_assistant.sendspin.api.EncoderFactory
+import io.music_assistant.sendspin.api.FormatRejection
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SourceConfig
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
 import io.music_assistant.sendspin.api.VolumeLevel
+import io.music_assistant.sendspin.api.WarningCode
 import io.music_assistant.sendspin.api.WireVersion
 import io.music_assistant.sendspin.fakes.FakeCapture
 import io.music_assistant.sendspin.fakes.FakeEncoderFactory
@@ -270,6 +272,34 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
         listOf("display@v1", "_display", "_display@", "_display@v1@v2").forEach { id ->
             assertFailsWith<IllegalArgumentException>(id) { playerTest(applicationRoles = listOf(id)) {} }
         }
+    }
+
+    @Test
+    fun theRc2WireClosesOnAnUnlistedStreamFormatAndWarns() = playerTest(wire = WireVersion.SPEC_1_0_RC2) { h ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        server.startStream(sampleRate = 32_000)
+        runCurrent()
+        val warning = awaitWarning(h)
+        assertEquals(
+            WarningCode.StreamFormatRejected("flac", 32_000, 2, 16, FormatRejection.NotListed),
+            warning.code,
+        )
+        h.awaitReconnecting()
+        assertTrue(h.sink.handles.isEmpty())
+    }
+
+    @Test
+    fun theRc1WireTakesAnUnlistedStreamFormat() = playerTest(wire = WireVersion.SPEC_1_0) { h ->
+        val server = h.connectServer()
+        h.awaitConnected()
+        server.startStream(sampleRate = 32_000)
+        runCurrent()
+        assertIs<PlayerState.Connected>(h.player.state.value)
+    }
+
+    private suspend fun awaitWarning(h: Harness): PlayerEvent.Warning {
+        while (true) (h.nextEvent() as? PlayerEvent.Warning)?.let { return it }
     }
 
     // --- source@v1 ---
