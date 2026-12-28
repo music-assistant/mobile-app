@@ -1069,7 +1069,8 @@ class MainDataSource(
                 }
             }
             setFavoriteOverride(item, favorite)
-            apiClient.sendRequest(request ?: return@launch).onFailure { setFavoriteOverride(item, item.favorite) }
+            val answer = apiClient.sendRequest(request ?: return@launch).getOrNull()
+            if (answer == null || answer.isError) setFavoriteOverride(item, item.favorite)
         }
     }
 
