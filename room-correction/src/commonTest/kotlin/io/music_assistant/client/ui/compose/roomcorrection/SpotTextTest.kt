@@ -12,6 +12,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_redo
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_skipped_last
 import musicassistantclient.room_correction.generated.resources.room_correction_where_room_first
 import musicassistantclient.room_correction.generated.resources.room_correction_where_seat
 import musicassistantclient.room_correction.generated.resources.room_correction_where_unknown
@@ -68,6 +69,16 @@ class SpotTextTest {
         assertEquals(Res.string.room_correction_spot_done_last, spotOutcome(kept)?.text)
         assertEquals(Res.string.room_correction_spot_done_last, spotOutcome(kept.copy(mode = "room"))?.text)
         assertEquals(Res.string.room_correction_spot_left_out_last, spotOutcome(leftOut)?.text)
+    }
+
+    @Test
+    fun `only the last spot tells that it was skipped`() {
+        val spots = List(4) { Spot(it, SpotStatus.OK) }
+
+        val last = spotOutcome(done(spots + Spot(4, SpotStatus.DROPPED), nextSpot = 5))
+        assertEquals(Res.string.room_correction_spot_skipped_last, last?.text)
+        assertEquals(5, last?.spot)
+        assertNull(spotOutcome(done(spots.take(1) + Spot(1, SpotStatus.DROPPED), nextSpot = 2)))
     }
 
     @Test

@@ -189,6 +189,7 @@
   <string name="room_correction_spot_ready">Hold the phone at this spot, then tap Start.</string>
   <string name="room_correction_spot_redo">Go back to spot %1$d and measure it again.</string>
   <string name="room_correction_spot_repeat">Spot %1$d: repeat</string>
+  <string name="room_correction_spot_skipped_last">Spot %1$d skipped.</string>
   <string name="room_correction_spot_start">Start</string>
   <string name="room_correction_spot_title">Spot %1$d</string>
   <string name="room_correction_spot_try_again">Spot %1$d needs another try.</string>

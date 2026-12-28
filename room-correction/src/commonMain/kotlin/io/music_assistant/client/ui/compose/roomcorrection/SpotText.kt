@@ -14,6 +14,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_left_out_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_redo
+import musicassistantclient.room_correction.generated.resources.room_correction_spot_skipped_last
 import musicassistantclient.room_correction.generated.resources.room_correction_spot_try_again
 import musicassistantclient.room_correction.generated.resources.room_correction_where_back
 import musicassistantclient.room_correction.generated.resources.room_correction_where_forward
@@ -53,7 +54,9 @@ internal fun spotOutcome(session: RoomCorrectionSession): SpotOutcome? {
             continueNote = false,
         )
     }
-    val spot = (repeat ?: session.spots.lastOrNull())?.takeIf { it.status != SpotStatus.DROPPED } ?: return null
+    val spot = repeat ?: session.spots.lastOrNull() ?: return null
+    // After a skipped spot the page asks for the next one, unless it was the last.
+    if (spot.status == SpotStatus.DROPPED && !session.allSpotsDone) return null
     val room = session.mode == RoomCorrectionViewModel.MODE_ROOM
     val text = when {
         // The note of this issue asks to move the microphone, so this text must not ask to stay.
@@ -61,6 +64,7 @@ internal fun spotOutcome(session: RoomCorrectionSession): SpotOutcome? {
         // A later spot was measured while this one was still checked.
         repeat != null && session.spots.any { it.index > repeat.index } -> Res.string.room_correction_spot_go_back
         repeat != null -> Res.string.room_correction_spot_again
+        spot.status == SpotStatus.DROPPED -> Res.string.room_correction_spot_skipped_last
         spot.status == SpotStatus.FAILED && session.allSpotsDone -> Res.string.room_correction_spot_left_out_last
         spot.status == SpotStatus.FAILED -> Res.string.room_correction_spot_left_out
         session.allSpotsDone -> Res.string.room_correction_spot_done_last
