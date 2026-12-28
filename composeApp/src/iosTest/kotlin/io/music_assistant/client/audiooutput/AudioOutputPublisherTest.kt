@@ -71,6 +71,18 @@ class AudioOutputPublisherTest {
     }
 
     @Test
+    fun aDisconnectByTheUserRemovesTheServerUntilTheNextSession() = publishing {
+        session.value = direct()
+        runCurrent()
+        session.value = SessionState.Disconnected.ByUser
+        runCurrent()
+        assertNull(store.server)
+        session.value = direct()
+        runCurrent()
+        assertNotNull(store.server)
+    }
+
+    @Test
     fun theSwitchRemovesTheServerAlsoWithoutAConnection() = publishing {
         session.value = direct()
         runCurrent()

@@ -747,7 +747,8 @@ actual class PlatformFeature {
   - The app gives the extension its direct session through `AudioOutputStore`, in a Keychain group
     that only the two have (the extension cannot write to an App Group). `AudioOutputPublisher`
     writes it and follows `linkStateOf`, as the watch link does. No server is written for a WebRTC
-    session, a client certificate, or a server without Sendspin sources.
+    session, a client certificate, or a server without Sendspin sources. A disconnect by the user
+    also removes the server, and the next session gives it again.
   - The extension has a Sendspin identity of its own, because it connects at the same time as the
     local player. It pairs with `sendspin/pair_web_player`. The server pairs only a player, so the
     source has the player role until it is paired.

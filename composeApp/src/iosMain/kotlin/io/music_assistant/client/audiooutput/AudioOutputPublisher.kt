@@ -30,7 +30,8 @@ data class AudioOutputOptions(
  * Keeps the server of the media device extension the same as the server of the app.
  *
  * Like the watch link, it changes the server only when the session says something new. So the
- * extension keeps its server while the app is in the background or not connected.
+ * extension keeps its server while the app is in the background or not connected. A disconnect by
+ * the user is different from the watch link: it also takes the players out of the AirPlay menu.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AudioOutputPublisher(
@@ -41,7 +42,7 @@ class AudioOutputPublisher(
 ) {
     init {
         scope.launch {
-            val news = sessionState.filter { linkStateOf(it) != null }
+            val news = sessionState.filter { linkStateOf(it) != null || it is SessionState.Disconnected.ByUser }
             options.distinctUntilChanged()
                 .flatMapLatest { chosen ->
                     write { store.allowsGrouping = chosen.allowsGrouping }
