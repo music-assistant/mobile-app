@@ -94,6 +94,10 @@ The known servers come before the connection form, because most connections go t
 - TLS checkbox. If the port is empty or has the default of the other mode, the port changes to the default of
   the new mode: 8095 without TLS, 443 with TLS.
 - Port field. If the port is 8123, a hint tells the user that 8123 is the Home Assistant port.
+- If a first connection fails, `DirectTransport` sends a GET request to the same address, with its base path. If
+  the answer is the Home Assistant page (`servesHomeAssistant`), the error is `HomeAssistantAddressException`, and
+  the screen tells the user that the address is Home Assistant. The check takes 3 s at most. A retry of a
+  session that worked before does no check.
 - `ClientCertificateSetting`, shown only when TLS is on. See "Client certificate".
 - A preview of the WebSocket URL (`ConnectionInfo.previewWsUrl`).
 - Connect button. It shows "Connect as <name>" if a saved sign-in runs for this address

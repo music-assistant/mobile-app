@@ -24,6 +24,8 @@ If you select or clear **SSL/TLS (wss://)**, the app changes a default port to t
 
 > **Caution:** Do not use port `8123`. Port `8123` is the port of Home Assistant. Music Assistant uses its own port, `8095` by default.
 
+> **Caution:** Do not enter the address of the Music Assistant page in Home Assistant, for example `https://ha.mydomain.com/d5369777_music_assistant`. The app cannot connect through Home Assistant (ingress). If you enter an address of Home Assistant, the app shows an error message. To connect from outside your home, use a [reverse proxy or a tunnel](#connecting-over-the-internet-without-exposing-the-ma-port) that goes to Music Assistant, or use [WebRTC (Remote Access)](connection-to-server-webrtc.md).
+
 Under the fields, the app shows the full address that it will use. Check this address before you connect.
 
 ![Direct connection with a hostname](screenshots/connection-to-server-direct/hostname.jpeg)

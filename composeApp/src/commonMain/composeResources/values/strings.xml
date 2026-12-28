@@ -645,6 +645,7 @@
   <string name="settings_discovered_server_ha_addon">Home Assistant add-on</string>
   <string name="settings_discovered_servers">Servers on your network</string>
   <string name="settings_enable_local_player">Enable local player</string>
+  <string name="settings_error_home_assistant_address">This address opens Home Assistant, not Music Assistant. Enter the address of Music Assistant, which uses its own port, 8095 by default. To connect from outside your home, you can also use WebRTC (Remote Access).</string>
   <string name="settings_error_local_network_ios">Could not reach the server. iOS needs permission to access your local network — tap Allow if a prompt appeared, or enable it later in Settings &gt; Privacy &amp; Security &gt; Local Network. Also make sure your device is on the same network as the server, then try again.</string>
   <string name="settings_error_offline_ios">Could not reach the server. Check that the address is correct and your device is online and on the same network as the server, then try again.</string>
   <string name="settings_exit_app">EXIT APP</string>

@@ -2,6 +2,7 @@ package io.music_assistant.client.feature
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.api.HomeAssistantAddressException
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
@@ -23,6 +24,7 @@ import io.music_assistant.client.support.withGate
 import io.music_assistant.client.ui.compose.home.HomeScreenSemantics
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.nav_discover
+import musicassistantclient.composeapp.generated.resources.settings_error_home_assistant_address
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +54,16 @@ class ConnectionErrorTest {
 
         serviceClient.setConnectionError(null)
         connectPage.connect(HomePage(composeTestRule))
+    }
+
+    @Test
+    fun `explains the error when the address is Home Assistant`() {
+        launchLoggedInApp(composeTestRule, serviceClient)
+
+        serviceClient.setConnectionError(HomeAssistantAddressException(Exception("OH NO!")))
+        ConnectPage(composeTestRule, savedCredentials = true)
+            .assertOnPage()
+            .connectWithError(Res.string.settings_error_home_assistant_address.get())
     }
 
     @Test
