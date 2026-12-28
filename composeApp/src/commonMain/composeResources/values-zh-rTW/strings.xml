@@ -360,7 +360,7 @@
   <plurals name="item_sources_more">
     <item quantity="other">%1$s +%2$d</item>
   </plurals>
-  <string name="item_subtitle_ai_host">AI 直播</string>
+  <string name="item_subtitle_ai_host">AI 主持人</string>
   <string name="item_subtitle_audio_source">輸入</string>
   <string name="item_subtitle_genre">類型</string>
   <string name="item_subtitle_playlist">播放列表</string>
@@ -509,6 +509,7 @@
   <string name="quality_dialog_input">輸入</string>
   <string name="quality_dialog_open_origin">開啟 %1$s</string>
   <string name="quality_dialog_output">輸出</string>
+  <string name="quality_dialog_pipeline_title">音訊設定</string>
   <string name="quality_dialog_played_from">從 %1$s 開始播放</string>
   <string name="quality_dialog_title">訊號鏈</string>
   <string name="queue_autoplay_disable">停用自動播放</string>
