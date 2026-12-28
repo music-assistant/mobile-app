@@ -87,14 +87,14 @@ private fun audioOutputOptions(settings: SettingsRepository, appVersion: String)
     settings.systemAudioOutputGrouping,
     settings.clientCertificateAlias,
     settings.sendspinEffectivePlayerId,
-    settings.deviceName,
-) { enabled, grouping, certificate, ownPlayerId, deviceName ->
+    settings.sendspinPlayerSettings,
+) { enabled, grouping, certificate, ownPlayerId, player ->
     AudioOutputOptions(
         enabled = enabled,
         allowsGrouping = grouping,
         hasClientCertificate = certificate != null,
         ownPlayerId = ownPlayerId.ifEmpty { null },
-        deviceName = deviceName,
+        ownPlayerName = player.name,
         appVersion = appVersion,
     )
 }

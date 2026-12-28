@@ -38,6 +38,16 @@ class AudioOutputPublisherTest {
     }
 
     @Test
+    fun theExtensionHasTheNameOfThePlayerOfTheApp() = publishing {
+        session.value = direct()
+        runCurrent()
+        assertEquals("Phone (AirPlay)", store.server?.deviceName)
+        options.value = OPTIONS.copy(ownPlayerName = "Kitchen phone")
+        runCurrent()
+        assertEquals("Kitchen phone (AirPlay)", store.server?.deviceName)
+    }
+
+    @Test
     fun theServerStaysWhileTheAppIsNotConnected() = publishing {
         session.value = direct()
         runCurrent()
@@ -140,7 +150,7 @@ class AudioOutputPublisherTest {
             allowsGrouping = false,
             hasClientCertificate = false,
             ownPlayerId = "phone",
-            deviceName = "Phone",
+            ownPlayerName = "Phone",
             appVersion = "1.1.0",
         )
     }

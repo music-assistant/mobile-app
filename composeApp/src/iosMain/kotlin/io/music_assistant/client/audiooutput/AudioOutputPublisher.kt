@@ -22,7 +22,7 @@ data class AudioOutputOptions(
     val allowsGrouping: Boolean,
     val hasClientCertificate: Boolean,
     val ownPlayerId: String?,
-    val deviceName: String,
+    val ownPlayerName: String,
     val appVersion: String,
 )
 
@@ -84,7 +84,8 @@ internal fun audioOutputServerOf(state: SessionState, options: AudioOutputOption
         token = session.token,
         wire = wire,
         ownPlayerId = options.ownPlayerId,
-        deviceName = options.deviceName,
+        // The server lists the extension as a device of its own, next to the player of the app.
+        deviceName = "${options.ownPlayerName} (AirPlay)",
         appVersion = options.appVersion,
     )
 }
