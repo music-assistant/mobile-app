@@ -95,6 +95,8 @@ fun SearchScreen(
     providerViewModel: ProviderViewModel,
     contentPadding: PaddingValues,
     state: SearchScreenState,
+    autoFocus: Boolean,
+    onAutoFocusHandled: () -> Unit,
     pendingSearch: GlobalSearchRequest? = null,
     onSearchConsumed: () -> Unit = {},
 ) {
@@ -124,6 +126,8 @@ fun SearchScreen(
                 onQueryChanged = searchViewModel::onQueryChanged,
                 onSearch = searchViewModel::onSearch,
                 onFiltersChanged = searchViewModel::onFiltersChanged,
+                autoFocus = autoFocus,
+                onAutoFocusHandled = onAutoFocusHandled,
             )
         },
         topAppBarState = state.topAppBarState,
@@ -169,6 +173,8 @@ private fun SearchTopBar(
     onQueryChanged: (String) -> Unit,
     onSearch: () -> Unit,
     onFiltersChanged: (List<MediaType>, Boolean, List<String>?) -> Unit,
+    autoFocus: Boolean,
+    onAutoFocusHandled: () -> Unit,
 ) {
     TopAppBar(
         title = {
@@ -177,6 +183,8 @@ private fun SearchTopBar(
                 onQueryChanged = onQueryChanged,
                 onSearchAction = onSearch,
                 placeholder = stringResource(Res.string.search_query_label),
+                autoFocus = autoFocus,
+                onAutoFocusHandled = onAutoFocusHandled,
             )
         },
         actions = {

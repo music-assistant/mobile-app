@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -292,6 +293,11 @@ fun MainNavigationRoot(
     // a collapsed top bar.
     val homeScreenState = remember { mutableStateOf<HomeScreenState?>(null) }
     val searchScreenState = remember { mutableStateOf<SearchScreenState?>(null) }
+
+    // True until the search input handles its initial focus, once for each visit to the Search page. It is
+    // held here because a rotation can swap the navigation layout, which composes the screen again.
+    val searchOnTop = backStacks[multiBackStack.currentBackStack].lastOrNull() == MainNav.Search
+    val searchAutoFocus = rememberSaveable(searchOnTop) { mutableStateOf(true) }
 
     val viewingRemote = data?.selectedPlayer?.isLocal == false
     val observingRemote by rememberUpdatedState(viewingRemote)
@@ -563,6 +569,7 @@ fun MainNavigationRoot(
                         providerViewModel,
                         homeScreenState,
                         searchScreenState,
+                        searchAutoFocus,
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
@@ -701,6 +708,7 @@ private fun mainNavEntryProvider(
     providerViewModel: ProviderViewModel,
     homeScreenState: MutableState<HomeScreenState?>,
     searchScreenState: MutableState<SearchScreenState?>,
+    searchAutoFocus: MutableState<Boolean>,
     goToSettings: () -> Unit,
     onEditingRowsChanged: (Boolean) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
@@ -941,6 +949,8 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 providerViewModel = providerViewModel,
                 state = screenState,
+                autoFocus = searchAutoFocus.value,
+                onAutoFocusHandled = { searchAutoFocus.value = false },
                 pendingSearch = pendingSearch,
                 onSearchConsumed = { pendingSearch = null },
             )
