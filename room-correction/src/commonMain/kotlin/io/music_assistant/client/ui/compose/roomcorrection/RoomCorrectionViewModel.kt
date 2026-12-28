@@ -88,6 +88,12 @@ internal class RoomCorrectionViewModel(
         /** The session this screen records for: only on a page that records and while the app is in front. */
         val recordingFor: String?
             get() = session?.sessionId?.takeIf { page.microphone && foreground && !yielded && !remote && !returning }
+
+        /** Coming from [before], leaves the microphone to another phone that connected during the turn step. */
+        internal fun keepingOtherMicrophone(before: State): State {
+            val turnStepLeft = before.page == Page.PREPARE && page != Page.PREPARE
+            return if (turnStepLeft && session?.capture?.connected == true) copy(yielded = true) else this
+        }
     }
 
     private val _state = MutableStateFlow(State(remote = apiClient.sessionState.value.remote == true))
@@ -173,7 +179,7 @@ internal class RoomCorrectionViewModel(
         if (!turned) return
         turning = scope.launch {
             delay(TURNED_PAUSE_MS)
-            _state.update { it.copy(prepared = true) }
+            _state.update { it.copy(prepared = true).keepingOtherMicrophone(it) }
         }
     }
 
@@ -545,7 +551,7 @@ internal class RoomCorrectionViewModel(
                 settingVolume = current.settingVolume && session.canSetVolume,
                 prepared = current.prepared || session.underway,
                 countdown = current.countdown?.takeIf { current.session?.let { countdownGoesOn(it, session) } == true },
-            )
+            ).keepingOtherMicrophone(current)
         }
         if (state.value.countdown == null) counting?.cancel()
     }

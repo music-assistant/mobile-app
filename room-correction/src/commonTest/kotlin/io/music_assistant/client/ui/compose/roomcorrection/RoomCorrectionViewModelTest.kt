@@ -197,6 +197,36 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a phone at the turn step leaves the microphone to another phone that goes on`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        emitSession("""{"session_id": "s1", "state": "level", "capture": {"connected": true}}""")
+        runCurrent()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+
+        viewModel.reconnectMicrophone()
+        runCurrent()
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `turning the phone over takes no microphone from another phone`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        emitSession("""{"session_id": "s1", "state": "ready", "capture": {"connected": true}}""")
+
+        turnPhone(viewModel, turned = true, forMs = 800)
+
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
     fun `a measurement that is underway does not ask to turn the phone over`() = runTest {
         val underway = """{"session_id": "s1", "player_id": "player", "state": "level"}"""
         client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$underway]"
