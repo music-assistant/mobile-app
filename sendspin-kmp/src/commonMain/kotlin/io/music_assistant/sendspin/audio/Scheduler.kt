@@ -69,6 +69,9 @@ internal class Scheduler(
     /** The sink format to switch to once the open sink has played out. */
     private var pendingSink: SinkFormat? = null
     private var corrector: DriftCorrector? = null
+
+    /** Ramps up the audio that follows silence: a seek lands in the middle of a wave. */
+    private var fadeIn: FadeIn? = null
     private var openGeneration = -1
     private var seenFlush = 0
     private var framesWritten = 0L
@@ -128,6 +131,7 @@ internal class Scheduler(
             framesWritten = 0
             played = false // the next write is a new start: the app must be told again
             flushes++
+            fadeIn?.start()
             restartCorrection()
         }
         when {
@@ -233,6 +237,7 @@ internal class Scheduler(
         handle = opened
         format = pcmFormat
         corrector = if (pcmFormat.isPcm) DriftCorrector(pcmFormat.channels, pcmFormat.bitDepth / BITS_PER_BYTE) else null
+        fadeIn = if (pcmFormat.isPcm) FadeIn(pcmFormat).apply { start() } else null
         restartCorrection()
         framesWritten = 0
         // The collector lives with this handle, not with the scheduler, and an event that
@@ -331,7 +336,9 @@ internal class Scheduler(
                     logCorrection("early", lead, queuedMicros, position)
                 }
                 restartCorrection() // the silence is a deliberate gap: no interpolation across it
-                write(out, ByteArray(microsToBytes(lead, fmt))) && write(out, pcm)
+                val padded = write(out, ByteArray(microsToBytes(lead, fmt)))
+                fadeIn?.start() // after the silence, which would use up the ramp
+                padded && write(out, pcm)
             }
 
             else -> {
@@ -388,6 +395,7 @@ internal class Scheduler(
     private fun write(out: SinkHandle, pcm: ByteArray, offset: Int = 0, length: Int = pcm.size): Boolean {
         val fmt = format ?: return false
         checkLoopGap()
+        fadeIn?.apply(pcm, offset, length)
         var at = offset
         val end = offset + length
         while (at < end) {
