@@ -298,7 +298,9 @@ class AudioPipelineTest {
         val leads = List(1) { 0 } + List(20) { 35 } + List(40) { -35 } + List(5) { 0 } + List(30) { 35 }
         val input = feedRamp(h, leads)
         val pcm = h.handle.writes.reduce(ByteArray::plus)
-        assertFalse(pcm.contentEquals(input), "the corrector never ran")
+        // The fade-in changes the start of the output with or without a correction.
+        val afterFadeIn = fadeInFrames8k * bytesPerFrame
+        assertFalse(pcm.drop(afterFadeIn) == input.drop(afterFadeIn), "the corrector never ran")
         val left = (0 until pcm.size / bytesPerFrame).map { f ->
             (pcm[f * bytesPerFrame].toInt() and 0xFF) or (pcm[f * bytesPerFrame + 1].toInt() shl 8)
         }
