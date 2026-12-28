@@ -39,13 +39,13 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
   under an `NSLock`.
 - The `AudioQueue` has 5 buffers of 64 KiB (`kNumberOfBuffers`, `kBufferSize`). The callback fills a buffer
   from the PCM queue, or with silence if the queue is empty.
+- A buffer gets as many packets as fit in 100 ms (`kBufferMillis`, `PCMChunker.take`), and at least one. So the
+  5 buffers hold about 500 ms for Opus (20 ms packets) and for FLAC (packets of about 100 ms). A buffer is not
+  filled to its 64 KiB: that audio must stay in the PCM queue, because an empty PCM queue gives silence.
 - `shouldPlay` is the write gate. While it is false (pause, interruption, route loss), the controller drops
   incoming packets, so a late packet cannot start the queue again.
 - `pauseSink` tears the queue down instead of `AudioQueuePause`, because a paused queue plays its old buffers
   again on resume. The next packet builds a new queue.
-- A seek stops the queue and starts a new one in the middle of a wave, and both steps click. So the controller
-  ramps the queue volume to 0 in 20 ms before it stops the queue, and `PCMFadeIn` ramps up the first 10 ms of a
-  new queue. A route loss stops without the ramp, because the speaker would play it.
 - Sample rate: without a preferred rate, iOS keeps the route at its own rate, usually 48 kHz, and resamples a
   stream above it. Only audiophile mode gets a stream above 48 kHz. So `startAudioQueue` sets
   `setPreferredSampleRate` to the stream rate only if the rate is above 48 kHz. After the first such stream,
@@ -105,7 +105,7 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
 | `composeApp/src/iosMain/.../di/IosModule.kt` | Koin bindings of the sink and the decoder factory |
 | `iosApp/NativeAudioController.swift` | AudioQueue, PCM queue, interruption and route observers |
 | `iosApp/AudioDecoders.swift` | `AudioDecoderFactory`, `FLACLibDecoder`, `OpusLibDecoder`, `PCMPassthroughDecoder` |
-| `iosApp/PCMChunker.swift` | Cuts PCM into whole frames that fit one AudioQueue buffer |
+| `iosApp/PCMChunker.swift` | Cuts PCM into whole frames that fit one AudioQueue buffer, joins short packets for one buffer |
 | `iosApp/NowPlayingCoordinator.swift` | Audio session category and activation, Now Playing info, remote commands |
 | `iosApp/NowPlayingInfoStore.swift` | The one writer of `nowPlayingInfo` |
 | `iosApp/iosApp/iOSApp.swift` | Makes the controller and registers it with `PlatformPlayerProvider` |

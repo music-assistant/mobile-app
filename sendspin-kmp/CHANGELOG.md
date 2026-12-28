@@ -13,13 +13,15 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
   current one. Select the wire from the server version instead of a retry on a refusal: a server
   of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
+- Signature change: `Endpoint.WebRtc.openChannel` takes a `ChannelRequest`. Change the function
+  that you give to `Endpoint.WebRtc` to accept it. To keep the behavior of 0.2.0, ignore the
+  parameter. See [`ChannelRequest`](README.md).
 
 ### Fixes
 
-- A seek, a stop and a hold no longer click. The player ramps up the first 10 ms of audio after a
-  discontinuity, and `AudioTrackSink` fades the audio that still plays before it pauses, which
-  blocks the audio thread for 50 ms. Other `AudioSink` implementations can do the same in
-  `SinkHandle.pause`.
+- A seek and a hold no longer click on Android. The player ramps up the first 10 ms of PCM after a
+  discontinuity, and `AudioTrackSink.pause` waits 50 ms for the fade of the mixer, because the
+  flush that follows cut it.
 - The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
@@ -29,6 +31,11 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### API
 
+- `ChannelRequest` is the parameter of `Endpoint.WebRtc.openChannel`. Its `stalledAfterMillis`
+  gives how long the previous attempt was active when the liveness watchdog ended it. It is null
+  after any other end, for the first attempt, and after a restart for a new config. Use it to open
+  the next channel on a new peer connection: a channel opened on a peer that stopped carrying data
+  can stall again.
 - `WireVersion.SPEC_1_0_RC2` for Sendspin spec 1.0.0-rc2 (aiosendspin 11 and newer). It sends the
   messages of `SPEC_1_0`, and it obeys the rc2 rules that an rc1 server breaks: the player ignores
   `stream/start` and audio while the connection has no `playback` activity, and it closes the

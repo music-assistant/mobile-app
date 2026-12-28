@@ -127,12 +127,8 @@ public class AudioTrackSink(
         private val head = SteppedHeadTracker(format.sampleRate)
         private val interruption = SinkInterruption()
 
-        /** Audio thread only: frames the track accepted since the last flush. */
-        private var framesWritten = 0L
-
-        /** The gain that the audio focus asks for. The lock keeps a [resume] from undoing a [silence]. */
-        private var gain = 1f
-        private val gainLock = Any()
+        /** Audio thread only: the track got audio since the last flush. */
+        private var hasAudio = false
 
         override val events: Flow<SinkEvent> = sinkEvents
         override val latencyMicros: Long? = null
@@ -141,7 +137,7 @@ public class AudioTrackSink(
             logger.i { "Audio focus change: $change" }
             when (change) {
                 AudioManager.AUDIOFOCUS_GAIN -> {
-                    setGain(1f)
+                    runCatching { track.setVolume(1f) }
                     if (interruption.focusGained()) sinkEvents.tryEmit(SinkEvent.FocusRegained)
                 }
 
@@ -150,7 +146,7 @@ public class AudioTrackSink(
                     silence()
                 }
 
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> setGain(DUCK_GAIN)
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> runCatching { track.setVolume(DUCK_GAIN) }
             }
         }
 
@@ -202,27 +198,8 @@ public class AudioTrackSink(
         // Mute, never pause, from this thread: a write blocked on a paused track never returns,
         // and the audio thread must stay free to end the stream and apply the app's hold.
         private fun silence() {
-            setGain(0f)
+            runCatching { track.setVolume(0f) }
             sinkEvents.tryEmit(SinkEvent.FocusLost)
-        }
-
-        private fun setGain(value: Float) = synchronized(gainLock) {
-            gain = value
-            runCatching { track.setVolume(value) }
-            Unit
-        }
-
-        /**
-         * A flush right after a pause cuts the wave where it is, which clicks. The mixer ramps a volume
-         * change over its next period, so let it reach zero first. [resume] restores the gain.
-         */
-        private fun fadeOut() {
-            val audible = track.playState == AudioTrack.PLAYSTATE_PLAYING &&
-                synchronized(gainLock) { gain > 0f } &&
-                framesWritten > frames.extend(track.playbackHeadPosition.toLong())
-            if (!audible) return
-            track.setVolume(0f)
-            SystemClock.sleep(FADE_OUT_MS)
         }
 
         override fun write(pcm: ByteArray, offset: Int, length: Int): Int {
@@ -240,28 +217,26 @@ public class AudioTrackSink(
 
                 // A stopped or paused track accepts nothing; the contract has no zero.
                 written == 0 -> -1
-                else -> {
-                    framesWritten += written / format.bytesPerFrame
-                    written
-                }
+                else -> written.also { hasAudio = true }
             }
         }
 
+        /**
+         * The mixer fades a paused track out over its next period, and a flush before that cuts the
+         * wave where it is, which clicks. The scheduler flushes after each pause, so wait here.
+         */
         override fun pause() {
-            runCatching {
-                fadeOut()
-                track.pause()
-            }
+            runCatching { track.pause() }
+            if (hasAudio) SystemClock.sleep(FADE_OUT_MS)
         }
 
         override fun resume() {
-            synchronized(gainLock) { runCatching { track.setVolume(gain) } }
             runCatching { track.play() }
         }
 
         override fun flush() {
             runCatching { track.flush() }
-            framesWritten = 0L
+            hasAudio = false
             frames.reset()
             head.reset()
         }
@@ -278,7 +253,6 @@ public class AudioTrackSink(
                 modeListener?.let { runCatching { audioManager.removeOnModeChangedListener(it) } }
             }
             runCatching {
-                fadeOut()
                 track.pause()
                 track.flush()
                 track.stop()
@@ -309,7 +283,7 @@ public class AudioTrackSink(
         const val FOCUS_RELEASE_GRACE_MS = 1_000L
         const val DUCK_GAIN = 0.2f
 
-        /** Covers the mixer period in progress and the ramp, also on a deep-buffer output. */
+        /** Covers the mixer period in progress and the one that fades, also on a deep-buffer output. */
         const val FADE_OUT_MS = 50L
         val MEDIA_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)

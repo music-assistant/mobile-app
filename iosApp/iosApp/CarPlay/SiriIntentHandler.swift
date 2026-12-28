@@ -493,11 +493,11 @@ extension SiriIntentHandler: INPlayMediaIntentHandling {
 
 // MARK: - INUpdateMediaAffinityIntentHandling
 //
-// MA stores favorites as a single boolean (no negative signal), so we map:
+// MA records a like and, from server 2.11, a dislike, so we map:
 //
-//   .like    → addFavorite (URI-based call into the server)
-//   .dislike → removeFavorite (id+mediaType-based call); a no-op if the item
-//              wasn't already favorited
+//   .like    → a like (URI-based call into the server)
+//   .dislike → a dislike (URI-based) from server 2.11; on an older server it
+//              removes the favorite, a no-op if the item wasn't favorited
 //   .unknown → reject with needsValue so Siri prompts the user to clarify
 //
 // Siri delivers the affinity intent with the most recently donated/played

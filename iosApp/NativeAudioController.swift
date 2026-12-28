@@ -16,7 +16,8 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     private let bufferLock = NSLock()
     private let kNumberOfBuffers = 5 // More buffers for smoother playback
     private let kBufferSize: UInt32 = 65536 // 64KB per buffer for less stuttering
-    private let kFadeOutSeconds: Float32 = 0.02
+    /// Audio to put in one buffer: several packets if they are short (an Opus packet is 20 ms).
+    private let kBufferMillis = 100
     /// True while the queue is fed silence; logs once per run instead of once per buffer.
     private var starved = true
 
@@ -24,8 +25,6 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     // MARK: - Decoder
     private var decoder: NativeAudioDecoder?
     private let decoderLock = NSLock()
-    /// Guarded by `decoderLock`. Replaced on each cold start, so the first audio ramps up.
-    private var fadeIn: PCMFadeIn?
     private var listener: MediaPlayerListener?
 
     // MARK: - Stream Configuration
@@ -163,8 +162,7 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         logInfo("\(prev) disappeared — pausing playback")
         shouldPlay = false
         streamStarted = false
-        // No fade: the route already fell back to the speaker, which would play it.
-        stopAudioQueue(fadeOut: false)
+        stopAudioQueue()
         bufferLock.lock()
         pcmBuffer.removeAll()
         bufferLock.unlock()
@@ -250,9 +248,6 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
             logDebug("First data received (\(swiftData.count) bytes)")
             NowPlayingCoordinator.shared.activatePlayback()
             startAudioQueue()
-            decoderLock.lock()
-            fadeIn = PCMFadeIn(sampleRate: Int(currentSampleRate))
-            decoderLock.unlock()
         }
 
         decoderLock.lock()
@@ -264,16 +259,11 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         }
 
         do {
-            let decoded = try decoder.decode(swiftData)
+            let pcmData = try decoder.decode(swiftData)
             let bytesPerSample = currentCodec == "flac" || currentBitDepth == 24
                 ? 4
                 : Int(currentBitDepth / 8)
             let bytesPerFrame = max(1, Int(currentChannels) * bytesPerSample)
-            let pcmData = fadeIn?.apply(
-                decoded,
-                channels: Int(currentChannels),
-                bytesPerSample: bytesPerSample
-            ) ?? decoded
 
             let pcmChunks = PCMChunker.split(
                 pcmData,
@@ -448,23 +438,17 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
         }
     }
 
-    private func stopAudioQueue(fadeOut: Bool = true) {
-        tearDownQueue(fadeOut: fadeOut)
+    private func stopAudioQueue() {
+        tearDownQueue()
         pausedByInterruption = false // Stream stopped — no auto-resume on .ended.
     }
 
     /// `AudioQueueStop(_, true)` discards enqueued hardware buffers, so a rebuilt
     /// queue never replays stale audio. Leaves `pausedByInterruption` untouched —
     /// a pause issued during `.began` must still auto-resume on `.ended`.
-    private func tearDownQueue(fadeOut: Bool = true) {
+    private func tearDownQueue() {
         guard let queue = audioQueue else { return }
 
-        // An immediate stop cuts the wave where it is, which clicks: ramp down first.
-        if fadeOut && isPlaying {
-            AudioQueueSetParameter(queue, kAudioQueueParam_VolumeRampTime, kFadeOutSeconds)
-            AudioQueueSetParameter(queue, kAudioQueueParam_Volume, 0)
-            Thread.sleep(forTimeInterval: Double(kFadeOutSeconds) * 1.5)
-        }
         AudioQueueStop(queue, true)
         AudioQueueDispose(queue, true)
 
@@ -474,9 +458,12 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     }
 
     fileprivate func fillBuffer(queue: AudioQueueRef, buffer: AudioQueueBufferRef) {
+        let targetFrames = Int(audioFormat.mSampleRate) * kBufferMillis / 1000
+        let targetBytes = min(targetFrames * Int(audioFormat.mBytesPerFrame), Int(kBufferSize))
+
         // Get next PCM data from buffer
         bufferLock.lock()
-        let pcmData = pcmBuffer.isEmpty ? nil : pcmBuffer.removeFirst()
+        let pcmData = PCMChunker.take(from: &pcmBuffer, limit: targetBytes)
         bufferLock.unlock()
 
         if let data = pcmData {
