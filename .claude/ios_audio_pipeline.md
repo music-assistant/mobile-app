@@ -43,6 +43,9 @@ sendspin-kmp scheduler (jitter buffer, timing, drift)
   incoming packets, so a late packet cannot start the queue again.
 - `pauseSink` tears the queue down instead of `AudioQueuePause`, because a paused queue plays its old buffers
   again on resume. The next packet builds a new queue.
+- A seek stops the queue and starts a new one in the middle of a wave, and both steps click. So the controller
+  ramps the queue volume to 0 in 20 ms before it stops the queue, and `PCMFadeIn` ramps up the first 10 ms of a
+  new queue. A route loss stops without the ramp, because the speaker would play it.
 - Sample rate: without a preferred rate, iOS keeps the route at its own rate, usually 48 kHz, and resamples a
   stream above it. Only audiophile mode gets a stream above 48 kHz. So `startAudioQueue` sets
   `setPreferredSampleRate` to the stream rate only if the rate is above 48 kHz. After the first such stream,

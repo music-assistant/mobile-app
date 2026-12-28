@@ -41,6 +41,9 @@ class AudioPipelineTest {
     private val flacNextHeader = flac.copy(codecHeader = "AAAA")
     private val bytesPerFrame = 4
 
+    /** The 10 ms ramp at the start of a [ramp8k] stream. */
+    private val fadeInFrames8k = 80
+
     private inner class Harness(val scope: TestScope, synced: Boolean = true) {
         val clock = MonotonicClock { scope.currentTime * 1_000 }
         val sink = FakeSink { clock.nowMicros() }
@@ -300,8 +303,8 @@ class AudioPipelineTest {
             (pcm[f * bytesPerFrame].toInt() and 0xFF) or (pcm[f * bytesPerFrame + 1].toInt() shl 8)
         }
         // A resample at most 0.2% off keeps every step in 3..5; a lost or a stale frame does not.
-        left.zipWithNext { a, b -> b - a }.forEachIndexed { f, step ->
-            assertTrue(step in 3..5, "frame ${f + 1}: step $step (a lost or a stale frame)")
+        left.drop(fadeInFrames8k).zipWithNext { a, b -> b - a }.forEachIndexed { f, step ->
+            assertTrue(step in 3..5, "frame ${fadeInFrames8k + f + 1}: step $step (a lost or a stale frame)")
         }
     }
 
@@ -312,7 +315,10 @@ class AudioPipelineTest {
         // One reading is off by 10 ms either way (a coarse playback head); the average stays at zero.
         val leads = listOf(0) + List(40) { if (it % 2 == 0) 10 else -10 }
         val input = feedRamp(h, leads)
-        assertContentEquals(input, h.handle.writes.reduce(ByteArray::plus))
+        val output = h.handle.writes.reduce(ByteArray::plus)
+        val afterFadeIn = fadeInFrames8k * bytesPerFrame
+        assertEquals(input.size, output.size)
+        assertContentEquals(input.drop(afterFadeIn), output.drop(afterFadeIn))
     }
 
     @Test
@@ -327,7 +333,7 @@ class AudioPipelineTest {
         advanceTimeBy(51)
         runCurrent()
         assertEquals(1, h.handle.writes.size)
-        assertTrue(h.handle.writes[0].none { it == 0.toByte() }, "no silence inserted in open loop")
+        assertEquals(h.chunk(50).length, h.handle.writes[0].size, "no silence inserted in open loop")
         // The next chunk in sequence arrives 250 ms after it was due (an audio-thread stall).
         advanceTimeBy(250)
         h.feed(60)
@@ -391,6 +397,28 @@ class AudioPipelineTest {
         runCurrent()
         assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull(), "a second Started after clear")
         assertEquals(1, h.sink.handles.size, "clear keeps the sink")
+    }
+
+    @Test
+    fun audioRampsUpAfterEachDiscontinuityOnly() = pipelineTest { h ->
+        fun raw(dueMillis: Long) = h.chunk(dueMillis).body.copyOf()
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(0, 10)
+        runCurrent()
+        assertContentEquals(ByteArray(bytesPerFrame), h.handle.writes[0].copyOf(bytesPerFrame), "the start is silent")
+        assertContentEquals(raw(10), h.handle.writes[1], "continuous audio is untouched")
+
+        h.pipeline.apply(StreamAction.Clear) // a seek
+        runCurrent()
+        // Due in 100 ms: the ramp must follow the silence that aligns the first chunk.
+        h.feed(100, 110)
+        runCurrent()
+        val (silence, first, second) = h.handle.writes.drop(2)
+        assertTrue(silence.all { it == 0.toByte() })
+        assertContentEquals(ByteArray(bytesPerFrame), first.copyOf(bytesPerFrame), "the seek target starts silent")
+        assertFalse(first.contentEquals(raw(100)))
+        assertContentEquals(raw(110), second)
     }
 
     @Test

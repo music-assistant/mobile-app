@@ -188,7 +188,8 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
             var end = 0L
             handle.writes.forEachIndexed { index, bytes ->
                 val start = maxOf(end, handle.writeTimes[index])
-                if (bytes.isNotEmpty() && bytes[0] == marker) return start
+                // The last byte: the start of the audio ramps up from silence.
+                if (bytes.isNotEmpty() && bytes.last() == marker) return start
                 end = start + bytes.size / handle.format.bytesPerFrame * 1_000_000L / handle.format.sampleRate
             }
             error("no write with marker $marker")
@@ -301,7 +302,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         advanceTimeBy(1_000)
         runCurrent()
 
-        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it[0] != 0.toByte() }.map { it[0] }
+        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it.last() != 0.toByte() }.map { it.last() }
         assertEquals(listOf<Byte>(1, 2, 3, 4, 5), markers, "played in timestamp order")
         for (i in 0..4) {
             val expected = localStart + 300_000 + i * 100_000L
@@ -464,7 +465,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         assertIs<PlayerEvent.PlaybackStarted>(h.nextEvent())
         val handle = h.sink.handles.single()
         assertEquals(1, handle.flushes, "clear flushes the same sink")
-        assertEquals(2.toByte(), handle.writes.last()[0])
+        assertEquals(2.toByte(), handle.writes.last().last())
     }
 
     @Test

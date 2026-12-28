@@ -32,6 +32,10 @@ public interface SinkHandle : AutoCloseable {
      */
     public fun write(pcm: ByteArray, offset: Int, length: Int): Int
 
+    /**
+     * Stops the output. A sink that still plays audio fades it out first, because a cut in the
+     * middle of a wave clicks, so this may block for some tens of milliseconds.
+     */
     public fun pause()
 
     public fun resume()

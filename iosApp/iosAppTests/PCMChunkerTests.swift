@@ -54,3 +54,33 @@ final class PCMChunkerTests: XCTestCase {
         XCTAssertTrue(chunks.allSatisfy { $0.count <= 65_536 && $0.count % 8 == 0 })
     }
 }
+
+final class PCMFadeInTests: XCTestCase {
+    private func samples(_ data: Data) -> [Int16] {
+        data.withUnsafeBytes { raw in
+            stride(from: 0, to: raw.count, by: 2).map { raw.loadUnaligned(fromByteOffset: $0, as: Int16.self) }
+        }
+    }
+
+    func testRampsAcrossBlocksThenPassesAudioThrough() {
+        var fade = PCMFadeIn(sampleRate: 1000, milliseconds: 4)
+        let block = [Int16](repeating: 1000, count: 6).withUnsafeBytes { Data($0) }
+
+        let first = fade.apply(block, channels: 2, bytesPerSample: 2)
+        let second = fade.apply(block, channels: 2, bytesPerSample: 2)
+
+        XCTAssertEqual(samples(first), [0, 0, 250, 250, 500, 500])
+        XCTAssertEqual(samples(second), [750, 750, 1000, 1000, 1000, 1000])
+        XCTAssertEqual(fade.apply(block, channels: 2, bytesPerSample: 2), block)
+    }
+
+    func testFullScaleInt32DoesNotOverflow() {
+        var fade = PCMFadeIn(sampleRate: 1000, milliseconds: 2)
+        let block = [Int32.min, Int32.min].withUnsafeBytes { Data($0) }
+
+        let result = fade.apply(block, channels: 1, bytesPerSample: 4)
+
+        let last = result.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 4, as: Int32.self) }
+        XCTAssertEqual(last, Int32.min / 2)
+    }
+}

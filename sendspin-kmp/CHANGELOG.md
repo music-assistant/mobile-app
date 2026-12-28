@@ -16,6 +16,10 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### Fixes
 
+- A seek, a stop and a hold no longer click. The player ramps up the first 10 ms of audio after a
+  discontinuity, and `AudioTrackSink` fades the audio that still plays before it pauses, which
+  blocks the audio thread for 50 ms. Other `AudioSink` implementations can do the same in
+  `SinkHandle.pause`.
 - The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
