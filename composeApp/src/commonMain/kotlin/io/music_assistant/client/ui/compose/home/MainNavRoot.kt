@@ -174,6 +174,7 @@ fun MainNavigationRoot(
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
     goToSettings: () -> Unit,
+    goToRoomCorrection: (playerId: String, playerName: String) -> Unit,
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -557,6 +558,7 @@ fun MainNavigationRoot(
                                         },
                                         onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
                                         onGroupPlayer = { playerSheet = PlayerSheetStart.Group(it) },
+                                        onOpenRoomCorrection = goToRoomCorrection,
                                     )
                                 },
                             )

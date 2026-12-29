@@ -32,6 +32,7 @@ import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsAutoplayRepeatLock
 import io.music_assistant.client.data.model.server.supportsLeaderLeave
+import io.music_assistant.client.data.model.server.supportsRoomCorrection
 import io.music_assistant.client.data.model.server.supportsSleepTimer
 import io.music_assistant.client.data.model.server.supportsSleepTimerModes
 import io.music_assistant.client.data.model.server.supportsWaveform
@@ -272,6 +273,11 @@ class HomeScreenViewModel(
     val leaderLeaveSupported: StateFlow<Boolean> =
         apiClient.sessionState
             .map { supportsLeaderLeave((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    val roomCorrectionSupported: StateFlow<Boolean> =
+        apiClient.sessionState
+            .map { supportsRoomCorrection((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     private val dismissedUnsupportedInstall = MutableStateFlow<String?>(null)

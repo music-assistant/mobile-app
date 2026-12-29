@@ -144,6 +144,12 @@ enum class EventType {
     @SerialName("music_sync_completed")
     MUSIC_SYNC_COMPLETED,
 
+    @SerialName("room_correction_profiles_updated")
+    ROOM_CORRECTION_PROFILES_UPDATED,
+
+    @SerialName("room_correction_setting_updated")
+    ROOM_CORRECTION_SETTING_UPDATED,
+
     @SerialName("auth_session")
     AUTH_SESSION,
 

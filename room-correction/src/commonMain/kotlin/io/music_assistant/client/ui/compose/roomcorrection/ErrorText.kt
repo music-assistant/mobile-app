@@ -1,0 +1,29 @@
+package io.music_assistant.client.ui.compose.roomcorrection
+
+import androidx.compose.runtime.Composable
+import io.music_assistant.client.data.roomcorrection.CommandError
+import musicassistantclient.room_correction.generated.resources.Res
+import musicassistantclient.room_correction.generated.resources.room_correction_error_connection
+import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown
+import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_profile
+import musicassistantclient.room_correction.generated.resources.room_correction_update_server
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The text of a room correction error code, null for a code without one. */
+internal fun errorResource(code: String): StringResource? = ERRORS[code]
+
+@Composable
+internal fun errorText(code: String): String =
+    stringResource(errorResource(code) ?: Res.string.room_correction_error_unknown)
+
+/** A code without a text of its own shows what the server said. */
+@Composable
+internal fun errorText(error: CommandError): String =
+    errorResource(error.code)?.let { stringResource(it) } ?: error.message ?: errorText(error.code)
+
+private val ERRORS: Map<String, StringResource> = mapOf(
+    CommandError.CONNECTION to Res.string.room_correction_error_connection,
+    CommandError.UNSUPPORTED to Res.string.room_correction_update_server,
+    "unknown_profile" to Res.string.room_correction_error_unknown_profile,
+)
