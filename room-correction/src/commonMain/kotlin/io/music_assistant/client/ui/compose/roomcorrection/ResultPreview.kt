@@ -48,6 +48,9 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
     // One preview at a time, so the server cannot finish an older one last. Only the latest waiting one is sent.
     private val previews = Channel<Pair<Int, Request>>(Channel.CONFLATED)
     private var asked = 0
+
+    /** This device chose what the player plays. */
+    val used: Boolean get() = asked > 0
     private val answered = MutableStateFlow(0)
 
     // Design changes go out like previews. Each one waits until the server has designed the selected version.

@@ -41,3 +41,12 @@ Leaving the room correction page ends a measurement. If the system closes the ap
 ## Adjust a Saved Correction
 
 Open the menu of a saved correction, then tap **Adjust**. Change the sound or the advanced settings, then tap **Save changes**. If you leave without saving, the correction stays as it was.
+
+## Measure From the Web App
+
+The web app of Music Assistant cannot record. It shows a QR code instead. Scan the QR code with your phone to open the app:
+
+- The QR code of a player asks whether to measure the room for that player.
+- The QR code of a running measurement asks whether to use this phone as the microphone. If another phone records the measurement, that phone stops when you continue.
+
+Refer to [Deep Links](deep-links.md#room-correction-links) for the link format.

@@ -23,6 +23,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import io.music_assistant.client.data.roomcorrection.measuring
 import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionViewModel.Microphone
 import io.music_assistant.client.ui.utils.KeepScreenOn
@@ -53,15 +54,20 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Room correction of one player: its saved corrections, and the steps of a measurement. */
+/**
+ * Room correction of one player: its saved corrections, and the steps of a measurement. A link [opening] opens the
+ * setup or joins a measurement, and [onLink] opens a room correction link that arrives.
+ */
 @Composable
-public fun RoomCorrectionScreen(
+internal fun RoomCorrectionScreen(
     playerId: String,
     playerName: String,
+    opening: RoomCorrectionLink?,
     onClose: () -> Unit,
+    onLink: (RoomCorrectionLink) -> Unit,
     playerControls: @Composable (playerId: String, playerName: String) -> Unit,
 ) {
-    val viewModel = koinViewModel<RoomCorrectionViewModel> { parametersOf(playerId) }
+    val viewModel = koinViewModel<RoomCorrectionViewModel> { parametersOf(playerId, opening) }
     val profilesViewModel = koinViewModel<RoomCorrectionProfilesViewModel> { parametersOf(playerId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.state.collectAsStateWithLifecycle()
@@ -243,6 +249,12 @@ public fun RoomCorrectionScreen(
             dismissLabel = stringResource(Res.string.room_correction_stay_here),
         )
     }
+    FollowRoomCorrectionLinks(
+        session,
+        onOpen = onLink,
+        modifier = Modifier.turnedOver(upsideDown),
+        unsavedChanges = viewModel::hasUnsavedChanges,
+    )
     if (confirmStop) {
         ConfirmationDialog(
             title = stringResource(Res.string.room_correction_stop_confirm_title),
