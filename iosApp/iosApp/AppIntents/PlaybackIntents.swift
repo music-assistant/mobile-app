@@ -63,19 +63,26 @@ struct ControlPlaybackIntent: AudioPlaybackIntent {
 /// Opens a page of the app, like a page deep link.
 struct OpenPageIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Page"
-    static let description = IntentDescription("Opens a page of Music Assistant.")
+    static let description = IntentDescription(
+        "Opens a page of Music Assistant. With a player, it also selects that player."
+    )
     static let openAppWhenRun = true
 
     @Parameter(title: "Page")
     var page: AppPage
 
+    @Parameter(title: "Player")
+    var player: PlayerEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Open \(\.$page)")
+        Summary("Open \(\.$page)") {
+            \.$player
+        }
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        AppIntentsBridge.open(route: page.rawValue)
+        AppIntentsBridge.open(route: page.rawValue, player: player?.id)
         return .result()
     }
 }

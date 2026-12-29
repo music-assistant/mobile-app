@@ -71,6 +71,15 @@ class ItemSelection(private val key: SelectionKey = SelectionKey.URI) {
     internal fun selectableOf(items: List<AppMediaItem>): List<AppMediaItem> =
         items.filter(::canSelect).distinctBy(key::of)
 
+    /**
+     * Ends the selection of each item that [listed] does not hold at its [key]. Pass the whole list,
+     * not the rows that a text filter leaves, because a filtered item stays selected.
+     */
+    fun retainListed(listed: List<AppMediaItem>) {
+        val uris = listed.associate { key.of(it) to it.uri }
+        selected.removeAll { uris[key.of(it)] != it.uri }
+    }
+
     internal fun offer(items: List<AppMediaItem>) {
         candidates = items
     }

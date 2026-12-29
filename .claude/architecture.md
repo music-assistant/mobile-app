@@ -191,7 +191,7 @@ actual class PlatformFeature {
   deep link. Play Media
   takes a media uri or a play link (`DeepLinkBus.parse`). Control Playback sends a `PlayerAction` through
   `MainDataSource.playerAction` and does not change the selected player. Open Page opens the app and sends a
-  page link to `DeepLinkBus`. A shortcut keeps the built-in player as `local`. The intent ends when the
+  page link to `DeepLinkBus`, with the player if the user set one. A shortcut keeps the built-in player as `local`. The intent ends when the
   command is sent, because `PlayDispatcher` does not wait for the server. See `.claude/deep-links.md`.
 - **Favorites**: from server 2.11 (`sendsFavoriteUpdates`), a favorite belongs to one user. The server
   sends null `favorite` in every `media_item_*` event, and sends the state of the user in `favorite_updated`.
@@ -255,7 +255,7 @@ actual class PlatformFeature {
   "Export playlist" is in the menu of a library playlist page, because the server exports a library playlist
   only. The app writes the text to a `.m3u8` cache file and gives it to the share sheet (`FileSharer`, one
   implementation for each platform). The Import button in the Playlists list needs `library.write`. It opens the
-  platform file picker (`rememberPlaylistFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
+  platform file picker (`rememberTextFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
   Android filters by MIME type only, so its picker also offers text and binary files, because some providers
   report an M3U file with these types. The app checks for the `#EXTM3U` header. The buttons show in every list
   state, also when the list is empty. The app reads 3 MiB at most, because the server reads a WebSocket message of 4 MiB at
@@ -453,6 +453,28 @@ actual class PlatformFeature {
   controller or an audio input does not play audio (`PlayerType.playsAudio`). `mergePlayerDataList` leaves it out
   of `playersData` like a hidden player, so it is no playback target anywhere. The group dialog still offers it as
   a member when the leader can group with it.
+- **Only this device when away**: an opt-in setting, one for each server
+  (`SettingsRepository.localOnlyAwayServers`). Away from home, the lists hold the local player only
+  (`PlayerListOptions.localOnly`), and `MainDataSource` selects it with `selectPlayer`. So the choice is saved,
+  and the local player stays selected when the user comes home. `playersData` keeps every player, so the deep
+  links and the App Intents still find them. The setting has no effect while the local player is off.
+
+  `HomeDetector` (`discovery/`) decides. Home is a network on which mDNS shows the `server_id` of the connected
+  server. It needs no location permission. It searches in the foreground only, so a change in the background
+  shows on the next foreground. A found server means home until the network changes. Away needs 8 s without an
+  answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. The 8 s start when
+  the browse runs. A browse that fails, or that iOS holds back because the local network permission is off, does
+  not change the state. On Android, `NetworkMonitor.link` leaves out a VPN, because an always-on VPN stays the
+  same network while the Wi-Fi changes. `NsdMdnsBrowser` runs one address lookup at a time for all searches,
+  because Android 13 and older refuse a second one. The local player stays listed while the server cannot reach
+  it, so `PlaybackSignals` ignores an unreachable player. The Shortcuts player list (`shortcutPlayers`) ignores the setting. A car
+  (`CarConnectionMonitor`) means away at once, also on the home Wi-Fi. The media session keeps its own rule
+  for the car (`autoHostActive`), because that rule applies with the setting off too.
+
+  The user can turn the option on anywhere, also while away. A hosted server, or a network that blocks mDNS,
+  leaves the user away everywhere. So the settings show a warning while the network does not show the server.
+  "Show all players" in the menu of the Players
+  sheet lists every player until the user comes home (`AwayPlayers`). It is not stored.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one
@@ -564,7 +586,7 @@ actual class PlatformFeature {
   the flag, one for all pages, and it is never stored. A tap on the off pill opens
   `PlayerDialogRequest.KeepScreenOn`, and `KeepScreenOnDialog` warns that the device stays unlocked and
   that the lock ends with the expanded player. Only Continue sets the flag. A tap on the on pill clears
-  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`utils/`) with
+  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`ui-utils`) with
   `expanded && keepScreenOn`, so the lock cannot outlive the expanded player. The composable holds the
   window flag on Android and the idle timer on iOS, and releases it when it leaves the composition.
   `KeepScreenOnTest` checks the window flag through the dialog and the collapse.
@@ -679,6 +701,9 @@ actual class PlatformFeature {
   target shows `DeviceAudioIcon` instead of the type icon. The target comes from the server:
   the player whose
   active source is the source uri, or the queue whose current item is the `AudioSource` with that uri.
+- **Room correction**: the feature is in the `:room-correction` module. See `.claude/room-correction.md` for the
+  session, the microphone and the ports that the app implements. `Request.showsOwnError` keeps the error of a
+  `room_correction/` command off the shared `ErrorMessageBus`, because the page shows it.
 - **AI Radio**: The client supports server schema 88 and higher only (`supportsAiRadio`). Both gates,
   `MainDataSource.aiRadioAvailable` and `aiRadioQueueDjAvailable`, need it. A station is a finite
   Radio item (`ai_radio://radio/<station_id>`, `ServerAiRadioStation.uri`). Play it through
@@ -703,7 +728,7 @@ actual class PlatformFeature {
   says something new (`distinctUntilChanged`): a reconnect, a background teardown, an error or a
   failed auto-login that keeps the token (`SavedToken.KEEP_AND_RETRY`) say nothing, so the watch
   keeps the last state. The platform `WatchLink` keeps the last state too, so a watch that was off
-  gets it when it comes back. On Android, `WearDataLayerLink` puts the state in a Wearable Data Layer
+  gets it when it comes back. On Android, `WearDataLayerLink` (the `play` flavor of `androidApp`) puts the state in a Wearable Data Layer
   item (`WatchLinkContract.DATA_PATH`). The Data Layer delivers it only to an app with the same
   application id and the same signing key, and encrypts the phone-to-watch link. The token-bearing
   `Configured` goes out only while a reachable node declares `WatchLinkContract.WEAR_CAPABILITY`
@@ -855,8 +880,18 @@ actual class PlatformFeature {
   `SelectionKey` says which rows are the same item. A playlist can hold one item more than once, so
   its selection keys on the server `position`, and the other lists key on the uri. On an editable
   playlist, the menu also has "Remove from playlist". It asks for a confirmation, then it sends all
-  positions in one `remove_playlist_tracks` request. The server removes them from the highest position
-  down, so each position stays correct. Spotify removes by uri, so it removes every copy of a track.
+  positions, each with the uri of its item, in one `remove_playlist_tracks` request. The server removes
+  them from the highest position down, so each position stays correct. The uris let server 2.12 queue a
+  removal while another one is in progress. Without them it refuses the second removal. Server 2.11
+  refuses a removal if a position does not hold its uri. Spotify removes by uri, so it removes every
+  copy of a track.
+
+  The server removes the tracks in a background task, after the answer. When the task ends, and when it
+  refuses a removal, it sends `media_item_updated` for the playlist. `ItemDetailsViewModel` then loads the
+  tracks again (`reloadPlaylistTracks`). The list stays on screen during the load and after a failed load.
+  A dynamic playlist does not load again, because each load gives a new sample. If the new list does not
+  hold a selected item at its position, the selection of that item ends (`ItemSelection.retainListed`). The
+  check uses the list without the text filter, so an item that the filter hides stays selected.
 
 ## State Management
 
@@ -968,6 +1003,9 @@ See `sendspin-kmp/README.md` for the player module.
 - If code reads the `value` of a derived `StateFlow` after it writes the source, derive it with `mapState`
   (`utils/StateFlowExt.kt`). Do not use `map { }.stateIn(scope)` for it, because that value updates on
   another coroutine and the read can get the old value.
+- A ViewModel that needs the events in order with its requests reads `ServiceClient.events` through `followEvents`
+  (`client` module). The coroutine that emits the events also reads the answers, so a collector on a stalled main
+  thread holds up every request.
 - Use Kotlin-like idioms (e.g., prefer `let`, `also`, `apply` for scoping).
 - Instead of `if-else` chains, prefer `when` expressions for better readability.
 - Instead of `if-else` for nullable variable, use safe calls and the Elvis operator, or `?.let{} ?: run {}` expression.

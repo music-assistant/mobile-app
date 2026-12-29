@@ -7,6 +7,8 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.AwayPlayers
+import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.Bookmark
 import io.music_assistant.client.data.model.client.BookmarkTarget
@@ -32,6 +34,7 @@ import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsAutoplayRepeatLock
 import io.music_assistant.client.data.model.server.supportsLeaderLeave
+import io.music_assistant.client.data.model.server.supportsRoomCorrection
 import io.music_assistant.client.data.model.server.supportsSleepTimer
 import io.music_assistant.client.data.model.server.supportsSleepTimerModes
 import io.music_assistant.client.data.model.server.supportsWaveform
@@ -114,15 +117,16 @@ class HomeScreenViewModel(
     private val volumeButtonService: VolumeButtonService,
     private val bookmarkRepository: BookmarkRepository,
     private val playLinkRunner: PlayLinkRunner,
+    private val awayPlayers: AwayPlayers,
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
     private var localHomeRowsMigration: Job? = null
     private var deepLinkPlayerJob: Job? = null
-    private val _deepLinkPlayFailures = Channel<DeepLinkDestination.Play>(Channel.BUFFERED)
+    private val _deepLinkPlayerFailures = Channel<DeepLinkDestination>(Channel.BUFFERED)
 
-    /** A play deep link whose player did not show up in time; nothing was played. */
-    val deepLinkPlayFailures: Flow<DeepLinkDestination.Play> = _deepLinkPlayFailures.receiveAsFlow()
+    /** A deep link whose player did not show up in time; nothing was selected or played. */
+    val deepLinkPlayerFailures: Flow<DeepLinkDestination> = _deepLinkPlayerFailures.receiveAsFlow()
 
     // Local (Sendspin) player identity — the group sheet shows it with the phone icon.
     val localPlayerId: String
@@ -212,6 +216,11 @@ class HomeScreenViewModel(
 
     fun setShowFilteredPlayers(show: Boolean) = settings.setShowFilteredPlayers(show)
 
+    /** Away from home, the player list offers to show every player. See [AwayPlayers]. */
+    val awayPlayersMode: StateFlow<AwayPlayersMode> get() = awayPlayers.mode
+
+    fun setShowAllPlayersAway(show: Boolean) = awayPlayers.setShowAll(show)
+
     /**
      * Seconds of audio buffered ahead of the local playhead, sampled to ~2 Hz so the buffered
      * segment on the slider tracks the position tick without spamming recomposition.
@@ -272,6 +281,11 @@ class HomeScreenViewModel(
     val leaderLeaveSupported: StateFlow<Boolean> =
         apiClient.sessionState
             .map { supportsLeaderLeave((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    val roomCorrectionSupported: StateFlow<Boolean> =
+        apiClient.sessionState
+            .map { supportsRoomCorrection((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     private val dismissedUnsupportedInstall = MutableStateFlow<String?>(null)
@@ -623,25 +637,30 @@ class HomeScreenViewModel(
     fun selectPlayer(player: Player) = dataSource.selectPlayer(player)
 
     /**
-     * Selects the player that a deep link names by id or name. Waits for the player list
-     * (cold launch) for a bounded time; no match in that time keeps the current selection.
+     * Selects the player that a page [link] names. Waits for the player list (cold launch) for a
+     * bounded time; no match in that time keeps the current selection. A link without a player
+     * still ends the lookup of an earlier link.
      */
-    fun selectPlayerByIdOrName(query: String) {
+    fun selectDeepLinkPlayer(link: DeepLinkDestination) {
         deepLinkPlayerJob?.cancel()
+        val query = link.playerIdOrName ?: return
         deepLinkPlayerJob = viewModelScope.launch {
             playLinkRunner.awaitTarget(query)?.player?.let(dataSource::selectPlayer)
-                ?: Logger.withTag("HomeScreenVM").w { "Deep link: no selectable player '$query'" }
+                ?: run {
+                    Logger.withTag("HomeScreenVM").w { "Deep link: no selectable player '$query'" }
+                    _deepLinkPlayerFailures.trySend(link)
+                }
         }
     }
 
     /**
      * Plays a deep-linked media uri on the player it names, and selects that player. Waits for the
-     * player list (cold launch) like [selectPlayerByIdOrName]; no match in that time plays nothing.
+     * player list (cold launch) like [selectDeepLinkPlayer]; no match in that time plays nothing.
      */
     fun playDeepLink(link: DeepLinkDestination.Play) {
         deepLinkPlayerJob?.cancel()
         deepLinkPlayerJob = viewModelScope.launch {
-            playLinkRunner.play(link) ?: _deepLinkPlayFailures.trySend(link)
+            playLinkRunner.play(link) ?: _deepLinkPlayerFailures.trySend(link)
         }
     }
 

@@ -19,4 +19,6 @@ data class PlayerListOptions(
     /** List a player that plays along with a leader, see [listable]. */
     val showGrouped: Boolean = false,
     val filter: PlayerFilter = PlayerFilter(),
+    /** List the local player only, see [listable]. */
+    val localOnly: Boolean = false,
 )

@@ -29,7 +29,9 @@ class FakeAiRadioClient(
     schemaVersion: Int? = null,
 ) : StubServiceClient() {
     val sent = mutableListOf<Request>()
-    val eventFlow = MutableSharedFlow<Event<out Any>>()
+
+    /** Buffers as many events as the real client does. */
+    val eventFlow = MutableSharedFlow<Event<out Any>>(extraBufferCapacity = 10)
     val ready = MutableStateFlow(true)
 
     override val sessionState: MutableStateFlow<SessionState> = MutableStateFlow(

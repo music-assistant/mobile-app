@@ -109,6 +109,8 @@ jobs:
 
       - name: Run native XCTest suite
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
+        # The step normally takes 6-16 minutes. A hung simulator must not use up the job limit.
+        timeout-minutes: 25
         run: ./scripts/test-ios.sh
 
       # Simulator destination + signing disabled gives us a compile-only pass:

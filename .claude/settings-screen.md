@@ -94,6 +94,10 @@ The known servers come before the connection form, because most connections go t
 - TLS checkbox. If the port is empty or has the default of the other mode, the port changes to the default of
   the new mode: 8095 without TLS, 443 with TLS.
 - Port field. If the port is 8123, a hint tells the user that 8123 is the Home Assistant port.
+- If a first connection fails, `DirectTransport` sends a GET request to the same address, with its base path. If
+  the answer is the Home Assistant page (`servesHomeAssistant`), the error is `HomeAssistantAddressException`, and
+  the screen tells the user that the address is Home Assistant. The check takes 3 s at most. A retry of a
+  session that worked before does no check.
 - `ClientCertificateSetting`, shown only when TLS is on. See "Client certificate".
 - A preview of the WebSocket URL (`ConnectionInfo.previewWsUrl`).
 - Connect button. It shows "Connect as <name>" if a saved sign-in runs for this address
@@ -160,9 +164,21 @@ While nobody is signed in, `KnownServers` shows `AuthenticationPanel` under the 
 title "Authentication". The card shows the signed-in user and the Logout button.
 
 - The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
-  ("Home Assistant"). While the provider list is empty, it shows a Retry button.
+  ("Home Assistant"). Under the tabs, it shows a "Sign in with {name}" button for each other provider with
+  `requires_redirect`, in the order of the server. A method that is not available has no button.
+  While the provider list is empty, the panel shows a Retry button.
+- `AuthenticationManager.getProviders` loads the list from `auth/signin_methods` if the server schema is
+  `SIGN_IN_POLICY_MIN_SCHEMA` (145) or higher, and from `auth/providers` on an older server.
+- `auth/signin_methods` also gives the sign-in policy. If `password_enabled` is false, only administrators
+  can sign in with a password, and the panel does not show the Music Assistant tab. The tab stays if no other
+  method has a button on this connection. An older server has no policy, so the tab always shows.
+- While the tab is hidden, "Sign in with a password or token" shows under the sign-in buttons. A tap adds the
+  tab to the list (`AuthenticationViewModel.showPasswordForm`), for administrators and for a long-lived token.
+  The tab stays when the app loads the list again, for as long as the screen is open.
+- The app does not open a method by itself. It ignores `auto_launch_provider_id`.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
-  a new login attempt or a reconnect replaces the state.
+  a new login attempt or a reconnect replaces the state. A refused browser sign-in stays after a retry and a
+  reconnect (`signInRefusal`), because a return to the app reconnects.
 
 ### Password and token
 
@@ -173,9 +189,9 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 - The app saves the token of a server under its `server_id` (`SettingsRepository.setTokenForServer`). The next
   connection signs in with it.
 
-### OAuth (Home Assistant)
+### Browser sign-in (Home Assistant and other redirect providers)
 
-1. The user taps "Authorize with Home Assistant".
+1. The user taps "Authorize with Home Assistant" or "Sign in with {name}".
 2. The provider page opens. Android uses a Custom Tab (`CustomTabsOAuthHandler`). iOS uses an
    `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`).
 3. The browser opens `musicassistant://auth/callback`, and the app gets the deep link.
@@ -186,25 +202,37 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 The callback has two forms:
 
 - Without `state`: the server callback page completed the sign-in. The `code` parameter is the access token.
-- With `state` (server 2.11, Remote Access): the `code` parameter is a provider code. The app sends it to
-  `auth/exchange` with its PKCE verifier, and the server returns the access token.
+- With `state`: the app sends the `code` parameter to `auth/exchange` with its PKCE verifier, and the server
+  returns the access token. If the sign-in failed, the callback has `error` and `error_description` instead of
+  `code`.
 
-The app uses the second form if all of these conditions are true:
+The app uses the second form (`AuthenticationManager.appRedirectTarget`) in these cases:
 
-- The session is a Remote Access session.
-- The server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`).
-- `auth/providers` sets `supports_remote_app` for the provider.
+- Direct connection: the server schema is `DIRECT_APP_SIGN_IN_MIN_SCHEMA` (142) or higher.
+- Remote Access: the server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`), and
+  the server sets `supports_remote_app` for the provider.
 
 Over Remote Access, the app hides a redirect provider if the browser cannot come back. The browser can come back
-if the app uses the second form, or if the server has an External URL. `AuthenticationManager.getProviders`
-removes the provider, as the web frontend does.
+if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.
+`AuthenticationManager.getProviders` removes the provider, as the web frontend does.
 
-Only the app run that started the sign-in has the PKCE verifier. A code for an unknown `state` fails with
-"This sign-in has expired. Please try again." The server accepts a code one time, so the token replaces the
-code after the exchange. A retry after a reconnect sends the token, and it does not send the exchange again.
+The app keeps a pending sign-in (`SettingsRepository.pendingSignIn`) in the `secrets` store for each browser
+sign-in that it starts: the server, the provider and the start time, and for the second form also the state and
+the PKCE verifier. So a sign-in completes after an app restart. It expires after 10 minutes, as on the server.
 
-Other errors come from the server: the error of `auth/authorization_url`, of `auth/exchange`, or of the
-authorization.
+A callback completes only a pending sign-in of the same form, and it uses the pending sign-in up. The app
+ignores an access token without one: it shows no error and does not change the session. The app sends the code
+or the token only to the server that the sign-in was started on.
+
+The server accepts a code one time, so the token replaces the code after the exchange. A retry after a reconnect
+sends the token, and it does not send the exchange again.
+
+`signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
+frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,
+and for the `error` of the callback. For an unknown key, the app shows the reason that the server sends. The
+app shows the reason of a callback with a `state` only for its own pending sign-in. If a refusal comes while the
+launch screen shows, `TopLevelNavRoot` closes the launch screen and opens the Connect screen, which shows the
+reason.
 
 ### Logout
 
@@ -215,7 +243,8 @@ authorization.
    because the server deletes the token with it. The token stays, and the user stays in the Known servers
    list.
 4. `TopLevelNavRoot` routes back to the Connect screen, which shows the login form and the Known servers
-   list. A tap on a known user lifts the block and signs in again. A manual login lifts it too.
+   list. A tap on a known user lifts the block and signs in again. Any other sign-in lifts it only
+   when it completes, so a refused sign-in keeps it.
 
 The app does not disconnect on logout. The session stays connected, so the login form can sign in as another
 user at once.
@@ -322,7 +351,7 @@ the current session. A login token of the server expires after 30 days without u
   login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
   and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
 - `auto_login_blocked` (general store) is the logout block. A logout and a tap on a known user without a
-  token set it. A manual login, an OAuth grant and a tap on a known user with a token clear it.
+  token set it. A completed sign-in and a tap on a known user with a token clear it.
   `willAutoLoginOnLaunch` is false while it is set.
 - The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
   unique on its server only.
@@ -333,6 +362,8 @@ the current session. A login token of the server expires after 30 days without u
 whose `SettingsSectionTitle` holds the switch.
 
 - The switch in the title turns the local player on or off (`sendspinEnabled`). It applies at once.
+- `LocalOnlyAwaySection`: "Only this device when away" (`localOnlyAwayServers`), with its own `LocalOnlyAwayViewModel`.
+  It applies at once. The user can turn it on anywhere. A warning shows while the network does not show the server. See `architecture.md`.
 - `DeviceNameSection`: the player name. The clear button restores "My Phone".
 - `CodecPreferenceSection`: Opus, FLAC or PCM.
 - `HiResAudioSection`: 24-bit audio. It is off where `supportsHiResAudio` is false, and for Opus.
