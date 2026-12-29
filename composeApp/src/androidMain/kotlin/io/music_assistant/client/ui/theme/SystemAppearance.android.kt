@@ -2,6 +2,7 @@ package io.music_assistant.client.ui.theme
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -48,5 +49,9 @@ private fun Window.applyBars(isDarkTheme: Boolean) {
     // content low-contrast, which reads as an off-theme "light" strip over the player.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         isNavigationBarContrastEnforced = false
+    } else {
+        // Android 9 has no contrast scrim. enableEdgeToEdge sets a bar color of the system theme instead.
+        @Suppress("DEPRECATION")
+        navigationBarColor = Color.TRANSPARENT
     }
 }

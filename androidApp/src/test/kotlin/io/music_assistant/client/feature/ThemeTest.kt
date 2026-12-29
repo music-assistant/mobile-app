@@ -1,5 +1,7 @@
 package io.music_assistant.client.feature
 
+import android.graphics.Color
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -33,7 +35,14 @@ class ThemeTest {
     private val serviceClient: FakeServiceClient by inject(ServiceClient::class.java)
 
     @Test
-    fun `the system bars follow the chosen theme and keep it after a configuration change`() {
+    fun `the system bars follow the chosen theme and keep it after a configuration change`() = checkBars()
+
+    /** Android 9 has no contrast scrim, so enableEdgeToEdge gives the navigation bar a color of the system theme. */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.P])
+    fun `the system bars follow the chosen theme on Android 9`() = checkBars()
+
+    private fun checkBars() {
         composeTestRule.activityRule.scenario.onActivity { it.enableEdgeToEdge() }
         val settings = launchLoggedInApp(composeTestRule, serviceClient)
             .clickSettings()
@@ -64,7 +73,11 @@ class ThemeTest {
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             assertEquals(!dark, bars.isAppearanceLightStatusBars, "light status bar")
             assertEquals(!dark, bars.isAppearanceLightNavigationBars, "light navigation bar")
-            assertFalse(window.isNavigationBarContrastEnforced, "navigation bar contrast")
+            @Suppress("DEPRECATION")
+            assertEquals(Color.TRANSPARENT, window.navigationBarColor, "navigation bar color")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                assertFalse(window.isNavigationBarContrastEnforced, "navigation bar contrast")
+            }
         }
     }
 }
