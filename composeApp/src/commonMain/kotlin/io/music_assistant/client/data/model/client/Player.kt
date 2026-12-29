@@ -155,7 +155,7 @@ data class Player(
             icon = icon,
             volume = volumeLevel,
             volumeSliderAccessible = isVolumeSliderAccessible,
-            isMuted = currentMuteState.takeIf { canMute },
+            isMuted = volumeMuted.takeIf { canMute },
             isBound = other.groupMembers?.contains(id) == true,
             isManageable = other.staticGroupMembers?.contains(id) != true,
         )
