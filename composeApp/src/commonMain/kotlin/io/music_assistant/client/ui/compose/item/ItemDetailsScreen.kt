@@ -226,7 +226,7 @@ fun ItemDetailsScreen(
         onMarkPlayed = actionsViewModel::onMarkPlayed,
         onMarkUnplayed = actionsViewModel::onMarkUnplayed,
         onRemoveFromPlaylist = { id, items ->
-            actionsViewModel.removeFromPlaylist(id, items, itemDetailsViewModel::reload)
+            actionsViewModel.removeFromPlaylist(id, items, itemDetailsViewModel::reloadPlaylistTracks)
         },
         providerIconFetcher = providerViewModel.providerIconFetcher(),
         onPlayClick = itemDetailsViewModel::onPlayClick,

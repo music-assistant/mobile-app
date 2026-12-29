@@ -71,7 +71,13 @@ class ItemSelection(private val key: SelectionKey = SelectionKey.URI) {
     internal fun selectableOf(items: List<AppMediaItem>): List<AppMediaItem> =
         items.filter(::canSelect).distinctBy(key::of)
 
+    /**
+     * A changed playlist can hold another item at a selected position. That selection ends, so a
+     * bulk action never sends an item that the screen does not mark.
+     */
     internal fun offer(items: List<AppMediaItem>) {
+        val uris = items.associate { key.of(it) to it.uri }
+        selected.removeAll { item -> uris[key.of(item)]?.let { it != item.uri } == true }
         candidates = items
     }
 

@@ -857,8 +857,15 @@ actual class PlatformFeature {
   playlist, the menu also has "Remove from playlist". It asks for a confirmation, then it sends all
   positions, each with the uri of its item, in one `remove_playlist_tracks` request. The server removes
   them from the highest position down, so each position stays correct. The uris let server 2.12 queue a
-  removal while another one is in progress. Without them it refuses the second removal. Spotify removes
-  by uri, so it removes every copy of a track.
+  removal while another one is in progress. Without them it refuses the second removal. Server 2.11
+  refuses a removal if a position does not hold its uri. Spotify removes by uri, so it removes every
+  copy of a track.
+
+  The server removes the tracks in a background task, after the answer. When the task ends, and when it
+  refuses a removal, it sends `media_item_updated` for the playlist. `ItemDetailsViewModel` then loads the
+  tracks again (`reloadPlaylistTracks`). The list stays on screen during the load and after a failed load.
+  A dynamic playlist does not load again, because each load gives a new sample. If the new list holds
+  another item at a selected position, the selection of that position ends.
 
 ## State Management
 

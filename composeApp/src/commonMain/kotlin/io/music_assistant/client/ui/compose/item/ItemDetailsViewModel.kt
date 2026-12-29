@@ -233,6 +233,7 @@ class ItemDetailsViewModel(
     /** Non-null while the server sorts the album or playlist track listing; see [loadTracks]. */
     private var trackSortMenu: LibrarySortMenu? = null
     private var tracksLoad: Job? = null
+    private var tracksReload: Job? = null
     private var lyricsJob: Job? = null
     private var exportJob: Job? = null
 
@@ -349,6 +350,9 @@ class ItemDetailsViewModel(
                     if (current.hasAnyMappingFrom(updated)) {
                         val item = updated.withFavorite(change.favoriteAfter(current.favorite))
                         _state.update { it.copy(itemState = DataState.Data(item)) }
+                        // The server announces a playlist after it changed the tracks, and when it
+                        // refuses an edit because the tracks are not the ones that the page shows.
+                        if (change is MediaItemChange.Updated) reloadPlaylistTracks()
                     }
                 }
                 updateSubItemIfNeeded(updated, change)
@@ -613,8 +617,10 @@ class ItemDetailsViewModel(
      * The tracks of an album or a playlist. From server 2.11 the server sorts the listing with the
      * sort that a play request of the page also sends, so the page shows the order that the queue
      * plays. An older server gets the fixed [SortConfig] order, sorted on the client.
+     *
+     * With [keepShown], a loaded list stays on screen until the answer, and also if the load fails.
      */
-    private fun loadTracks(item: AppMediaItem, forceRefresh: Boolean = false) {
+    private fun loadTracks(item: AppMediaItem, forceRefresh: Boolean = false, keepShown: Boolean = false) {
         val context = when (item) {
             is Album -> SubItemContext.ALBUM_TRACKS
             is Playlist -> SubItemContext.PLAYLIST_ITEMS
@@ -622,7 +628,8 @@ class ItemDetailsViewModel(
         }
         tracksLoad?.cancel()
         tracksLoad = viewModelScope.launch {
-            setPlayableItemsState(DataState.Loading())
+            val keepsList = keepShown && _state.value.playableItemsState is DataState.Data
+            if (!keepsList) setPlayableItemsState(DataState.Loading())
             val menu = librarySortRepository.trackListingMenu(context)
             trackSortMenu = menu
             val sort = menu?.resolve(settingsRepository.getListingSort(context))
@@ -638,7 +645,9 @@ class ItemDetailsViewModel(
                 else -> Request.Playlist.getTracks(item.itemId, item.provider, forceRefresh.takeIf { it }, listSort)
             }
             try {
-                val items = mediaItemRepository.fetchAllMediaItems(request).orEmpty()
+                val answer = mediaItemRepository.fetchAllMediaItems(request)
+                if (answer == null && keepsList) return@launch
+                val items = answer.orEmpty()
                 // A playlist also holds radio stations, podcast episodes and audiobooks.
                 val tracks = if (item is Album) items.filterIsInstance<Track>() else items.filterIsInstance<PlayableItem>()
                 setPlayableItems(tracks, context)
@@ -646,7 +655,7 @@ class ItemDetailsViewModel(
                 throw e
             } catch (e: Exception) {
                 Logger.e("Failed to load the tracks of ${item.uri}", e)
-                setPlayableItemsState(DataState.Error())
+                if (!keepsList) setPlayableItemsState(DataState.Error())
             }
         }
     }
@@ -1047,9 +1056,19 @@ class ItemDetailsViewModel(
         }
     }
 
-    fun reload() {
-        (state.value.itemState as? DataState.Data)?.data?.let {
-            loadSubItems(it)
+    /**
+     * Loads the tracks of the open playlist again while the list stays on screen. A burst of calls
+     * gives one load. It waits for a load in progress, whose answer can be older than the change.
+     * A dynamic playlist answers a new sample each time, so it does not load again.
+     */
+    fun reloadPlaylistTracks() {
+        tracksReload?.cancel()
+        tracksReload = viewModelScope.launch {
+            delay(PLAYLIST_RELOAD_DELAY_MS)
+            tracksLoad?.join()
+            (_state.value.itemOrNull() as? Playlist)
+                ?.takeUnless { it.isDynamic }
+                ?.let { loadTracks(it, keepShown = true) }
         }
     }
 
@@ -1134,6 +1153,7 @@ class ItemDetailsViewModel(
 
     companion object {
         private const val SERIES_REFRESH_DELAY_MS = 300L
+        private const val PLAYLIST_RELOAD_DELAY_MS = 300L
         const val SIMILAR_TRACKS_FEATURE = "similar_tracks"
         const val ARTIST_SECTION_LIMIT = 10
     }

@@ -136,6 +136,19 @@ class ItemSelectionTest {
     }
 
     @Test
+    fun `another item at a selected position ends its selection`() {
+        val selection = ItemSelection(SelectionKey.POSITION)
+        val kept = first.copy(position = 1)
+        val removed = second.copy(position = 2)
+        val filteredOut = first.copy(position = 9)
+        listOf(kept, removed, filteredOut).forEach(selection::toggle)
+
+        selection.offer(listOf(kept, third.copy(position = 2)))
+
+        assertEquals(listOf(kept, filteredOut), selection.items)
+    }
+
+    @Test
     fun `a position key needs a position`() {
         val selection = ItemSelection(SelectionKey.POSITION)
 
