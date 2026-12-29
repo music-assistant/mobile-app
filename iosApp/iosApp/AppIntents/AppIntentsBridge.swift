@@ -77,10 +77,13 @@ enum AppIntentsBridge {
         try check(outcome)
     }
 
-    /// Opens a page through the deep-link bus, like a `musicassistant://app/<route>` link.
-    static func open(route: String) {
+    /// Opens a page through the deep-link bus, like a
+    /// `musicassistant://app/<route>[?player=<player>]` link.
+    static func open(route: String, player: String?) {
         guard KmpState.isReady else { return }
-        KmpHelper.shared.handleDeepLink(urlString: "musicassistant://app/\(route)")
+        // `.urlQueryAllowed` keeps "&" and "+", and the link parser reads them as a separator and a space.
+        let query = player?.addingPercentEncoding(withAllowedCharacters: .alphanumerics).map { "?player=\($0)" } ?? ""
+        KmpHelper.shared.handleDeepLink(urlString: "musicassistant://app/\(route)\(query)")
     }
 
     private static func check(_ outcome: IntentOutcome) throws {

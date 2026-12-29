@@ -138,6 +138,7 @@ import musicassistantclient.composeapp.generated.resources.app_name
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
 import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
+import musicassistantclient.composeapp.generated.resources.deep_link_player_not_selected
 import musicassistantclient.composeapp.generated.resources.media_action_next
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_explore
@@ -246,9 +247,12 @@ fun MainNavigationRoot(
         val authenticated = (connectionState as? SessionState.Connected)
             ?.dataConnectionState is DataConnectionState.Authenticated
         if (!authenticated) return@LaunchedEffect
+        // Selects in the ViewModel scope: consume() below restarts this effect, which would cancel
+        // the lookup. Play selects its player itself.
+        if (dest !is DeepLinkDestination.Play) homeScreenViewModel.selectDeepLinkPlayer(dest)
         when (dest) {
             // A page link collapses the expanded player, which would otherwise cover the page.
-            DeepLinkDestination.Home -> {
+            is DeepLinkDestination.Home -> {
                 playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
@@ -264,7 +268,7 @@ fun MainNavigationRoot(
                     ?: run { if (!isWide) drawerState.open() }
             }
 
-            DeepLinkDestination.Search -> {
+            is DeepLinkDestination.Search -> {
                 playerExpanded = false
                 multiBackStack.currentBackStack = 1
                 multiBackStack.resetCurrentBackStack()
@@ -273,11 +277,8 @@ fun MainNavigationRoot(
             is DeepLinkDestination.Players -> {
                 // Expand the now-playing layout over the current tab (the
                 // FloatingBar is global, so no tab switch needed). The pager
-                // renders its own empty state if no player is present. A named
-                // player is selected in the ViewModel scope: consume() below
-                // restarts this effect, which would cancel the lookup.
+                // renders its own empty state if no player is present.
                 playerExpanded = true
-                dest.playerIdOrName?.let(homeScreenViewModel::selectPlayerByIdOrName)
             }
 
             // Plays without expanding: the link is often fired from automation, not by a viewer.
@@ -326,9 +327,15 @@ fun MainNavigationRoot(
     }
 
     LaunchedEffect(homeScreenViewModel) {
-        homeScreenViewModel.deepLinkPlayFailures.collect { link ->
+        homeScreenViewModel.deepLinkPlayerFailures.collect { link ->
             val text = link.playerIdOrName
-                ?.let { getString(Res.string.deep_link_player_not_found, it) }
+                ?.let {
+                    val message = when (link) {
+                        is DeepLinkDestination.Play -> Res.string.deep_link_player_not_found
+                        else -> Res.string.deep_link_player_not_selected
+                    }
+                    getString(message, it)
+                }
                 ?: getString(Res.string.deep_link_no_player_selected)
             toastState.showToast(text, ToastDuration.LONG)
         }

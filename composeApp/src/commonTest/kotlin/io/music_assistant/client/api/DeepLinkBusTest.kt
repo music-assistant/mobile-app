@@ -1,5 +1,6 @@
 package io.music_assistant.client.api
 
+import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +44,30 @@ class DeepLinkBusTest {
     fun blankPlayerMeansNoSelection() {
         assertEquals(DeepLinkDestination.Players(), parse("musicassistant://app/players?player=%20"))
         assertEquals(DeepLinkDestination.Players(), parse("musicassistant://app/players?player="))
+    }
+
+    @Test
+    fun pageLinksCarryPlayer() {
+        assertEquals(DeepLinkDestination.Home("Bar"), parse("musicassistant://app/home?player=Bar"))
+        assertEquals(DeepLinkDestination.Home("Bar"), parse("https://www.music-assistant.io/app?player=Bar"))
+        assertEquals(DeepLinkDestination.Library(null, "Bar"), parse("musicassistant://app/library?player=Bar"))
+        assertEquals(
+            DeepLinkDestination.Library(MediaType.ALBUM, "Living Room"),
+            parse("musicassistant://app/library/albums?player=Living%20Room"),
+        )
+        assertEquals(DeepLinkDestination.Search("local"), parse("musicassistant://app/search?player=local"))
+    }
+
+    @Test
+    fun pageLinksWithoutPlayerSelectNothing() {
+        assertEquals(DeepLinkDestination.Home(), parse("musicassistant://app/home"))
+        assertEquals(DeepLinkDestination.Library(MediaType.ALBUM), parse("musicassistant://app/library/albums"))
+        assertEquals(DeepLinkDestination.Search(), parse("musicassistant://app/search?player="))
+    }
+
+    @Test
+    fun unknownLibraryCategoryIsIgnoredWithPlayer() {
+        assertNull(parse("musicassistant://app/library/unknown?player=Bar"))
     }
 
     @Test
