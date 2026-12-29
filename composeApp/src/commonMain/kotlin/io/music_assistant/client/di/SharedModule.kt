@@ -60,6 +60,7 @@ import io.music_assistant.client.player.MediaSessionBridge
 import io.music_assistant.client.player.PlatformContext
 import io.music_assistant.client.roomcorrection.AppCaptureSocket
 import io.music_assistant.client.roomcorrection.AppRoomCorrectionPlayers
+import io.music_assistant.client.roomcorrection.ResultPlayerViewModel
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.settings.SettingsSendspinKeyStore
 import io.music_assistant.client.settings.provideSecretSettings
@@ -364,6 +365,7 @@ fun sharedModule(
         includes(roomCorrectionModule)
         single<RoomCorrectionPlayers> { AppRoomCorrectionPlayers(get<MainDataSource>().playersData) }
         single<CaptureSocket> { AppCaptureSocket(get(named("webrtcHttpClient"))) }
+        factory { params -> ResultPlayerViewModel(params[0], get(), get()) }
         factory { params -> BrowseViewModel(params.getOrNull<String>(), get(), get(), get()) }
         factory { params ->
             ItemDetailsViewModel(

@@ -103,6 +103,9 @@ internal class RoomCorrectionViewModel(
     enum class Microphone { PHONE_BOTTOM, PHONE_ELSEWHERE }
 
     private val microphone = capture(scope)
+
+    /** What the player plays while a result shows. */
+    val preview = ResultPreview(scope, apiClient)
     private var turning: Job? = null
     private val _spotRecorded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -243,10 +246,10 @@ internal class RoomCorrectionViewModel(
         _state.update { it.copy(naming = naming) }
     }
 
-    /** Saves the recommended version of the result as a profile named [name], which the player then plays. */
+    /** Saves the selected version of the result as a profile named [name], which the player then plays. */
     fun save(name: String?) {
         val session = state.value.session ?: return
-        val variant = session.result?.recommended ?: return
+        val variant = session.result?.selected ?: return
         // The save ends the session on the server, which answers no further command for it.
         send(
             Request.RoomCorrection.saveProfile(session.sessionId, variant, name),
@@ -261,7 +264,7 @@ internal class RoomCorrectionViewModel(
         // Only reading it, so a screen that closed meanwhile leaves the measurement to the device that runs it.
         sendAndFollow(
             Request.RoomCorrection.get(open.sessionId),
-            onSuccess = { answer, started -> if (!closed) begin(answer, started) },
+            onSuccess = { answer, started -> if (!closed) resume(answer, started) },
             onError = ::forgetOpen,
         )
     }
@@ -456,6 +459,14 @@ internal class RoomCorrectionViewModel(
         }
     }
 
+    private fun resume(answer: Answer, started: CompletableDeferred<String>) {
+        begin(answer, started)
+        // Leaving a result ends its preview, which the server then no longer starts on its own.
+        val session = state.value.session ?: return
+        val previewable = session.state == RoomCorrectionState.RESULT && session.error != GROUPED_PLAYER_ERROR
+        if (previewable && session.preview == null) preview.select(true)
+    }
+
     /** Shows the session of [answer]. [started] is what [follow] returned before the command was sent. */
     private fun begin(answer: Answer, started: CompletableDeferred<String>) {
         val session = answer.resultAs<RoomCorrectionSession>() ?: run {
@@ -491,14 +502,13 @@ internal class RoomCorrectionViewModel(
      * server as unsaved and the player plays its own sound again.
      */
     private fun release(session: RoomCorrectionSession) {
-        val request = when {
+        leaving += when {
             session.measuring || session.state == RoomCorrectionState.UNKNOWN ->
-                Request.RoomCorrection.cancel(session.sessionId)
+                scope.launch { apiClient.sendRequest(Request.RoomCorrection.cancel(session.sessionId)) }
 
-            session.state == RoomCorrectionState.RESULT -> Request.RoomCorrection.preview(session.sessionId, null)
+            session.state == RoomCorrectionState.RESULT -> scope.launch { preview.end() }
             else -> return
         }
-        leaving += scope.launch { apiClient.sendRequest(request) }
     }
 
     /**
@@ -554,6 +564,7 @@ internal class RoomCorrectionViewModel(
             ).keepingOtherMicrophone(current)
         }
         if (state.value.countdown == null) counting?.cancel()
+        session.takeIf { it.result != null }?.let(preview::show)
     }
 
     /** Counts down until a session follows that [goesOn] refuses, [onCancel] being for the user who cancels. */
@@ -689,6 +700,7 @@ internal class RoomCorrectionViewModel(
         private const val UNKNOWN_SESSION_ERROR = "unknown_session"
         private const val INVALID_STATE_ERROR = "invalid_state"
         private const val SESSION_EXISTS_ERROR = "session_exists"
+        private const val GROUPED_PLAYER_ERROR = "grouped_player"
         private const val VOLUME_SEND_INTERVAL_MS = 250L
         private const val QUIET_COUNTDOWN_SECONDS = 3
         private const val SPOT_COUNTDOWN_SECONDS = 3

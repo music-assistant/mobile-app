@@ -49,11 +49,17 @@ import org.koin.core.parameter.parametersOf
 
 /** Room correction of one player: its saved corrections, and the steps of a measurement. */
 @Composable
-public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: () -> Unit) {
+public fun RoomCorrectionScreen(
+    playerId: String,
+    playerName: String,
+    onClose: () -> Unit,
+    playerControls: @Composable (playerId: String, playerName: String) -> Unit,
+) {
     val viewModel = koinViewModel<RoomCorrectionViewModel> { parametersOf(playerId) }
     val profilesViewModel = koinViewModel<RoomCorrectionProfilesViewModel> { parametersOf(playerId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.state.collectAsStateWithLifecycle()
+    val preview by viewModel.preview.state.collectAsStateWithLifecycle()
     val session = state.session
     val page = state.page
     var confirmStop by remember { mutableStateOf(false) }
@@ -63,6 +69,8 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
     LaunchedEffect(measurementError) { measurementError?.let { toastState.showToast(it, ToastDuration.LONG) } }
     val profilesError = profilesState.error?.let { errorText(it) }
     LaunchedEffect(profilesError) { profilesError?.let { toastState.showToast(it, ToastDuration.LONG) } }
+    val previewError = preview.error?.let { errorText(it) }
+    LaunchedEffect(previewError) { previewError?.let { toastState.showToast(it, ToastDuration.LONG) } }
 
     LifecycleStartEffect(viewModel) {
         viewModel.setForeground(true)
@@ -150,7 +158,16 @@ public fun RoomCorrectionScreen(playerId: String, playerName: String, onClose: (
 
                         shown == Page.MEASURING -> MeasureStep(session, state, viewModel)
                         shown == Page.COMPUTING -> ComputingStep(session, onStop = { confirmStop = true })
-                        shown == Page.RESULT -> ResultStep(session, state, onSave = { viewModel.nameResult(true) })
+                        shown == Page.RESULT -> ResultStep(
+                            session,
+                            state,
+                            preview,
+                            playerName,
+                            onPreview = viewModel.preview::select,
+                            onSave = { viewModel.nameResult(true) },
+                            playerControls = playerControls,
+                        )
+
                         shown == Page.NAME -> NameStep(
                             playerName,
                             enabled = !state.busy,
