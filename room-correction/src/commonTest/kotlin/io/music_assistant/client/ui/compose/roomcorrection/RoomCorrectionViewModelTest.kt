@@ -249,6 +249,22 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `skipping the turn step takes no microphone from another phone`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        emitSession("""{"session_id": "s1", "state": "ready", "capture": {"connected": true}}""")
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
     fun `a phone turned while another microphone is chosen does not skip its setup`() = runTest {
         val viewModel = viewModel()
         viewModel.start()
@@ -1845,6 +1861,29 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a version picked right before the correction goes off is kept while an earlier preview is answered`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_PREVIEW] = answer
+
+        viewModel.preview.select(true)
+        runCurrent()
+        viewModel.preview.selectVariant("full_timing")
+        viewModel.preview.select(false)
+        answer.complete(Unit)
+        runCurrent()
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals("full_timing", viewModel.preview.state.value.variant)
+
+        viewModel.preview.select(true)
+        runCurrent()
+        assertEquals(listOf("detailed", "off", "full_timing"), sentVariants())
+    }
+
+    @Test
     fun `a design change sends only the options the result knows`() = runTest {
         val viewModel = started()
         emitSession(ADVANCED_RESULT)
@@ -2099,6 +2138,21 @@ class RoomCorrectionViewModelTest {
         assertEquals(Page.PREPARE, viewModel.state.value.page)
         assertEquals(0, microphone.open)
         assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_START).isEmpty())
+    }
+
+    @Test
+    fun `a phone that joins a measurement takes the microphone over once it is turned`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "state": "ready", "capture": {"connected": true}}"""
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+        assertEquals(0, microphone.open)
+
+        turnPhone(viewModel, turned = true, forMs = 800)
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertFalse(viewModel.state.value.yielded)
+        assertEquals(1, microphone.open)
     }
 
     @Test

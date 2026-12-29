@@ -84,6 +84,8 @@ internal class RoomCorrectionViewModel(
         val foreground: Boolean = true,
         val interrupted: Boolean = false,
         val yielded: Boolean = false,
+        /** Another phone recorded when the user went on with the measurement here, so this one takes over from it. */
+        val takingOver: Boolean = false,
         /** Back in front, the microphone waits until the session shows that no other phone records. */
         val returning: Boolean = false,
         val microphone: CaptureState = CaptureState(),
@@ -112,10 +114,11 @@ internal class RoomCorrectionViewModel(
         val recordingFor: String?
             get() = session?.sessionId?.takeIf { page.microphone && foreground && !yielded && !remote && !returning }
 
-        /** Coming from [before], leaves the microphone to another phone that connected during the turn step. */
+        /** Coming from [before], leaves the microphone to another phone, unless the user chose to take it over. */
         internal fun keepingOtherMicrophone(before: State): State {
             val turnStepLeft = before.page == Page.PREPARE && page != Page.PREPARE
-            return if (turnStepLeft && session?.capture?.connected == true) copy(yielded = true) else this
+            val otherRecords = session?.capture?.connected == true
+            return if (turnStepLeft && otherRecords && !takingOver) copy(yielded = true) else this
         }
 
         /** A session with a calibration, or one about to get it, records only from a connected microphone. */
@@ -255,7 +258,7 @@ internal class RoomCorrectionViewModel(
     fun chooseMicrophone(microphone: Microphone) {
         replacedMicrophone = null
         turning?.cancel()
-        _state.update { it.copy(measuringWith = microphone) }
+        _state.update { it.copy(measuringWith = microphone).keepingOtherMicrophone(it) }
         if (microphone == Microphone.CALIBRATED || state.value.session?.calibration == null) return
         scope.launch {
             // A command on its way would make this one a no-op.
@@ -635,6 +638,7 @@ internal class RoomCorrectionViewModel(
                 settingVolume = false,
                 interrupted = false,
                 yielded = false,
+                takingOver = session.capture?.connected == true,
                 returning = false,
                 // Not the failed check of the session before.
                 microphone = microphone.state.value,

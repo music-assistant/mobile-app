@@ -43,7 +43,7 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
     val state: StateFlow<State> = _state.asStateFlow()
     private var session: RoomCorrectionSession? = null
 
-    // A version picked while the correction is off is known only here until the correction plays it.
+    // A version the server has not played yet is known only here while the correction is off.
     private var pickedOff = false
 
     // One preview at a time, so the server cannot finish an older one last. Only the latest waiting one is sent.
@@ -121,7 +121,8 @@ internal class ResultPreview(scope: CoroutineScope, private val apiClient: Servi
         val session = session ?: return
         if (state.value.comparingElsewhere) return
         val variant = if (on) state.value.variant else NO_CORRECTION_VARIANT
-        if (on) pickedOff = false
+        // Turning off can replace a picked version that still waits to be sent.
+        pickedOff = !on && (pickedOff || state.value.variant != session.result?.selected)
         _state.update { it.copy(on = on, switching = true, updating = designing, error = null) }
         previews.trySend(++asked to Request.RoomCorrection.preview(session.sessionId, variant))
     }
