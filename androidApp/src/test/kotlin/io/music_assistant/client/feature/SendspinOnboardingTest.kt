@@ -49,6 +49,19 @@ class SendspinOnboardingTest {
     }
 
     @Test
+    fun `only this device when away turns on where the network does not show the server`() {
+        settings.setSendspinEnabled(false)
+
+        launchApp(composeTestRule)
+            .connect()
+            .loginExpectingSendspinOnboarding(serviceClient.username, serviceClient.password)
+            .enableSendspin()
+            .enableLocalOnlyAway()
+
+        assertTrue(serviceClient.serverId in settings.localOnlyAwayServers.value)
+    }
+
+    @Test
     fun `saving after enabling continues to Discover`() {
         settings.setSendspinEnabled(false)
 

@@ -1,6 +1,7 @@
 package io.music_assistant.client.support.pages
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -30,6 +31,12 @@ class SendspinSettingsPage(composeTestRule: ComposeTestRule) : ComposePage(compo
     fun enableSendspin(): SendspinSettingsPage {
         composeTestRule.onAllNodes(isToggleable()).onFirst().performClick()
         return this.assertOnPage()
+    }
+
+    /** Turns on "Only this device when away", the switch after the one of the local player. */
+    fun enableLocalOnlyAway(): SendspinSettingsPage {
+        composeTestRule.onAllNodes(isToggleable())[1].performScrollTo().assertIsEnabled().performClick()
+        return this
     }
 
     /** Saves the settings, which completes the onboarding and continues to Discover. */

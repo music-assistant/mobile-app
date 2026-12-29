@@ -24,6 +24,7 @@ import io.music_assistant.client.support.pages.expandPlayer
 import io.music_assistant.client.support.pages.pause
 import io.music_assistant.client.support.pages.playMedia
 import io.music_assistant.client.support.rules.createTestRuleChain
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonPrimitive
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_current_player
@@ -144,9 +145,17 @@ class PlayerTest {
             .playMedia(track1)
             .assertPlayer(player.displayName, playing = true, item = track1.name)
 
+        val listeners = serviceClient.eventListeners
+        val signIn = CompletableDeferred<Unit>()
+        serviceClient.authorizeGate = signIn
         serviceClient.setReconnecting(true)
         serviceClient.playOnServer(player, track2)
         serviceClient.setReconnecting(false)
+
+        // A StateFlow drops a value that nobody read yet. If the app misses the whole reconnect,
+        // it sees the same session and does not fetch the players again.
+        composeTestRule.waitUntil("the app sees the reconnect") { serviceClient.eventListeners < listeners }
+        signIn.complete(Unit)
 
         // The track shows only after re-auth, a re-fetch of players and queues and the
         // player debounce, which takes more than the default second on a slow runner.

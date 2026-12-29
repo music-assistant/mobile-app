@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The "only this device when away" setting of the connected server. It can be turned on only where
- * the server is visible: a server that no network shows would leave the user away everywhere.
+ * The "only this device when away" setting of the connected server. It can be turned on anywhere.
+ * A server that no network shows leaves the user away everywhere, so the screen warns with [presence].
  */
 class LocalOnlyAwayViewModel(
     apiClient: ServiceClient,
@@ -30,6 +30,10 @@ class LocalOnlyAwayViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val enabled: StateFlow<Boolean> = combine(serverId, settings.localOnlyAwayServers) { id, servers -> id in servers }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The setting belongs to a server, so there is nothing to change without one. */
+    val hasServer: StateFlow<Boolean> = serverId.map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Whether this network shows the server, while the screen collects. */

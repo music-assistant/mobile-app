@@ -701,9 +701,8 @@
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
   <string name="settings_local_only_away">Only this device when away</string>
-  <string name="settings_local_only_away_hint">Away from home or in a car, the app shows and selects only this device as a player. You are at home when this device is on the same network as the server.</string>
-  <string name="settings_local_only_away_not_found">The server is not visible on this network.</string>
-  <string name="settings_local_only_away_not_found_enable">The server is not visible on this network. Connect to your home network to turn this on.</string>
+  <string name="settings_local_only_away_hint">Away from home or in a car, the app shows and selects only this device as a player. You are at home when the app finds the server on your network with mDNS.</string>
+  <string name="settings_local_only_away_not_found">The app does not find the server on this network with mDNS. If you see this message at home, the app cannot detect that you are home.</string>
   <string name="settings_local_player">Sendspin Player</string>
   <string name="settings_local_player_clear_name">Clear name</string>
   <string name="settings_local_player_disabled">Local player (Sendspin protocol)</string>

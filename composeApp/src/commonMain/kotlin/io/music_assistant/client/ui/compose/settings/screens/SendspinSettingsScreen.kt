@@ -99,7 +99,6 @@ import musicassistantclient.composeapp.generated.resources.settings_host
 import musicassistantclient.composeapp.generated.resources.settings_local_only_away
 import musicassistantclient.composeapp.generated.resources.settings_local_only_away_hint
 import musicassistantclient.composeapp.generated.resources.settings_local_only_away_not_found
-import musicassistantclient.composeapp.generated.resources.settings_local_only_away_not_found_enable
 import musicassistantclient.composeapp.generated.resources.settings_local_player_clear_name
 import musicassistantclient.composeapp.generated.resources.settings_path
 import musicassistantclient.composeapp.generated.resources.settings_player_name
@@ -268,6 +267,7 @@ private fun LocalOnlyAwaySection(
     viewModel: LocalOnlyAwayViewModel = koinViewModel(),
 ) {
     val checked by viewModel.enabled.collectAsStateWithLifecycle()
+    val hasServer by viewModel.hasServer.collectAsStateWithLifecycle()
     val presence by viewModel.presence.collectAsStateWithLifecycle()
 
     Row(
@@ -288,12 +288,7 @@ private fun LocalOnlyAwaySection(
             )
             if (presence == HomePresence.AWAY) {
                 Text(
-                    text = stringResource(
-                        when {
-                            checked -> Res.string.settings_local_only_away_not_found
-                            else -> Res.string.settings_local_only_away_not_found_enable
-                        },
-                    ),
+                    text = stringResource(Res.string.settings_local_only_away_not_found),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -302,7 +297,7 @@ private fun LocalOnlyAwaySection(
         Switch(
             checked = checked,
             onCheckedChange = viewModel::setEnabled,
-            enabled = checked || localPlayerEnabled && presence == HomePresence.HOME,
+            enabled = checked || localPlayerEnabled && hasServer,
         )
     }
 }
