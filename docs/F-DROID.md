@@ -45,9 +45,9 @@ Do these steps one time:
 
 1. Fork `https://gitlab.com/fdroid/fdroiddata`.
 2. Add the file `metadata/io.music_assistant.client.yml` with the recipe below.
-3. Set the first build entry to the first `android-v*` tag that has the `fdroid` flavor.
-4. Test the recipe with `fdroid build -v -l io.music_assistant.client` in the `fdroidserver` Docker image.
-5. Open a merge request to `fdroiddata`.
+3. In the build entry, set `commit` to the full hash of the first `android-v*` tag that has the `fdroid` flavor. Get the hash with `git rev-list -n1 <tag>`. F-Droid does not accept a tag name in `commit`.
+4. Push the branch to your fork. The fork CI runs `fdroid lint`, `fdroid rewritemeta`, `checkupdates` and `fdroid build`. Make sure that all jobs pass.
+5. Open a merge request to `fdroiddata`, with the "New app: Music Assistant" title.
 
 The F-Droid reviewers can ask questions about the WebRTC library (`stream-webrtc-android`). It has a prebuilt native library. If F-Droid does not accept it, remove the remote access from the `fdroid` flavor.
 
@@ -55,7 +55,9 @@ The F-Droid reviewers can ask questions about the WebRTC library (`stream-webrtc
 
 ```yaml
 Categories:
-  - Multimedia
+  - Online Media Player
+  - Audiobook
+  - Podcast
 License: Apache-2.0
 AuthorName: Music Assistant
 WebSite: https://www.music-assistant.io
@@ -71,22 +73,27 @@ Repo: https://github.com/music-assistant/mobile-app.git
 Builds:
   - versionName: 1.1.0
     versionCode: 22
-    commit: android-v1.1.0
+    commit: <full hash of android-v1.1.0>
     subdir: androidApp
     gradle:
       - fdroid
+    scanignore:
+      - sendspin-kmp/build.gradle.kts
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v
-UpdateCheckData: androidApp/build.gradle.kts|versionCode\s*=\s*(\d+)|version.properties|APP_VERSION_NAME\s*=\s*(.+)
+UpdateCheckData: 
+  androidApp/build.gradle.kts|versionCode\s*=\s*(\d+)|version.properties|APP_VERSION_NAME\s*=\s*(.+)
 CurrentVersion: 1.1.0
 CurrentVersionCode: 22
 ```
 
 `UpdateCheckData` is necessary because `build.gradle.kts` reads the version name from `version.properties`. The F-Droid update check cannot read a version name that Gradle calculates.
 
+`scanignore` is necessary because the F-Droid scanner rejects the GitHub Packages URL in `sendspin-kmp/build.gradle.kts`. The URL is the publish target of the library release. The build does not download from it.
+
 The build uses the JDK of the build server. If the build needs a newer JDK, add a `sudo` step that installs it.
 
 ## After the first submission
 
-The F-Droid update check finds each new `android-v*` tag and adds a build entry. You do not do more steps for a release. If a build fails, F-Droid shows the build log on `https://monitor.f-droid.org`.
+The F-Droid update check finds each new `android-v*` tag and adds a build entry. The entry gets the full hash of the tag. You do not do more steps for a release. Do not move or delete an `android-v*` tag after a release. If a build fails, F-Droid shows the build log on `https://monitor.f-droid.org`.
