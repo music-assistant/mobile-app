@@ -14,11 +14,13 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
@@ -705,6 +707,35 @@ class ItemDetailsTest {
 
         composeTestRule.onNodeWithContentDescription(Res.string.cd_more.get()).performClick()
         composeTestRule.onNodeWithText(Res.string.action_transcript.get()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a shorter playlist ends the selection of a missing song and keeps a filtered one`() {
+        val songs = (1..3).map {
+            AppMediaItemFixtures.track(name = "Song $it").copy(uri = "library://track/$it", position = it)
+        }
+        val shown = ItemDetailsViewModel.State(
+            itemState = DataState.Data(AppMediaItemFixtures.playlist()),
+            albumsState = DataState.NoData(),
+            playableItemsState = DataState.Data(songs),
+            listedPlayableItems = songs,
+        )
+        var state by mutableStateOf(shown)
+        composeTestRule.setInspectableContent { ItemDetails(state = state, fetchColors = NoColors) }
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasContentDescription(songs[0].displayName)).performTouchInput { longClick() }
+        }
+        composeTestRule.onNodeWithText("Select multiple").performClick()
+        composeTestRule.inScrollable("LazyVerticalGrid") {
+            onNode(hasContentDescription(songs[2].displayName)).performClick()
+        }
+        composeTestRule.onNodeWithText("2 selected").assertExists()
+
+        state = shown.copy(playableItemsState = DataState.Data(songs.drop(1)), playableItemsQuery = "x")
+        composeTestRule.onNodeWithText("2 selected").assertExists()
+
+        state = state.copy(listedPlayableItems = songs.dropLast(1))
+        composeTestRule.onNodeWithText("1 selected").assertExists()
     }
 
     private fun albumState(

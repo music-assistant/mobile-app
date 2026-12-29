@@ -503,7 +503,11 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        fun removeTracks(playlistId: String, positions: List<Int>) = Request(
+        /**
+         * Removes the items at [positions]. [uris] has the uri of the item at each position, in the
+         * same order. With them, a removal can wait for one that is in progress.
+         */
+        fun removeTracks(playlistId: String, positions: List<Int>, uris: List<String>?) = Request(
             command = APICommands.MUSIC_PLAYLISTS_REMOVE_PLAYLIST_TRACKS,
             args = buildJsonObject {
                 put("db_playlist_id", JsonPrimitive(playlistId))
@@ -511,6 +515,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                     "positions_to_remove",
                     myJson.decodeFromString<JsonArray>(myJson.encodeToString(positions)),
                 )
+                uris?.let { put("uris", JsonArray(it.map(::JsonPrimitive))) }
             },
         )
 
