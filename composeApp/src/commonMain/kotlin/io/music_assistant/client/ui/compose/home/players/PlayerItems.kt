@@ -125,10 +125,15 @@ import kotlin.time.DurationUnit
 
 private const val SEEK_STICK_EPSILON_SECONDS = 0.5f
 
-// Buffered-ahead band uses the slider's own control tint, one alpha, no health tint. Sits just
-// above the inactive track (0.4) so the buffered region reads a touch more opaque than "not yet
-// buffered" without introducing a second color.
-private const val BUFFER_TRACK_ALPHA = 0.45f
+// The timeline uses one hue, the control tint. The played part is opaque, the buffered part is
+// lighter, and the unbuffered rest is the lightest.
+private const val REST_TRACK_ALPHA = 0.4f
+private const val BUFFER_TRACK_ALPHA = 0.65f
+
+// The plain track draws the buffered band over the rest color. This alpha makes the two layers
+// blend to BUFFER_TRACK_ALPHA, so the band looks the same as on the waveform.
+private const val BUFFER_OVERLAY_ALPHA =
+    (BUFFER_TRACK_ALPHA - REST_TRACK_ALPHA) / (1f - REST_TRACK_ALPHA)
 
 @Composable
 fun CompactPlayerItem(
@@ -602,7 +607,7 @@ fun FullPlayerItem(
         val progressSliderColors = SliderDefaults.colors().copy(
             thumbColor = controlTint,
             activeTrackColor = controlTint,
-            inactiveTrackColor = controlTint.inactive(),
+            inactiveTrackColor = controlTint.copy(alpha = REST_TRACK_ALPHA),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
@@ -657,7 +662,7 @@ fun FullPlayerItem(
                             bufferedFraction = bufferedFraction,
                             playedColor = controlTint,
                             bufferedColor = controlTint.copy(alpha = BUFFER_TRACK_ALPHA),
-                            restColor = controlTint.inactive(),
+                            restColor = progressSliderColors.inactiveTrackColor,
                         )
                         return@track
                     }
@@ -676,8 +681,7 @@ fun FullPlayerItem(
                             modifier = Modifier.height(8.dp),
                         )
                         // Buffered-ahead highlight — the region between the real playhead and
-                        // the buffered point, at an alpha between the inactive (0.4) and active
-                        // (1.0) track. Local player with audio buffered ahead; shown while paused
+                        // the buffered point. Local player with audio buffered ahead; shown while paused
                         // too (pause keeps the buffer — only a genuine stop zeroes bufferedAhead).
                         if (item.isLocal &&
                             timelineDuration != null && timelineDuration > 0f && bufferedAheadSec > 0f
@@ -687,9 +691,7 @@ fun FullPlayerItem(
                             val bufferedFraction =
                                 ((timelinePosition + bufferedAheadSec) / timelineDuration)
                                     .coerceIn(0f, 1f)
-                            // Same hue as the slider itself, just a touch more opaque than the
-                            // inactive track — a subtle "already buffered" band, no health tint.
-                            val bufferedColor = controlTint.copy(alpha = BUFFER_TRACK_ALPHA)
+                            val bufferedColor = controlTint.copy(alpha = BUFFER_OVERLAY_ALPHA)
                             Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
                                 val startX = playheadFraction * size.width
                                 val endX = bufferedFraction * size.width
