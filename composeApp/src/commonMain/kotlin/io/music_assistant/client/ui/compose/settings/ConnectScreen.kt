@@ -57,6 +57,7 @@ import io.music_assistant.client.api.HomeAssistantAddressException
 import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
+import io.music_assistant.client.ui.compose.common.QrScanner
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersList
 import io.music_assistant.client.ui.compose.settings.sections.KnownServers
@@ -105,10 +106,8 @@ import musicassistantclient.composeapp.generated.resources.settings_webrtc_discl
 import musicassistantclient.composeapp.generated.resources.settings_webrtc_info
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.currentKoinScope
 import org.koin.compose.viewmodel.koinViewModel
-import org.publicvalue.multiplatform.qrcode.CameraPosition
-import org.publicvalue.multiplatform.qrcode.CodeType
-import org.publicvalue.multiplatform.qrcode.ScannerWithPermissions
 
 @Composable
 fun ConnectScreen(onExitApp: () -> Unit) {
@@ -601,6 +600,8 @@ private fun WebRTCConnectionContent(
     val isConnected = sessionState is SessionState.Connected.WebRTC
     val isConnecting = sessionState is SessionState.Connecting
     var showQrDialog by remember { mutableStateOf(false) }
+    val koinScope = currentKoinScope()
+    val qrScanner = remember(koinScope) { koinScope.getOrNull<QrScanner>() }
     val focusManager = LocalFocusManager.current
 
     Text(
@@ -653,12 +654,14 @@ private fun WebRTCConnectionContent(
             isError = isInvalidRemoteId,
         )
 
-        IconButton(onClick = { showQrDialog = true }) {
-            Icon(
-                imageVector = Icons.Default.QrCodeScanner,
-                contentDescription = stringResource(Res.string.cd_scan_qr_code),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+        qrScanner?.let {
+            IconButton(onClick = { showQrDialog = true }) {
+                Icon(
+                    imageVector = Icons.Default.QrCodeScanner,
+                    contentDescription = stringResource(Res.string.cd_scan_qr_code),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 
@@ -695,8 +698,9 @@ private fun WebRTCConnectionContent(
         )
     }
 
-    if (showQrDialog) {
+    qrScanner?.takeIf { showQrDialog }?.let { scanner ->
         QrScanDialog(
+            scanner = scanner,
             onDismiss = { showQrDialog = false },
             onScanned = { scannedText ->
                 onRemoteIdChange(
@@ -714,6 +718,7 @@ private fun WebRTCConnectionContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QrScanDialog(
+    scanner: QrScanner,
     onDismiss: () -> Unit,
     onScanned: (String) -> Unit,
 ) {
@@ -733,15 +738,9 @@ private fun QrScanDialog(
                     style = MaterialTheme.typography.bodyLarge,
                     text = stringResource(Res.string.settings_scan_qr),
                 )
-                ScannerWithPermissions(
+                scanner.Preview(
                     modifier = Modifier.heightIn(120.dp, 360.dp),
-                    onScanned = { text ->
-                        onScanned(text)
-                        true // return true to disable the scanner
-                    },
-                    types = listOf(CodeType.QR),
-                    cameraPosition = CameraPosition.BACK,
-                    enableTorch = false,
+                    onScanned = onScanned,
                 )
                 OutlinedButton(
                     modifier = Modifier.align(Alignment.End),

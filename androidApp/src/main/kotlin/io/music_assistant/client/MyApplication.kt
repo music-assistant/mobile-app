@@ -9,6 +9,7 @@ import io.music_assistant.client.di.androidModule
 import io.music_assistant.client.di.appModule
 import io.music_assistant.client.di.cleanupSingletons
 import io.music_assistant.client.di.initKoin
+import io.music_assistant.client.di.storeModule
 import io.music_assistant.client.logging.InMemoryLogWriter
 import io.music_assistant.client.services.MediaNotificationManager
 import org.koin.android.ext.koin.androidContext
@@ -19,7 +20,7 @@ class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        initKoin(androidModule(), appModule(), verboseLogging = debuggable) {
+        initKoin(androidModule(), appModule(), storeModule(), verboseLogging = debuggable) {
             androidContext(this@MyApplication)
         }
         createNotificationChannel(this)

@@ -74,7 +74,7 @@ jobs:
       # Only the bundle: the GitHub APK is fetched from Play post-upload
       # (generatedapks API), so it carries the real Play app-signing key.
       - name: Build release AAB
-        run: ./gradlew :androidApp:bundleRelease
+        run: ./gradlew :androidApp:bundlePlayRelease
 
       # Keeps the signed bundle when Play rejects the edit (a missing policy
       # declaration drops the uploaded bundle), so it can be uploaded by hand.
@@ -82,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aab-${{ steps.version.outputs.code }}
-          path: androidApp/build/outputs/bundle/release/androidApp-release.aab
+          path: androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab
           retention-days: 7
 
       - name: Generate Play Store release notes
@@ -127,8 +127,8 @@ jobs:
         with:
           serviceAccountJson: ${{ steps.gcloud-auth.outputs.credentials_file_path }}
           packageName: io.music_assistant.client
-          releaseFiles: androidApp/build/outputs/bundle/release/androidApp-release.aab
-          mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
+          releaseFiles: androidApp/build/outputs/bundle/playRelease/androidApp-play-release.aab
+          mappingFile: androidApp/build/outputs/mapping/playRelease/mapping.txt
           track: beta
           status: completed
           whatsNewDirectory: distribution/whatsnew
@@ -171,6 +171,23 @@ jobs:
           fi
           echo "found=true" >> "$GITHUB_OUTPUT"
 
+      # F-Droid builds from the tag and reads the changelog of the version code
+      # there. A hand-written file on main wins. The commit is reachable from
+      # the tag only; main gets the file through the version bump PR below.
+      - name: Commit the F-Droid changelog
+        id: changelog
+        run: |
+          FILE='fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.code }}.txt'
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          if [ -f "$FILE" ]; then
+            echo "Keeping the committed $FILE"
+            exit 0
+          fi
+          mkdir -p "$(dirname "$FILE")"
+          cp distribution/whatsnew/whatsnew-en-US "$FILE"
+          git add "$FILE"
+          git commit -m "chore: F-Droid changelog for Android ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})"
+
       - name: Create and push tag
         run: |
           git tag -a "${{ steps.version.outputs.tag }}" -m "Android v${{ steps.version.outputs.name }} (code ${{ steps.version.outputs.code }})"
@@ -210,7 +227,7 @@ jobs:
           body_path: ${{ steps.notes.outputs.file }}
           files: |
             dist/music-assistant-*.apk
-            androidApp/build/outputs/mapping/release/mapping.txt
+            androidApp/build/outputs/mapping/playRelease/mapping.txt
           draft: false
           prerelease: false
         env:
@@ -246,7 +263,10 @@ jobs:
           sed -i "s/versionCode = ${{ steps.version.outputs.code }}/versionCode = ${{ steps.next.outputs.code }}/" androidApp/build.gradle.kts
           sed -i "s/^APP_VERSION_NAME = .*/APP_VERSION_NAME = ${{ steps.next.outputs.version }}/" version.properties
 
-          git add androidApp/build.gradle.kts version.properties
+          # Carries the generated changelog of the tag to main (no-op if main has it)
+          git checkout "${{ steps.version.outputs.tag }}" -- "${{ steps.changelog.outputs.file }}"
+
+          git add androidApp/build.gradle.kts version.properties "${{ steps.changelog.outputs.file }}"
           git commit -m "chore: bump Android version to ${{ steps.next.outputs.version }} (${{ steps.next.outputs.code }})"
           git push origin "${{ steps.next.outputs.branch }}"
 
