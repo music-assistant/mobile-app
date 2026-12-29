@@ -119,21 +119,29 @@ data class RoomCorrectionSession(
      * [selected] is the version picked on the result, never the one without correction. [quick] marks a result
      * that corrects only the bass. [quieterDb] tells per version designed so far how many dB quieter it plays than
      * no correction. Neutral, Warm and Bright follow the speaker's own balance while [followsSpeaker], so Reference
-     * then differs from Neutral.
+     * then differs from Neutral. [availableOptions] names the design options that can change this result now, in
+     * the order to show them.
      */
     @Serializable
     data class CorrectionResult(
+        @SerialName("variants") val variants: Map<String, Variant> = emptyMap(),
         @SerialName("recommended") val recommended: String = STANDARD_VARIANT,
         @SerialName("selected") val selected: String = STANDARD_VARIANT,
         @SerialName("quick") val quick: Boolean = false,
         @SerialName("quieter_db") val quieterDb: Map<String, Double> = emptyMap(),
         @SerialName("design") val design: Design = Design(),
         @SerialName("follows_speaker") val followsSpeaker: Boolean = true,
+        @SerialName("available_options") val availableOptions: List<String> = emptyList(),
+        @SerialName("default_options") val defaultOptions: Map<String, Boolean> = emptyMap(),
     ) {
         fun playsQuieter(variant: String): Boolean = (quieterDb[variant] ?: 0.0) > 0.0
 
         fun playsMuchQuieter(variant: String): Boolean = (quieterDb[variant] ?: 0.0) > MUCH_QUIETER_DB
     }
+
+    /** [notAllowed] says why the server refuses this version: room_mode, quick or phase_unusable. */
+    @Serializable
+    data class Variant(@SerialName("not_allowed") val notAllowed: String? = null)
 
     /** [hint] is not_heard, too_quiet, good or too_loud. [timedOut] tells that the noise stopped on its own. */
     @Serializable
