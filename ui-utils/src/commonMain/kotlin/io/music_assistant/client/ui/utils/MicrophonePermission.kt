@@ -1,8 +1,8 @@
-package io.music_assistant.client.ui.compose.home.players.announcement
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.runtime.Composable
 
-/** The record permission that hold-to-talk needs. */
+/** The permission to record the microphone. */
 interface MicrophonePermission {
     /** True when granted, without asking. */
     fun isGranted(): Boolean

@@ -564,7 +564,7 @@ actual class PlatformFeature {
   the flag, one for all pages, and it is never stored. A tap on the off pill opens
   `PlayerDialogRequest.KeepScreenOn`, and `KeepScreenOnDialog` warns that the device stays unlocked and
   that the lock ends with the expanded player. Only Continue sets the flag. A tap on the on pill clears
-  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`utils/`) with
+  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`ui-utils`) with
   `expanded && keepScreenOn`, so the lock cannot outlive the expanded player. The composable holds the
   window flag on Android and the idle timer on iOS, and releases it when it leaves the composition.
   `KeepScreenOnTest` checks the window flag through the dialog and the collapse.

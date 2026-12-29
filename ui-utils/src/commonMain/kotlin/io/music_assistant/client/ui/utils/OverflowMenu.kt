@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.ui.utils.menuHeightBound
 
 @Composable
 fun OverflowMenuButton(
@@ -51,14 +50,21 @@ fun OverflowMenu(expanded: Boolean, onClose: () -> Unit = {}, options: List<Over
         options.forEach { entry ->
             when (entry) {
                 is OverflowMenuOption -> entry.MenuItem(onClose)
+                is OverflowMenuContent -> entry.content(onClose)
                 OverflowMenuDivider -> HorizontalDivider()
             }
         }
     }
 }
 
-/** An entry in an overflow menu: either a clickable [OverflowMenuOption] or an [OverflowMenuDivider]. */
+/**
+ * An entry in an overflow menu: either a clickable [OverflowMenuOption], an [OverflowMenuContent] or an
+ * [OverflowMenuDivider].
+ */
 sealed interface OverflowMenuEntry
+
+/** An entry that composes its own row, only while the menu is open. */
+data class OverflowMenuContent(val content: @Composable (onClose: () -> Unit) -> Unit) : OverflowMenuEntry
 
 /** Visual separator between option groups (e.g. player actions vs track actions). */
 data object OverflowMenuDivider : OverflowMenuEntry
