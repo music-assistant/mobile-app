@@ -39,3 +39,10 @@ update the server.
 - `State.loaded` is false until the list and the setting load. Until then, the menu entry and the page show no
   profile and not "Off", because a correction can be active.
 - The answer of `room_correction/set` can be older than an event that arrives before it. The event wins.
+
+## Capture
+
+`runCapture` (`CaptureSession.kt`) streams the microphone to the `/room_correction/capture` socket of the server
+over a `CaptureLink`. It sends the token, a hello, and then 24-bit PCM with the timestamps of the recorder. The
+audio starts at the `ready` message, because the server starts its timeline there. A close with code 1000 and no
+reason after `ready` means that a different phone took the recording over.
