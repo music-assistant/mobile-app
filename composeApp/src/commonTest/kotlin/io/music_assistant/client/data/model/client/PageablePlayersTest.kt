@@ -60,6 +60,38 @@ class PageablePlayersTest {
         assertEquals(listOf(solo), players.pageable(PlayerListOptions(showGrouped = false)))
     }
 
+    @Test
+    fun `local only lists the phone alone also while it is unreachable`() {
+        val phone = playerData("phone", isLocal = true, isAvailable = false)
+
+        assertEquals(listOf(phone), listOf(phone, solo).pageable(PlayerListOptions(localOnly = true)))
+    }
+
+    @Test
+    fun `local only without a phone keeps the list`() {
+        assertEquals(listOf(solo), listOf(solo).pageable(PlayerListOptions(localOnly = true)))
+    }
+
+    @Test
+    fun `local only offers the group members and no new ones`() {
+        fun child(id: String, isBound: Boolean) = PlayerData.ChildBind(
+            id = id,
+            parentId = "phone",
+            volume = null,
+            volumeSliderAccessible = false,
+            isMuted = null,
+            name = id,
+            isBound = isBound,
+            isManageable = true,
+        )
+        val phone = playerData("phone", isLocal = true)
+            .copy(childrenBinds = listOf(child("member", isBound = true), child("candidate", isBound = false)))
+
+        val listed = listOf(phone, solo).listable(PlayerListOptions(localOnly = true)).single()
+
+        assertEquals(listOf("member"), listed.childrenBinds.map { it.id })
+    }
+
     private fun playerData(
         id: String,
         syncedTo: String? = null,

@@ -9,6 +9,7 @@ In **Settings**, scroll to the **Sendspin Player** section. Use the switch in th
 You can change these settings when the player is on or off:
 
 - **Player name** — The name that shows in Music Assistant (default: My Phone).
+- **Only this device when away** — Shows and selects only this device as a player while you are away from home. See [Only This Device When Away](#only-this-device-when-away).
 - **Codec preference** — The audio codec for the stream. See [Codec Preference](#codec-preference) below.
 - **24-bit audio** — Streams 24-bit instead of 16-bit audio. This uses about 50% more bandwidth. It is available only with FLAC or PCM. See [24-bit Audio](#24-bit-audio).
 - **Audiophile mode** — Lets the server send the original sample rate, up to 192 kHz. It is available only with FLAC or PCM. See [Audiophile Mode](#audiophile-mode).
@@ -36,6 +37,18 @@ If the player is playing audio, the app shows an **Interrupting Playback** dialo
 > **Note:** if you un-hide the player in the Web UI, you can start playback on it or group it from there, and the app shows that playback like any other. While the app is in the background the system may stop it at any time, and the playback ends with it.
 
 > **Caution:** Do not add the Local Player to a stereo pair. A stereo pair is one player, and the Local Player is then not a player of its own. When the system stops the app, the pair loses one channel. The other speaker then plays the two channels until the app starts again.
+
+## Only This Device When Away
+
+This setting is off by default. When it is on, the app shows only this device in the player list while you are away from home. The app also selects this device as the player. When you come home, the app shows all players again, and this device stays selected.
+
+You are at home when the app finds your server on the network of the device. The app does not use your location. You are away on mobile data and on all other networks. You are also away in a car with Android Auto or CarPlay, even on your home network.
+
+Connect to your home network before you turn on the setting. The switch is not available while the server is not visible on the network. This occurs, for example, on a guest network, or if your server is not in your home.
+
+The setting applies at once, and it applies to the connected server only. The app checks the network while it is on the screen. The check can take about 8 seconds.
+
+To see all players while you are away, open the **Players** sheet, tap the menu button and select **Show all players**. This choice ends when you come home or when the app restarts.
 
 ## Codec Preference
 

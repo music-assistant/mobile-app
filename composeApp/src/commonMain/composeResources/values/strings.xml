@@ -480,6 +480,7 @@
   <string name="players_nothing">Nothing playing</string>
   <string name="players_remote_volume_hint">Volume buttons only work for the local player</string>
   <string name="players_select_source">Select source</string>
+  <string name="players_show_all">Show all players</string>
   <string name="players_show_filtered">Show filtered players</string>
   <string name="players_show_grouped">Show grouped players</string>
   <string name="players_swipe_hint">Swipe left or right to switch between players</string>
@@ -677,6 +678,10 @@
   <string name="settings_local_network_onboarding_body_ios">When you connect to your server for the first time, iOS will ask for permission to access your local network. Tap Allow — without it the app cannot find or reach your server.</string>
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
+  <string name="settings_local_only_away">Only this device when away</string>
+  <string name="settings_local_only_away_hint">Away from home or in a car, the app shows and selects only this device as a player. You are at home when this device is on the same network as the server.</string>
+  <string name="settings_local_only_away_not_found">The server is not visible on this network.</string>
+  <string name="settings_local_only_away_not_found_enable">The server is not visible on this network. Connect to your home network to turn this on.</string>
   <string name="settings_local_player">Sendspin Player</string>
   <string name="settings_local_player_clear_name">Clear name</string>
   <string name="settings_local_player_disabled">Local player (Sendspin protocol)</string>

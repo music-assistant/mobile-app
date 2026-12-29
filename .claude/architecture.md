@@ -453,6 +453,27 @@ actual class PlatformFeature {
   controller or an audio input does not play audio (`PlayerType.playsAudio`). `mergePlayerDataList` leaves it out
   of `playersData` like a hidden player, so it is no playback target anywhere. The group dialog still offers it as
   a member when the leader can group with it.
+- **Only this device when away**: an opt-in setting, one for each server
+  (`SettingsRepository.localOnlyAwayServers`). Away from home, the lists hold the local player only
+  (`PlayerListOptions.localOnly`), and `MainDataSource` selects it with `selectPlayer`. So the choice is saved,
+  and the local player stays selected when the user comes home. `playersData` keeps every player, so the deep
+  links and the App Intents still find them. The setting has no effect while the local player is off.
+
+  `HomeDetector` (`discovery/`) decides. Home is a network on which mDNS shows the `server_id` of the connected
+  server. It needs no location permission. It searches in the foreground only, so a change in the background
+  shows on the next foreground. A found server means home until the network changes. Away needs 8 s without an
+  answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. The 8 s start when
+  the browse runs. A browse that fails, or that iOS holds back because the local network permission is off, does
+  not change the state. On Android, `NetworkMonitor.link` leaves out a VPN, because an always-on VPN stays the
+  same network while the Wi-Fi changes. `NsdMdnsBrowser` runs one address lookup at a time for all searches,
+  because Android 13 and older refuse a second one. The local player stays listed while the server cannot reach
+  it, so `PlaybackSignals` ignores an unreachable player. The Shortcuts player list (`shortcutPlayers`) ignores the setting. A car
+  (`CarConnectionMonitor`) means away at once, also on the home Wi-Fi. The media session keeps its own rule
+  for the car (`autoHostActive`), because that rule applies with the setting off too.
+
+  The settings let the user turn the option on only while the network shows the server. A hosted server, or a
+  network that blocks mDNS, would leave the user away everywhere. "Show all players" in the menu of the Players
+  sheet lists every player until the user comes home (`AwayPlayers`). It is not stored.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
   `SearchSources` (`ui/compose/search/`) makes the choices like the web frontend: "library", one

@@ -231,6 +231,7 @@ class SettingsRepository(
         secrets.putString("connection_history", myJson.encodeToString(updated))
         _connectionHistory.update { updated }
         settings.remove("${SENDSPIN_ONBOARDING_SEEN_KEY}_$serverId")
+        setLocalOnlyAway(serverId, enabled = false)
     }
 
     private fun updateKnownUsers(serverId: String, change: (List<KnownUser>) -> List<KnownUser>) {
@@ -289,6 +290,24 @@ class SettingsRepository(
     fun setShowFilteredPlayers(show: Boolean) {
         settings.putBoolean("show_filtered_players", show)
         _showFilteredPlayers.update { show }
+    }
+
+    private val _localOnlyAwayServers = MutableStateFlow(
+        settings.getStringOrNull(LOCAL_ONLY_AWAY_SERVERS_KEY)
+            ?.let { runCatching { myJson.decodeFromString<Set<String>>(it) }.getOrNull() }
+            .orEmpty(),
+    )
+
+    /**
+     * The servers whose player lists hold the local player only while the user is away from home.
+     * One choice for each server, because not every server shows itself on its network.
+     */
+    val localOnlyAwayServers = _localOnlyAwayServers.asStateFlow()
+
+    fun setLocalOnlyAway(serverId: String, enabled: Boolean) {
+        val updated = _localOnlyAwayServers.value.let { if (enabled) it + serverId else it - serverId }
+        settings.putString(LOCAL_ONLY_AWAY_SERVERS_KEY, myJson.encodeToString(updated))
+        _localOnlyAwayServers.update { updated }
     }
 
     // The home layout of app versions before the server stored it (`discover.rows`), in the
@@ -991,6 +1010,7 @@ class SettingsRepository(
         private const val SERVER_ID_PREFIX = "id_"
         private const val KNOWN_USERS_KEY = "known_users"
         private const val LAST_SELECTED_PLAYER_KEY = "last_selected_player_id"
+        private const val LOCAL_ONLY_AWAY_SERVERS_KEY = "local_only_away_servers"
         private const val SENDSPIN_ONBOARDING_SEEN_KEY = "sendspin_onboarding_seen"
         private const val CLIENT_CERTIFICATE_ALIAS_KEY = "client_certificate_alias"
         private const val SERIES_GROUPING_KEY = "library_series_grouping"
