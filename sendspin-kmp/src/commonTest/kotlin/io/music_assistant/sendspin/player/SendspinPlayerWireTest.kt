@@ -1,12 +1,15 @@
 package io.music_assistant.sendspin.player
 
+import io.music_assistant.sendspin.api.AudioPhase
 import io.music_assistant.sendspin.api.EncoderFactory
+import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.FormatRejection
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
 import io.music_assistant.sendspin.api.SourceConfig
 import io.music_assistant.sendspin.api.SourceSignal
 import io.music_assistant.sendspin.api.SourceStatus
+import io.music_assistant.sendspin.api.StopCause
 import io.music_assistant.sendspin.api.VolumeLevel
 import io.music_assistant.sendspin.api.WarningCode
 import io.music_assistant.sendspin.api.WireVersion
@@ -387,6 +390,41 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
         val pcm = capture.capture(currentTime * 1_000)
         runCurrent()
         assertContentEquals(pcm, server.sourceChunks.single().second)
+    }
+
+    @Test
+    fun aSourceOnlyConnectionFailsOnTheWireWithoutTheSourceRole() = sourceTest(WireVersion.LEGACY_9) { h, _ ->
+        h.nextTransport() // The change below abandons this connection.
+        h.config.value = h.config.value!!.copy(player = false)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(PlayerState.Failed(FailureCause.IncompatibleProtocol), h.player.state.value)
+        assertEquals(1, h.handedOut.size, "no connection without a role")
+
+        h.config.value = h.config.value!!.copy(player = true)
+        h.connectServer()
+        h.awaitConnected()
+    }
+
+    @Test
+    fun theLossOfThePlayerRoleEndsThePlayback() = sourceTest { h, _ ->
+        val server = connectSource(h)
+        server.startStream()
+        val now = currentTime * 1_000
+        server.sendAudio(4, now, h.pcm(10))
+        server.sendAudio(4, now + 3_000_000, h.pcm(10)) // Still in the buffer at the change below.
+        runCurrent()
+        while (h.nextEvent() !is PlayerEvent.PlaybackStarted) Unit
+        val writes = h.sink.handles.single().writes.size
+
+        h.config.value = h.config.value!!.copy(player = false)
+        runCurrent()
+        assertEquals(PlayerEvent.PlaybackStopped(StopCause.Disabled), h.nextEvent())
+        h.connectServer(psk = SHARED_PSK, activeRoles = """["source@v1"]""")
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(AudioPhase.Idle, h.awaitConnected().audio.phase)
+        assertEquals(writes, h.sink.handles.single().writes.size, "the buffered audio does not play")
     }
 
     @Test

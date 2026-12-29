@@ -335,8 +335,10 @@ the role. The roles go to the server in `client/hello`, so each change restarts 
 The role is available on the spec wires only (`WireVersion.isSpec`).
 
 Set `LocalPlayerConfig.player` to `false` to offer the source role without the player role, for a
-process that only sends audio. The server then sends no audio, and the player opens no sink. A
-configuration without the two roles is not valid.
+process that only sends audio. The server then sends no audio, and the player opens no sink. The
+change to `false` ends the playback with `PlaybackStopped(Disabled)`. A configuration without the
+two roles is not valid. The source role is not available on `WireVersion.LEGACY_9`, so the player
+goes to `Failed(IncompatibleProtocol)` there.
 
 | Type | Purpose |
 | --- | --- |

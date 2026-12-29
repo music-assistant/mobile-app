@@ -169,6 +169,12 @@ internal class SendspinPlayerImpl(
             is Endpoint.Unsupported -> WireVersion.LEGACY_9
         }
 
+    /** This client has no source role on the 9.x wire, so without the player role it has no role at all. */
+    private fun LocalPlayerConfig.usableEndpoint(): Endpoint = when {
+        player || endpoint.wire.isSpec || endpoint is Endpoint.Unsupported -> endpoint
+        else -> Endpoint.Unsupported("the source role alone needs a spec wire")
+    }
+
     init {
         scope.launch {
             config.map { it != null }.distinctUntilChanged().collectLatest { enabled ->
@@ -229,7 +235,7 @@ internal class SendspinPlayerImpl(
             config.filterNotNull()
                 .map {
                     ConnectionKey(
-                        it.endpoint,
+                        it.usableEndpoint(),
                         it.deviceName,
                         it.codecPreference,
                         it.bitDepth,
@@ -243,6 +249,7 @@ internal class SendspinPlayerImpl(
                 }
                 .distinctUntilChanged()
                 .collectLatest { key ->
+                    if (!key.player) session.endPlayback()
                     pipeline.capacityBytes = key.capacityBytes()
                     session.volume = key.volume
                     session.listedFormats = key.takeIf { it.player }
@@ -555,6 +562,13 @@ internal class SendspinPlayerImpl(
                 }
                 _events.tryEmit(mapped)
             }
+        }
+
+        /** Without the player role the server ends no stream, so the last one must not play on. */
+        fun endPlayback() {
+            if (pipeline.phase != StreamPhase.Playing) return
+            pipeline.apply(StreamAction.Abort)
+            _events.tryEmit(PlayerEvent.PlaybackStopped(StopCause.Disabled))
         }
 
         /** Starved while playing with the connection down is a real outage: stop, and say so. */

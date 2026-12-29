@@ -67,7 +67,8 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
   PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
 - `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
   out, so the connection offers the source role only. It needs `source`. A change restarts the
-  connection.
+  connection, and the change to `false` ends the playback. The source role is not
+  available on `LEGACY_9`, so `false` gives `Failed(IncompatibleProtocol)` there.
 - `estimatedBytesPerSecond` has the new optional parameter `rates`.
 - `SendspinDeps.applicationRoles` adds application-specific role ids, such as
   `_myapp_display@v1`, to the `supported_roles` of `client/hello`, after the roles of the
