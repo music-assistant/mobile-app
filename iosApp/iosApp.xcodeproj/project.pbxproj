@@ -46,7 +46,36 @@
 		E8RCH0012F1A000000000001 /* RemoteCommandHandlerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8RCH0002F1A000000000002 /* RemoteCommandHandlerStore.swift */; };
 		E8RCH0012F1A000000000003 /* RemoteCommandHandlerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8RCH0002F1A000000000002 /* RemoteCommandHandlerStore.swift */; };
 		E8RCH0012F1A000000000004 /* RemoteCommandHandlerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8RCH0002F1A000000000005 /* RemoteCommandHandlerStoreTests.swift */; };
+		A0D100000000000000000101 /* SystemAudioOutputExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000001 /* SystemAudioOutputExtension.swift */; };
+		A0D100000000000000000102 /* AudioPump.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000002 /* AudioPump.swift */; };
+		A0D100000000000000000103 /* AudioRing.c in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000003 /* AudioRing.c */; };
+		A0D100000000000000000104 /* RemoteAudioDevice.c in Sources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000004 /* RemoteAudioDevice.c */; };
+		A0D100000000000000000150 /* SystemAudioOutput.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000050 /* SystemAudioOutput.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A0D100000000000000000202 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7555FF73242A565900829871 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A0D100000000000000000200;
+			remoteInfo = SystemAudioOutput;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A0D100000000000000000215 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				A0D100000000000000000150 /* SystemAudioOutput.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -83,6 +112,16 @@
 		E9ART003000000000000001 /* NativeArtworkPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeArtworkPresentationTests.swift; sourceTree = "<group>"; };
 		E8RCH0002F1A000000000002 /* RemoteCommandHandlerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommandHandlerStore.swift; sourceTree = "<group>"; };
 		E8RCH0002F1A000000000005 /* RemoteCommandHandlerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommandHandlerStoreTests.swift; sourceTree = "<group>"; };
+		A0D100000000000000000001 /* SystemAudioOutputExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioOutputExtension.swift; sourceTree = "<group>"; };
+		A0D100000000000000000002 /* AudioPump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPump.swift; sourceTree = "<group>"; };
+		A0D100000000000000000003 /* AudioRing.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = AudioRing.c; sourceTree = "<group>"; };
+		A0D100000000000000000004 /* RemoteAudioDevice.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = RemoteAudioDevice.c; sourceTree = "<group>"; };
+		A0D100000000000000000005 /* AudioRing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AudioRing.h; sourceTree = "<group>"; };
+		A0D100000000000000000006 /* RemoteAudioDevice.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RemoteAudioDevice.h; sourceTree = "<group>"; };
+		A0D100000000000000000007 /* SystemAudioOutput-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SystemAudioOutput-Bridging-Header.h"; sourceTree = "<group>"; };
+		A0D100000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A0D100000000000000000009 /* SystemAudioOutput.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SystemAudioOutput.entitlements; sourceTree = "<group>"; };
+		A0D100000000000000000050 /* SystemAudioOutput.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = SystemAudioOutput.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +141,13 @@
 				C85119262F18C7A900185678 /* Copus in Frameworks */,
 				C851192B2F18C88B00185678 /* FLAC in Frameworks */,
 				C85119282F18C7A900185678 /* Opus in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0D100000000000000000211 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,6 +200,7 @@
 				C8FCC1992F18C88B00185678 /* PCMChunker.swift */,
 				E8RCH0002F1A000000000002 /* RemoteCommandHandlerStore.swift */,
 				6697875A889242950A65544F /* iosAppTests */,
+				A0D100000000000000000220 /* SystemAudioOutput */,
 			);
 			sourceTree = "<group>";
 		};
@@ -162,6 +209,7 @@
 			children = (
 				7555FF7B242A565900829871 /* MusicAssistantClient.app */,
 				59B7DA191C857DA4E4F3A44A /* iosAppTests.xctest */,
+				A0D100000000000000000050 /* SystemAudioOutput.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -220,6 +268,22 @@
 			path = AppIntents;
 			sourceTree = "<group>";
 		};
+		A0D100000000000000000220 /* SystemAudioOutput */ = {
+			isa = PBXGroup;
+			children = (
+				A0D100000000000000000001 /* SystemAudioOutputExtension.swift */,
+				A0D100000000000000000002 /* AudioPump.swift */,
+				A0D100000000000000000003 /* AudioRing.c */,
+				A0D100000000000000000004 /* RemoteAudioDevice.c */,
+				A0D100000000000000000005 /* AudioRing.h */,
+				A0D100000000000000000006 /* RemoteAudioDevice.h */,
+				A0D100000000000000000007 /* SystemAudioOutput-Bridging-Header.h */,
+				A0D100000000000000000008 /* Info.plist */,
+				A0D100000000000000000009 /* SystemAudioOutput.entitlements */,
+			);
+			path = SystemAudioOutput;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -248,10 +312,12 @@
 				7555FF77242A565900829871 /* Sources */,
 				B92378962B6B1156000C7307 /* Frameworks */,
 				7555FF79242A565900829871 /* Resources */,
+				A0D100000000000000000215 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A0D100000000000000000201 /* PBXTargetDependency */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
@@ -263,6 +329,24 @@
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* MusicAssistantClient.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A0D100000000000000000200 /* SystemAudioOutput */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0D100000000000000000230 /* Build configuration list for PBXNativeTarget "SystemAudioOutput" */;
+			buildPhases = (
+				A0D100000000000000000213 /* Compile Kotlin Framework */,
+				A0D100000000000000000210 /* Sources */,
+				A0D100000000000000000211 /* Frameworks */,
+				A0D100000000000000000214 /* Copy the build number of the app */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SystemAudioOutput;
+			productName = SystemAudioOutput;
+			productReference = A0D100000000000000000050 /* SystemAudioOutput.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -300,6 +384,7 @@
 			targets = (
 				7555FF7A242A565900829871 /* iosApp */,
 				63EFA1ACA4B3EB88918F65A1 /* iosAppTests */,
+				A0D100000000000000000200 /* SystemAudioOutput */,
 			);
 		};
 /* End PBXProject section */
@@ -344,6 +429,38 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\n\n# Fail the Xcode phase as soon as any step (gradle, cp, codesign, ...) fails.\n# Without this, a gradle compile error followed by a successful cache-write / cp\n# / codesign leaves the phase exiting 0 and Xcode reporting \"Build succeeded\".\nset -e\n\n# Use JDK 21, the JDK that CI builds with.\n# JAVA_HOME is expected to be set by the invoking environment:\n#   * GitHub Actions: actions/setup-java@v4 exports it\n#   * Local Xcode launched from CLI: shell rc exports it\n#   * Local Xcode.app launched from Dock: launchctl setenv JAVA_HOME ...\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\n\ncd \"$SRCROOT/..\"\n\n# Skip ./gradlew when Kotlin sources and build config haven't changed since the\n# last successful run. Gradle detects this itself, but only after a ~30s daemon\n# startup (every Xcode build is a cold start). This gate saves that ~30s on\n# no-op re-archives (e.g. bump CFBundleVersion only); it doesn't help when\n# sources actually changed — gradle runs normally in that case.\nKMP_FRAMEWORK_DIR=\"$SRCROOT/../composeApp/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME/ComposeApp.framework\"\nHASH_FILE=\"$DERIVED_FILE_DIR/kotlin-source-hash\"\nCURRENT_HASH=$(\n  {\n    find composeApp/src -type f -name '*.kt*' -print0 | xargs -0 shasum\n    find composeApp/src/commonMain/composeResources -type f -print0 2>/dev/null | xargs -0 shasum\n    shasum build.gradle.kts composeApp/build.gradle.kts composeApp/compose-stability.conf gradle.properties gradle/libs.versions.toml settings.gradle.kts\n  } | shasum | awk '{print $1}'\n)\n\nif [ -f \"$HASH_FILE\" ] && [ \"$(cat \"$HASH_FILE\")\" = \"$CURRENT_HASH\" ] && [ -d \"$KMP_FRAMEWORK_DIR\" ]; then\n  echo \"Kotlin sources unchanged — skipping ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode\"\nelse\n  ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode\n  mkdir -p \"$DERIVED_FILE_DIR\"\n  echo \"$CURRENT_HASH\" > \"$HASH_FILE\"\nfi\n\n# Copy WebRTC.framework slice into the KMP output directory so the linker can find it\nWEBRTC_XCFW=\"$SRCROOT/Frameworks/WebRTC.xcframework\"\nOUTPUT_DIR=\"$SRCROOT/../composeApp/build/xcode-frameworks/$CONFIGURATION/$SDK_NAME\"\nif [[ \"$PLATFORM_NAME\" == *simulator* ]]; then\n  cp -Rf \"$WEBRTC_XCFW/ios-arm64_x86_64-simulator/WebRTC.framework\" \"$OUTPUT_DIR/\"\nelse\n  cp -Rf \"$WEBRTC_XCFW/ios-arm64/WebRTC.framework\" \"$OUTPUT_DIR/\"\nfi\n\n# Embed WebRTC.framework into the app bundle so dyld can find it at runtime\nBUNDLE_FRAMEWORKS=\"$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Frameworks\"\nmkdir -p \"$BUNDLE_FRAMEWORKS\"\ncp -Rf \"$OUTPUT_DIR/WebRTC.framework\" \"$BUNDLE_FRAMEWORKS/\"\n\n# Sign WebRTC.framework with the same identity Xcode is using for this build.\n# EXPANDED_CODE_SIGN_IDENTITY is the cert hash for device builds and '-' (or empty) for simulator/ad-hoc.\n# Fall back to '-' (ad-hoc) if empty so simulator CLI builds still work.\ncodesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$BUNDLE_FRAMEWORKS/WebRTC.framework\"\n\n# Copy Compose Multiplatform resources into the app bundle\n# The app reads them from <bundle>/compose-resources/composeResources/...\nif [[ \"$PLATFORM_NAME\" == *simulator* ]]; then\n  KMP_PLATFORM=iosSimulatorArm64\nelse\n  KMP_PLATFORM=iosArm64\nfi\nCOMPOSE_SRC=\"$SRCROOT/../composeApp/build/kotlin-multiplatform-resources/aggregated-resources/$KMP_PLATFORM\"\nCOMPOSE_DST=\"$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/compose-resources\"\nif [ -d \"$COMPOSE_SRC\" ]; then\n  rm -rf \"$COMPOSE_DST\"\n  cp -Rf \"$COMPOSE_SRC/.\" \"$COMPOSE_DST/\"\n  echo \"Compose resources copied from $COMPOSE_SRC\"\nelse\n  echo \"WARNING: Compose resources not found at $COMPOSE_SRC\"\nfi\n";
+		};
+		A0D100000000000000000213 /* Compile Kotlin Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Compile Kotlin Framework";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The extension is off by default (MA_SYSTEM_AUDIO_OUTPUT in Config.xcconfig).\nif [ \"$MA_SYSTEM_AUDIO_OUTPUT_ENABLED\" != \"YES\" ] || [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then\n  exit 0\nfi\nset -e\nexport PATH=\"$JAVA_HOME/bin:$PATH\"\ncd \"$SRCROOT/..\"\n# Always the release framework: iOS gives an extension little memory, and the debug framework\n# also needs WebRTC.framework.\n./gradlew :system-audio-output:linkReleaseFrameworkIosArm64\n";
+		};
+		A0D100000000000000000214 /* Copy the build number of the app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(SRCROOT)/iosApp/Info.plist",
+			);
+			name = "Copy the build number of the app";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The App Store needs the same build number in the app and in the extension. The release workflow\n# changes the number of the app only.\nset -e\nBUILD=$(/usr/libexec/PlistBuddy -c \"Print :CFBundleVersion\" \"$SRCROOT/iosApp/Info.plist\")\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -392,7 +509,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A0D100000000000000000210 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A0D100000000000000000101 /* SystemAudioOutputExtension.swift in Sources */,
+				A0D100000000000000000102 /* AudioPump.swift in Sources */,
+				A0D100000000000000000103 /* AudioRing.c in Sources */,
+				A0D100000000000000000104 /* RemoteAudioDevice.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A0D100000000000000000201 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A0D100000000000000000200 /* SystemAudioOutput */;
+			targetProxy = A0D100000000000000000202 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		C8AV00022F2C000000000002 /* AppIntentVocabulary.plist */ = {
@@ -553,6 +689,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_PRODUCT)";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -580,6 +717,7 @@
 				CODE_SIGN_STYLE = "$(MA_RELEASE_SIGN_STYLE)";
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_PRODUCT)";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -614,6 +752,73 @@
 			};
 			name = Debug;
 		};
+		A0D100000000000000000231 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = "$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED)";
+				CODE_SIGN_ENTITLEMENTS = SystemAudioOutput/SystemAudioOutput.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_SOURCES)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../system-audio-output/build/bin/iosArm64/releaseFramework",
+					"$(SRCROOT)/Frameworks/WebRTC.xcframework/ios-arm64",
+				);
+				INFOPLIST_FILE = SystemAudioOutput/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-dead_strip_dylibs",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MA_APP_BUNDLE_ID).SystemAudioOutput";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "SystemAudioOutput/SystemAudioOutput-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A0D100000000000000000232 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = "$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED)";
+				CODE_SIGN_ENTITLEMENTS = SystemAudioOutput/SystemAudioOutput.entitlements;
+				CODE_SIGN_IDENTITY = "$(MA_RELEASE_SIGN_IDENTITY)";
+				CODE_SIGN_STYLE = "$(MA_RELEASE_SIGN_STYLE)";
+				EXCLUDED_SOURCE_FILE_NAMES = "$(MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_SOURCES)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../system-audio-output/build/bin/iosArm64/releaseFramework",
+					"$(SRCROOT)/Frameworks/WebRTC.xcframework/ios-arm64",
+				);
+				INFOPLIST_FILE = SystemAudioOutput/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-dead_strip_dylibs",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MA_APP_BUNDLE_ID).SystemAudioOutput";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "$(MA_AUDIO_OUTPUT_RELEASE_PROFILE)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "SystemAudioOutput/SystemAudioOutput-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -640,6 +845,15 @@
 			buildConfigurations = (
 				71BE7A433C230BFC4631BAEC /* Release */,
 				7AA734D8DA7ECBAE9344A7A2 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A0D100000000000000000230 /* Build configuration list for PBXNativeTarget "SystemAudioOutput" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0D100000000000000000231 /* Debug */,
+				A0D100000000000000000232 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

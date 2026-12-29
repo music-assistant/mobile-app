@@ -67,6 +67,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>MASharedKeychainGroup</key>
+	<string>$(MA_SHARED_KEYCHAIN_GROUP)</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ma-preflight._tcp</string>

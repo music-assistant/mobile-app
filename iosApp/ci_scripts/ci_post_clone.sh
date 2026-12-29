@@ -45,11 +45,15 @@ fi
   [ -n "${MA_TEAM_ID:-}" ] && echo "MA_TEAM_ID = $MA_TEAM_ID"
   [ -n "${MA_BUNDLE_ID:-}" ] && echo "MA_BUNDLE_ID = $MA_BUNDLE_ID"
   [ -n "${MA_CARPLAY:-}" ] && echo "MA_CARPLAY = $MA_CARPLAY"
+  [ -n "${MA_SYSTEM_AUDIO_OUTPUT:-}" ] && echo "MA_SYSTEM_AUDIO_OUTPUT = $MA_SYSTEM_AUDIO_OUTPUT"
   true
 } > "$LOCAL_XCCONFIG"
 cat "$LOCAL_XCCONFIG"
 
 # TestFlight needs a new build number for each upload.
 if [ -n "${CI_BUILD_NUMBER:-}" ]; then
-  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $CI_BUILD_NUMBER" "$REPO/iosApp/iosApp/Info.plist"
+  # An extension must have the build number of its app.
+  for PLIST in iosApp SystemAudioOutput; do
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $CI_BUILD_NUMBER" "$REPO/iosApp/$PLIST/Info.plist"
+  done
 fi

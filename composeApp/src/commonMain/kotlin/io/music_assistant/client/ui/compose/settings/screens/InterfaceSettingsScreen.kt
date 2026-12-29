@@ -37,6 +37,7 @@ import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.ui.theme.accentColorScheme
 import io.music_assistant.client.ui.theme.isSystemInDarkTheme
+import io.music_assistant.client.utils.supportsSystemAudioOutput
 import io.music_assistant.client.utils.supportsVolumeKeyRouting
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.accent_color_blue
@@ -54,6 +55,10 @@ import musicassistantclient.composeapp.generated.resources.settings_accent_color
 import musicassistantclient.composeapp.generated.resources.settings_allow_landscape
 import musicassistantclient.composeapp.generated.resources.settings_allow_landscape_hint
 import musicassistantclient.composeapp.generated.resources.settings_misc
+import musicassistantclient.composeapp.generated.resources.settings_system_audio_output
+import musicassistantclient.composeapp.generated.resources.settings_system_audio_output_grouping
+import musicassistantclient.composeapp.generated.resources.settings_system_audio_output_grouping_hint
+import musicassistantclient.composeapp.generated.resources.settings_system_audio_output_hint
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player_hint
 import org.jetbrains.compose.resources.StringResource
@@ -82,6 +87,10 @@ fun InterfaceSettingsScreen(
             onAllowLandscapeToggled = settingsViewModel::setAllowLandscapeOnAllDevices,
             onVolumeKeysControlPlayerToggled = settingsViewModel::setVolumeKeysControlSelectedPlayer,
         )
+
+        if (supportsSystemAudioOutput) {
+            SystemAudioOutputSection(settingsViewModel)
+        }
     }
 }
 
@@ -167,6 +176,30 @@ private fun MiscSettingsSection(
                 onCheckedChange = onVolumeKeysControlPlayerToggled,
                 label = stringResource(Res.string.settings_volume_keys_control_player),
                 hint = stringResource(Res.string.settings_volume_keys_control_player_hint),
+            )
+        }
+    }
+}
+
+/** iOS 27: the players as outputs for the audio of all apps. */
+@Composable
+private fun SystemAudioOutputSection(viewModel: SettingsViewModel) {
+    val enabled by viewModel.systemAudioOutput.collectAsStateWithLifecycle()
+    val allowsGrouping by viewModel.systemAudioOutputGrouping.collectAsStateWithLifecycle()
+
+    SettingsSection {
+        CheckboxSetting(
+            checked = enabled,
+            onCheckedChange = viewModel::setSystemAudioOutput,
+            label = stringResource(Res.string.settings_system_audio_output),
+            hint = stringResource(Res.string.settings_system_audio_output_hint),
+        )
+        if (enabled) {
+            CheckboxSetting(
+                checked = allowsGrouping,
+                onCheckedChange = viewModel::setSystemAudioOutputGrouping,
+                label = stringResource(Res.string.settings_system_audio_output_grouping),
+                hint = stringResource(Res.string.settings_system_audio_output_grouping_hint),
             )
         }
     }

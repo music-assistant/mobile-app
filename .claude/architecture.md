@@ -737,6 +737,31 @@ actual class PlatformFeature {
   `RemoteOnly` and `SignedOut` always replace the item, so a sign-out clears the token whether or not
   a watch is reachable. iOS binds no `WatchLink` (a no-op fallback); the watchOS `WatchConnectivityLink`
   ships with the watchOS companion app.
+- **System audio output** (iOS 27, build option `MA_SYSTEM_AUDIO_OUTPUT`, off by default): the
+  AirPlay menu lists the players, and the server plays the audio of the whole phone. iOS runs the
+  media device extension `iosApp/SystemAudioOutput/` in a process of its own. `RemoteAudioDevice.c`
+  is the virtual CoreAudio device that gets the mix, `AudioPump` takes the audio off the realtime
+  thread, and `SystemAudioOutputExtension` answers iOS. All that concerns the server is Kotlin, in
+  `:system-audio-output`: `AudioOutputSource` is a source-only Sendspin client (`sendspin-kmp`), and
+  `PlayerSelection` starts, groups, and stops the players with API commands.
+  - The app gives the extension its direct session through `AudioOutputStore`, in a Keychain group
+    that only the two have (the extension cannot write to an App Group). `AudioOutputPublisher`
+    writes it and follows `linkStateOf`, as the watch link does. No server is written for a WebRTC
+    session, a client certificate, or a server without Sendspin sources. A disconnect by the user
+    also removes the server, and the next session gives it again.
+  - The extension has a Sendspin identity of its own, because it connects at the same time as the
+    local player. It pairs with `sendspin/pair_web_player`. The server pairs only a player, so the
+    source has the player role until it is paired.
+  - The local player of the phone is not in the menu: it would play its own sound.
+  - iOS starts each menu with the players of the last one, from a cache of its own, also after a
+    sign-out. It takes a player out only if the same discovery first found it (`foundDevice`) and
+    then lost it (`lostDevice`). So the extension keeps its last menu in the store (`OutputMenu`)
+    and takes out the players that are gone at the start of the next discovery.
+  - iOS can keep one discovery for several openings of the menu. So the extension looks for a change
+    of the store each second during a discovery. Its sandbox refuses Darwin notifications.
+  - The extension ends its process after the last player. iOS cannot connect a second audio device
+    from the same process.
+  - The extension links the release build of its framework in each configuration.
 
 ## Session Lifecycle
 

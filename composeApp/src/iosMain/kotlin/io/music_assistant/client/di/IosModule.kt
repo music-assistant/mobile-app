@@ -4,6 +4,9 @@ import io.ktor.client.webrtc.IosWebRtc
 import io.ktor.client.webrtc.WebRtcClient
 import io.ktor.utils.io.ExperimentalKtorApi
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.audiooutput.AudioOutputOptions
+import io.music_assistant.client.audiooutput.AudioOutputPublisher
+import io.music_assistant.client.audiooutput.AudioOutputStore
 import io.music_assistant.client.data.CarConnectionMonitor
 import io.music_assistant.client.data.LocalPlayerAdapter
 import io.music_assistant.client.data.announcement.AudioEngineCapture
@@ -23,8 +26,16 @@ import io.music_assistant.client.utils.IosBackgroundUsageGuard
 import io.music_assistant.client.utils.IosFileSharer
 import io.music_assistant.client.utils.IosHttpClientFactory
 import io.music_assistant.client.utils.KeychainClientIdentity
+import io.music_assistant.client.utils.appVersion
+import io.music_assistant.client.utils.sharedKeychainGroup
+import io.music_assistant.client.utils.supportsSystemAudioOutput
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.DecoderFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -48,6 +59,18 @@ fun iosModule() = module {
         IosHttpClientFactory(get<SettingsRepository>().clientCertificateAlias, get())
     }
 
+    // Eager - gives the server to the media device extension from the first session on.
+    sharedKeychainGroup?.takeIf { supportsSystemAudioOutput }?.let { group ->
+        single(createdAtStart = true) {
+            AudioOutputPublisher(
+                sessionState = get<ServiceClient>().sessionState,
+                options = audioOutputOptions(get(), appVersion(get()).name),
+                store = AudioOutputStore.keychain(group),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        }
+    }
+
     // CarPlay scene-delegate edges (via ServiceClient.onExternalConsumerActive/Inactive) are a
     // precise connect/disconnect signal on iOS — reuse them directly.
     single<CarConnectionMonitor> { IosCarConnectionMonitor(get<ServiceClient>()) }
@@ -57,4 +80,21 @@ fun iosModule() = module {
     single<WebRtcClient> {
         WebRtcClient(IosWebRtc) {}
     }
+}
+
+private fun audioOutputOptions(settings: SettingsRepository, appVersion: String): Flow<AudioOutputOptions> = combine(
+    settings.systemAudioOutput,
+    settings.systemAudioOutputGrouping,
+    settings.clientCertificateAlias,
+    settings.sendspinEffectivePlayerId,
+    settings.sendspinPlayerSettings,
+) { enabled, grouping, certificate, ownPlayerId, player ->
+    AudioOutputOptions(
+        enabled = enabled,
+        allowsGrouping = grouping,
+        hasClientCertificate = certificate != null,
+        ownPlayerId = ownPlayerId.ifEmpty { null },
+        ownPlayerName = player.name,
+        appVersion = appVersion,
+    )
 }

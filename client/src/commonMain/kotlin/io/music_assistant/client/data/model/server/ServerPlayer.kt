@@ -70,6 +70,14 @@ data class ServerPlayer(
     @SerialName("sleep_timer_mode") val sleepTimerMode: SleepTimerMode? = null,
     /** The ids the player had before a merge, which a user `player_filter` can still name (server 2.11). */
     @SerialName("legacy_ids") val legacyIds: Set<String> = emptySet(),
+    /** The protocols that can play on this player, its own one included. */
+    @SerialName("output_protocols") val outputProtocols: List<ServerOutputProtocol> = emptyList(),
+)
+
+@Serializable
+data class ServerOutputProtocol(
+    @SerialName("protocol_domain") val domain: String? = null,
+    @SerialName("available") val available: Boolean = true,
 )
 
 // @Serializable

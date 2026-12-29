@@ -23,9 +23,14 @@ EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
 //   MA_SIGNING_STYLE   Manual (default, the official App Store profile) or Automatic.
 //                      Only the Release configuration uses it; Debug is always Automatic.
 //                      Xcode Cloud needs Automatic.
+//   MA_SYSTEM_AUDIO_OUTPUT  YES or NO (default). YES adds the media device extension, which offers
+//                      the players in the AirPlay menu of iOS 27. It has the bundle identifier
+//                      <MA_BUNDLE_ID>.SystemAudioOutput, and a Release build with manual signing
+//                      needs a profile for it. See docs/IOS-BUILD-INSTRUCTIONS.md.
 TEAM_ID = $(MA_TEAM_ID:default=GUYFAK8DC6)
 DEVELOPMENT_TEAM = $(TEAM_ID)
-PRODUCT_BUNDLE_IDENTIFIER = $(MA_BUNDLE_ID:default=io.music-assistant.mobile-client)
+MA_APP_BUNDLE_ID = $(MA_BUNDLE_ID:default=io.music-assistant.mobile-client)
+PRODUCT_BUNDLE_IDENTIFIER = $(MA_APP_BUNDLE_ID)
 APP_NAME = MusicAssistantClient
 
 MA_ENTITLEMENTS_YES = iosApp/CarPlay.entitlements
@@ -42,5 +47,23 @@ MA_SIGN_PROFILE_Automatic =
 MA_RELEASE_SIGN_STYLE = $(MA_SIGN_STYLE_$(MA_RELEASE_SIGNING))
 MA_RELEASE_SIGN_IDENTITY = $(MA_SIGN_IDENTITY_$(MA_RELEASE_SIGNING))
 MA_RELEASE_SIGN_PROFILE = $(MA_SIGN_PROFILE_$(MA_RELEASE_SIGNING))
+
+// The simulator SDK has no MediaDevice framework, so a simulator build never has the extension.
+MA_SYSTEM_AUDIO_OUTPUT_ENABLED = NO
+MA_SYSTEM_AUDIO_OUTPUT_ENABLED[sdk=iphoneos*] = $(MA_SYSTEM_AUDIO_OUTPUT:default=NO)
+// While it is off, the extension target compiles nothing and the app does not embed it.
+MA_EXCLUDED_PRODUCT_NO = SystemAudioOutput.appex
+MA_EXCLUDED_PRODUCT_YES =
+MA_EXCLUDED_SOURCES_NO = *
+MA_EXCLUDED_SOURCES_YES =
+MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_PRODUCT = $(MA_EXCLUDED_PRODUCT_$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED))
+MA_SYSTEM_AUDIO_OUTPUT_EXCLUDED_SOURCES = $(MA_EXCLUDED_SOURCES_$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED))
+// The Keychain group that the app and the extension share. The app has the feature only if it is set.
+MA_KEYCHAIN_GROUP_NO =
+MA_KEYCHAIN_GROUP_YES = $(AppIdentifierPrefix)$(MA_APP_BUNDLE_ID).shared
+MA_SHARED_KEYCHAIN_GROUP = $(MA_KEYCHAIN_GROUP_$(MA_SYSTEM_AUDIO_OUTPUT_ENABLED))
+MA_AUDIO_OUTPUT_PROFILE_Manual = Music Assistant System Audio Output App Store
+MA_AUDIO_OUTPUT_PROFILE_Automatic =
+MA_AUDIO_OUTPUT_RELEASE_PROFILE = $(MA_AUDIO_OUTPUT_PROFILE_$(MA_RELEASE_SIGNING))
 
 #include? "Local.xcconfig"

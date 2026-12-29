@@ -130,6 +130,20 @@ jobs:
             CODE_SIGNING_IDENTITY='' \
             build
 
+      # The media device extension is off by default, and the simulator SDK has no MediaDevice
+      # framework. So this device build, without signing, is the only check that compiles it.
+      - name: Build the media device extension (no signing, device target)
+        if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
+        run: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -target SystemAudioOutput \
+            -configuration Debug \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            MA_SYSTEM_AUDIO_OUTPUT=YES \
+            build
+
       - name: Save warmed simulator build caches
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@v6

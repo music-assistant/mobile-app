@@ -36,3 +36,7 @@ include(":sendspin-kmp")
 // :composeApp. UI-, Compose- and Koin-free, so the phone app and the watch can share one
 // implementation of the protocol instead of maintaining two.
 include(":client")
+
+// The Kotlin side of the iOS media device extension, which offers the players in the AirPlay
+// menu. iOS only.
+include(":system-audio-output")
