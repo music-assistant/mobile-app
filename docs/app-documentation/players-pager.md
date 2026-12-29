@@ -85,6 +85,8 @@ Tap **1 ms**, **10 ms** or **100 ms** to change the delay by that value. The cha
 | Swipe down on the artwork | Close the expanded view and go back to the compacted view |
 | Tap the artist line below the track title | Open the artist. If the track has more than one artist, select the artist in the dialog. |
 
+The artist line shows the artist, the album and the year of the album. If the server does not know the year, the line shows the artist and the album only.
+
 ### Queue
 
 | Gesture | Action |
