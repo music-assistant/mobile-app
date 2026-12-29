@@ -7,17 +7,25 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.discovery.MdnsService
+import io.music_assistant.client.services.doesAnythingHavePlayableItem
+import io.music_assistant.client.services.isAnyQueueItemPlaying
+import io.music_assistant.client.services.isAnythingPlaying
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.FakeCarConnectionMonitor
 import io.music_assistant.client.support.FakeMdnsBrowser
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
+import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
 import io.music_assistant.client.support.pages.assertPlayer
 import io.music_assistant.client.support.rules.createTestRuleChain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,6 +72,32 @@ class AwayPlayersTest {
         composeTestRule.waitUntil("every player is listed again") { dataSource.displayedPlayers.value.size == 2 }
         home.assertPlayer(settings.sendspinPlayerSettings.value.name)
         assertEquals(PHONE_ID, settings.getLastSelectedPlayerId(serviceClient.serverId))
+    }
+
+    @Test
+    fun `an unreachable local player stays listed and does not keep the media service`() {
+        val phone = ServerPlayerFixtures.player(id = PHONE_ID)
+        serviceClient.addPlayers(phone)
+        settings.setSendspinEnabled(true)
+        settings.setSendspinEffectivePlayerId(PHONE_ID)
+        settings.setLocalOnlyAway(serviceClient.serverId, enabled = true)
+        car.connected.value = true
+        launchLoggedInApp(composeTestRule, serviceClient)
+        serviceClient.playOnServer(phone, ServerMediaItemFixtures.track())
+        composeTestRule.waitUntil("the local player plays") { dataSource.isAnyQueueItemPlaying.value }
+
+        serviceClient.changeOnServer(phone.copy(available = false, state = PlayerState.PLAYING))
+        composeTestRule.waitUntil("the local player is unreachable") {
+            dataSource.displayedPlayers.value.singleOrNull()?.player?.isAvailable == false
+        }
+
+        val local = dataSource.displayedPlayers.value.single()
+        assertEquals(PHONE_ID, local.playerId)
+        assertTrue(local.player.isPlaying)
+        assertNotNull(local.queueInfo?.currentItem)
+        assertFalse(dataSource.isAnythingPlaying.value)
+        assertFalse(dataSource.doesAnythingHavePlayableItem.value)
+        assertFalse(dataSource.isAnyQueueItemPlaying.value)
     }
 
     private fun joinHomeWifi() {

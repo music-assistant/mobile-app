@@ -450,6 +450,7 @@ class MainDataSource(
     /**
      * The players the pager shows. An unreachable player is only listed dimmed: its stale queue
      * or "playing" state must not keep the media service, the notification or the Wi-Fi lock.
+     * The exception is the local player away from home, so those consumers check that too.
      */
     val displayedPlayers: StateFlow<List<PlayerData>> =
         playersData

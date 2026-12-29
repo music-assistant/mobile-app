@@ -465,7 +465,9 @@ actual class PlatformFeature {
   answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. The 8 s start when
   the browse runs. A browse that fails, or that iOS holds back because the local network permission is off, does
   not change the state. On Android, `NetworkMonitor.link` leaves out a VPN, because an always-on VPN stays the
-  same network while the Wi-Fi changes. The Shortcuts player list (`shortcutPlayers`) ignores the setting. A car
+  same network while the Wi-Fi changes. `NsdMdnsBrowser` runs one address lookup at a time for all searches,
+  because Android 13 and older refuse a second one. The local player stays listed while the server cannot reach
+  it, so `PlaybackSignals` ignores an unreachable player. The Shortcuts player list (`shortcutPlayers`) ignores the setting. A car
   (`CarConnectionMonitor`) means away at once, also on the home Wi-Fi. The media session keeps its own rule
   for the car (`autoHostActive`), because that rule applies with the setting off too.
 
