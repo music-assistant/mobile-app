@@ -241,11 +241,12 @@ class MediaSessionActionsTest {
         assertEquals(3, actions.size)
         assertEquals(SessionAction.SWITCH_PLAYER, actions[1])
         val layout = notificationLayout(actions)
-        val buttons = listOf("back", "play", "switch", "forward", "next")
-        assertEquals(buttons, layout.order("prev", "play", "next", buttons.filter { it != "play" && it != "next" }))
-        // Compact shows Play, the switcher and Seek forward; Previous is gone everywhere.
+        val buttons = listOf("switch", "back", "play", "forward", "next")
+        assertEquals(buttons, layout.order("prev", "play", "next", listOf("back", "switch", "forward")))
+        // The collapsed view still reads Seek back, Play, Seek forward; the switcher
+        // holds the expanded row's front slot where standard Previous used to be.
         assertEquals(listOf(1, 2, 3), layout.compactIndices)
-        assertEquals(listOf("play", "switch", "forward"), buttons.filterIndexed { i, _ -> i in 1..3 })
+        assertEquals(listOf("back", "play", "forward"), buttons.filterIndexed { i, _ -> i in 1..3 })
     }
 
     @Test

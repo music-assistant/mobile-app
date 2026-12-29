@@ -126,21 +126,22 @@ enum class NotificationLayout(val compactIndices: List<Int>) {
             previous?.let { return listOf(it, playPause, next) + customs }
             return listOf(playPause, next) + customs
         }
-        // Seek-pair row: back first, forward before Next, and — when the switcher
-        // needs a slot (multiple players) — standard Previous is dropped (the second
-        // custom takes its place at the front). Position 2 stays Play either way.
+        // Seek-pair row: when the switcher needs a slot (multiple players), it takes
+        // standard Previous's place at the front, and Seek back stays right after it.
+        // Position 2 stays Play either way, so the compact view reads
+        // Seek back / Play / Seek forward.
         val back = customs.first()
         val forward = customs.last()
         val middle = customs.drop(1).dropLast(1)
         return buildList {
             if (middle.isEmpty()) {
                 previous?.let {
-                add(it)
+                    add(it)
+                }
             }
-            }
+            addAll(middle)
             add(back)
             add(playPause)
-            addAll(middle)
             add(forward)
             add(next)
         }

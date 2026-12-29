@@ -16,6 +16,7 @@ import io.music_assistant.client.services.CUSTOM_ACTION_SEEK_BACK
 import io.music_assistant.client.services.CUSTOM_ACTION_SEEK_FORWARD
 import io.music_assistant.client.services.SESSION_BLOCK_DEBOUNCE_MS
 import io.music_assistant.client.services.SharedMediaSessionManager
+import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
@@ -183,6 +184,53 @@ class AndroidAutoSessionIsolationTest {
         }
 
         // Car disconnects: the paused phone controls come back with the phone layout.
+        carConnection.connected.value = false
+        awaitControls(expectLongFormPausedPhoneLayout())
+    }
+
+    /**
+     * Car surfacing only carries controls when a local player is set up: this connects
+     * the fake server player under the Sendspin identity, so the car presentation is live
+     * (not blocked) the moment the connection flips. Playback stays paused throughout.
+     */
+    @Test
+    fun `car connection shows car controls and hands back phone controls while paused`() {
+        val settings: SettingsRepository by inject(SettingsRepository::class.java)
+        val localPlayerId = "local-player-id"
+        settings.setSendspinEnabled(true)
+        settings.setSendspinEffectivePlayerId(localPlayerId)
+
+        val audiobook = ServerMediaItemFixtures.audiobook(
+            duration = 600.0,
+            chapters = listOf(
+                ServerMediaItemChapter(position = 1, name = "One", start = 0.0, end = 300.0),
+                ServerMediaItemChapter(position = 2, name = "Two", start = 300.0, end = 600.0),
+            ),
+        )
+        val localPlayer = ServerPlayerFixtures.player(id = localPlayerId)
+        serviceClient.addItems(audiobook)
+        serviceClient.addPlayers(localPlayer)
+        serviceClient.playOnServer(localPlayer, audiobook)
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .expandPlayer(localPlayer.displayName, playing = true, item = audiobook.name)
+            .pause()
+
+        awaitControls(expectLongFormPausedPhoneLayout())
+
+        // Car connects: the live car presentation advertises the standard skip flags and
+        // only the seek pair as customs — without any new playback data arriving.
+        carConnection.connected.value = true
+        awaitControls { state ->
+            state.state == PlaybackStateCompat.STATE_PAUSED &&
+                state.actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT != 0L &&
+                state.customActions.map { it.action } == listOf(
+                    CUSTOM_ACTION_SEEK_BACK,
+                    CUSTOM_ACTION_SEEK_FORWARD,
+                )
+        }
+
+        // Car disconnects: the phone's long-form controls return, playback still paused.
         carConnection.connected.value = false
         awaitControls(expectLongFormPausedPhoneLayout())
     }
