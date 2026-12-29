@@ -1014,6 +1014,9 @@ class FakeServiceClient : ServiceClient {
     }
 
     private val _events = MutableSharedFlow<Event<out Any>>()
+
+    /** How many collectors listen to [events]. The app stops one while the session waits for its sign-in. */
+    val eventListeners: Int get() = _events.subscriptionCount.value
     override val events: Flow<Event<out Any>> = _events
     override val webrtcSendspinChannel: DataChannelWrapper
         get() = TODO("Not yet implemented")
