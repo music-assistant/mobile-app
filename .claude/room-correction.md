@@ -76,6 +76,8 @@ sends the commands.
 - When the user leaves a result, its preview ends. A phone that joined through a link ends it only if it chose a
   preview itself, because the other device can still listen. When the user continues a result, the selected version
   plays again, but not on a grouped player.
+- The `virtual_bass` design option is a switch of the sound card, not an advanced setting. It shows only while the result
+  offers the option, does not count as an advanced change, and `resetAdvanced` leaves it alone.
 - The music and the volume on the result page come from the app, through the `playerControls` slot of
   `RoomCorrection` (`RoomCorrectionPlayerControls`).
 

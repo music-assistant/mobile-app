@@ -15,10 +15,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -108,6 +112,25 @@ class RoomCorrectionPage(composeTestRule: ComposeTestRule) : ComposePage(compose
     fun assertNotShown(text: String): RoomCorrectionPage {
         composeTestRule.waitUntil("$text is not shown") {
             composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+        }
+        return this
+    }
+
+    /** Opens the sound of the only saved correction. */
+    fun adjustSound(): RoomCorrectionPage {
+        composeTestRule.onNodeWithContentDescription("More").performClick()
+        return tap("Adjust").tap("Adjust the sound")
+    }
+
+    fun toggle(switch: String): RoomCorrectionPage {
+        composeTestRule.onNode(isToggleable() and hasText(switch)).performScrollTo().performClick()
+        return this
+    }
+
+    fun assertSwitch(switch: String, on: Boolean): RoomCorrectionPage {
+        val toggled = if (on) isOn() else isOff()
+        composeTestRule.waitUntil("$switch is ${if (on) "on" else "off"}") {
+            composeTestRule.onAllNodes(hasText(switch) and toggled).fetchSemanticsNodes().isNotEmpty()
         }
         return this
     }

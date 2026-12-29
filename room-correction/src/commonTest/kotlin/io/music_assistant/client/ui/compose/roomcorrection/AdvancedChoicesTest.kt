@@ -33,4 +33,15 @@ class AdvancedChoicesTest {
         assertEquals(0, changedAdvanced(result, mapOf("dip_lift" to false, "future_option" to true), "parametric"))
         assertEquals(2, changedAdvanced(result, mapOf("dip_lift" to true), "detailed"))
     }
+
+    @Test
+    fun `virtual bass is neither shown nor counted as an advanced setting`() {
+        val result = CorrectionResult(
+            availableOptions = listOf("dip_lift", "virtual_bass"),
+            defaultOptions = mapOf("dip_lift" to false, "virtual_bass" to true),
+        )
+
+        assertEquals(listOf("dip_lift"), shownOptions(result))
+        assertEquals(0, changedAdvanced(result, mapOf("dip_lift" to false, "virtual_bass" to false), "parametric"))
+    }
 }

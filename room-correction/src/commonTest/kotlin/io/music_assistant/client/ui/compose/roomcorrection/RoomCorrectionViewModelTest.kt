@@ -249,6 +249,22 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `skipping the turn step takes no microphone from another phone`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        emitSession("""{"session_id": "s1", "state": "ready", "capture": {"connected": true}}""")
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
     fun `a phone turned while another microphone is chosen does not skip its setup`() = runTest {
         val viewModel = viewModel()
         viewModel.start()
@@ -1676,6 +1692,20 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `leaving an adjusted correction keeps it while another device compares`() = runTest {
+        val viewModel = started()
+        emitSession(EDIT.replace("\"profile_id\"", "\"preview\": \"unknown\", \"profile_id\""))
+        runCurrent()
+        assertTrue(viewModel.preview.state.value.comparingElsewhere)
+
+        viewModel.leave {}
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_DISCARD).isEmpty())
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_PREVIEW).isEmpty())
+    }
+
+    @Test
     fun `a sound change turns the correction on and tells that it updates until the player plays it`() = runTest {
         val viewModel = started()
         emitSession(RESULT)
@@ -1845,6 +1875,29 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a version picked right before the correction goes off is kept while an earlier preview is answered`() = runTest {
+        val viewModel = started()
+        emitSession(RESULT)
+        runCurrent()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_PREVIEW] = answer
+
+        viewModel.preview.select(true)
+        runCurrent()
+        viewModel.preview.selectVariant("full_timing")
+        viewModel.preview.select(false)
+        answer.complete(Unit)
+        runCurrent()
+        emitSession(resultPreviewing("off"))
+        runCurrent()
+        assertEquals("full_timing", viewModel.preview.state.value.variant)
+
+        viewModel.preview.select(true)
+        runCurrent()
+        assertEquals(listOf("detailed", "off", "full_timing"), sentVariants())
+    }
+
+    @Test
     fun `a design change sends only the options the result knows`() = runTest {
         val viewModel = started()
         emitSession(ADVANCED_RESULT)
@@ -1892,6 +1945,37 @@ class RoomCorrectionViewModelTest {
         assertEquals(mapOf("ringing_correction" to true, "dip_lift" to false), state.options)
         assertEquals("parametric", state.variant)
         assertEquals(SOUND_WARM, state.sound.preset)
+    }
+
+    @Test
+    fun `reset leaves virtual bass as it is`() = runTest {
+        val viewModel = started()
+        emitSession(VIRTUAL_BASS_RESULT)
+        runCurrent()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = CompletableDeferred()
+        viewModel.preview.setOptions(mapOf("dip_lift" to true, "virtual_bass" to false))
+
+        viewModel.preview.resetAdvanced()
+
+        assertEquals(mapOf("dip_lift" to false, "virtual_bass" to false), viewModel.preview.state.value.options)
+    }
+
+    @Test
+    fun `an adjusted correction has changes once its virtual bass is switched`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_PROFILES_EDIT] =
+            VIRTUAL_BASS_RESULT.replace("\"state\"", "\"profile_id\": \"p1\", \"state\"")
+        val viewModel = viewModel()
+        viewModel.adjust("p1")
+        runCurrent()
+        assertFalse(viewModel.hasUnsavedChanges())
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_DESIGN] = CompletableDeferred()
+
+        val saved = viewModel.preview.state.value.options
+        viewModel.preview.setOptions(saved + ("virtual_bass" to false))
+        assertTrue(viewModel.hasUnsavedChanges())
+
+        viewModel.preview.setOptions(saved)
+        assertFalse(viewModel.hasUnsavedChanges())
     }
 
     @Test
@@ -2071,6 +2155,21 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `a phone that joins a measurement takes the microphone over once it is turned`() = runTest {
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] =
+            """{"session_id": "s1", "state": "ready", "capture": {"connected": true}}"""
+        val viewModel = viewModel(RoomCorrectionLink.Session("s1"))
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+        assertEquals(0, microphone.open)
+
+        turnPhone(viewModel, turned = true, forMs = 800)
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertFalse(viewModel.state.value.yielded)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
     fun `a measurement a link joins keeps running when the screen closes before it arrives`() = runTest {
         val answer = CompletableDeferred<Unit>()
         client.holds[APICommands.ROOM_CORRECTION_SESSION_GET] = answer
@@ -2236,6 +2335,10 @@ class RoomCorrectionViewModelTest {
         const val ADVANCED_RESULT = """{"session_id": "s1", "state": "result", "result": {
             "available_options": ["ringing_correction", "dip_lift"],
             "default_options": {"ringing_correction": true, "dip_lift": false}}}"""
+        const val VIRTUAL_BASS_RESULT = """{"session_id": "s1", "player_id": "player", "state": "result", "result": {
+            "available_options": ["dip_lift", "virtual_bass"],
+            "default_options": {"dip_lift": false, "virtual_bass": true},
+            "design": {"options": {"dip_lift": false, "virtual_bass": true}}}}"""
 
         fun resultPreviewing(preview: String) =
             """{"session_id": "s1", "state": "result", "preview": "$preview", "result": {"selected": "detailed"}}"""
