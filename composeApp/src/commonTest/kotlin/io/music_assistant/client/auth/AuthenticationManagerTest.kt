@@ -198,11 +198,11 @@ class AuthenticationManagerTest {
     @Test
     fun `a deep-link OAuth token is spent once the transport becomes ready`() = runTest {
         val client = StubServiceClient()
-        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        val manager = AuthenticationManager(client, settingsWithPendingToken())
         try {
             // The deep link arrives while the foreground reconnect is still in flight,
             // so there is no live socket to send on yet.
-            manager.handleOAuthCallback("oauth-token")
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
             runCurrent()
 
             assertTrue(
@@ -226,10 +226,10 @@ class AuthenticationManagerTest {
     @Test
     fun `a deep-link OAuth token survives a reconnect that aborts the first attempt`() = runTest {
         val client = StubServiceClient()
-        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        val manager = AuthenticationManager(client, settingsWithPendingToken())
         try {
             client.sessionState.value = awaitingAuth()
-            manager.handleOAuthCallback("oauth-token")
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
             runCurrent()
             assertEquals(1, client.authorizeCalls.size, "Precondition: the first attempt was made")
 
@@ -255,10 +255,10 @@ class AuthenticationManagerTest {
     @Test
     fun `a spent OAuth token is not replayed after the session authenticates`() = runTest {
         val client = StubServiceClient()
-        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        val manager = AuthenticationManager(client, settingsWithPendingToken())
         try {
             client.sessionState.value = awaitingAuth()
-            manager.handleOAuthCallback("oauth-token")
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
             runCurrent()
 
             client.sessionState.value = SessionState.Connected.Direct(
@@ -288,14 +288,14 @@ class AuthenticationManagerTest {
     @Test
     fun `a deep-link OAuth token is spent when a previous attempt already failed`() = runTest {
         val client = StubServiceClient()
-        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        val manager = AuthenticationManager(client, settingsWithPendingToken())
         try {
             // AwaitingAuth(Failed) never emits again on its own, so nothing but the
             // callback itself can drive the retry.
             client.sessionState.value = awaitingAuth(AuthProcessState.Failed("earlier failure"))
             runCurrent()
 
-            manager.handleOAuthCallback("oauth-token")
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
             runCurrent()
 
             assertEquals(
@@ -927,6 +927,147 @@ class AuthenticationManagerTest {
         }
     }
 
+    // --- A callback with an access token completes only a sign-in that the app started ---
+
+    @Test
+    fun `an access token without a started sign-in is ignored`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.autoLoginBlocked = true
+        val manager = AuthenticationManager(client, settings)
+        try {
+            assertTrue(manager.handleOAuthCallbackUrl(TOKEN_CALLBACK), "The link is not a page link")
+            runCurrent()
+
+            assertEquals(AuthState.Idle, manager.authState.value)
+            assertTrue(client.authorizeCalls.isEmpty())
+            assertTrue(settings.autoLoginBlocked, "Only a sign-in of the user lifts the logout block")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `an access token does not complete a sign-in that waits for a code`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.getOAuthUrl(EXAMPLE_PROVIDER, OAuthCallback.RETURN_URL)
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+            assertTrue(client.authorizeCalls.isEmpty())
+
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+            assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `an access token completes a started sign-in once`() = runTest {
+        val client = signInClient(directAwaitingAuth(schemaVersion = 141))
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL)
+
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+            assertEquals(listOf("oauth-token" to false), client.authorizeCalls)
+
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+            assertEquals(1, client.authorizeCalls.size, "A sign-in returns once")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `an access token completes a sign-in started before a restart`() = runTest {
+        val general = MapSettings()
+        val secrets = MapSettings()
+        val started = signInClient(directAwaitingAuth(schemaVersion = 141))
+        AuthenticationManager(started, SettingsRepository(general, secrets)).let { manager ->
+            manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL)
+            manager.close()
+        }
+
+        val client = signInClient(SessionState.Disconnected.Initial)
+        val settings = SettingsRepository(general, secrets)
+        assertEquals("server-1", settings.pendingSignIn?.serverId)
+        val restarted = AuthenticationManager(client, settings)
+        try {
+            restarted.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            client.sessionState.value = directAwaitingAuth(schemaVersion = 141)
+            runCurrent()
+
+            assertEquals(listOf("oauth-token" to false), client.authorizeCalls)
+        } finally {
+            restarted.close()
+        }
+    }
+
+    @Test
+    fun `an access token for a sign-in older than 10 minutes is refused`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val manager = AuthenticationManager(
+            client,
+            settingsWithPendingToken(age = PendingSignIn.LIFETIME_MS + 1000),
+        )
+        try {
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_sign_in_expired.toDisplayString()),
+                manager.authState.value,
+            )
+            assertTrue(client.authorizeCalls.isEmpty())
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `an access token never goes to another server than the one it was started on`() = runTest {
+        val client = signInClient(directAwaitingAuth())
+        val manager = AuthenticationManager(client, settingsWithPendingToken(serverId = "server-2"))
+        try {
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+
+            assertEquals(
+                AuthState.Error(Res.string.auth_error_other_server.toDisplayString()),
+                manager.authState.value,
+            )
+            assertTrue(client.authorizeCalls.isEmpty())
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a sign-in after a dismissed one completes`() = runTest {
+        val client = signInClient(directAwaitingAuth(schemaVersion = 141))
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            manager.oauthHandler = FakeOAuthHandler(reportsCancellation = true)
+            repeat(2) { attempt ->
+                val url = manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL).getOrThrow()
+                manager.startOAuthFlow(url)
+                if (attempt == 0) manager.cancelOAuthFlow(null)
+            }
+            manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
+            runCurrent()
+
+            assertEquals(listOf("oauth-token" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
     // --- Why a sign-in was refused ---
 
     @Test
@@ -1030,6 +1171,12 @@ class AuthenticationManagerTest {
         providerId = "example--1",
         createdAt = currentTimeMillis() - age,
     )
+
+    /** The settings of an app that waits for a callback with an access token. */
+    private fun settingsWithPendingToken(serverId: String = "server-1", age: Long = 0) =
+        SettingsRepository(MapSettings(), MapSettings()).apply {
+            pendingSignIn = PendingSignIn(serverId, HA_PROVIDER.id, currentTimeMillis() - age)
+        }
 
     // --- Login errors and unusable providers ---
 
@@ -1231,6 +1378,7 @@ class AuthenticationManagerTest {
         val USER = User(username = "daveb")
         val REMOTE_ID = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
         const val CODE_CALLBACK = "musicassistant://auth/callback?code=one-time-code&state=n.state-1"
+        const val TOKEN_CALLBACK = "musicassistant://auth/callback?code=oauth-token"
         val EXAMPLE_PROVIDER = AuthProvider(
             id = "example--1",
             type = "oidc",
