@@ -513,6 +513,7 @@
   <string name="quality_dialog_input">Entrada</string>
   <string name="quality_dialog_open_origin">Abrir %1$s</string>
   <string name="quality_dialog_output">Salida</string>
+  <string name="quality_dialog_pipeline_title">Cadena de audio</string>
   <string name="quality_dialog_played_from">Reproduciendo desde %1$s</string>
   <string name="quality_dialog_title">Cadena de audio</string>
   <string name="queue_autoplay_disable">Desactivar reproducción automática</string>

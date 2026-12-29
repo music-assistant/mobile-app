@@ -41,6 +41,10 @@ import io.music_assistant.client.data.repository.SendspinDelayRepository
 import io.music_assistant.client.data.repository.ServiceClientMediaItemRepository
 import io.music_assistant.client.data.repository.ShareRepository
 import io.music_assistant.client.data.repository.WaveformRepository
+import io.music_assistant.client.data.roomcorrection.CaptureSocket
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLinks
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionPlayers
+import io.music_assistant.client.data.roomcorrection.roomCorrectionModule
 import io.music_assistant.client.data.share.DeviceAudioRouter
 import io.music_assistant.client.data.share.DeviceAudioShare
 import io.music_assistant.client.data.share.DeviceAudioSource
@@ -55,6 +59,10 @@ import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.logging.LogSharer
 import io.music_assistant.client.player.MediaSessionBridge
 import io.music_assistant.client.player.PlatformContext
+import io.music_assistant.client.roomcorrection.AppCaptureSocket
+import io.music_assistant.client.roomcorrection.AppRoomCorrectionLinks
+import io.music_assistant.client.roomcorrection.AppRoomCorrectionPlayers
+import io.music_assistant.client.roomcorrection.ResultPlayerViewModel
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.settings.SettingsSendspinKeyStore
 import io.music_assistant.client.settings.provideSecretSettings
@@ -356,6 +364,11 @@ fun sharedModule(
         }
         factory { LibraryCategoriesViewModel(get(), get(), get()) }
         factory { params -> LibraryListViewModel(params[0], get(), get(), get(), get(), get(), get(), get(), get()) }
+        includes(roomCorrectionModule)
+        single<RoomCorrectionPlayers> { AppRoomCorrectionPlayers(get<MainDataSource>().playersData) }
+        single<CaptureSocket> { AppCaptureSocket(get(named("webrtcHttpClient"))) }
+        single<RoomCorrectionLinks> { AppRoomCorrectionLinks(get()) }
+        factory { params -> ResultPlayerViewModel(params[0], get(), get()) }
         factory { params -> BrowseViewModel(params.getOrNull<String>(), get(), get(), get()) }
         factory { params ->
             ItemDetailsViewModel(

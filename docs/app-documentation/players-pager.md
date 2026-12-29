@@ -85,6 +85,8 @@ Tap **1 ms**, **10 ms** or **100 ms** to change the delay by that value. The cha
 | Swipe down on the artwork | Close the expanded view and go back to the compacted view |
 | Tap the artist line below the track title | Open the artist. If the track has more than one artist, select the artist in the dialog. |
 
+The artist line shows the artist, the album and the year of the album. If the server does not know the year, the line shows the artist and the album only.
+
 ### Queue
 
 | Gesture | Action |
@@ -108,7 +110,7 @@ A badge shows only if the server supports its feature.
 
 Below the progress bar, the expanded view can show these items:
 
-- **Quality badge** (**LQ**, **SQ**, **HQ** or **HR**): Tap it to open the **Audio chain** dialog. The dialog shows the input and the output format of the stream. On server 2.11 or later, it also shows the container that the item plays from, for example an album or a playlist. Tap the container to open it.
+- **Quality badge** (**LQ**, **SQ**, **HQ** or **HR**): Tap it to open the **Audio pipeline** dialog. The dialog shows the input and the output format of the stream. On server 2.11 or later, it also shows the container that the item plays from, for example an album or a playlist. Tap the container to open it.
 - **Playback speed**: For an audiobook or a podcast episode, the speed shows instead of the quality badge, for example `1.25x`. Tap it to open the **Playback speed** dialog. Select a speed from 0.5x to 3x.
 - **Ambient sound**: Shows while an ambient sound plays with the queue. Tap it to change the ambient sound.
 
@@ -171,7 +173,8 @@ The ⋮ menu in the expanded view shows the options that apply to the player and
 | **Enable AI Radio DJ** | Refer to [AI Radio DJ](#ai-radio-dj). |
 | **Play announcement** | Refer to [Play announcement](#play-announcement). |
 | **Ambient sound** | Refer to [Ambient sound](#ambient-sound). |
-| **DSP settings** | Opens the DSP settings of the player. Shows only for a player that is not a group, and only if you have the `config.players.write` scope. |
+| **DSP settings** | Opens the DSP settings of the player. **Edit in the web interface** opens the full editor in your browser, and shows only on a direct connection. After a change, **Applying…** shows until you can hear it. Shows only for a player that is not a group, and only if you have the `config.players.write` scope. |
+| **Room correction** | Shows the room correction that plays, and opens the saved corrections. Refer to [Room Correction](room-correction.md). |
 | **Dynamic colors** | Turns on or off the player colors that come from the artwork. |
 | **Show buffer indicator** | Shows the buffered audio on the progress bar. Shows only for the Local Player. |
 | **Show waveform** | Shows the waveform of the track on the progress bar. Shows only for a track, and only on a server that supports waveforms. |

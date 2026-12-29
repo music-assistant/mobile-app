@@ -12,6 +12,7 @@
 | `nav` | Helpers on top of Navigation3 |
 | `ui-utils` | Compose UI primitives used across modules |
 | `settings-ui` | Reusable settings UI framework  |
+| `room-correction` | Room correction feature, on top of `client`. Run its tests with `./gradlew :room-correction:testAndroidHostTest`. See `.claude/room-correction.md`. |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
 
 ## Source Sets

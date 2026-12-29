@@ -114,11 +114,6 @@ import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
-import io.music_assistant.client.ui.compose.common.OverflowMenu
-import io.music_assistant.client.ui.compose.common.OverflowMenuButton
-import io.music_assistant.client.ui.compose.common.OverflowMenuDivider
-import io.music_assistant.client.ui.compose.common.OverflowMenuEntry
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.PlayerColors
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
@@ -147,13 +142,19 @@ import io.music_assistant.client.ui.compose.home.players.share.SharedDeviceInfo
 import io.music_assistant.client.ui.compose.home.players.share.StopDeviceAudioIcon
 import io.music_assistant.client.ui.compose.home.players.share.rememberDeviceAudioShareUi
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
+import io.music_assistant.client.ui.compose.roomcorrection.roomCorrectionMenuEntry
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.DisplayString
 import io.music_assistant.client.ui.utils.FoldRegion
+import io.music_assistant.client.ui.utils.KeepScreenOn
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.OverflowMenu
+import io.music_assistant.client.ui.utils.OverflowMenuButton
+import io.music_assistant.client.ui.utils.OverflowMenuDivider
+import io.music_assistant.client.ui.utils.OverflowMenuEntry
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.ToastState
 import io.music_assistant.client.ui.utils.WindowClass
-import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.sendspin.api.PlayerState
 import kotlinx.coroutines.flow.Flow
@@ -235,6 +236,7 @@ fun PlayersPager(
     navigateToItem: (AppMediaItem) -> Unit,
     onSelectPlayer: () -> Unit,
     onGroupPlayer: (String) -> Unit,
+    onOpenRoomCorrection: (playerId: String, playerName: String) -> Unit,
 ) {
     LaunchedEffect(actionsViewModel, toastState) {
         actionsViewModel.toasts.collect { toastState.showToast(it) }
@@ -268,6 +270,7 @@ fun PlayersPager(
         val queueDjState by queueDjViewModel.state.collectAsStateWithLifecycle()
         val overlayAvailable by koinInject<QueueOverlayRepository>().available
             .collectAsStateWithLifecycle()
+        val roomCorrectionSupported by homeScreenViewModel.roomCorrectionSupported.collectAsStateWithLifecycle()
         val swipeHintShown by homeScreenViewModel.playerSwipeHintShown
             .collectAsStateWithLifecycle()
         // Write actions the user's role cannot run stay hidden.
@@ -416,6 +419,12 @@ fun PlayersPager(
                 val onDspButton: () -> Unit = remember(playerId) {
                     {
                         dialogRequest = PlayerDialogRequest.Dsp(playerId)
+                    }
+                }
+                val playerName = player.player.nameAndSuffix
+                val onRoomCorrectionButton: () -> Unit = remember(playerId, playerName) {
+                    {
+                        onOpenRoomCorrection(playerId, playerName)
                     }
                 }
                 val onSleepTimerButton: () -> Unit = remember(playerId) {
@@ -614,6 +623,9 @@ fun PlayersPager(
                                 onDspButton = onDspButton.takeIf {
                                     !player.player.isGroup && grantedScopes.canConfigurePlayers
                                 },
+                                onRoomCorrectionButton = onRoomCorrectionButton.takeIf {
+                                    roomCorrectionSupported && !player.player.isGroup && grantedScopes.canConfigurePlayers
+                                },
                                 onSleepTimerButton = onSleepTimerButton.takeIf { sleepTimerSupported },
                                 keepScreenOn = keepScreenOn,
                                 onToggleKeepScreenOn = onToggleKeepScreenOn,
@@ -760,6 +772,7 @@ private fun ExpandedPlayerPage(
     onSelectPlayer: () -> Unit,
     onGroup: () -> Unit,
     onDspButton: (() -> Unit)?,
+    onRoomCorrectionButton: (() -> Unit)? = null,
     onSleepTimerButton: (() -> Unit)?,
     keepScreenOn: Boolean = false,
     onToggleKeepScreenOn: (current: Boolean) -> Unit = {},
@@ -927,6 +940,7 @@ private fun ExpandedPlayerPage(
                         navigateToItem = navigateAndClose,
                         onPlayerSelected = { moveToPlayer(it) },
                         onOpenDsp = onDspButton,
+                        onOpenRoomCorrection = onRoomCorrectionButton,
                         onAnnounce = onAnnounceButton,
                         onAmbientSound = onAmbientSoundButton,
                         deviceAudioOption = deviceAudioOption,
@@ -1241,6 +1255,7 @@ private fun PlayerOverflowMenu(
     navigateToItem: (AppMediaItem) -> Unit,
     onPlayerSelected: (String) -> Unit,
     onOpenDsp: (() -> Unit)?,
+    onOpenRoomCorrection: (() -> Unit)?,
     onAnnounce: (() -> Unit)?,
     onAmbientSound: (() -> Unit)?,
     deviceAudioOption: OverflowMenuOption? = null,
@@ -1435,6 +1450,7 @@ private fun PlayerOverflowMenu(
                 ),
             )
         }
+        onOpenRoomCorrection?.let { add(roomCorrectionMenuEntry(currentPlayer.playerId, it)) }
         add(dynamicColorsMenuOption())
         // Buffer indicator toggle — local player only (the segment it controls is local-only).
         if (currentPlayer.isLocal) {

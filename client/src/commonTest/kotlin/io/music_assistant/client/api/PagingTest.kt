@@ -58,6 +58,18 @@ class PagingTest {
     }
 
     @Test
+    fun fetchAllPagesStopsAfterThePageThatIsEnough() = runTest {
+        var calls = 0
+        val result = Request.Track.list().fetchAllPages(pageSize = 2, isEnough = { it.size > 2 }) {
+            calls++
+            listOf("a", "b")
+        }
+
+        assertEquals(listOf("a", "b", "a", "b"), result)
+        assertEquals(2, calls)
+    }
+
+    @Test
     fun fetchAllPagesStopsOnAnEmptyFirstPage() = runTest {
         var calls = 0
         val result = Request.Track.list().fetchAllPages(pageSize = 2) {

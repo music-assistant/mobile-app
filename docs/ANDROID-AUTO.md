@@ -47,7 +47,7 @@ Favorites and By name are sorted by name (`LETTERED_SUB_LISTS`, `AutoListLimits.
 
 **Radio** is a flat list sorted by last played, with a single "Favorites" header at the top.
 
-A browse answer reaches the host as a one-way binder call, and a call over about 512 KB fails silently: the host never gets the list and shows its spinner forever. So every long car list (the sub-lists, Radio, an opened item and a letter folder) is cut to the rows that fit in 200 KB (`withinBinderBudget`, `AutoListLimits.kt`). A cut list logs `Car list cut to N of M items`. Recent and New keep their newest rows.
+A browse answer reaches the host as a one-way binder call, and a call over about 512 KB fails silently: the host never gets the list and shows its spinner forever. So every long car list (the sub-lists, Radio, an opened item and a letter folder) is cut to the rows that fit in 200 KB (`withinBinderBudget`, `AutoListLimits.kt`). A cut list logs `Car list cut to N of M loaded items`. Recent, New and Radio load no more pages when the rows fill the 200 KB. Recent and New keep their newest rows.
 
 An opened artist, album, playlist or podcast starts with its bulk-action rows (default **Play all**, **Add all to queue**). The user sets them in *Settings → Car → Item actions*. A plain tap on a playable item runs the per-kind car tap action (default **Play now**). Both come from `CarActionPrefs.kt`.
 

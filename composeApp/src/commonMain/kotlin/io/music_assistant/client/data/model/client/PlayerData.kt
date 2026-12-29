@@ -1,6 +1,7 @@
 package io.music_assistant.client.data.model.client
 
 import io.music_assistant.client.data.model.client.items.AudioSource
+import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.ui.compose.common.DataState
 
 data class PlayerData(
@@ -34,7 +35,9 @@ data class PlayerData(
 
     /**
      * False for a source without pause support and for a radio stream, like the web app:
-     * the player then offers Stop instead of Pause.
+     * the player then offers Stop instead of Pause. A queue whose own source entry reports
+     * that it cannot pause (a Web Broadcast station) offers Stop too, while a radio stream
+     * stays Stop even when its queue could pause.
      */
     val canPauseContent: Boolean
         get() {
@@ -43,6 +46,7 @@ data class PlayerData(
             return when {
                 track is AudioSource -> track.canPlayPause
                 source != null -> source.canPlayPause
+                player.activeSourceEntry?.canPlayPause == false -> false
                 else -> player.currentMedia?.mediaType != MediaType.RADIO
             }
         }
@@ -50,6 +54,19 @@ data class PlayerData(
     /** False for a radio stream, and for a source in place of the queue that cannot seek. */
     val canSeekContent: Boolean
         get() = externalSource?.canSeek ?: (player.currentMedia?.mediaType != MediaType.RADIO)
+
+    /**
+     * [PlayerMedia.subtitle] with the album year. The year comes from the queue, so it shows only
+     * while the queue and the player report the same item, and only next to an album name.
+     */
+    val subtitleWithYear: String?
+        get() {
+            val media = player.currentMedia ?: return null
+            val year = queueInfo?.currentItem
+                ?.takeIf { it.id == media.queueItemId && !media.album.isNullOrBlank() }
+                ?.let { it.track as? Track }?.album?.year
+            return listOfNotNull(media.subtitle, year).joinToString(" • ").ifEmpty { null }
+        }
 
     fun updateFrom(other: PlayerData): PlayerData {
         return PlayerData(

@@ -6,35 +6,68 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### Changes that need action
 
-- Constructor change: `LocalPlayerConfig` has the new parameter `volume`. It has a default value,
-  so the source stays compatible. Compile again the code that was compiled against 0.2.0.
+- Constructor changes: `LocalPlayerConfig` has the new parameter `volume`, and `SendspinDeps` has
+  `applicationRoles`. Each has a default value, so the source stays compatible. Compile again the
+  code that was compiled against 0.2.0.
 - `SourceDialect` and `SourceConfig.dialect` are removed. The revision of the source role
   follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
   current one. Select the wire from the server version instead of a retry on a refusal: a server
   of aiosendspin 11 or newer that does not allow legacy clients rejects the rc1 shape.
+- `WarningCode` has the new subtype `StreamFormatRejected`. Add a branch for it to each `when`
+  over `WarningCode` that has no `else`.
+- Signature change: `Endpoint.WebRtc.openChannel` takes a `ChannelRequest`. Change the function
+  that you give to `Endpoint.WebRtc` to accept it. To keep the behavior of 0.2.0, ignore the
+  parameter. See [`ChannelRequest`](README.md).
 
 ### Fixes
 
+- High-resolution FLAC no longer stops the player on Android. The decoder takes its input size
+  from the maximum block size in the codec header. Before, a frame of more than 32 KB, usual from
+  88.2 kHz, threw a `BufferOverflowException`.
+- A decoder that throws no longer ends the player. The player drops the chunk, and it ends the
+  stream after 5 failures in a row, like for a decoder that gives no output.
+- A seek and a hold no longer click on Android. The player ramps up the first 10 ms of PCM after a
+  discontinuity, and `AudioTrackSink.pause` waits 50 ms for the fade of the mixer, because the
+  flush that follows cut it.
 - The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
   reconnect sent the burst again, and the player ran dry and stopped.
 - The WebSocket transport sends no Ktor ping any more. Its pong waited behind the same burst, and
   the plugin closed the socket on the late pong. The clock probes are the liveness watchdog.
+- A `pair/abort` from the client carries the `pairing_index` on the spec wires. Sendspin spec
+  1.0.0-rc3 needs it. A server uses it to discard a late abort of an earlier attempt.
 
 ### API
 
+- `ChannelRequest` is the parameter of `Endpoint.WebRtc.openChannel`. Its `stalledAfterMillis`
+  gives how long the previous attempt was active when the liveness watchdog ended it. It is null
+  after any other end, for the first attempt, and after a restart for a new config. Use it to open
+  the next channel on a new peer connection: a channel opened on a peer that stopped carrying data
+  can stall again.
 - `WireVersion.SPEC_1_0_RC2` for Sendspin spec 1.0.0-rc2 (aiosendspin 11 and newer). It sends the
   messages of `SPEC_1_0`, and it obeys the rc2 rules that an rc1 server breaks: the player ignores
   `stream/start` and audio while the connection has no `playback` activity, and it closes the
   connection on a `group_id` that is not 43 base64url characters, or on a `server/hello` name over
   64 bytes or a `languages` list outside 1 to 8 tags of 35 bytes. `WireVersion.isSpec` is true for
   both spec wires.
+- `SPEC_1_0_RC2` also obeys three receiver rules of Sendspin spec 1.0.0-rc3. The player closes the
+  connection on a `stream/start` format that is not in its `supported_formats`. It closes the
+  connection on a FLAC `codec_header` that is not 42 bytes, or whose STREAMINFO does not agree with
+  the format. It closes with `unauthorized` on a `server/activate` role that is not in its
+  `supported_roles`. The other wires do not change.
+- `WarningCode.StreamFormatRejected` reports a refused stream with its format and a
+  `FormatRejection` reason: `NotListed` or `InvalidCodecHeader`. The player connects again after
+  the refusal. A server that keeps the format gets the same refusal on each attempt.
 
 - `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
   PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
 - `estimatedBytesPerSecond` has the new optional parameter `rates`.
+- `SendspinDeps.applicationRoles` adds application-specific role ids, such as
+  `_myapp_display@v1`, to the `supported_roles` of `client/hello`, after the roles of the
+  library. The library sends no support object and no message for them. An id that does not
+  start with `_` or has no version after `@` throws `IllegalArgumentException`.
 
 ### Volume control
 

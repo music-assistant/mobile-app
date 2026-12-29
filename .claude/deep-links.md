@@ -40,25 +40,49 @@ stays on screen applies it once.
 | `library` | `Library(null)` | Selects and resets back stack 0, collapses the players pager, and opens the drawer. The wide layout has no drawer, because its rail shows the sidebar. |
 | `library/<category>` | `Library(mediaType)` | Collapses the players pager, selects and resets back stack 0, and pushes `MainNav.LibraryList(mediaType)`. It does not open the drawer. |
 | `search` | `Search` | Collapses the players pager, selects back stack 1 (`MainNav.Search`) and resets it. |
+| `players` | `Players` | Expands the players pager. |
+| `play?uri=[&player=][&option=]` | `Play` | `HomeScreenViewModel.playDeepLink`. Does not expand the pager. |
+| `room-correction?session_id=` or `?player_id=` | `RoomCorrection` | Opens the link page on top of the main page. Refer to [Room Correction Links](#room-correction-links). |
 
 `MainNavRoot` has two back stacks only, `Landing` and `Search`. The library has no page of its own, because the
 sidebar holds the library categories. `MainNavRoot` gives its `DrawerState` to `AdaptiveNavigationBarLayout`.
-| `players[?player=]` | `Players` | Expands the players pager. `HomeScreenViewModel.selectPlayerByIdOrName` selects the player. |
-| `play?uri=[&player=][&option=]` | `Play` | `HomeScreenViewModel.playDeepLink`. Does not expand the pager. |
+
+Each page route takes an optional `player`. `HomeScreenViewModel.selectDeepLinkPlayer` selects that player. A
+link without `player` keeps the selected player, and it cancels the lookup of an earlier link.
 
 `LIBRARY_ROUTES` in `DeepLinkBus` maps the category names. It is an explicit table, so a change to a UI enum does
 not change a public URL. A known route with an invalid argument (an unknown category, a play link without a media
 URI, an unknown `option`) is ignored, and the app does not go to a different page.
+
+## Room Correction Links
+
+The web app shows a QR code with a `musicassistant://app/room-correction` link. `DeepLinkBus` parses the
+`room-correction` route into `DeepLinkDestination.RoomCorrection`, which holds a
+`RoomCorrectionLink.Session` or a `RoomCorrectionLink.Player` of the `:room-correction` module.
+`session_id` wins over `player_id`, and a link with neither is ignored.
+
+- `MainNavRoot` hands the link to `TopLevelNavRoot`, which pushes `Nav.RoomCorrection` with a
+  `RoomCorrectionDestination.Link`. Room correction needs the full window, so its page is a top level destination and
+  not a `MainNav` entry.
+- `RoomCorrectionLinkScreen` shows what the link opens. `RoomCorrectionLinkViewModel` checks the schema, the
+  connection, the user's scopes (`auth/scopes`) and the player or session. It waits for the player list without a
+  timeout and tells the user when loading is slow.
+- The confirm step replaces the link entry with a `RoomCorrectionDestination.Player`, whose `opening` opens the setup
+  or joins the session. A session that needs no microphone (a result, or a measurement that computes its result)
+  opens the player's page at once, which offers it to continue.
+- While a room correction page or the link screen is on top, `MainNavRoot` is not composed. Those screens take the
+  room correction links themselves with `FollowRoomCorrectionLinks`, and ask first when the link would stop a
+  running measurement. The other links wait until the room correction page closes.
 
 ## Player Lookup
 
 - `findByIdOrName` uses the selectable players only. It compares without case, and an id match wins over a name
   match.
 - `findPlayTarget` also takes `local` (`DeepLinkBus.LOCAL_PLAYER`) for the built-in player, and null for the
-  selected player. The play link and the players link (`selectPlayerByIdOrName`) both use it.
-- The lookup waits up to `DEEP_LINK_PLAYER_TIMEOUT` (10 s) for the player list. A failed play link goes to
-  `deepLinkPlayFailures`, and `MainNavRoot` shows a toast (`deep_link_no_player_selected` or
-  `deep_link_player_not_found`).
+  selected player. The play link and the page links (`selectDeepLinkPlayer`) both use it.
+- The lookup waits up to `PlayLinkRunner.PLAYER_TIMEOUT` (10 s) for the player list. A failed link goes to
+  `deepLinkPlayerFailures`, and `MainNavRoot` shows a toast: `deep_link_player_not_selected` for a page link,
+  and `deep_link_no_player_selected` or `deep_link_player_not_found` for a play link.
 - `PlayLinkRunner` (`data/play/`) holds the lookup and the play step. The deep links and the App Intents use it.
   `PlayerData.linkId` is the reverse of the lookup: "Copy play link" and the App Intents name a player with it.
 - A play request goes through `PlayDispatcher`, like every other `play_media`.
@@ -71,7 +95,7 @@ The iOS App Intents are in `iosApp/iosApp/AppIntents/`. The user reference is `d
 |---|---|---|
 | `PlayMediaIntent` | `AppIntentsHelper.play` | Parses the media value with `DeepLinkBus.parse`, then runs `PlayLinkRunner.play`. |
 | `ControlPlaybackIntent` | `AppIntentsHelper.control` | Finds the player with `PlayLinkRunner.awaitTarget`, then calls `MainDataSource.playerAction`. |
-| `OpenPageIntent` | `KmpHelper.handleDeepLink` | Opens the app and sends `musicassistant://app/<page>` to `DeepLinkBus`. |
+| `OpenPageIntent` | `KmpHelper.handleDeepLink` | Opens the app and sends `musicassistant://app/<page>[?player=<id>]` to `DeepLinkBus`. |
 
 - `PlayerEntity` holds the player id, or `local` for the built-in player. `PlayerQuery.suggestedEntities` waits
   for the session. `entities(for:)` does not wait, so it keeps an unknown id as the name.

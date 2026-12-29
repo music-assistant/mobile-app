@@ -16,6 +16,7 @@ import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.MarkableItem
+import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.server.supportsFavoriteCurrentlyPlaying
 import io.music_assistant.client.data.play.PlayDispatcher
@@ -143,21 +144,24 @@ class ActionsViewModel(
     }
 
     /**
-     * [positions] are the items' `PlayableItem.position` exactly as the server emitted them for this
-     * playlist (providers number from 1 and delete `items[position - 1]`), so the displayed order
-     * or an active filter never affects which item is removed. The server removes them in one
-     * request, from the highest position down.
+     * The server gets the `PlayableItem.position` and the uri of each of the [items] exactly as it
+     * emitted them for this playlist (providers number from 1 and delete `items[position - 1]`), so
+     * the displayed order or an active filter never affects which item is removed. The server
+     * removes them in one request, from the highest position down.
      */
     fun removeFromPlaylist(
         playlistId: String,
-        positions: List<Int>,
+        items: List<PlayableItem>,
         onSuccess: () -> Unit,
     ) {
+        val listed = items.filter { it.position != null }
         viewModelScope.launch {
             apiClient.sendRequest(
                 Request.Playlist.removeTracks(
                     playlistId = playlistId,
-                    positions = positions,
+                    positions = listed.mapNotNull { it.position },
+                    // the server refuses a list that does not have a uri for each position
+                    uris = listed.mapNotNull { it.uri }.takeIf { it.size == listed.size },
                 ),
             ).onSuccess {
                 onSuccess()

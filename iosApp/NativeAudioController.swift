@@ -16,6 +16,8 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     private let bufferLock = NSLock()
     private let kNumberOfBuffers = 5 // More buffers for smoother playback
     private let kBufferSize: UInt32 = 65536 // 64KB per buffer for less stuttering
+    /// Audio to put in one buffer: several packets if they are short (an Opus packet is 20 ms).
+    private let kBufferMillis = 100
     /// True while the queue is fed silence; logs once per run instead of once per buffer.
     private var starved = true
 
@@ -456,9 +458,12 @@ class NativeAudioController: NSObject, PlatformAudioPlayer {
     }
 
     fileprivate func fillBuffer(queue: AudioQueueRef, buffer: AudioQueueBufferRef) {
+        let targetFrames = Int(audioFormat.mSampleRate) * kBufferMillis / 1000
+        let targetBytes = min(targetFrames * Int(audioFormat.mBytesPerFrame), Int(kBufferSize))
+
         // Get next PCM data from buffer
         bufferLock.lock()
-        let pcmData = pcmBuffer.isEmpty ? nil : pcmBuffer.removeFirst()
+        let pcmData = PCMChunker.take(from: &pcmBuffer, limit: targetBytes)
         bufferLock.unlock()
 
         if let data = pcmData {

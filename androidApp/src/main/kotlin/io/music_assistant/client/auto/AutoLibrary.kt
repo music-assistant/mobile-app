@@ -494,11 +494,14 @@ class AutoLibrary(
         }
     }
 
+    // The rows of a list that is cut to the binder budget, so the pages after the cut are not fetched.
     private suspend fun loadTabItems(
         mediaType: MediaType,
         sort: SortOption,
         favoritesOnly: Boolean,
-    ): List<MediaItem>? = loadTabAppItems(mediaType, sort, favoritesOnly)?.map { it.toAutoItem() }
+    ): List<MediaItem>? = loadTabAppItems(mediaType, sort, favoritesOnly) { items ->
+        items.map { it.toAutoItem() }.exceedsBinderBudget()
+    }?.map { it.toAutoItem() }
 
     private fun AppMediaItem.toAutoItem(): MediaItem = toAutoMediaItem(true, defaultIconUri, episodeNumbers)
 
@@ -506,6 +509,7 @@ class AutoLibrary(
         mediaType: MediaType,
         sort: SortOption,
         favoritesOnly: Boolean,
+        isEnough: (List<AppMediaItem>) -> Boolean = { false },
     ): List<AppMediaItem>? {
         val listSort = listSort(mediaType, sort)
         val favorite = favoritesOnly.takeIf { it }
@@ -531,10 +535,14 @@ class AutoLibrary(
             else -> return null
         }
         return request
-            .fetchAllPages { apiClient.sendRequest(it).resultAs<List<ServerMediaItem>>() }
-            ?.let { mediaItemFactory.createList(it) }
-            ?.filter { it.isPlayable && !it.isAiRadioShow }
+            .fetchAllPages(isEnough = { isEnough(it.toCarItems()) }) {
+                apiClient.sendRequest(it).resultAs<List<ServerMediaItem>>()
+            }
+            ?.toCarItems()
     }
+
+    private fun List<ServerMediaItem>.toCarItems(): List<AppMediaItem> =
+        mediaItemFactory.createList(this).filter { it.isPlayable && !it.isAiRadioShow }
 
     /** [sort] in the form of the connected server, or the list default if the server does not offer it. */
     private suspend fun listSort(mediaType: MediaType, sort: SortOption): ListSort =

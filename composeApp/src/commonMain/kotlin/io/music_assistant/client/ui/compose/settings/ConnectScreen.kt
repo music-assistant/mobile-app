@@ -3,7 +3,6 @@ package io.music_assistant.client.ui.compose.settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,11 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Defaults
+import io.music_assistant.client.api.HomeAssistantAddressException
 import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
@@ -65,6 +62,7 @@ import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettings
 import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersList
 import io.music_assistant.client.ui.compose.settings.sections.KnownServers
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
+import io.music_assistant.client.ui.utils.ExperimentalPill
 import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.SessionState
@@ -89,6 +87,7 @@ import musicassistantclient.composeapp.generated.resources.settings_connection_d
 import musicassistantclient.composeapp.generated.resources.settings_connection_experimental
 import musicassistantclient.composeapp.generated.resources.settings_connection_method
 import musicassistantclient.composeapp.generated.resources.settings_connection_webrtc
+import musicassistantclient.composeapp.generated.resources.settings_error_home_assistant_address
 import musicassistantclient.composeapp.generated.resources.settings_exit_app
 import musicassistantclient.composeapp.generated.resources.settings_port
 import musicassistantclient.composeapp.generated.resources.settings_port_home_assistant_hint
@@ -366,7 +365,7 @@ private fun ConnectionMethodTabs(
                         maxItemsInEachRow = 1,
                     ) {
                         Text(stringResource(Res.string.settings_connection_webrtc))
-                        ExperimentalPill()
+                        ExperimentalPill(stringResource(Res.string.settings_connection_experimental))
                     }
                 },
             )
@@ -419,7 +418,10 @@ private fun ConnectionMethodTabs(
             error = error,
             probeGranted = probeGranted,
             locallyBlocked = localNetworkBlocked,
-        )?.toDisplayString() ?: error?.message?.toDisplayString()
+        )?.toDisplayString()
+            ?: (error as? HomeAssistantAddressException)
+                ?.let { Res.string.settings_error_home_assistant_address.toDisplayString() }
+            ?: error?.message?.toDisplayString()
 
         if (errorMessage != null) {
             Text(
@@ -428,26 +430,6 @@ private fun ConnectionMethodTabs(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-    }
-}
-
-@Composable
-private fun ExperimentalPill() {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.primary)
-            .wrapContentWidth(unbounded = true)
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-    ) {
-        Text(
-            text = stringResource(Res.string.settings_connection_experimental),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimary,
-            maxLines = 1,
-            softWrap = false,
-        )
     }
 }
 

@@ -141,6 +141,7 @@ object APICommands {
     // Items
     const val MUSIC_ITEM = "music/item"
     const val MUSIC_ITEM_BY_URI = "music/item_by_uri"
+    const val MUSIC_GET_LIBRARY_ITEM = "music/get_library_item"
     const val MUSIC_VERIFY_ITEM_URI = "music/verify_item_uri"
     const val MUSIC_REFRESH_ITEM = "music/refresh_item"
 
@@ -184,6 +185,34 @@ object APICommands {
     const val CONFIG_PLAYERS_DSP_SAVE = "config/players/dsp/save"
     const val CONFIG_PLAYERS_DSP_APPLY_PRESET = "config/players/dsp/apply_preset"
     const val CONFIG_DSP_PRESETS_GET = "config/dsp_presets/get"
+
+    // Room correction commands
+    const val ROOM_CORRECTION_SESSION_START = "room_correction/session/start"
+    const val ROOM_CORRECTION_SESSION_GET = "room_correction/session/get"
+    const val ROOM_CORRECTION_SESSION_CANCEL = "room_correction/session/cancel"
+    const val ROOM_CORRECTION_SESSION_LEVEL_START = "room_correction/session/level/start"
+    const val ROOM_CORRECTION_SESSION_LEVEL_STOP = "room_correction/session/level/stop"
+    const val ROOM_CORRECTION_SESSION_SET_VOLUME = "room_correction/session/set_volume"
+    const val ROOM_CORRECTION_SESSION_MEASURE = "room_correction/session/measure"
+    const val ROOM_CORRECTION_SESSION_CONTINUE_ANYWAY = "room_correction/session/continue_anyway"
+    const val ROOM_CORRECTION_SESSION_LIST = "room_correction/session/list"
+    const val ROOM_CORRECTION_SESSION_SET_CALIBRATION = "room_correction/session/set_calibration"
+    const val ROOM_CORRECTION_CALIBRATION_ADD = "room_correction/calibration/add"
+    const val ROOM_CORRECTION_CALIBRATION_LIST = "room_correction/calibration/list"
+    const val ROOM_CORRECTION_CALIBRATION_REMOVE = "room_correction/calibration/remove"
+    const val ROOM_CORRECTION_SESSION_MEASURE_AGAIN = "room_correction/session/measure_again"
+    const val ROOM_CORRECTION_SESSION_SKIP_SPOT = "room_correction/session/skip_spot"
+    const val ROOM_CORRECTION_SESSION_FINISH = "room_correction/session/finish"
+    const val ROOM_CORRECTION_SESSION_DISCARD = "room_correction/session/discard"
+    const val ROOM_CORRECTION_SESSION_PREVIEW = "room_correction/session/preview"
+    const val ROOM_CORRECTION_SESSION_DESIGN = "room_correction/session/design"
+    const val ROOM_CORRECTION_PROFILES_SAVE = "room_correction/profiles/save"
+    const val ROOM_CORRECTION_PROFILES_EDIT = "room_correction/profiles/edit"
+    const val ROOM_CORRECTION_PROFILES_LIST = "room_correction/profiles/list"
+    const val ROOM_CORRECTION_PROFILES_RENAME = "room_correction/profiles/rename"
+    const val ROOM_CORRECTION_PROFILES_DELETE = "room_correction/profiles/delete"
+    const val ROOM_CORRECTION_GET = "room_correction/get"
+    const val ROOM_CORRECTION_SET = "room_correction/set"
 
     // Media type kinds
     const val KIND_TRACKS = "tracks"

@@ -104,7 +104,7 @@ internal class NoiseSession(
     private var activities: Set<String> = emptySet()
     private var persistedRoles: List<String> = emptyList()
 
-    /** Pairing activations since the last Noise handshake; `client/pair-init` reports it. */
+    /** Pairing activations since the last Noise handshake; `client/pair-init` and `pair/abort` report it. */
     private var pairingActivations = 0
 
     /**
@@ -421,6 +421,7 @@ internal class NoiseSession(
                 category = secure.matched.category,
                 activities = payload.activities.toSet(),
                 explicitRoles = payload.activeRoles,
+                listedRoles = config.roles.map { it.identifier },
                 persistedRoles = persistedRoles,
                 pairingMethod = payload.pairing?.method,
                 unpairedAccessEnabled = trustStore.unpairedAccessEnabled,
@@ -431,7 +432,8 @@ internal class NoiseSession(
             is ActivationPolicy.Decision.Reject -> reject(decision.goodbyeReason)
             ActivationPolicy.Decision.AbortPairing -> {
                 logger.w { "Rejecting pairing activation: unsupported method" }
-                sendJsonUngated(WireCodec.encode(PairAbortMessage(payload = PairAbortPayload("method_not_supported"))))
+                val abort = PairAbortPayload("method_not_supported", pairingActivations.takeIf { config.wire.isSpec })
+                sendJsonUngated(WireCodec.encode(PairAbortMessage(payload = abort)))
             }
 
             is ActivationPolicy.Decision.Admit -> {

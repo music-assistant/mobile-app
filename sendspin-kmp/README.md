@@ -32,7 +32,10 @@ The module does not do this work:
 - **No control plane.** Play, pause, seek, and queue commands go over the control API of the
   server, in the application. The module sends `player@v1` and `source@v1` messages only.
 - **No WebRTC.** For a data-channel connection the application supplies
-  `Endpoint.WebRtc(openChannel)`, and the module calls it once per attempt.
+  `Endpoint.WebRtc(openChannel)`, and the module calls it once per attempt. The call gets a
+  `ChannelRequest`. Its `stalledAfterMillis` gives how long the previous attempt was active
+  when the server stopped answering, so the application can open the next channel on a new
+  peer. It is null after any other end and after a restart for a new config.
 - **No iOS audio.** `AudioSink` and `DecoderFactory` are ports. The module includes Android
   implementations of them, see [Android ports](#android-ports). An iOS application implements
   them itself.
@@ -241,7 +244,9 @@ Clients should keep the same `Endpoint` instance while the endpoint did not chan
 | `VolumeControl` | Optional, in `LocalPlayerConfig.volume`. The output level that the server may set. |
 
 `SendspinDeps` also takes the application's `HttpClient`, an `online` flow, an `approvePairing`
-call, the audio dispatcher, the `DeviceInfo` for `client/hello`, and an optional clock.
+call, the audio dispatcher, the `DeviceInfo` for `client/hello`, and an optional clock. Its
+optional `applicationRoles` adds application-specific role ids (`_name@version`) to the
+`supported_roles` of `client/hello`. The library only advertises them.
 
 A decoder can be a **pass-through**: it returns `outputCodec != PCM`, and the sink decodes the
 bytes itself. iOS works this way. The scheduler then treats the bytes as opaque. It cannot trim,
@@ -476,7 +481,9 @@ way:
   in `Endpoint.WebSocket` is the Music Assistant access token. Over Remote Access, the
   application opens a data channel on its WebRTC peer connection.
 - **Device info.** The application reports the product name "Mobile Application", the
-  manufacturer "Music Assistant", and the application version.
+  manufacturer "Music Assistant", and the application version. It also advertises the
+  application role `_ma_builtin_client@v1`, by which the server recognizes it as one of Music
+  Assistant's own players.
 - **Pairing.** `approvePairing` sends the token in the `sendspin/pair_web_player` command over
   the API connection of the application.
 - **Encryption.** The encrypted protocol needs Music Assistant schema 45 or newer. For a server
@@ -495,4 +502,10 @@ version, so the application reads it from the Music Assistant API. The two spec 
 same messages. On `SPEC_1_0_RC2` the player also obeys the rc2 rules that an rc1 server breaks:
 it plays only while the connection declares the `playback` activity, and it closes the
 connection on a `group_id` that is not 43 base64url characters or on a `server/hello` outside
-its caps.
+its caps. It also obeys three receiver rules of spec 1.0.0-rc3, because an rc2 server already
+obeys them as a sender. It closes the connection on a `stream/start` format that is not in its
+`supported_formats`. Formats match on codec, channels and sample rate, and on bit depth for PCM
+and FLAC. It closes the connection on a FLAC `codec_header` that is not 42 bytes, or whose
+STREAMINFO does not agree with the format. For both stream cases, the player emits
+`PlayerEvent.Warning` with `WarningCode.StreamFormatRejected`. It closes with `unauthorized` on a `server/activate`
+role that is not in its `supported_roles`.

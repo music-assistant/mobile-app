@@ -16,10 +16,12 @@ import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
+import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.testPlaylist
 import io.music_assistant.client.data.model.client.testTrack
 import io.music_assistant.client.data.model.server.GrantedScopes
+import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
@@ -27,6 +29,7 @@ import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
 import io.music_assistant.client.data.repository.LibrarySortRepository
 import io.music_assistant.client.data.repository.LyricsRepository
+import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.settings.SettingsRepository
@@ -37,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -48,12 +52,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * From server 2.11 the server sorts the track listing of an album or a playlist, and a play request
- * of the page sends the same sort, so the queue plays the order that the page shows.
+ * of the page sends the same sort, so the queue plays the order that the page shows. The listing
+ * loads again when the server announces a change of the playlist.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelTrackSortTest {
@@ -70,7 +76,11 @@ class ItemDetailsViewModelTrackSortTest {
             {"field":"duration","supports_direction":true,"default_direction":"asc","label_key":"duration"}
         ]"""
 
-        val playlist = testPlaylist().copy(itemId = "1", uri = "library://playlist/1")
+        val playlist = testPlaylist().copy(
+            itemId = "1",
+            uri = "library://playlist/1",
+            providerMappings = listOf(ProviderMapping("1", "builtin", "builtin")),
+        )
 
         // Not in position or name order, so a client-side sort would change it.
         val tracks = listOf(
@@ -100,7 +110,11 @@ class ItemDetailsViewModelTrackSortTest {
         fun playRequests() = client.sent.filter { it.command == APICommands.PLAYER_QUEUES_PLAY_MEDIA }
     }
 
-    private fun TestScope.setup(schemaVersion: Int, settings: SettingsRepository = settings()): Setup {
+    private fun TestScope.setup(
+        schemaVersion: Int,
+        settings: SettingsRepository = settings(),
+        playlist: Playlist = Companion.playlist,
+    ): Setup {
         val client = FakeItemDetailsServiceClient(schemaVersion, PLAYLIST_OPTIONS)
         val repository = RecordingItemDetailsMediaItemRepository(playlist, tracks)
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -238,6 +252,57 @@ class ItemDetailsViewModelTrackSortTest {
 
         assertNull(setup.playRequests().single().arg("sort_field"))
     }
+
+    @Test
+    fun aPlaylistUpdateLoadsTheTracksAgainAndKeepsTheListOnScreen() = runTest {
+        val setup = setup(SERVER_2_11_SCHEMA)
+        setup.viewModel.visibleIds()
+        var blanked = false
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            setup.viewModel.state.collect { if (it.playableItemsState !is DataState.Data) blanked = true }
+        }
+
+        setup.repository.subItems = listOf(track("c", position = 0))
+        repeat(3) { setup.repository.publishLocalChange(updated(playlist)) }
+        settle()
+
+        setup.viewModel.state.first { state -> state.playableItemsState.dataOrNull?.map { it.itemId } == listOf("c") }
+        assertFalse(blanked)
+        setup.viewModel.onPlayableItemsQueryChanged("no such track")
+        val filtered = setup.viewModel.state.first { it.playableItemsState.dataOrNull?.isEmpty() == true }
+        assertEquals(listOf("c"), filtered.listedPlayableItems?.map { it.itemId })
+        assertEquals(2, setup.trackRequests().size)
+    }
+
+    @Test
+    fun aFailedReloadKeepsTheTracks() = runTest {
+        val setup = setup(SERVER_2_11_SCHEMA)
+        setup.viewModel.visibleIds()
+
+        setup.repository.subItems = null
+        setup.repository.publishLocalChange(updated(playlist))
+        settle()
+
+        assertEquals(2, setup.trackRequests().size)
+        assertEquals(listOf("b", "c", "a"), setup.viewModel.visibleIds())
+    }
+
+    @Test
+    fun anUpdateOfAnotherOrADynamicPlaylistLoadsNothing() = runTest {
+        val other = playlist.copy(itemId = "2", providerMappings = listOf(ProviderMapping("2", "builtin", "builtin")))
+        val setup = setup(SERVER_2_11_SCHEMA)
+        setup.repository.publishLocalChange(updated(other))
+        settle()
+        assertEquals(1, setup.trackRequests().size)
+
+        val dynamic = playlist.copy(isDynamic = true)
+        val dynamicSetup = setup(SERVER_2_11_SCHEMA, playlist = dynamic)
+        dynamicSetup.repository.publishLocalChange(updated(dynamic))
+        settle()
+        assertEquals(1, dynamicSetup.trackRequests().size)
+    }
+
+    private fun updated(item: Playlist) = MediaItemChange.Updated(item, carriesFavorite = false)
 
     private fun playerData() = PlayerData(
         player = Player(

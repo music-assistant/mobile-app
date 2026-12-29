@@ -95,6 +95,7 @@ import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderP
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.fadingEdges
+import io.music_assistant.client.ui.utils.formatDecimal
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
 import io.music_assistant.sendspin.api.PlayerState
@@ -527,7 +528,7 @@ fun FullPlayerItem(
                     // RenderThread's native stack (SIGSEGV in HWUI prepareTree) — no-subtitle radios
                     // hit this. The empty Text still reserves one line; it just doesn't scroll.
                     // Chapter mode uses the active chapter name as the subtitle.
-                    val subtitle = currentChapter?.displayName ?: currentMedia?.subtitle
+                    val subtitle = currentChapter?.displayName ?: item.subtitleWithYear
                     Text(
                         modifier = Modifier.fillMaxWidth()
                             .then(onSubtitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)

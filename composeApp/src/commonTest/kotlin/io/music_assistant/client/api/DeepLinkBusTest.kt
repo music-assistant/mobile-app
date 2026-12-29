@@ -1,6 +1,8 @@
 package io.music_assistant.client.api
 
+import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +45,30 @@ class DeepLinkBusTest {
     fun blankPlayerMeansNoSelection() {
         assertEquals(DeepLinkDestination.Players(), parse("musicassistant://app/players?player=%20"))
         assertEquals(DeepLinkDestination.Players(), parse("musicassistant://app/players?player="))
+    }
+
+    @Test
+    fun pageLinksCarryPlayer() {
+        assertEquals(DeepLinkDestination.Home("Bar"), parse("musicassistant://app/home?player=Bar"))
+        assertEquals(DeepLinkDestination.Home("Bar"), parse("https://www.music-assistant.io/app?player=Bar"))
+        assertEquals(DeepLinkDestination.Library(null, "Bar"), parse("musicassistant://app/library?player=Bar"))
+        assertEquals(
+            DeepLinkDestination.Library(MediaType.ALBUM, "Living Room"),
+            parse("musicassistant://app/library/albums?player=Living%20Room"),
+        )
+        assertEquals(DeepLinkDestination.Search("local"), parse("musicassistant://app/search?player=local"))
+    }
+
+    @Test
+    fun pageLinksWithoutPlayerSelectNothing() {
+        assertEquals(DeepLinkDestination.Home(), parse("musicassistant://app/home"))
+        assertEquals(DeepLinkDestination.Library(MediaType.ALBUM), parse("musicassistant://app/library/albums"))
+        assertEquals(DeepLinkDestination.Search(), parse("musicassistant://app/search?player="))
+    }
+
+    @Test
+    fun unknownLibraryCategoryIsIgnoredWithPlayer() {
+        assertNull(parse("musicassistant://app/library/unknown?player=Bar"))
     }
 
     @Test
@@ -115,5 +141,26 @@ class DeepLinkBusTest {
         assertTrue(DeepLinkBus.isAppLink("https://www.music-assistant.io/app/play?uri=library://radio/1&option=bogus"))
         assertFalse(DeepLinkBus.isAppLink("library://radio/12"))
         assertFalse(DeepLinkBus.isAppLink("musicassistant://auth/callback?code=x"))
+    }
+
+    @Test
+    fun roomCorrectionSessionWinsOverPlayer() {
+        assertEquals(
+            DeepLinkDestination.RoomCorrection(RoomCorrectionLink.Session("abc")),
+            parse("musicassistant://app/room-correction?session_id=abc&player_id=media_player.bar"),
+        )
+    }
+
+    @Test
+    fun roomCorrectionPlayerWithoutSession() {
+        assertEquals(
+            DeepLinkDestination.RoomCorrection(RoomCorrectionLink.Player("media_player.bar")),
+            parse("https://www.music-assistant.io/app/room-correction?player_id=media_player.bar&session_id=%20"),
+        )
+    }
+
+    @Test
+    fun roomCorrectionWithoutIdsIsIgnored() {
+        assertNull(parse("musicassistant://app/room-correction?source=MIC"))
     }
 }

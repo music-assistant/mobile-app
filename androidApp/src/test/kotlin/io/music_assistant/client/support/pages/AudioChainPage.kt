@@ -7,11 +7,11 @@ import io.music_assistant.client.data.model.client.items.description
 import io.music_assistant.client.data.model.server.AudioFormat
 import io.music_assistant.client.support.get
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.quality_dialog_title
+import musicassistantclient.composeapp.generated.resources.quality_dialog_pipeline_title
 
 class AudioChainPage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) {
     override fun assert() {
-        composeTestRule.onNodeWithText(Res.string.quality_dialog_title.get()).assertIsDisplayed()
+        composeTestRule.onNodeWithText(Res.string.quality_dialog_pipeline_title.get()).assertIsDisplayed()
     }
 
     fun assertInputProvider(name: String): AudioChainPage {

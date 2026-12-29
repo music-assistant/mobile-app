@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -117,6 +118,7 @@ import io.music_assistant.client.ui.compose.nav.transitionSpec
 import io.music_assistant.client.ui.compose.party.PartyInviteSheet
 import io.music_assistant.client.ui.compose.party.PartyViewModel
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
@@ -137,6 +139,7 @@ import musicassistantclient.composeapp.generated.resources.app_name
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
 import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
+import musicassistantclient.composeapp.generated.resources.deep_link_player_not_selected
 import musicassistantclient.composeapp.generated.resources.media_action_next
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_explore
@@ -172,6 +175,7 @@ fun MainNavigationRoot(
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
     goToSettings: () -> Unit,
+    goToRoomCorrection: (RoomCorrectionDestination) -> Unit,
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -245,9 +249,12 @@ fun MainNavigationRoot(
         val authenticated = (connectionState as? SessionState.Connected)
             ?.dataConnectionState is DataConnectionState.Authenticated
         if (!authenticated) return@LaunchedEffect
+        // Selects in the ViewModel scope: consume() below restarts this effect, which would cancel
+        // the lookup. Play selects its player itself.
+        if (dest !is DeepLinkDestination.Play) homeScreenViewModel.selectDeepLinkPlayer(dest)
         when (dest) {
             // A page link collapses the expanded player, which would otherwise cover the page.
-            DeepLinkDestination.Home -> {
+            is DeepLinkDestination.Home -> {
                 playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
@@ -263,7 +270,7 @@ fun MainNavigationRoot(
                     ?: run { if (!isWide) drawerState.open() }
             }
 
-            DeepLinkDestination.Search -> {
+            is DeepLinkDestination.Search -> {
                 playerExpanded = false
                 multiBackStack.currentBackStack = 1
                 multiBackStack.resetCurrentBackStack()
@@ -272,15 +279,13 @@ fun MainNavigationRoot(
             is DeepLinkDestination.Players -> {
                 // Expand the now-playing layout over the current tab (the
                 // FloatingBar is global, so no tab switch needed). The pager
-                // renders its own empty state if no player is present. A named
-                // player is selected in the ViewModel scope: consume() below
-                // restarts this effect, which would cancel the lookup.
+                // renders its own empty state if no player is present.
                 playerExpanded = true
-                dest.playerIdOrName?.let(homeScreenViewModel::selectPlayerByIdOrName)
             }
 
             // Plays without expanding: the link is often fired from automation, not by a viewer.
             is DeepLinkDestination.Play -> homeScreenViewModel.playDeepLink(dest)
+            is DeepLinkDestination.RoomCorrection -> goToRoomCorrection(RoomCorrectionDestination.Link(dest.link))
         }
         deepLinkBus.consume(dest)
     }
@@ -292,6 +297,11 @@ fun MainNavigationRoot(
     // a collapsed top bar.
     val homeScreenState = remember { mutableStateOf<HomeScreenState?>(null) }
     val searchScreenState = remember { mutableStateOf<SearchScreenState?>(null) }
+
+    // True until the search input handles its initial focus, once for each visit to the Search page. It is
+    // held here because a rotation can swap the navigation layout, which composes the screen again.
+    val searchOnTop = backStacks[multiBackStack.currentBackStack].lastOrNull() == MainNav.Search
+    val searchAutoFocus = rememberSaveable(searchOnTop) { mutableStateOf(true) }
 
     val viewingRemote = data?.selectedPlayer?.isLocal == false
     val observingRemote by rememberUpdatedState(viewingRemote)
@@ -320,9 +330,15 @@ fun MainNavigationRoot(
     }
 
     LaunchedEffect(homeScreenViewModel) {
-        homeScreenViewModel.deepLinkPlayFailures.collect { link ->
+        homeScreenViewModel.deepLinkPlayerFailures.collect { link ->
             val text = link.playerIdOrName
-                ?.let { getString(Res.string.deep_link_player_not_found, it) }
+                ?.let {
+                    val message = when (link) {
+                        is DeepLinkDestination.Play -> Res.string.deep_link_player_not_found
+                        else -> Res.string.deep_link_player_not_selected
+                    }
+                    getString(message, it)
+                }
                 ?: getString(Res.string.deep_link_no_player_selected)
             toastState.showToast(text, ToastDuration.LONG)
         }
@@ -544,6 +560,9 @@ fun MainNavigationRoot(
                                         },
                                         onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
                                         onGroupPlayer = { playerSheet = PlayerSheetStart.Group(it) },
+                                        onOpenRoomCorrection = { playerId, playerName ->
+                                            goToRoomCorrection(RoomCorrectionDestination.Player(playerId, playerName))
+                                        },
                                     )
                                 },
                             )
@@ -563,6 +582,7 @@ fun MainNavigationRoot(
                         providerViewModel,
                         homeScreenState,
                         searchScreenState,
+                        searchAutoFocus,
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
@@ -701,6 +721,7 @@ private fun mainNavEntryProvider(
     providerViewModel: ProviderViewModel,
     homeScreenState: MutableState<HomeScreenState?>,
     searchScreenState: MutableState<SearchScreenState?>,
+    searchAutoFocus: MutableState<Boolean>,
     goToSettings: () -> Unit,
     onEditingRowsChanged: (Boolean) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
@@ -941,6 +962,8 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 providerViewModel = providerViewModel,
                 state = screenState,
+                autoFocus = searchAutoFocus.value,
+                onAutoFocusHandled = { searchAutoFocus.value = false },
                 pendingSearch = pendingSearch,
                 onSearchConsumed = { pendingSearch = null },
             )

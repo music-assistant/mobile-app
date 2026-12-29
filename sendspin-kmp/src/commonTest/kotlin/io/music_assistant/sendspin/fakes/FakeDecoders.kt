@@ -5,10 +5,11 @@ import io.music_assistant.sendspin.api.AudioDecoder
 import io.music_assistant.sendspin.api.AudioFormatSpec
 import io.music_assistant.sendspin.api.DecoderFactory
 
-/** Pass-through decoders: chunk bytes are the PCM. [failing] codecs return empty output. */
+/** Pass-through decoders: chunk bytes are the PCM. [failing] codecs return empty output, [throwing] ones throw. */
 class FakeDecoderFactory(
     private val supported: Set<AudioCodec> = setOf(AudioCodec.PCM, AudioCodec.FLAC),
     var failing: Boolean = false,
+    var throwing: Boolean = false,
 ) : DecoderFactory {
     val created = mutableListOf<FakeDecoder>()
 
@@ -35,6 +36,7 @@ class FakeDecoderFactory(
 
         override fun decode(input: ByteArray, offset: Int, length: Int): ByteArray {
             decodes++
+            check(!throwing) { "decoder rejects the chunk" }
             return if (failing) ByteArray(0) else input.copyOfRange(offset, offset + length)
         }
 
