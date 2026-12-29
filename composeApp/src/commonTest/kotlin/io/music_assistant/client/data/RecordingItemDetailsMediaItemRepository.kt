@@ -11,14 +11,14 @@ import io.music_assistant.client.data.repository.SearchResultData
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
-/** Answers [item] for every item request and [subItems] for every list request. */
+/** Answers [item] for every item request and [subItems] for every list request; null is a failed load. */
 class RecordingItemDetailsMediaItemRepository(
     private val item: AppMediaItem,
-    private val subItems: List<AppMediaItem> = emptyList(),
+    var subItems: List<AppMediaItem>? = emptyList(),
 ) : MediaItemRepository {
     val requests = mutableListOf<Request>()
 
-    private val _itemChanges = MutableSharedFlow<MediaItemChange>()
+    private val _itemChanges = MutableSharedFlow<MediaItemChange>(extraBufferCapacity = 16)
     override val itemChanges = _itemChanges.asSharedFlow()
 
     override suspend fun fetchMediaItems(

@@ -13,6 +13,7 @@ import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import co.touchlab.kermit.Logger
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.MonotonicClock
@@ -126,6 +127,9 @@ public class AudioTrackSink(
         private val head = SteppedHeadTracker(format.sampleRate)
         private val interruption = SinkInterruption()
 
+        /** Audio thread only: the track got audio since the last flush. */
+        private var hasAudio = false
+
         override val events: Flow<SinkEvent> = sinkEvents
         override val latencyMicros: Long? = null
 
@@ -213,12 +217,17 @@ public class AudioTrackSink(
 
                 // A stopped or paused track accepts nothing; the contract has no zero.
                 written == 0 -> -1
-                else -> written
+                else -> written.also { hasAudio = true }
             }
         }
 
+        /**
+         * The mixer fades a paused track out over its next period, and a flush before that cuts the
+         * wave where it is, which clicks. The scheduler flushes after each pause, so wait here.
+         */
         override fun pause() {
             runCatching { track.pause() }
+            if (hasAudio) SystemClock.sleep(FADE_OUT_MS)
         }
 
         override fun resume() {
@@ -227,6 +236,7 @@ public class AudioTrackSink(
 
         override fun flush() {
             runCatching { track.flush() }
+            hasAudio = false
             frames.reset()
             head.reset()
         }
@@ -272,6 +282,9 @@ public class AudioTrackSink(
         const val BUFFER_MULTIPLIER = 4
         const val FOCUS_RELEASE_GRACE_MS = 1_000L
         const val DUCK_GAIN = 0.2f
+
+        /** Covers the mixer period in progress and the one that fades, also on a deep-buffer output. */
+        const val FADE_OUT_MS = 50L
         val MEDIA_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)

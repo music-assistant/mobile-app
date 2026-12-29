@@ -38,6 +38,9 @@
 		C8OA00022F1B000000000004 /* LocalNetworkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8OA00012F1B000000000003 /* LocalNetworkProbe.swift */; };
 		C8OA00022F1B000000000006 /* MassServiceBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8OA00012F1B000000000005 /* MassServiceBrowser.swift */; };
 		C8SI00012F1B000000000001 /* SiriIntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8SI00022F1B000000000001 /* SiriIntentHandler.swift */; };
+		C8AI00012F1D000000000001 /* AppIntentsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8AI00022F1D000000000001 /* AppIntentsBridge.swift */; };
+		C8AI00012F1D000000000002 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8AI00022F1D000000000002 /* PlaybackIntents.swift */; };
+		C8AI00012F1D000000000003 /* MusicAssistantShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8AI00022F1D000000000003 /* MusicAssistantShortcuts.swift */; };
 		D8CP1001F1A000000000001 /* CarPlayNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CP0001F1A000000000001 /* CarPlayNavigationCoordinator.swift */; };
 		D8CP1002F1A000000000002 /* CarPlayNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8CP0001F1A000000000001 /* CarPlayNavigationCoordinator.swift */; };
 		E8RCH0012F1A000000000001 /* RemoteCommandHandlerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8RCH0002F1A000000000002 /* RemoteCommandHandlerStore.swift */; };
@@ -71,6 +74,9 @@
 		C8OA00012F1B000000000003 /* LocalNetworkProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalNetworkProbe.swift; sourceTree = "<group>"; };
 		C8OA00012F1B000000000005 /* MassServiceBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MassServiceBrowser.swift; sourceTree = "<group>"; };
 		C8SI00022F1B000000000001 /* SiriIntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntentHandler.swift; sourceTree = "<group>"; };
+		C8AI00022F1D000000000001 /* AppIntentsBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntentsBridge.swift; sourceTree = "<group>"; };
+		C8AI00022F1D000000000002 /* PlaybackIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
+		C8AI00022F1D000000000003 /* MusicAssistantShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicAssistantShortcuts.swift; sourceTree = "<group>"; };
 		D8CP0001F1A000000000001 /* CarPlayNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayNavigationCoordinator.swift; sourceTree = "<group>"; };
 		E184B96B79725950AACD5BE7 /* NowPlayingInfoStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingInfoStore.swift; sourceTree = "<group>"; };
 		E9ART002000000000000001 /* NativeArtworkPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeArtworkPresentation.swift; sourceTree = "<group>"; };
@@ -170,6 +176,7 @@
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 				C8CP00052F1A000000000003 /* CarPlay */,
+				C8AI00032F1D000000000001 /* AppIntents */,
 				C8AV00022F2C000000000002 /* AppIntentVocabulary.plist */,
 			);
 			path = iosApp;
@@ -201,6 +208,16 @@
 				C8SI00022F1B000000000001 /* SiriIntentHandler.swift */,
 			);
 			path = CarPlay;
+			sourceTree = "<group>";
+		};
+		C8AI00032F1D000000000001 /* AppIntents */ = {
+			isa = PBXGroup;
+			children = (
+				C8AI00022F1D000000000001 /* AppIntentsBridge.swift */,
+				C8AI00022F1D000000000002 /* PlaybackIntents.swift */,
+				C8AI00022F1D000000000003 /* MusicAssistantShortcuts.swift */,
+			);
+			path = AppIntents;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -368,6 +385,9 @@
 				C8CP00012F1A000000000001 /* CarPlaySceneDelegate.swift in Sources */,
 				C8CP00022F1A000000000002 /* CarPlayContentManager.swift in Sources */,
 				C8SI00012F1B000000000001 /* SiriIntentHandler.swift in Sources */,
+				C8AI00012F1D000000000001 /* AppIntentsBridge.swift in Sources */,
+				C8AI00012F1D000000000002 /* PlaybackIntents.swift in Sources */,
+				C8AI00012F1D000000000003 /* MusicAssistantShortcuts.swift in Sources */,
 				06FCDF5F9AC6BE4A12AA70C9 /* NowPlayingInfoStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

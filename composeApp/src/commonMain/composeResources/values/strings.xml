@@ -64,6 +64,7 @@
   <string name="action_transcript">Transcript</string>
   <string name="action_unfavorite">Unfavorite</string>
   <string name="action_view_all">View all</string>
+  <string name="add_bookmark">Add bookmark</string>
   <string name="add_by_url_name_label">Name</string>
   <string name="add_by_url_radio_title">Add radio by URL</string>
   <string name="add_by_url_track_title">Add track by URL</string>
@@ -140,6 +141,26 @@
   <string name="artist_type_narrators">Narrators</string>
   <string name="auth_authenticating">Authenticating…</string>
   <string name="auth_authorize_ha">Authorize with Home Assistant</string>
+  <string name="auth_error_home_assistant_link_refused">This Home Assistant account can not be linked to the Music Assistant account with the same username. Please ask an administrator.</string>
+  <string name="auth_error_https_external_url_required">This sign-in only returns to an https address. An administrator has to set an External URL that starts with https in the web server settings.</string>
+  <string name="auth_error_id_token_invalid">The answer of the identity provider could not be verified. An administrator finds the reason in the Music Assistant log.</string>
+  <string name="auth_error_idp_iss_mismatch">The sign-in came back from another identity provider than it was started with. Please sign in again.</string>
+  <string name="auth_error_idp_misconfigured">The identity provider can no longer be used the way it is set up. An administrator finds the reason in the Music Assistant log.</string>
+  <string name="auth_error_idp_refused">The sign-in was cancelled or refused at the identity provider.</string>
+  <string name="auth_error_idp_unreachable">The identity provider is not available right now. Please try again later.</string>
+  <string name="auth_error_login_admin_not_linked">An administrator account has your email address, and this sign-in is not linked to it yet. Sign in another way, for example with your password, and link this sign-in in your profile or in the settings of this sign-in method.</string>
+  <string name="auth_error_login_email_linked_elsewhere">The Music Assistant account with your email address already belongs to another account at this sign-in service. Sign out there and sign in with that one, or ask an administrator.</string>
+  <string name="auth_error_login_identity_linked_elsewhere">This sign-in is already linked to another user.</string>
+  <string name="auth_error_login_no_account">No Music Assistant account belongs to this sign-in. Please ask an administrator. To use another account, sign out at the identity provider first.</string>
+  <string name="auth_error_login_role_unavailable">No account could be created the way this sign-in method is set up. An administrator finds the reason in the Music Assistant log.</string>
+  <string name="auth_error_other_server">This sign-in was started on another server. Please sign in again.</string>
+  <string name="auth_error_rate_limited">Too many sign-in attempts right now. Please try again later.</string>
+  <string name="auth_error_self_registration_disabled">Self-registration is disabled. Please contact an administrator.</string>
+  <string name="auth_error_sign_in_expired">This sign-in has expired or was already used. Please sign in again.</string>
+  <string name="auth_error_sign_in_failed">The sign-in failed. Please try again.</string>
+  <string name="auth_error_token_exchange_failed">The identity provider did not accept the sign-in of Music Assistant. An administrator finds the reason in the Music Assistant log.</string>
+  <string name="auth_error_user_account_disabled">This user account is disabled.</string>
+  <string name="auth_error_userinfo_failed">The identity provider did not give the profile of the user. An administrator finds the reason in the Music Assistant log.</string>
   <string name="auth_hide_password">Hide password</string>
   <string name="auth_hide_token">Hide token</string>
   <string name="auth_loading_providers">Loading authentication providers…</string>
@@ -150,6 +171,8 @@
   <string name="auth_retry_providers">Retry Loading Providers</string>
   <string name="auth_show_password">Show password</string>
   <string name="auth_show_token">Show token</string>
+  <string name="auth_sign_in_with">Sign in with %1$s</string>
+  <string name="auth_sign_in_with_password_or_token">Sign in with a password or token</string>
   <string name="auth_title">Authentication</string>
   <string name="auth_token">Access token</string>
   <string name="auth_token_hint">Create a long-lived token on your profile page in the web interface.</string>
@@ -162,6 +185,8 @@
   <string name="background_usage_dialog_title">Local playback may stop</string>
   <string name="banner_no_network">No network available</string>
   <string name="banner_reconnecting">Reconnecting… (attempt %1$d)</string>
+  <string name="bookmark_name">Name</string>
+  <string name="bookmarks">Bookmarks</string>
   <string name="bound_player_joined_to">%1$s is joined to %2$s\n(tap to view)</string>
   <string name="bound_player_part_of_group">%1$s is part of group %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with">%1$s is playing with %2$s\n(tap to view)</string>
@@ -228,7 +253,6 @@
   <string name="cd_sort_direction">Sort direction</string>
   <string name="cd_toggle_hide_played_episodes">Hide played episodes</string>
   <string name="cd_toggle_queue">Toggle Queue</string>
-  <string name="library_collection">Collection</string>
   <string name="cd_toggle_series_grouping">Group series</string>
   <string name="cd_toggle_view_mode">Toggle view mode</string>
   <string name="cd_transcript">Transcript</string>
@@ -238,6 +262,8 @@
   <string name="cd_unmute">Unmute</string>
   <string name="cd_view_all">View all %1$s</string>
   <string name="cd_vinyl_record">Vinyl Record</string>
+  <string name="chapter_filter_all">All</string>
+  <string name="chapters_and_bookmarks">Chapters &amp; bookmarks</string>
   <string name="clickctx_album">Album</string>
   <string name="clickctx_artist">Artist</string>
   <string name="clickctx_browse">Browse</string>
@@ -268,8 +294,11 @@
   <string name="connection_lost">Disconnected — reconnecting…</string>
   <string name="deep_link_no_player_selected">No player is selected, so the link played nothing</string>
   <string name="deep_link_player_not_found">Player %1$s not found, so the link played nothing</string>
+  <string name="deep_link_player_not_selected">Player %1$s not found, so the selected player did not change</string>
   <string name="default_click_dialog_save">Save</string>
   <string name="default_click_dialog_title">Default click action</string>
+  <string name="delete_bookmark">Delete bookmark</string>
+  <string name="delete_bookmark_confirm">Delete the bookmark "%1$s"?</string>
   <string name="device_audio_blocked_local_playing">Stop playback on this device first</string>
   <string name="device_audio_end_connection_lost">The audio connection to the server dropped. The device audio share stopped.</string>
   <string name="device_audio_end_refused">The server did not accept this device as an audio input. Update the Music Assistant server.</string>
@@ -305,9 +334,12 @@
   <string name="discover_edit_rows">Edit rows</string>
   <string name="discover_save_rows">Save rows</string>
   <string name="discover_shortcuts">Shortcuts</string>
+  <string name="dsp_applying">Applying…</string>
+  <string name="dsp_edit_in_web">Edit in the web interface</string>
   <string name="dsp_enable">Enable DSP</string>
   <string name="dsp_error">Failed to load DSP configuration</string>
   <string name="dsp_presets">Presets</string>
+  <string name="dsp_save_failed">Could not save the change.</string>
   <string name="dsp_title">DSP settings</string>
   <string name="episode_number">E%1$d</string>
   <string name="episode_number_season">S%1$d E%2$d</string>
@@ -386,6 +418,7 @@
   <string name="kind_podcast_episode">Podcast episodes</string>
   <string name="kind_radio">Radio stations</string>
   <string name="kind_track">Tracks</string>
+  <string name="library_collection">Collection</string>
   <string name="library_customize">Customize</string>
   <string name="library_empty">No items found</string>
   <string name="library_error">Error loading data</string>
@@ -413,15 +446,6 @@
   <string name="media_type_artists">Artists</string>
   <string name="media_type_audiobooks">Audiobooks</string>
   <string name="media_type_chapters">Chapters</string>
-  <string name="bookmarks">Bookmarks</string>
-  <string name="chapters_and_bookmarks">Chapters &amp; bookmarks</string>
-  <string name="chapter_filter_all">All</string>
-  <string name="add_bookmark">Add bookmark</string>
-  <string name="rename_bookmark">Rename bookmark</string>
-  <string name="delete_bookmark">Delete bookmark</string>
-  <string name="delete_bookmark_confirm">Delete the bookmark "%1$s"?</string>
-  <string name="bookmark_name">Name</string>
-  <string name="play_from_position">Play from %1$s</string>
   <string name="media_type_episodes">Episodes</string>
   <string name="media_type_genres">Genres</string>
   <string name="media_type_playlists">Playlists</string>
@@ -451,6 +475,7 @@
   <string name="party_scan_to_join">Scan the QR code to join the party!</string>
   <string name="party_settings">Party settings</string>
   <string name="party_settings_error">Could not load the party settings.</string>
+  <string name="play_from_position">Play from %1$s</string>
   <string name="playback_speed_dialog_title">Playback speed</string>
   <string name="player_autoplay">Autoplay</string>
   <string name="player_crossfade">Crossfade</string>
@@ -477,6 +502,7 @@
   <string name="players_nothing">Nothing playing</string>
   <string name="players_remote_volume_hint">Volume buttons only work for the local player</string>
   <string name="players_select_source">Select source</string>
+  <string name="players_show_all">Show all players</string>
   <string name="players_show_filtered">Show filtered players</string>
   <string name="players_show_grouped">Show grouped players</string>
   <string name="players_swipe_hint">Swipe left or right to switch between players</string>
@@ -514,6 +540,7 @@
   <string name="quality_dialog_input">Input</string>
   <string name="quality_dialog_open_origin">Open %1$s</string>
   <string name="quality_dialog_output">Output</string>
+  <string name="quality_dialog_pipeline_title">Audio pipeline</string>
   <string name="quality_dialog_played_from">Playing from %1$s</string>
   <string name="quality_dialog_title">Audio chain</string>
   <string name="queue_autoplay_disable">Disable Autoplay</string>
@@ -546,6 +573,11 @@
   <string name="reconnect_dialog_message">Connection to server lost, trying to reconnect</string>
   <string name="reconnect_dialog_stop">Stop trying</string>
   <string name="refresh">Refresh</string>
+  <string name="rename_bookmark">Rename bookmark</string>
+  <string name="room_correction_choose_music">Choose music</string>
+  <string name="room_correction_nothing_playing">Nothing is playing</string>
+  <string name="room_correction_player_volume">Volume</string>
+  <string name="room_correction_playing_on">playing on %1$s</string>
   <string name="schema_incompatible_dialog_exit">Exit</string>
   <string name="schema_incompatible_dialog_message">This app is too old to connect to this server. Please update the app to continue.</string>
   <string name="schema_incompatible_dialog_title">Update required</string>
@@ -573,6 +605,8 @@
   <string name="sendspin_failed_setup">This device cannot start the local player. Send the app log to the developers.</string>
   <string name="sendspin_failed_unauthorized">The server did not accept this device as a player. Sign in again.</string>
   <string name="sendspin_failed_unpaired">The server removed this device. Pair it again in the settings.</string>
+  <string name="sendspin_format_bad_header">The server sent a FLAC stream with an invalid header, so the local player refused it. Share app logs if the problem persists.</string>
+  <string name="sendspin_format_not_offered">The server sent audio that the local player does not offer (%1$s, %2$d Hz, %3$d-bit, %4$d channels), so the local player refused it. Check the Sendspin format of this player in the Music Assistant settings.</string>
   <string name="server_id_mismatch_error">Server ID was changed. Re-authentication required.</string>
   <string name="server_too_old_dialog_message">This Music Assistant server is too old for this app, so some features do not work. Update the server to version 2.10 or newer.</string>
   <string name="server_too_old_dialog_title">Server update needed</string>
@@ -642,6 +676,7 @@
   <string name="settings_discovered_server_ha_addon">Home Assistant add-on</string>
   <string name="settings_discovered_servers">Servers on your network</string>
   <string name="settings_enable_local_player">Enable local player</string>
+  <string name="settings_error_home_assistant_address">This address opens Home Assistant, not Music Assistant. Enter the address of Music Assistant, which uses its own port, 8095 by default. To connect from outside your home, you can also use WebRTC (Remote Access).</string>
   <string name="settings_error_local_network_ios">Could not reach the server. iOS needs permission to access your local network — tap Allow if a prompt appeared, or enable it later in Settings &gt; Privacy &amp; Security &gt; Local Network. Also make sure your device is on the same network as the server, then try again.</string>
   <string name="settings_error_offline_ios">Could not reach the server. Check that the address is correct and your device is online and on the same network as the server, then try again.</string>
   <string name="settings_exit_app">EXIT APP</string>
@@ -665,6 +700,9 @@
   <string name="settings_local_network_onboarding_body_ios">When you connect to your server for the first time, iOS will ask for permission to access your local network. Tap Allow — without it the app cannot find or reach your server.</string>
   <string name="settings_local_network_onboarding_title_ios">Local network access</string>
   <string name="settings_local_network_prompt_ios">iOS asks for permission to use your local network. Tap Allow, because without it the app cannot find or reach your server.</string>
+  <string name="settings_local_only_away">Only this device when away</string>
+  <string name="settings_local_only_away_hint">Away from home or in a car, the app shows and selects only this device as a player. You are at home when the app finds the server on your network with mDNS.</string>
+  <string name="settings_local_only_away_not_found">The app does not find the server on this network with mDNS. If you see this message at home, the app cannot detect that you are home.</string>
   <string name="settings_local_player">Sendspin Player</string>
   <string name="settings_local_player_clear_name">Clear name</string>
   <string name="settings_local_player_disabled">Local player (Sendspin protocol)</string>
@@ -791,7 +829,6 @@
   <string name="toast_error_mark_unplayed">Error marking as unplayed</string>
   <string name="toast_error_provider_action">Could not run the action</string>
   <string name="toast_favorited_stream_track">Added the on-air song to favorites</string>
-  <string name="toast_provider_action_completed">Action completed</string>
   <string name="toast_marked_played">Marked as played</string>
   <string name="toast_marked_unplayed">Marked as unplayed</string>
   <string name="toast_no_uri">Media item has no URI</string>
@@ -799,6 +836,7 @@
   <string name="toast_playlist_file_too_large">The playlist file is too large</string>
   <string name="toast_playlist_file_unreadable">Could not read the file</string>
   <string name="toast_playlist_imported">Imported %1$s</string>
+  <string name="toast_provider_action_completed">Action completed</string>
   <string name="transcript_none">No transcript</string>
   <string name="unsupported_install_description">This server is not installed through one of the supported installation methods. Some features may not work as expected, and issues reported from it may be closed without support.</string>
   <string name="unsupported_install_link">Installation methods</string>

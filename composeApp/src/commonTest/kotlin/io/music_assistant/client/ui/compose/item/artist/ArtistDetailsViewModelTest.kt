@@ -11,8 +11,10 @@ import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
+import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.ProviderRepository
@@ -116,10 +118,13 @@ class ArtistDetailsViewModelTest {
         repository: MediaItemRepository,
         preferences: FakePreferencesClient = FakePreferencesClient(),
         schemaVersion: Int = 15,
+        providers: List<ServerProviderInstance>? = null,
     ) = ArtistDetailsViewModel(
         artist = artist,
         mediaItemRepository = repository,
-        providerRepository = ProviderRepository(FakeItemDetailsServiceClient(), backgroundScope),
+        // The app-wide repository holds its list before a page opens.
+        providerRepository = ProviderRepository(FakeItemDetailsServiceClient(providers = providers), backgroundScope)
+            .also { runCurrent() },
         userPreferences = UserPreferences(preferences).apply { refresh() },
         schemaVersion = { schemaVersion },
     )
@@ -227,7 +232,7 @@ class ArtistDetailsViewModelTest {
             },
         )
 
-        val viewModel = viewModel(artist, repository, client)
+        val viewModel = viewModel(artist, repository, client, providers = listOf(musicProvider(providerInstance)))
         runCurrent()
 
         val loaded = (viewModel.albums.section.value as DataState.Data).data
@@ -246,6 +251,31 @@ class ArtistDetailsViewModelTest {
         runCurrent()
         assertEquals(listOf("on provider"), albumNames(viewModel))
         assertEquals(providerInstance, savedSources(client)?.get("albums")?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `release rows ask only the visible providers that list artist albums`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val mappings = listOf(
+            ProviderMapping("t1", "tidal", "tidal-1"),
+            ProviderMapping("t2", "tidal", "tidal-1"),
+            ProviderMapping("f1", "filesystem_local", "fs-1"),
+            ProviderMapping("s1", "spotify", "spotify-1"),
+        )
+        val artist = AppMediaItemFixtures.artist(itemId = "1", providerMappings = mappings)
+            .copy(provider = ServerMediaItem.LIBRARY_PROVIDER)
+        val repository = ReleasesRepository(emptyMap(), RecordingItemDetailsMediaItemRepository(artist))
+        // tidal-1 is hidden from the user; fs-1 is visible but has no artist releases listing.
+        val providers = listOf(musicProvider("spotify-1"), musicProvider("fs-1", releases = false))
+
+        viewModel(artist, repository, providers = providers)
+        runCurrent()
+
+        assertEquals(
+            listOf(ServerMediaItem.LIBRARY_PROVIDER, "spotify-1"),
+            repository.requests.filter { it.command == APICommands.MUSIC_ARTISTS_ARTIST_ALBUMS }
+                .map { it.args?.get("provider_instance_id_or_domain")?.jsonPrimitive?.content },
+        )
     }
 
     @Test
@@ -405,6 +435,14 @@ class ArtistDetailsViewModelTest {
         assertContains(viewModel.visibleRows.value, ArtistRow.APPEARS_ON)
         assertContains(rows.commands, APICommands.MUSIC_ARTISTS_ARTIST_APPEARS_ON)
     }
+
+    private fun musicProvider(instanceId: String, releases: Boolean = true) = ServerProviderInstance(
+        instanceId = instanceId,
+        name = instanceId,
+        domain = instanceId,
+        type = "music",
+        supportedFeatures = if (releases) listOf(ARTIST_ALBUMS_FEATURE) else emptyList(),
+    )
 
     private fun discographyNames(viewModel: ArtistDetailsViewModel) =
         (viewModel.discography.section.value as DataState.Data).data.items.map { it.name }

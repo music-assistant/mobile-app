@@ -8,10 +8,25 @@ import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.ui.compose.item.ItemList
 
 internal const val ARTIST_TOPTRACKS_FEATURE = "artist_toptracks"
+internal const val ARTIST_ALBUMS_FEATURE = "artist_albums"
 
 /** One group per provider instance: an instance can hold several mappings of the same artist. */
 internal fun Artist.providerGroups(): List<List<ProviderMapping>> =
     providerMappings.orEmpty().groupBy { it.providerInstance }.values.toList()
+
+/**
+ * The [providerGroups] of the instances in [providers], the list that the user may see, that
+ * offer [feature] when one is given. The server keeps the mappings of a music source that is
+ * hidden from the user and refuses a listing on it, so the web offers only these instances.
+ */
+internal fun Artist.visibleProviderGroups(
+    providers: List<ServerProviderInstance>,
+    feature: String? = null,
+): List<List<ProviderMapping>> {
+    val visible = providers.filter { feature == null || feature in it.supportedFeatures }
+        .mapTo(HashSet()) { it.instanceId }
+    return providerGroups().filter { it.first().providerInstance in visible }
+}
 
 /**
  * Top-tracks sources, as the web offers them. A library artist gets the merged library listing

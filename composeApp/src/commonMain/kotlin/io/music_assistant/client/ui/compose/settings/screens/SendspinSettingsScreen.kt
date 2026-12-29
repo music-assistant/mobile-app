@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.discovery.HomePresence
 import io.music_assistant.client.settings.SendspinConnectionAuth
 import io.music_assistant.client.settings.SendspinConnectionSettings
 import io.music_assistant.client.settings.SendspinPlayerSettings
@@ -64,6 +65,7 @@ import io.music_assistant.client.settings.ui.SettingsScreen
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
+import io.music_assistant.client.ui.compose.settings.LocalOnlyAwayViewModel
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.client.utils.supportsServerVolume
@@ -94,6 +96,9 @@ import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_lossless_only
 import musicassistantclient.composeapp.generated.resources.settings_hi_res_audio_unsupported
 import musicassistantclient.composeapp.generated.resources.settings_host
+import musicassistantclient.composeapp.generated.resources.settings_local_only_away
+import musicassistantclient.composeapp.generated.resources.settings_local_only_away_hint
+import musicassistantclient.composeapp.generated.resources.settings_local_only_away_not_found
 import musicassistantclient.composeapp.generated.resources.settings_local_player_clear_name
 import musicassistantclient.composeapp.generated.resources.settings_path
 import musicassistantclient.composeapp.generated.resources.settings_player_name
@@ -107,6 +112,7 @@ import musicassistantclient.composeapp.generated.resources.settings_sendspin_sav
 import musicassistantclient.composeapp.generated.resources.settings_server_volume
 import musicassistantclient.composeapp.generated.resources.settings_server_volume_hint
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
 
 @Composable
@@ -165,6 +171,7 @@ private fun SendspinSettingsSection(
                 name = settings.name,
                 onNameChange = { name -> viewModel.update { it.copy(name = name) } },
             )
+            LocalOnlyAwaySection(localPlayerEnabled = enabled)
             CodecPreferenceSection(
                 codec = settings.codecPreference,
                 onCodecChange = { codec -> viewModel.update { it.copy(codecPreference = codec) } },
@@ -250,6 +257,48 @@ private fun ServerVolumeSection(
             )
         }
         Switch(checked = serverVolume, onCheckedChange = onServerVolumeChange)
+    }
+}
+
+/** Applies at once, like the switch of the player: it changes the player lists, not the player. */
+@Composable
+private fun LocalOnlyAwaySection(
+    localPlayerEnabled: Boolean,
+    viewModel: LocalOnlyAwayViewModel = koinViewModel(),
+) {
+    val checked by viewModel.enabled.collectAsStateWithLifecycle()
+    val hasServer by viewModel.hasServer.collectAsStateWithLifecycle()
+    val presence by viewModel.presence.collectAsStateWithLifecycle()
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.settings_local_only_away),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = stringResource(Res.string.settings_local_only_away_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (presence == HomePresence.AWAY) {
+                Text(
+                    text = stringResource(Res.string.settings_local_only_away_not_found),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = viewModel::setEnabled,
+            enabled = checked || localPlayerEnabled && hasServer,
+        )
     }
 }
 

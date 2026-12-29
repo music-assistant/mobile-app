@@ -7,6 +7,7 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.SERVER_PAGE_SIZE
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.AudioFidelity
 import io.music_assistant.client.data.model.server.AudioFormat
 import io.music_assistant.client.data.model.server.AudioOutputDetails
@@ -29,12 +30,19 @@ import io.music_assistant.client.data.model.server.ServerProviderManifest
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
 import io.music_assistant.client.data.model.server.ServerShareItem
+import io.music_assistant.client.data.model.server.ServerSortOption
 import io.music_assistant.client.data.model.server.StreamDetails
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.Design
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -57,9 +65,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicBoolean
 
 class FakeServiceClient : ServiceClient {
@@ -71,6 +81,7 @@ class FakeServiceClient : ServiceClient {
     private val players = mutableListOf<ServerPlayer>()
     private val playerAudioFormats = mutableMapOf<String, AudioFormat>()
     private val playerAudioFidelities = mutableMapOf<String, AudioFidelity>()
+    private val playerDspStates = mutableMapOf<String, String>()
     private val queues = mutableListOf<ServerQueue>()
     private val queueItems = mutableMapOf<String, List<ServerQueueItem>>()
 
@@ -94,11 +105,27 @@ class FakeServiceClient : ServiceClient {
     var partyName: String? = null
     var partyGuestAccess = true
 
+    /** The saved room corrections, null for a server that does not know the commands. */
+    var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
+    var roomCorrection = RoomCorrectionSetting(playerId = "")
+
+    /** The measurement that is still open on the server, which the app offers to continue. */
+    var openRoomCorrectionSession: RoomCorrectionSession? = null
+
+    /** The queries searched so far. */
+    val searchQueries = mutableListOf<String>()
+
+    /** The result an adjusted room correction opens with, which a design change updates. */
+    var roomCorrectionResult = RoomCorrectionSession.CorrectionResult()
+
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
     /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
     val coreSettings = mutableMapOf<String, String>()
+
+    /** What `music/sort_options` answers by listing (server 2.11); another listing gets no options. */
+    val sortOptions = mutableMapOf<String, List<ServerSortOption>>()
 
     val username = "user"
     val password = "password"
@@ -264,6 +291,7 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.MUSIC_SEARCH -> {
+                searchQueries += request.getArg("search_query")
                 val mediaTypes =
                     (request.args!!["media_types"] as JsonArray).map { (it as JsonPrimitive).content }
                 val libraryOnly = request.getArgOrNull("library_only") == "true" ||
@@ -306,6 +334,10 @@ class FakeServiceClient : ServiceClient {
                         result = findItem(request).enrichLibraryItem(),
                     ),
                 )
+            }
+
+            APICommands.MUSIC_SORT_OPTIONS -> {
+                Result.success(answer(request, sortOptions[request.getArg("listing")].orEmpty()))
             }
 
             APICommands.MUSIC_ALBUMS_ALBUM_TRACKS -> {
@@ -579,6 +611,15 @@ class FakeServiceClient : ServiceClient {
                 Result.success(Answer(JsonObject(emptyMap())))
             }
 
+            APICommands.playersCmd("stop") -> {
+                val playerId = request.getArg("player_id")
+                updatePlayer({ it.playerId == playerId }) {
+                    it.copy(state = PlayerState.IDLE)
+                }
+
+                Result.success(Answer(JsonObject(emptyMap())))
+            }
+
             APICommands.PLAYERS_SLEEP_TIMER_SET -> {
                 val playerId = request.getArg("player_id")
                 val seconds = request.getArg("seconds").toInt()
@@ -703,11 +744,97 @@ class FakeServiceClient : ServiceClient {
                 )
             }
 
+            APICommands.ROOM_CORRECTION_PROFILES_LIST ->
+                Result.success(roomCorrections?.let { answer(request, it) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_GET ->
+                Result.success(roomCorrections?.let { answer(request, roomCorrection) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_SET -> {
+                roomCorrection = RoomCorrectionSetting(
+                    playerId = request.getArg("player_id"),
+                    enabled = request.getArg("enabled") == "true",
+                    profileId = request.getArgOrNull("profile_id") ?: roomCorrection.profileId,
+                )
+                Result.success(answer(request, roomCorrection))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_LIST ->
+                Result.success(answer(request, listOfNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_GET ->
+                Result.success(answer(request, checkNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN, APICommands.ROOM_CORRECTION_SESSION_FINISH -> {
+                val open = checkNotNull(openRoomCorrectionSession)
+                val session = if (request.command == APICommands.ROOM_CORRECTION_SESSION_FINISH) {
+                    open.copy(
+                        state = RoomCorrectionState.COMPUTING,
+                        progress = RoomCorrectionSession.Progress(stage = "analyzing"),
+                    )
+                } else {
+                    open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+                }
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW -> {
+                val session = checkNotNull(openRoomCorrectionSession)
+                    .copy(preview = request.getArgOrNull("variant"))
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_START -> Result.success(
+                answer(
+                    request,
+                    RoomCorrectionSession(
+                        sessionId = "session",
+                        playerId = request.getArg("player_id"),
+                        mode = request.getArg("mode"),
+                        state = RoomCorrectionState.WAITING_FOR_MIC,
+                        canSetVolume = true,
+                    ),
+                ),
+            )
+
+            APICommands.ROOM_CORRECTION_PROFILES_EDIT ->
+                Result.success(answer(request, adjustSession()))
+
+            APICommands.ROOM_CORRECTION_SESSION_DESIGN -> {
+                val design = myJson.decodeFromJsonElement<Design>(request.args!!)
+                roomCorrectionResult = roomCorrectionResult.copy(design = design)
+                Result.success(answer(request, adjustSession()))
+            }
+
             else -> {
                 Result.failure(UnsupportedOperationException())
             }
         }
     }
+
+    private fun adjustSession() = RoomCorrectionSession(
+        sessionId = "session",
+        playerId = roomCorrection.playerId,
+        state = RoomCorrectionState.RESULT,
+        result = roomCorrectionResult,
+        profileId = roomCorrections?.firstOrNull()?.profileId,
+    ).also { openRoomCorrectionSession = it }
 
     private suspend fun play(queueId: String, tracks: List<ServerMediaItem>) {
         updateQueue(
@@ -745,6 +872,8 @@ class FakeServiceClient : ServiceClient {
             inputFidelity = AudioFidelity(quality = AudioFidelity.QUALITY_HI_RES),
             outputs = listOf(
                 AudioOutputDetails(
+                    playerIds = listOf(player.playerId),
+                    dsp = playerDspStates[player.playerId]?.let(::AudioDspDetails),
                     fidelity = playerAudioFidelities[player.playerId],
                     format = playerAudioFormats[player.playerId],
                 ),
@@ -885,6 +1014,9 @@ class FakeServiceClient : ServiceClient {
     }
 
     private val _events = MutableSharedFlow<Event<out Any>>()
+
+    /** How many collectors listen to [events]. The app stops one while the session waits for its sign-in. */
+    val eventListeners: Int get() = _events.subscriptionCount.value
     override val events: Flow<Event<out Any>> = _events
     override val webrtcSendspinChannel: DataChannelWrapper
         get() = TODO("Not yet implemented")
@@ -1099,6 +1231,11 @@ class FakeServiceClient : ServiceClient {
         play(requireNotNull(player.activeSource), listOf(track))
     }
 
+    /** Tells the app that the player with the id of [player] is now [player], for example when it is switched off. */
+    fun changeOnServer(player: ServerPlayer) = runBlocking {
+        updatePlayer({ it.playerId == player.playerId }) { player }
+    }
+
     /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
     fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
         val queueId = requireNotNull(player.activeSource)
@@ -1200,6 +1337,10 @@ class FakeServiceClient : ServiceClient {
         playerAudioFormats[player.playerId] = audioFormat
     }
 
+    fun setPlayerDspState(player: ServerPlayer, state: String) {
+        playerDspStates[player.playerId] = state
+    }
+
     fun setPlayerQuality(player: ServerPlayer, quality: String) {
         playerAudioFidelities[player.playerId] = AudioFidelity(quality = quality)
     }
@@ -1223,6 +1364,15 @@ private fun answer(request: Request, result: JsonElement): Answer {
         ),
     )
 }
+
+/** What a server answers to a command it does not have. */
+private fun unknownCommand(request: Request): Answer = Answer(
+    buildJsonObject {
+        put("message_id", request.messageId)
+        put("error_code", 12)
+        put("details", "Invalid command: ${request.command}")
+    },
+)
 
 private inline fun <reified T> answer(request: Request, result: T): Answer {
     return answer(request, myJson.encodeToJsonElement(result))

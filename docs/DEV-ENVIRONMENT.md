@@ -23,7 +23,7 @@ Refer to [IOS-BUILD-INSTRUCTIONS](IOS-BUILD-INSTRUCTIONS.md) for these subjects:
 To build the debug app:
 
 ```bash
-./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:assemblePlayDebug
 ```
 
 To build a release APK that is not debuggable, use the `selfSignedRelease` build type. It signs the APK with the debug keystore, so you can test the release performance locally.
@@ -40,6 +40,7 @@ These modules are also part of the build:
 
 - `sendspin-kmp`: the Sendspin player library. Refer to `sendspin-kmp/README.md`.
 - `nav` and `ui-utils`: shared navigation and UI helpers.
+- `room-correction`: the room correction pages. Refer to `room-correction/README.md`.
 - `shared-icons`: the icon sets.
 
 ## Tests and checks
@@ -53,7 +54,7 @@ Run the tests of the shared code (`commonTest` and `androidHostTest` of `compose
 Run the Compose UI tests. They are in the `androidApp` module and use Robolectric, so they run on the JVM. [Multiplatform Compose testing](https://kotlinlang.org/docs/multiplatform/compose-test.html) needs the desktop target to run on a local JVM, and the project does not have this target.
 
 ```bash
-./gradlew :androidApp:testDebugUnitTest
+./gradlew :androidApp:testPlayDebugUnitTest
 ```
 
 Run the tests of the Sendspin library:
@@ -71,7 +72,7 @@ CI=true ./gradlew detektAll
 Run Android Lint:
 
 ```bash
-./gradlew :androidApp:lintDebug
+./gradlew :androidApp:lintPlayDebug
 ```
 
 ## Running MA Server locally

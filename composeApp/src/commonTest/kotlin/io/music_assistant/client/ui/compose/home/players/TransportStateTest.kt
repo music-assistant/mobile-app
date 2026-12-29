@@ -1,8 +1,10 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.client.data.model.client.PlayerSource
+import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import kotlin.test.Test
@@ -38,6 +40,36 @@ class TransportStateTest {
         assertEquals(MainButton.STOP, main.button)
         assertEquals(PlayerAction.Stop, main.action)
         assertTrue(main.enabled)
+    }
+
+    @Test
+    fun `a queue whose source cannot pause gets Stop while it plays`() {
+        val base = PlayerDataFixtures.playerData()
+        val queue = (base.queue as DataState.Data).data
+        val data = base.copy(
+            player = base.player.copy(
+                isPlaying = true,
+                sources = listOf(PlayerSource(id = base.player.id, canPlayPause = false)),
+            ),
+            queue = DataState.Data(
+                queue.copy(
+                    info = queue.info.copy(
+                        currentItem = QueueTrack(
+                            id = "qi",
+                            track = AppMediaItemFixtures.track(),
+                            isPlayable = true,
+                            format = null,
+                            provider = null,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val main = data.mainTransport()
+
+        assertEquals(MainButton.STOP, main.button)
+        assertEquals(PlayerAction.Stop, main.action)
     }
 
     @Test

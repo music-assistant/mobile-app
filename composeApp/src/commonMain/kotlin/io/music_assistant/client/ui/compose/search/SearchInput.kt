@@ -35,6 +35,11 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Flexible search input allowing for both "search on action" and "search as you type"  behavior
  * based on whether [onSearchAction] is non-null or not.
+ *
+ * An empty input takes the focus when it enters the composition, if [autoFocus] is true. A caller whose
+ * input can be composed again during one visit, for example on a rotation that swaps the navigation layout,
+ * must hold [autoFocus] above that swap and set it to false on [onAutoFocusHandled]. Otherwise the keyboard
+ * that the user closed opens again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,11 +50,16 @@ fun SearchInput(
     onSearchAction: (() -> Unit)? = null,
     focusManager: FocusManager = LocalFocusManager.current,
     placeholder: String,
+    autoFocus: Boolean = true,
+    onAutoFocusHandled: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        if (query.isEmpty()) {
-            focusRequester.requestFocus()
+        if (autoFocus) {
+            if (query.isEmpty()) {
+                focusRequester.requestFocus()
+            }
+            onAutoFocusHandled()
         }
     }
 

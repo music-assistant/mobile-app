@@ -19,6 +19,8 @@ Control your Music Assistant players and play your library on your phone.
 
 ### Full description (4000 characters)
 
+F-Droid uses a copy of this text in `fastlane/metadata/android/en-US/full_description.txt`, with an F-Droid section. If you change this text, change the copy too. See `F-DROID.md`.
+
 ```
 Music Assistant is the official app for the Music Assistant server. Control every player in your home, browse your music library, and play it on your phone. The app is open source and comes from the Open Home Foundation.
 
@@ -65,7 +67,7 @@ MORE
 • Deep links that open a page or play an item
 
 PRIVACY
-The app talks to your server only. It stores your sign-in and your settings on your device, and it sends nothing to anybody else.
+The app has no analytics, ads or tracking. It stores your sign-in and your settings on your device. Your library and your playback commands go to your own server. Remote access uses the Music Assistant signaling server to set up the connection, and an encrypted relay if no direct path exists. In remote access, some artwork loads directly from public image hosts.
 
 REQUIREMENTS
 • Music Assistant server 2.10 or newer
@@ -148,7 +150,7 @@ MORE
 • Deep links and Universal Links that open a page or play an item
 
 PRIVACY
-The app talks to your server only. It stores your sign-in and your settings on your device, and it sends nothing to anybody else.
+The app has no analytics, ads or tracking. It stores your sign-in and your settings on your device. Your library and your playback commands go to your own server. Remote access uses the Music Assistant signaling server to set up the connection, and an encrypted relay if no direct path exists. In remote access, some artwork loads directly from public image hosts.
 
 REQUIREMENTS
 • Music Assistant server 2.10 or newer

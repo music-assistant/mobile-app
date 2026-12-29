@@ -779,6 +779,7 @@ class KtorServiceClient(
 
     private val authHandshakeCommands = setOf(
         APICommands.AUTH_PROVIDERS,
+        APICommands.AUTH_SIGNIN_METHODS,
         APICommands.AUTH_AUTHORIZATION_URL,
         APICommands.AUTH_EXCHANGE,
         APICommands.AUTH_LOGIN,
@@ -886,7 +887,7 @@ class KtorServiceClient(
 
             // The engine invokes this exactly once: with the server's answer, or
             // with a failure when the transport carrying the request is lost.
-            rpcEngine.registerCallback(msgId) { result ->
+            rpcEngine.registerCallback(msgId, reportsError = !request.showsOwnError) { result ->
                 logger.d {
                     "sendRequest[$msgId] cmd=$cmd resumed in " +
                         "${currentTimeMillis() - startMs}ms " +

@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.MIN_SERVER_SCHEMA_VERSION
+import io.music_assistant.client.discovery.HomeDetector
 import io.music_assistant.client.ui.BackgroundRestrictionViewModel
 import io.music_assistant.client.ui.SchemaVersionWarningViewModel
 import io.music_assistant.client.ui.SchemaWarning
@@ -66,12 +67,21 @@ import org.koin.core.annotation.KoinExperimentalAPI
 @Composable
 private fun AppLifecycleObserver() {
     val serviceClient: ServiceClient = koinInject()
+    val homeDetector: HomeDetector = koinInject()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> serviceClient.onAppForeground()
-                Lifecycle.Event.ON_STOP -> serviceClient.onAppBackground()
+                Lifecycle.Event.ON_START -> {
+                    serviceClient.onAppForeground()
+                    homeDetector.setForeground(true)
+                }
+
+                Lifecycle.Event.ON_STOP -> {
+                    serviceClient.onAppBackground()
+                    homeDetector.setForeground(false)
+                }
+
                 else -> {}
             }
         }

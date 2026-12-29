@@ -73,6 +73,7 @@ class ArtistTest {
         val author = ServerMediaItemFixtures.artist(artistType = "author")
         val libraryBook = ServerMediaItemFixtures.audiobook()
         val providerBook = ServerMediaItemFixtures.audiobook()
+        serviceClient.addProvider(ServerMediaItemFixtures.defaultProvider())
         serviceClient.addItems(author, libraryBook, providerBook)
         serviceClient.addToLibrary(author, libraryBook)
         serviceClient.setArtistAudiobooks(author, libraryBook, providerBook)
@@ -111,6 +112,7 @@ class ArtistTest {
     fun `can view all audiobooks of an author`() {
         val author = ServerMediaItemFixtures.artist(artistType = "narrator")
         val book = ServerMediaItemFixtures.audiobook()
+        serviceClient.addProvider(ServerMediaItemFixtures.defaultProvider())
         serviceClient.addItems(author, book)
         serviceClient.addToLibrary(author)
         serviceClient.setArtistAudiobooks(author, book)
@@ -167,6 +169,8 @@ class ArtistTest {
         val artist = ServerMediaItemFixtures.artist()
         val libraryAlbum = ServerMediaItemFixtures.album(artist = artist)
         val nonLibraryAlbum = ServerMediaItemFixtures.album(artist = artist)
+        val provider = ServerMediaItemFixtures.defaultProvider(listOf(ARTIST_ALBUMS_FEATURE))
+        serviceClient.addProvider(provider)
         serviceClient.addItems(libraryAlbum, nonLibraryAlbum)
         serviceClient.addToLibrary(libraryAlbum)
 
@@ -177,7 +181,7 @@ class ArtistTest {
             .switchProvider(
                 Res.string.artist_section_albums.get(),
                 Res.string.artist_source_library.get(),
-                nonLibraryAlbum.provider,
+                provider.name,
             )
             .assertMediaDisplayed(libraryAlbum)
             .assertMediaDisplayed(nonLibraryAlbum)
@@ -348,11 +352,13 @@ class ArtistTest {
             domain = "domain1",
             instance = "instance1",
             name = "Instance 1",
+            supportedFeatures = listOf(ARTIST_ALBUMS_FEATURE),
         )
         val provider2 = ServerMediaItemFixtures.provider(
             domain = "domain2",
             instance = "instance2",
             name = "Instance 2",
+            supportedFeatures = listOf(ARTIST_ALBUMS_FEATURE),
         )
         serviceClient.addProvider(provider1)
         serviceClient.addProvider(provider2)
@@ -487,11 +493,13 @@ class ArtistTest {
             domain = "domain1",
             instance = "instance1",
             name = "Instance 1",
+            supportedFeatures = listOf(ARTIST_ALBUMS_FEATURE),
         )
         val provider2 = ServerMediaItemFixtures.provider(
             domain = "domain2",
             instance = "instance2",
             name = "Instance 2",
+            supportedFeatures = listOf(ARTIST_ALBUMS_FEATURE),
         )
         serviceClient.addProvider(provider1)
         serviceClient.addProvider(provider2)
@@ -522,3 +530,4 @@ class ArtistTest {
 
 // Server ProviderFeature value of a provider that serves artist top tracks.
 private const val ARTIST_TOPTRACKS_FEATURE = "artist_toptracks"
+private const val ARTIST_ALBUMS_FEATURE = "artist_albums"

@@ -6,37 +6,46 @@ import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLink
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** A page reachable via a `musicassistant://app/<page>` deep link. */
 sealed interface DeepLinkDestination {
-    data object Home : DeepLinkDestination
+    /** The player that the link selects (`?player=<id|name|local>`), null = keep the selected player. */
+    val playerIdOrName: String?
+
+    data class Home(override val playerIdOrName: String? = null) : DeepLinkDestination
 
     /** Library tab. [mediaType] null = tab root; set = a category list (`/library/<category>`). */
-    data class Library(val mediaType: MediaType? = null) : DeepLinkDestination
+    data class Library(
+        val mediaType: MediaType? = null,
+        override val playerIdOrName: String? = null,
+    ) : DeepLinkDestination
 
     // Future: data class Search(query: String?) — wire query through the
     // existing pendingSearch hoist in MainNavRoot when needed.
-    data object Search : DeepLinkDestination
+    data class Search(override val playerIdOrName: String? = null) : DeepLinkDestination
+
+    /** Expand the players (now-playing) layout over the current tab. */
+    data class Players(override val playerIdOrName: String? = null) : DeepLinkDestination
 
     /**
-     * Expand the players (now-playing) layout over the current tab. [playerIdOrName] set
-     * (`?player=<id|name>`) = also select that player.
-     */
-    data class Players(val playerIdOrName: String? = null) : DeepLinkDestination
-
-    /**
-     * Play the media item [uri] (`/play?uri=<uri>`). [playerIdOrName] (`&player=<id|name|local>`)
-     * names the target, null = the selected player. [option] (`&option=<queue option>`) defaults
+     * Play the media item [uri] (`/play?uri=<uri>`) on [playerIdOrName]. [option] (`&option=<queue option>`) defaults
      * to "Play now".
      */
     data class Play(
         val uri: String,
-        val playerIdOrName: String? = null,
+        override val playerIdOrName: String? = null,
         val option: QueueOption = QueueOption.REPLACE,
     ) : DeepLinkDestination
+
+    /** Room correction from the QR code the web app shows (`/room-correction?player_id=<id>` or `?session_id=<id>`). */
+    data class RoomCorrection(val link: RoomCorrectionLink) : DeepLinkDestination {
+        // The link page names its own player, so the selected one stays.
+        override val playerIdOrName: String? get() = null
+    }
 }
 
 /**
@@ -70,38 +79,7 @@ class DeepLinkBus {
      * unrelated URLs). Non-suspending; safe to call from any context.
      */
     fun handle(urlString: String) {
-        val url = runCatching { Url(urlString) }.getOrNull() ?: return
-        val segments = url.encodedPath.split('/').filter { it.isNotEmpty() }
-        val route = when {
-            url.host == "app" -> segments              // musicassistant://app/<route...>
-            segments.firstOrNull() == "app" -> segments.drop(1) // https://<domain>/app/<route...>
-            else -> return
-        }
-        val dest = when (route.firstOrNull() ?: "home") {  // bare ".../app" → home
-            "home" -> DeepLinkDestination.Home
-            "library" -> {
-                // /library → tab root; /library/<category> → that category list.
-                // A present-but-unknown category is rejected (whole link ignored)
-                // rather than silently landing on the tab root.
-                val sub = route.getOrNull(1)
-                DeepLinkDestination.Library(
-                    mediaType = if (sub == null) null else LIBRARY_ROUTES[sub] ?: return,
-                )
-            }
-            "search" -> DeepLinkDestination.Search
-            "players" -> DeepLinkDestination.Players(playerIdOrName = url.parameters.nonBlank("player"))
-            "play" -> DeepLinkDestination.Play(
-                // Only a Music Assistant media uri (`<provider>://<type>/<id>`) is playable.
-                uri = url.parameters.nonBlank("uri")?.takeIf { "://" in it } ?: return,
-                playerIdOrName = url.parameters.nonBlank("player"),
-                // A present-but-unknown option rejects the link rather than guessing.
-                option = url.parameters.nonBlank("option")
-                    ?.let { value -> QueueOption.entries.find { it.serverValue == value } ?: return }
-                    ?: QueueOption.REPLACE,
-            )
-            else -> return
-        }
-        _pending.value = dest
+        parse(urlString)?.let { _pending.value = it }
     }
 
     /** Clear [dest] once applied. No-op if a newer link superseded it meanwhile. */
@@ -109,12 +87,65 @@ class DeepLinkBus {
         _pending.compareAndSet(dest, null)
     }
 
-    private fun Parameters.nonBlank(name: String) =
-        get(name)?.trim()?.takeIf { it.isNotEmpty() }
-
     companion object {
         /** `player` value that names this device's built-in (local) player. */
         const val LOCAL_PLAYER = "local"
+
+        /** The destination of a page link (see [handle]), or null for any other URL. */
+        fun parse(urlString: String): DeepLinkDestination? {
+            val url = runCatching { Url(urlString) }.getOrNull() ?: return null
+            val route = url.appRoute() ?: return null
+            val player = url.parameters.nonBlank("player")
+            return when (route.firstOrNull() ?: "home") {  // bare ".../app" → home
+                "home" -> DeepLinkDestination.Home(player)
+                "library" -> {
+                    // /library → tab root; /library/<category> → that category list.
+                    // A present-but-unknown category is rejected (whole link ignored)
+                    // rather than silently landing on the tab root.
+                    val sub = route.getOrNull(1)
+                    DeepLinkDestination.Library(
+                        mediaType = if (sub == null) null else LIBRARY_ROUTES[sub] ?: return null,
+                        playerIdOrName = player,
+                    )
+                }
+                "search" -> DeepLinkDestination.Search(player)
+                "players" -> DeepLinkDestination.Players(player)
+                "play" -> DeepLinkDestination.Play(
+                    // Only a Music Assistant media uri (`<provider>://<type>/<id>`) is playable.
+                    uri = url.parameters.nonBlank("uri")?.takeIf { "://" in it } ?: return null,
+                    playerIdOrName = player,
+                    // A present-but-unknown option rejects the link rather than guessing.
+                    option = url.parameters.nonBlank("option")
+                        ?.let { value -> QueueOption.entries.find { it.serverValue == value } ?: return null }
+                        ?: QueueOption.REPLACE,
+                )
+                "room-correction" -> roomCorrection(url.parameters)
+                else -> return null
+            }
+        }
+
+        /** True for any app link (see [handle]), also one that [parse] rejects. */
+        fun isAppLink(urlString: String): Boolean =
+            runCatching { Url(urlString) }.getOrNull()?.appRoute() != null
+
+        /** The route segments after the `app` marker, or null if this is not an app link. */
+        private fun Url.appRoute(): List<String>? {
+            val segments = encodedPath.split('/').filter { it.isNotEmpty() }
+            return when {
+                host == "app" -> segments                              // musicassistant://app/<route...>
+                segments.firstOrNull() == "app" -> segments.drop(1)   // https://<domain>/app/<route...>
+                else -> null
+            }
+        }
+
+        private fun Parameters.nonBlank(name: String) =
+            get(name)?.trim()?.takeIf { it.isNotEmpty() }
+
+        private fun roomCorrection(parameters: Parameters): DeepLinkDestination.RoomCorrection? =
+            (
+                parameters.nonBlank("session_id")?.let(RoomCorrectionLink::Session)
+                    ?: parameters.nonBlank("player_id")?.let(RoomCorrectionLink::Player)
+                )?.let(DeepLinkDestination::RoomCorrection)
 
         /**
          * The shareable App/Universal Link that plays [mediaUri] on [player] (an id, a name or

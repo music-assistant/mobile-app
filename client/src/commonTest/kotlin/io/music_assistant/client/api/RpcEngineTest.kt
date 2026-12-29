@@ -61,6 +61,24 @@ class RpcEngineTest {
     }
 
     @Test
+    fun aRefusedRoomCorrectionCommandSkipsTheErrorBusAndAnotherRefusedCommandReachesIt() {
+        val errors = mutableListOf<String>()
+        val engine = engine(onError = { errors += it })
+        val requests = listOf(Request.RoomCorrection.setting("kitchen"), Request.Player.all())
+
+        requests.forEach { request ->
+            engine.registerCallback(request.messageId, reportsError = !request.showsOwnError) {}
+            engine.handleResponse(
+                message(
+                    """{"message_id": "${request.messageId}", "error_code": 999, "details": "${request.command}"}""",
+                ),
+            )
+        }
+
+        assertEquals(listOf(APICommands.PLAYERS_ALL), errors)
+    }
+
+    @Test
     fun handleResponseReturnsFalseForNonResponseMessage() {
         val engine = engine()
 

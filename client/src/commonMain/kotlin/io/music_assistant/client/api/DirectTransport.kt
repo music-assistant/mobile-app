@@ -82,11 +82,19 @@ class DirectTransport(
                     startReconnection()
                 } else {
                     logger.w { "Initial connection failed: ${e.message}" }
-                    _state.value = TransportState.Failed(e)
+                    _state.value = TransportState.Failed(explained(e))
                 }
             }
         }
     }
+
+    /** Names the cause when the address is Home Assistant, whose page fails the WebSocket upgrade. */
+    private suspend fun explained(error: Exception): Exception =
+        if (servesHomeAssistant(clientProvider, connectionInfoProvider())) {
+            HomeAssistantAddressException(error)
+        } else {
+            error
+        }
 
     private suspend fun openWebSocket(
         info: ConnectionInfo,

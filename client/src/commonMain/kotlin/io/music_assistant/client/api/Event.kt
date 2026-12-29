@@ -16,6 +16,8 @@ import io.music_assistant.client.data.model.server.events.MediaItemDeletedEvent
 import io.music_assistant.client.data.model.server.events.MediaItemPlayedEvent
 import io.music_assistant.client.data.model.server.events.MediaItemUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerAddedEvent
+import io.music_assistant.client.data.model.server.events.PlayerDspAppliedEvent
+import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlayerRemovedEvent
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
@@ -25,6 +27,9 @@ import io.music_assistant.client.data.model.server.events.QueueAddedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueTimeUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionProfilesUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSettingUpdatedEvent
 import io.music_assistant.client.utils.myJson
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -63,6 +68,8 @@ data class Event(
             EventType.PLAYER_ADDED -> myJson.decodeFromJsonElement<PlayerAddedEvent>(json)
             EventType.PLAYER_REMOVED -> myJson.decodeFromJsonElement<PlayerRemovedEvent>(json)
             EventType.PLAYER_UPDATED -> myJson.decodeFromJsonElement<PlayerUpdatedEvent>(json)
+            EventType.PLAYER_DSP_CONFIG_UPDATED -> myJson.decodeFromJsonElement<PlayerDspConfigUpdatedEvent>(json)
+            EventType.PLAYER_DSP_APPLIED -> myJson.decodeFromJsonElement<PlayerDspAppliedEvent>(json)
             EventType.PLAYLOG_UPDATED -> myJson.decodeFromJsonElement<PlaylogUpdatedEvent>(json)
             EventType.PROVIDER_EVENT -> myJson.decodeFromJsonElement<ProviderEvent>(json)
             EventType.COMMUNITY_CATALOG_UPDATED -> myJson.decodeFromJsonElement<CommunityCatalogUpdatedEvent>(json)
@@ -71,6 +78,12 @@ data class Event(
             EventType.QUEUE_ITEMS_UPDATED -> myJson.decodeFromJsonElement<QueueItemsUpdatedEvent>(json)
             EventType.QUEUE_TIME_UPDATED -> myJson.decodeFromJsonElement<QueueTimeUpdatedEvent>(json)
             EventType.QUEUE_UPDATED -> myJson.decodeFromJsonElement<QueueUpdatedEvent>(json)
+            EventType.ROOM_CORRECTION_SESSION_UPDATED ->
+                myJson.decodeFromJsonElement<RoomCorrectionSessionUpdatedEvent>(json)
+            EventType.ROOM_CORRECTION_PROFILES_UPDATED ->
+                myJson.decodeFromJsonElement<RoomCorrectionProfilesUpdatedEvent>(json)
+            EventType.ROOM_CORRECTION_SETTING_UPDATED ->
+                myJson.decodeFromJsonElement<RoomCorrectionSettingUpdatedEvent>(json)
             EventType.ALL,
             EventType.AUTH_SESSION,
             EventType.CONNECTED,
@@ -78,7 +91,6 @@ data class Event(
             EventType.DSP_PRESETS_UPDATED,
             EventType.MUSIC_SYNC_COMPLETED,
             EventType.PLAYER_CONFIG_UPDATED,
-            EventType.PLAYER_DSP_CONFIG_UPDATED,
             EventType.PLAYER_OPTIONS_UPDATED,
             EventType.PLAYER_SETTINGS_UPDATED,
             EventType.PLAYER_SLEEP_TIMER_UPDATED,

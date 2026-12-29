@@ -20,6 +20,7 @@ private val STRING_KEYS = setOf(
     "last_connection_mode",
     "connection_history",
     "known_users",
+    "pending_sign_in",
     "sendspin_host",
     "client_certificate_alias",
 )

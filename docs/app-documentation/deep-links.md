@@ -26,8 +26,20 @@ Use the `www` host. The app does not claim `music-assistant.io` without `www`.
 | `/app/library/<category>` | Opens one library list, for example Albums. |
 | `/app/search` | Opens Search. |
 | `/app/players` | Opens the players pager over the current tab. |
-| `/app/players?player=<player>` | Opens the players pager and selects the player. |
 | `/app/play?uri=<uri>` | Plays a media item. Refer to [Play a Media Item](#play-a-media-item). |
+| `/app/room-correction` | Measures a room. Refer to [Room Correction Links](#room-correction-links). |
+
+A link to Home, the library or Search closes the players pager if it is open, so the page shows.
+
+Add `?player=<player>` to a page link to select a player also. For example, this link opens the Albums list and
+selects the player Kitchen:
+
+```
+musicassistant://app/library/albums?player=Kitchen
+```
+
+Without `player`, the selected player does not change. The app waits up to 10 seconds for the player. If the player
+does not come, the app opens the page, shows a message and keeps the selected player.
 
 The library categories are `artists`, `albums`, `tracks`, `playlists`, `audiobooks`, `podcasts`, `radios` and
 `genres`. The app ignores a link with a different category.
@@ -65,6 +77,21 @@ The app makes a play link for you:
 The link from an item page has no `player`, so it plays on the selected player. The link from the expanded player
 plays the current item on that player. For the built-in player, the link contains `player=local`, because the id
 of the built-in player is different on each device.
+
+## Room Correction Links
+
+The web app of Music Assistant shows a QR code with a room correction link, because the web app cannot record.
+
+| Path | Result |
+|---|---|
+| `/app/room-correction?player_id=<player id>` | Asks whether to measure the room for the player. |
+| `/app/room-correction?session_id=<session id>` | Asks whether to use this phone as the microphone of the running measurement. |
+
+If the link has both values, the app uses `session_id`. A link never starts a measurement or the microphone before
+you confirm it. The app refuses the link and tells why when the server cannot measure, when the app has a remote
+connection, when your user may not change the player settings, or when the player is hidden or not on the server. While
+you measure, a new room correction link asks before it stops the measurement. Refer to
+[Room Correction](room-correction.md).
 
 ## Behavior
 

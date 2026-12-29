@@ -9,6 +9,8 @@ import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ConnectionManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.data.AwayPlayers
+import io.music_assistant.client.data.CarConnectionMonitor
 import io.music_assistant.client.data.CarDspApplier
 import io.music_assistant.client.data.ItemDetailsMainDataSource
 import io.music_assistant.client.data.LocalPlayerAdapter
@@ -26,6 +28,7 @@ import io.music_assistant.client.data.factory.PlayerFactory
 import io.music_assistant.client.data.factory.QueueFactory
 import io.music_assistant.client.data.model.server.sendspinSourceInstanceId
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.play.PlayLinkRunner
 import io.music_assistant.client.data.repository.AiRadioRepository
 import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
@@ -40,10 +43,15 @@ import io.music_assistant.client.data.repository.SendspinDelayRepository
 import io.music_assistant.client.data.repository.ServiceClientMediaItemRepository
 import io.music_assistant.client.data.repository.ShareRepository
 import io.music_assistant.client.data.repository.WaveformRepository
+import io.music_assistant.client.data.roomcorrection.CaptureSocket
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionLinks
+import io.music_assistant.client.data.roomcorrection.RoomCorrectionPlayers
+import io.music_assistant.client.data.roomcorrection.roomCorrectionModule
 import io.music_assistant.client.data.share.DeviceAudioRouter
 import io.music_assistant.client.data.share.DeviceAudioShare
 import io.music_assistant.client.data.share.DeviceAudioSource
 import io.music_assistant.client.data.share.UnsupportedDeviceAudioShare
+import io.music_assistant.client.discovery.HomeDetector
 import io.music_assistant.client.imageloader.ArtworkDiskStore
 import io.music_assistant.client.imageloader.ArtworkRepository
 import io.music_assistant.client.imageloader.ArtworkTransport
@@ -54,6 +62,10 @@ import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.logging.LogSharer
 import io.music_assistant.client.player.MediaSessionBridge
 import io.music_assistant.client.player.PlatformContext
+import io.music_assistant.client.roomcorrection.AppCaptureSocket
+import io.music_assistant.client.roomcorrection.AppRoomCorrectionLinks
+import io.music_assistant.client.roomcorrection.AppRoomCorrectionPlayers
+import io.music_assistant.client.roomcorrection.ResultPlayerViewModel
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.settings.SettingsSendspinKeyStore
 import io.music_assistant.client.settings.provideSecretSettings
@@ -81,6 +93,7 @@ import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.compose.search.SearchViewModel
 import io.music_assistant.client.ui.compose.settings.CarActionsViewModel
 import io.music_assistant.client.ui.compose.settings.CarDspViewModel
+import io.music_assistant.client.ui.compose.settings.LocalOnlyAwayViewModel
 import io.music_assistant.client.ui.compose.settings.LogsViewModel
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.ui.compose.settings.SettingsViewModel
@@ -99,7 +112,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.singleOf
@@ -251,6 +266,15 @@ fun sharedModule(
                 beforeSend = get<LocalPlayerAdapter>()::prepareQueue,
             )
         }
+        single {                            // Play links of the deep links and the iOS App Intents
+            val dataSource = get<MainDataSource>()
+            PlayLinkRunner(
+                players = dataSource.playersData,
+                selectedPlayerId = dataSource.selectedPlayerId,
+                selectPlayer = dataSource::selectPlayer,
+                play = get<PlayDispatcher>()::play,
+            )
+        }
         single {                            // Device audio to a player; a share outlives the screen
             val localPlayer = get<LocalPlayerAdapter>()
             val apiClient = get<ServiceClient>()
@@ -312,6 +336,21 @@ fun sharedModule(
             )
         }
         singleOf(::LibrarySortRepository)   // Library sort choices; caches the 2.11 sort_options
+        single {                            // Whether the device is on the network of the server
+            val settings = get<SettingsRepository>()
+            HomeDetector(
+                browser = get(),
+                network = get<NetworkMonitor>().link,
+                watchedServerId = combine(
+                    get<ServiceClient>().sessionState.mapNotNull { (it as? HasConnectionData)?.serverInfo?.serverId },
+                    settings.localOnlyAwayServers,
+                    settings.sendspinEnabled,
+                ) { serverId, servers, localPlayerOn -> serverId.takeIf { localPlayerOn && it in servers } },
+                inCar = get<CarConnectionMonitor>().connected,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        }
+        single { AwayPlayers(get<HomeDetector>().presence, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
         singleOf(::MainDataSource)          // Singleton - held by foreground service
         single<ItemDetailsMainDataSource> { get<MainDataSource>() }
         single<RemoteVolumeTarget> { get<MainDataSource>() }
@@ -333,6 +372,7 @@ fun sharedModule(
                 isLocalPlayerPlaying = { mainDataSource.localPlayer.value?.player?.isPlaying == true },
             )
         }
+        factory { LocalOnlyAwayViewModel(get(), get(), get()) }
         factory { CarActionsViewModel(get(), get()) }
         factory { CarDspViewModel(get(), get()) }
         factory { TapSettingsViewModel(get()) }
@@ -346,6 +386,11 @@ fun sharedModule(
         }
         factory { LibraryCategoriesViewModel(get(), get(), get()) }
         factory { params -> LibraryListViewModel(params[0], get(), get(), get(), get(), get(), get(), get(), get()) }
+        includes(roomCorrectionModule)
+        single<RoomCorrectionPlayers> { AppRoomCorrectionPlayers(get<MainDataSource>().playersData) }
+        single<CaptureSocket> { AppCaptureSocket(get(named("webrtcHttpClient"))) }
+        single<RoomCorrectionLinks> { AppRoomCorrectionLinks(get()) }
+        factory { params -> ResultPlayerViewModel(params[0], get(), get()) }
         factory { params -> BrowseViewModel(params.getOrNull<String>(), get(), get(), get()) }
         factory { params ->
             ItemDetailsViewModel(
@@ -375,7 +420,7 @@ fun sharedModule(
         factory { params -> ItemListViewModel(params[0], get(), get()) }
         factory { DspSettingsViewModel(get()) }
         factory { QueueDjViewModel(get(), get<MainDataSource>().aiRadioQueueDjAvailable) }
-        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         factory { SearchViewModel(get(), get(), get(), get(), get()) }
         factory { ProviderViewModel(get(), get()) }
     }

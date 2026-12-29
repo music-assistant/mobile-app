@@ -20,9 +20,11 @@
 - [Managing Playlists](playlists.md)
 - [AI Radio](ai-radio.md)
 - [Party](party.md)
+- [Room Correction](room-correction.md) (Experimental)
 - [Android Auto](android-auto.md)
 - [Apple CarPlay](carplay.md)
 - [Deep Links](deep-links.md)
+- [Apple Shortcuts](shortcuts.md)
 
 ## 🔗 Quick Links
 

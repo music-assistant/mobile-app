@@ -24,14 +24,18 @@ import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.roomcorrection.RoomCorrectionPlayerControls
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.AutoLoginSplash
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
 import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrection
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
@@ -44,6 +48,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.koin.compose.koinInject
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @Composable
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
@@ -112,6 +118,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         subclass(Nav.Main::class, Nav.Main.serializer())
                         subclass(Nav.Settings::class, Nav.Settings.serializer())
                         subclass(Nav.Connect::class, Nav.Connect.serializer())
+                        subclass(Nav.RoomCorrection::class, Nav.RoomCorrection.serializer())
                     }
                 }
             },
@@ -153,8 +160,12 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                         val origin = connectedState.origin()
                         val top = backStack.last()
                         val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
+                        // Room correction stays through a reconnect and reads its measurement again.
                         val settled = sameOrigin &&
-                                (top is Nav.Main || top is Nav.Settings && top.sendspinOnboarding)
+                                (
+                                    top is Nav.Main || top is Nav.RoomCorrection ||
+                                            top is Nav.Settings && top.sendspinOnboarding
+                                )
                         if (!settled) {
                             val serverId = origin?.serverId
                             val showOnboarding = opensSendspinSettingsAfterSignIn(
@@ -187,6 +198,20 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
             }
         }
     }
+
+    // A browser sign-in that is refused during the launch leaves the session waiting for a
+    // sign-in, which is no terminal state above. The Connect screen shows the reason.
+    val authState by authManager.authState.collectAsStateWithLifecycle()
+    val launchSignInRefused = splashVisible && authState is AuthState.Error &&
+            (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
+    LaunchedEffect(launchSignInRefused) {
+        if (launchSignInRefused) {
+            backStack.clear()
+            backStack.add(Nav.Connect)
+            splashDismissed = true
+        }
+    }
+
     val bottomSheetStrategy = remember { BottomSheetSceneStrategy<NavKey>() }
     val dialogStrategy = remember { DialogSceneStrategy<NavKey>() }
 
@@ -224,6 +249,19 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 entry<Nav.Main> {
                     MainNavigationRoot(
                         goToSettings = { backStack.add(Nav.Settings()) },
+                        goToRoomCorrection = { destination -> backStack.add(Nav.RoomCorrection(destination)) },
+                    )
+                }
+
+                entry<Nav.RoomCorrection> { key ->
+                    RoomCorrection(
+                        key.destination,
+                        onOpen = { destination ->
+                            backStack.remove(key)
+                            backStack.add(Nav.RoomCorrection(destination))
+                        },
+                        onClose = { backStack.remove(key) },
+                        playerControls = { playerId, playerName -> RoomCorrectionPlayerControls(playerId, playerName) },
                     )
                 }
 
@@ -282,6 +320,14 @@ private sealed interface Nav : NavKey {
 
     @Serializable
     data object Connect : Nav
+
+    /** [openingId] makes each opening an entry of its own, so a link opened again after an error checks again. */
+    @OptIn(ExperimentalUuidApi::class)
+    @Serializable
+    data class RoomCorrection(
+        val destination: RoomCorrectionDestination,
+        val openingId: String = Uuid.random().toString(),
+    ) : Nav
 }
 
 /**

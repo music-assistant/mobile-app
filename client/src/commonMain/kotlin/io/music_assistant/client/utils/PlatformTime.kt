@@ -14,5 +14,8 @@ expect fun monotonicMicros(): Long
 
 expect fun formatIsoDate(isoDate: String): String
 
+/** [epochSeconds] as a date and time in the device's time zone and locale. */
+expect fun formatLocalDateTime(epochSeconds: Double): String
+
 /** Current device locale in a form accepted by the Music Assistant API. */
 expect fun platformLocale(): String

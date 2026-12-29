@@ -18,7 +18,9 @@ public enum class WireVersion {
      * The server declares the `playback` activity before it streams, sends 43-character group
      * ids, and has the rc2 shape of the source role. So the player ignores a stream without the
      * activity, closes on a value outside a spec range, and offers the source without a support
-     * object in `client/hello`.
+     * object in `client/hello`. It also obeys the receiver rules of spec 1.0.0-rc3, because an
+     * rc2 server already sends what they need: it closes on a `stream/start` format that it did
+     * not list or a malformed FLAC `codec_header`, and on an activated role that it did not list.
      */
     SPEC_1_0_RC2,
     ;

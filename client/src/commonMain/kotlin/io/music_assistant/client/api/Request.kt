@@ -11,9 +11,11 @@ import io.music_assistant.client.data.model.server.PlaylistMatchPolicy
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.SortWire
+import io.music_assistant.client.data.model.server.roomcorrection.Sound
 import io.music_assistant.client.utils.myJson
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -56,6 +58,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     @SerialName("command") val command: String,
     @SerialName("args") val args: JsonObject? = null,
     @SerialName("message_id") val messageId: String = Uuid.random().toString(),
+    /** The screen that sends it shows a refusal itself, so the server's text skips the [ErrorMessageBus]. */
+    @Transient val showsOwnError: Boolean = false,
 ) {
     data object Player {
         fun all() = Request(command = APICommands.PLAYERS_ALL)
@@ -503,7 +507,11 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             },
         )
 
-        fun removeTracks(playlistId: String, positions: List<Int>) = Request(
+        /**
+         * Removes the items at [positions]. [uris] has the uri of the item at each position, in the
+         * same order. With them, a removal can wait for one that is in progress.
+         */
+        fun removeTracks(playlistId: String, positions: List<Int>, uris: List<String>?) = Request(
             command = APICommands.MUSIC_PLAYLISTS_REMOVE_PLAYLIST_TRACKS,
             args = buildJsonObject {
                 put("db_playlist_id", JsonPrimitive(playlistId))
@@ -511,6 +519,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                     "positions_to_remove",
                     myJson.decodeFromString<JsonArray>(myJson.encodeToString(positions)),
                 )
+                uris?.let { put("uris", JsonArray(it.map(::JsonPrimitive))) }
             },
         )
 
@@ -1141,12 +1150,12 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
 
         fun removeFavorite(
-            itemId: String,
+            libraryItemId: String,
             mediaType: MediaType,
         ) = Request(
             command = APICommands.MUSIC_FAVORITES_REMOVE_ITEM,
             args = buildJsonObject {
-                put("library_item_id", JsonPrimitive(itemId))
+                put("library_item_id", JsonPrimitive(libraryItemId))
                 put("media_type", JsonPrimitive(mediaType.serverValue))
             },
         )
@@ -1166,6 +1175,16 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         /** Any item by type and provider. Answers the item that an external item was found as (server 2.11). */
         fun item(mediaType: MediaType, itemId: String, providerInstanceIdOrDomain: String) = Request(
             command = APICommands.MUSIC_ITEM,
+            args = buildJsonObject {
+                put("media_type", JsonPrimitive(mediaType.serverValue))
+                put("item_id", JsonPrimitive(itemId))
+                put("provider_instance_id_or_domain", JsonPrimitive(providerInstanceIdOrDomain))
+            },
+        )
+
+        /** The library item of a provider item. Answers null when the library does not hold it. */
+        fun libraryItem(mediaType: MediaType, itemId: String, providerInstanceIdOrDomain: String) = Request(
+            command = APICommands.MUSIC_GET_LIBRARY_ITEM,
             args = buildJsonObject {
                 put("media_type", JsonPrimitive(mediaType.serverValue))
                 put("item_id", JsonPrimitive(itemId))
@@ -1258,6 +1277,9 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object Auth {
         fun providers() = Request(command = APICommands.AUTH_PROVIDERS)
 
+        /** The sign-in methods with the sign-in policy, for a server with `supportsSignInPolicy`. */
+        fun signInMethods() = Request(command = APICommands.AUTH_SIGNIN_METHODS)
+
         fun me() = Request(command = APICommands.AUTH_ME)
 
         /** Replaces ALL preferences of the signed-in user with [preferences]. */
@@ -1266,11 +1288,15 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             args = buildJsonObject { put("preferences", preferences) },
         )
 
-        /** A [codeChallenge] makes the browser return to the app, which then sends [exchange]. */
+        /**
+         * A [codeChallenge] makes the browser return to the app, which then sends [exchange].
+         * [redirectTarget] is "app" over Remote Access and "server" on a direct connection.
+         */
         fun authorizationUrl(
             providerId: String,
             returnUrl: String? = null,
             codeChallenge: String? = null,
+            redirectTarget: String? = null,
         ) = Request(
             command = APICommands.AUTH_AUTHORIZATION_URL,
             args = buildJsonObject {
@@ -1279,8 +1305,8 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
                 codeChallenge?.let {
                     put("code_challenge", JsonPrimitive(it))
                     put("code_challenge_method", JsonPrimitive("S256"))
-                    put("redirect_target", JsonPrimitive("app"))
                 }
+                redirectTarget?.let { put("redirect_target", JsonPrimitive(it)) }
             },
         )
 
@@ -1354,6 +1380,166 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
         )
 
         fun getPresets() = Request(command = APICommands.CONFIG_DSP_PRESETS_GET)
+    }
+
+    data object RoomCorrection {
+        /**
+         * [replace] ends the session the player has, which the server refuses with `session_exists` otherwise.
+         * [mono] measures a stereo player as one speaker. [keepRecordings] stores what the microphone records on the
+         * server.
+         */
+        fun start(playerId: String, mode: String, replace: Boolean, mono: Boolean, keepRecordings: Boolean) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_START,
+            args = buildJsonObject {
+                put("player_id", JsonPrimitive(playerId))
+                put("mode", JsonPrimitive(mode))
+                put("replace", JsonPrimitive(replace))
+                put("mono", JsonPrimitive(mono))
+                put("keep_recordings", JsonPrimitive(keepRecordings))
+            },
+        )
+
+        fun get(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_GET, sessionId)
+
+        fun cancel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_CANCEL, sessionId)
+
+        fun startLevel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_LEVEL_START, sessionId)
+
+        fun stopLevel(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_LEVEL_STOP, sessionId)
+
+        fun setVolume(sessionId: String, volume: Int) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_SET_VOLUME,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("volume", JsonPrimitive(volume))
+            },
+        )
+
+        fun profiles(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_PROFILES_LIST, playerId)
+
+        fun renameProfile(profileId: String, name: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_RENAME,
+            args = buildJsonObject {
+                put("profile_id", JsonPrimitive(profileId))
+                put("name", JsonPrimitive(name))
+            },
+        )
+
+        fun deleteProfile(profileId: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_DELETE,
+            args = buildJsonObject { put("profile_id", JsonPrimitive(profileId)) },
+        )
+
+        fun setting(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_GET, playerId)
+
+        /** [profileId] null keeps the profile the player has. */
+        fun set(playerId: String, enabled: Boolean, profileId: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SET,
+            args = buildJsonObject {
+                put("player_id", JsonPrimitive(playerId))
+                put("enabled", JsonPrimitive(enabled))
+                profileId?.let { put("profile_id", JsonPrimitive(it)) }
+            },
+        )
+
+        /** Runs the next step: the microphone check first. */
+        fun measure(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_MEASURE, sessionId)
+
+        fun continueAnyway(sessionId: String) =
+            sessionCommand(APICommands.ROOM_CORRECTION_SESSION_CONTINUE_ANYWAY, sessionId)
+
+        /** The sessions of [playerId] that have not ended or been saved. */
+        fun listSessions(playerId: String) = playerCommand(APICommands.ROOM_CORRECTION_SESSION_LIST, playerId)
+
+        /** Makes the kept spot [index] the next one to measure. */
+        fun measureAgain(sessionId: String, index: Int) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("index", JsonPrimitive(index))
+            },
+        )
+
+        fun skipSpot(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_SKIP_SPOT, sessionId)
+
+        fun finish(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_FINISH, sessionId)
+
+        /** Ends a session and drops its result, also one that was not saved. */
+        fun discard(sessionId: String) = sessionCommand(APICommands.ROOM_CORRECTION_SESSION_DISCARD, sessionId)
+
+        /** Lets the player play [variant] of the result without storing it. Null ends the preview. */
+        fun preview(sessionId: String, variant: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_PREVIEW,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("variant", JsonPrimitive(variant))
+            },
+        )
+
+        /** Designs the result for [sound] and the design [options], which a running preview then plays. */
+        fun design(sessionId: String, sound: Sound, options: Map<String, Boolean>) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_DESIGN,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("sound", myJson.encodeToJsonElement(Sound.serializer(), sound))
+                put("options", buildJsonObject { options.forEach { (name, on) -> put(name, JsonPrimitive(on)) } })
+            },
+        )
+
+        /** Picks the stored calibration [calibrationId] for the session's microphone, null for none. */
+        fun setCalibration(sessionId: String, calibrationId: String?) = command(
+            name = APICommands.ROOM_CORRECTION_SESSION_SET_CALIBRATION,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("calibration_id", JsonPrimitive(calibrationId))
+            },
+        )
+
+        fun calibrations() = command(APICommands.ROOM_CORRECTION_CALIBRATION_LIST)
+
+        /** Stores the calibration file [name] with its [text], a frequency and its dB on each line. */
+        fun addCalibration(name: String, text: String) = command(
+            name = APICommands.ROOM_CORRECTION_CALIBRATION_ADD,
+            args = buildJsonObject {
+                put("name", JsonPrimitive(name))
+                put("text", JsonPrimitive(text))
+            },
+        )
+
+        fun removeCalibration(calibrationId: String) = command(
+            name = APICommands.ROOM_CORRECTION_CALIBRATION_REMOVE,
+            args = buildJsonObject { put("calibration_id", JsonPrimitive(calibrationId)) },
+        )
+
+        /** Opens the saved profile [profileId] as a session with its result, which saving changes in place. */
+        fun editProfile(profileId: String) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_EDIT,
+            args = buildJsonObject { put("profile_id", JsonPrimitive(profileId)) },
+        )
+
+        /** [name] null lets the server name the profile by date and keeps the name of an edited profile. */
+        fun saveProfile(sessionId: String, variant: String, name: String?) = command(
+            name = APICommands.ROOM_CORRECTION_PROFILES_SAVE,
+            args = buildJsonObject {
+                put("session_id", JsonPrimitive(sessionId))
+                put("variant", JsonPrimitive(variant))
+                put("name", JsonPrimitive(name))
+            },
+        )
+
+        private fun sessionCommand(command: String, sessionId: String) = command(
+            name = command,
+            args = buildJsonObject { put("session_id", JsonPrimitive(sessionId)) },
+        )
+
+        private fun playerCommand(command: String, playerId: String) = command(
+            name = command,
+            args = buildJsonObject { put("player_id", JsonPrimitive(playerId)) },
+        )
+
+        /** The room correction pages show a refused command themselves. */
+        private fun command(name: String, args: JsonObject? = null) =
+            Request(command = name, args = args, showsOwnError = true)
     }
 
     /**

@@ -21,6 +21,7 @@ import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.QueueWindow
 import io.music_assistant.client.data.model.client.SongTiming
+import io.music_assistant.client.data.model.client.advancesOn
 import io.music_assistant.client.data.model.client.byId
 import io.music_assistant.client.data.model.client.chapterSeekSeconds
 import io.music_assistant.client.data.model.client.isBefore
@@ -188,6 +189,7 @@ class MainDataSource(
     private val queueFactory: QueueFactory,
     private val playDispatcher: PlayDispatcher,
     providerRepository: ProviderRepository,
+    awayPlayers: AwayPlayers,
 ) : ItemDetailsMainDataSource, RemoteVolumeTarget, CoroutineScope {
     private val log = Logger.withTag("MainDataSource")
 
@@ -428,25 +430,42 @@ class MainDataSource(
 
     /**
      * What the player lists leave out: the grouped players, unless the user lists them, and the
-     * players outside the `player_filter` of the user, unless the user shows them.
+     * players outside the `player_filter` of the user, unless the user shows them. Away from home,
+     * every player but the local one ([AwayPlayers]).
      */
     val playerListOptions: StateFlow<PlayerListOptions> =
         combine(
             userPreferences.showGroupedPlayers,
             userPreferences.playerFilter,
             settings.showFilteredPlayers,
-        ) { showGrouped, filterIds, showFiltered ->
-            PlayerListOptions(showGrouped, PlayerFilter(filterIds.takeUnless { showFiltered }.orEmpty()))
+            awayPlayers.mode,
+        ) { showGrouped, filterIds, showFiltered, awayMode ->
+            PlayerListOptions(
+                showGrouped = showGrouped,
+                filter = PlayerFilter(filterIds.takeUnless { showFiltered }.orEmpty()),
+                localOnly = awayMode == AwayPlayersMode.LOCAL_ONLY,
+            )
         }.stateIn(this, SharingStarted.Eagerly, PlayerListOptions())
 
     /**
      * The players the pager shows. An unreachable player is only listed dimmed: its stale queue
      * or "playing" state must not keep the media service, the notification or the Wi-Fi lock.
+     * The exception is the local player away from home, so those consumers check that too.
      */
     val displayedPlayers: StateFlow<List<PlayerData>> =
         playersData
             .mapNotNull { it as? DataState.Data<List<PlayerData>> }
             .combine(playerListOptions) { state, options -> state.data.pageable(options) }
+            .stateIn(this, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * The players that a shortcut can name: [displayedPlayers] without the away filter. A shortcut
+     * names its player on purpose, and the user can make it or run it away from home.
+     */
+    val shortcutPlayers: StateFlow<List<PlayerData>> =
+        playersData
+            .mapNotNull { it as? DataState.Data<List<PlayerData>> }
+            .combine(playerListOptions) { state, options -> state.data.pageable(options.copy(localOnly = false)) }
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -592,7 +611,7 @@ class MainDataSource(
                 .collect { list ->
                     list.forEach { pd ->
                         pd.positionKey?.let { key ->
-                            positionTracker.setPlaying(key, pd.player.isPlaying)
+                            positionTracker.setPlaying(key, pd.positionAdvances)
                         }
                     }
                 }
@@ -934,6 +953,18 @@ class MainDataSource(
                 .distinctUntilChanged()
                 .collect { id -> cachedOrigin?.let { settings.setLastSelectedPlayerId(it.serverId, id) } }
         }
+        // Away from home the local player is the user's choice, not a fallback, so it stays
+        // selected when the user comes home. A deep link cannot leave another choice behind.
+        launch {
+            combine(_playersData, playerListOptions, _userSelectedPlayerId) { players, options, choice ->
+                players.dataOrNull
+                    ?.takeIf { options.localOnly }
+                    ?.firstOrNull { it.isLocal }
+                    ?.player
+                    // The id is empty until the player connects for the first time.
+                    ?.takeIf { it.id.isNotEmpty() && it.id != choice }
+            }.filterNotNull().collect(::selectPlayer)
+        }
         // The system media surfaces (the media session, Android Auto, CarPlay) show a window
         // around the current item of the local player and of the now-playing player. The
         // window follows the current item, so the next items are loaded before they play.
@@ -1061,10 +1092,15 @@ class MainDataSource(
             val request = when (favorite) {
                 true -> Request.Library.addFavorite(item.mediaUri ?: return@launch)
                 false -> Request.Library.setFavorite(item.mediaUri ?: return@launch, false)
-                null -> Request.Library.removeFavorite(item.itemId, item.mediaType)
+                null -> when (val clear = favoriteClear(item, dislikeSupported.value) { apiClient.sendRequest(it) }) {
+                    is FavoriteClear.Send -> clear.request
+                    FavoriteClear.NothingStored -> null
+                    FavoriteClear.Unavailable -> return@launch
+                }
             }
             setFavoriteOverride(item, favorite)
-            apiClient.sendRequest(request).onFailure { setFavoriteOverride(item, item.favorite) }
+            val answer = apiClient.sendRequest(request ?: return@launch).getOrNull()
+            if (answer == null || answer.isError) setFavoriteOverride(item, item.favorite)
         }
     }
 
@@ -1589,7 +1625,7 @@ class MainDataSource(
                                 positionTracker.setAnchor(
                                     queueId = data.id,
                                     elapsedSec = elapsed,
-                                    isPlaying = player?.isPlaying,
+                                    isPlaying = player?.let(data::advancesOn),
                                     durationSec = data.currentItem?.track?.duration,
                                     speed = data.playbackSpeed,
                                 )
@@ -1620,7 +1656,7 @@ class MainDataSource(
                                 positionTracker.setAnchor(
                                     queueId = data.id,
                                     elapsedSec = elapsed,
-                                    isPlaying = player?.isPlaying,
+                                    isPlaying = player?.let(data::advancesOn),
                                     durationSec = data.currentItem?.track?.duration,
                                     speed = data.playbackSpeed,
                                 )
@@ -1651,7 +1687,7 @@ class MainDataSource(
                                     positionTracker.setAnchor(
                                         queueId = freshData.id,
                                         elapsedSec = elapsed,
-                                        isPlaying = player?.isPlaying,
+                                        isPlaying = player?.let(freshData::advancesOn),
                                         durationSec = freshData.currentItem?.track?.duration,
                                         speed = freshData.playbackSpeed,
                                     )
@@ -1798,7 +1834,7 @@ class MainDataSource(
                             positionTracker.setAnchor(
                                 queueId = queueInfo.id,
                                 elapsedSec = elapsed,
-                                isPlaying = player?.isPlaying,
+                                isPlaying = player?.let(queueInfo::advancesOn),
                                 durationSec = queueInfo.currentItem?.track?.duration,
                                 speed = queueInfo.playbackSpeed,
                             )

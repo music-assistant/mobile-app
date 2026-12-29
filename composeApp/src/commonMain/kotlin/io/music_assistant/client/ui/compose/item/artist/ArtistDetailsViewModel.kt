@@ -231,7 +231,7 @@ class ArtistDetailsViewModel(
 
                 ArtistRow.AUDIOBOOKS_ALL -> audiobookType?.let { type ->
                     viewModelScope.launch {
-                        val options = artist.providerGroups().map { ItemList.ArtistAudiobooks(it, type) }
+                        val options = artist.sourceGroups().map { ItemList.ArtistAudiobooks(it, type) }
                         all.show(fetchArtistItemsUseCase.run(options))
                     }
                 }
@@ -242,7 +242,7 @@ class ArtistDetailsViewModel(
     private fun loadReleases(artist: Artist) = viewModelScope.launch {
         // Both release rows list the same sources, so each source is fetched once.
         val sources = listOfNotNull(ItemList.ArtistLibrary(artist.itemId).takeIf { artist.isLibraryItem }) +
-            artist.providerGroups().map { ItemList.ArtistAlbums(it) }
+            artist.sourceGroups(ARTIST_ALBUMS_FEATURE).map { ItemList.ArtistAlbums(it) }
         val (albumItems, singleItems) = fetchArtistItemsUseCase.run(
             sources,
             ArtistReleases.entries.map { releases -> { source: ItemList -> source.withReleases(releases) } },
@@ -339,8 +339,8 @@ class ArtistDetailsViewModel(
         private val savedKey: String? get() = row?.key?.takeIf { current.value.isLibraryItem }
 
         // Like the web: only a library artist with a provider gets a choice between them.
-        private val offersAutomatic: Boolean
-            get() = automatic && savedKey != null && current.value.providerGroups().isNotEmpty()
+        private suspend fun offersAutomatic(): Boolean = automatic && savedKey != null &&
+            current.value.sourceGroups(ARTIST_ALBUMS_FEATURE).isNotEmpty()
 
         val section: StateFlow<DataState<Section<AppMediaItem>>> = items.asFlow()
             .combine(providerFilter) { state, filter ->
@@ -360,12 +360,12 @@ class ArtistDetailsViewModel(
             items.set(result.options.getValue(chosen), chosen.toRequests())
         }
 
-        private fun offer(options: List<ItemList>, default: ItemList, current: ItemList) {
+        private suspend fun offer(options: List<ItemList>, default: ItemList, current: ItemList) {
             defaultList = default
             val choices = options.map(RowSourceChoice::Fixed)
             providerFilter.value = Section.ProviderFilter(
                 current = current,
-                options = if (offersAutomatic) listOf(RowSourceChoice.Automatic) + choices else choices,
+                options = if (offersAutomatic()) listOf(RowSourceChoice.Automatic) + choices else choices,
             )
         }
 
@@ -386,6 +386,13 @@ class ArtistDetailsViewModel(
             viewModelScope.launch { items.set(itemList.toRequests()) }
         }
     }
+
+    /**
+     * The provider groups that feed a row. A library artist gets the visible ones only; a provider
+     * artist has only its own provider, which the user reached, so the web asks it directly.
+     */
+    private suspend fun Artist.sourceGroups(feature: String? = null) =
+        if (isLibraryItem) visibleProviderGroups(loadedProviders(), feature) else providerGroups()
 
     private suspend fun loadedProviders() =
         providerRepository.providers.first { it !is DataState.Loading }.dataOrNull.orEmpty()

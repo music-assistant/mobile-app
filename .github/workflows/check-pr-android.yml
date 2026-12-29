@@ -37,16 +37,27 @@ jobs:
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
         run: chmod +x ./gradlew
 
-      - name: Build debug APKs
+      - name: Build debug APKs (play and fdroid)
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
         run: ./gradlew :androidApp:assembleDebug :wearApp:assembleDebug
+
+      # F-Droid rejects a build with a non-free Google library. The fdroid flavor must not get
+      # one back through a transitive dependency.
+      - name: Check the fdroid flavor has no Google Play services
+        if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
+        run: |
+          ./gradlew -q :androidApp:dependencies --configuration fdroidReleaseRuntimeClasspath > fdroid-deps.txt
+          if grep -E 'com\.google\.(android\.gms|android\.play|android\.datatransport|android\.odml|firebase|mlkit):' fdroid-deps.txt; then
+            echo "::error::The fdroid flavor depends on a non-free Google library (see the lines above)."
+            exit 1
+          fi
 
       # :wearApp:testDebugUnitTest is the Wear app's JVM unit suite; the bare testAndroidHostTest
       # runs the Kotlin host tests of every KMP module that has them, which includes :watchShared
       # (the shared watch/Wear data layer).
       - name: Run tests
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        run: ./gradlew :androidApp:testDebug :wearApp:testDebugUnitTest testAndroidHostTest
+        run: ./gradlew :androidApp:testPlayDebugUnitTest :wearApp:testDebugUnitTest testAndroidHostTest
 
       # The sendspin-kmp README quick start against the local publication, on the consumer
       # Kotlin floor. The release job runs the same check; here a break shows up in the PR.
@@ -62,4 +73,4 @@ jobs:
 
       - name: Run lint
         if: ${{ !startsWith(github.head_ref, 'chore/bump-android-v') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        run: ./gradlew :androidApp:lintDebug
+        run: ./gradlew :androidApp:lintPlayDebug

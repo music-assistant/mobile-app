@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.music_assistant.sendspin.SendspinPlayer
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioPhase
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.DeviceInfo
 import io.music_assistant.sendspin.api.EncoderFactory
 import io.music_assistant.sendspin.api.Endpoint
@@ -83,6 +84,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         source: SourceConfig?,
         volume: VolumeControl?,
         private val encoders: EncoderFactory?,
+        private val applicationRoles: List<String>,
         private val create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi,
     ) {
         val crypto = CryptographyKotlinNoiseCrypto()
@@ -91,7 +93,9 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         val sink = FakeSink { clock.nowMicros() }
         val transports = Channel<FakeTransport>(Channel.UNLIMITED)
         val handedOut = mutableListOf<FakeTransport>()
-        val endpoint = Endpoint.WebRtc(wire) {
+        val channelRequests = mutableListOf<ChannelRequest>()
+        val endpoint = Endpoint.WebRtc(wire) { request ->
+            channelRequests += request
             FakeTransport().also {
                 handedOut += it
                 transports.trySend(it)
@@ -133,6 +137,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
                 deviceInfo = DeviceInfo(productName = "Test", manufacturer = "Tests", softwareVersion = "1.2.3"),
                 clock = clock,
                 encoders = encoders,
+                applicationRoles = applicationRoles,
             )
             player = create(config, deps, scope.backgroundScope)
             scope.backgroundScope.launch { player.events.collect { events.trySend(it) } }
@@ -186,7 +191,8 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
             var end = 0L
             handle.writes.forEachIndexed { index, bytes ->
                 val start = maxOf(end, handle.writeTimes[index])
-                if (bytes.isNotEmpty() && bytes[0] == marker) return start
+                // The last byte: the start of the audio ramps up from silence.
+                if (bytes.isNotEmpty() && bytes.last() == marker) return start
                 end = start + bytes.size / handle.format.bytesPerFrame * 1_000_000L / handle.format.sampleRate
             }
             error("no write with marker $marker")
@@ -200,11 +206,12 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         source: SourceConfig? = null,
         volume: VolumeControl? = null,
         encoders: EncoderFactory? = null,
+        applicationRoles: List<String> = emptyList(),
         create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi =
             { config, deps, scope -> SendspinPlayer(config, deps, scope) },
         block: suspend TestScope.(Harness) -> Unit,
     ) = runTest {
-        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, create)
+        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, applicationRoles, create)
         h.start()
         block(h)
     }
@@ -298,7 +305,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         advanceTimeBy(1_000)
         runCurrent()
 
-        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it[0] != 0.toByte() }.map { it[0] }
+        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it.last() != 0.toByte() }.map { it.last() }
         assertEquals(listOf<Byte>(1, 2, 3, 4, 5), markers, "played in timestamp order")
         for (i in 0..4) {
             val expected = localStart + 300_000 + i * 100_000L
@@ -461,7 +468,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         assertIs<PlayerEvent.PlaybackStarted>(h.nextEvent())
         val handle = h.sink.handles.single()
         assertEquals(1, handle.flushes, "clear flushes the same sink")
-        assertEquals(2.toByte(), handle.writes.last()[0])
+        assertEquals(2.toByte(), handle.writes.last().last())
     }
 
     @Test
@@ -555,6 +562,45 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         h.connectServer()
         h.awaitConnected()
         assertEquals(2, h.handedOut.size, "reconnected once the server answers")
+    }
+
+    @Test
+    fun theChannelAfterAStallSaysHowLongTheLinkWasActive() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500) // the third silent burst ends the attempt
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.connectServer()
+        h.awaitConnected()
+        assertNull(h.channelRequests[0].stalledAfterMillis)
+        val stalledAfter = h.channelRequests[1].stalledAfterMillis ?: error("the stall is not reported")
+        assertTrue(stalledAfter in 1_000..10_000, "active for $stalledAfter ms")
+    }
+
+    @Test
+    fun aConfigRestartDuringAStallBackoffAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500)
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(ChannelRequest(), h.channelRequests.last(), "a new config is not a stall of the link")
+    }
+
+    @Test
+    fun aConfigRestartOfAWorkingLinkAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer()
+        h.awaitConnected()
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(listOf(ChannelRequest(), ChannelRequest()), h.channelRequests)
     }
 
     @Test

@@ -6,12 +6,13 @@
 |--------|---------|
 | `composeApp` | Shared app code (Compose Multiplatform) |
 | `client` | Headless MA client core: API/session/transport, WebRTC, server DTOs and wire enums. Pure KMP, no Compose/Koin; shared by the phone app and the watch apps. Run its tests with `./gradlew :client:testAndroidHostTest`. |
-| `androidApp` | Android application: `MainActivity`, media services, Android Auto (`auto/`, `services/`) |
+| `androidApp` | Android application: `MainActivity`, media services, Android Auto (`auto/`, `services/`). Flavors `play` (Google Play) and `fdroid` (no Google Play services); `src/play` and `src/fdroid` hold `storeModule()` |
 | `iosApp` | Xcode project: SwiftUI host, CarPlay, Siri, Now Playing, native audio output |
 | `shared-icons` | Icon sets |
 | `nav` | Helpers on top of Navigation3 |
 | `ui-utils` | Compose UI primitives used across modules |
 | `settings-ui` | Reusable settings UI framework  |
+| `room-correction` | Room correction feature, on top of `client`. Run its tests with `./gradlew :room-correction:testAndroidHostTest`. See `.claude/room-correction.md`. |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
 | `watch-contract` | The phone-to-watch wire format (`WatchLinkContract`). Pure Kotlin, no Compose/Koin; shared by `composeApp` and `wearApp` so the two sides cannot drift. |
 | `watchShared` | The watch MA client data layer: `MaSession` (its own slim WebSocket session), `MaRepository`, `WatchModels`. The server DTOs, the JSON config (`myJson`) and the image-proxy URL builders come from `:client`, so the watch speaks one wire format with the phone. `:wearApp` takes its Android target. No Compose/Koin. |
@@ -102,6 +103,7 @@ iosApp/iosApp/
 │   ├── CarPlayInterfaceControllerNavigationDriver.swift
 │   ├── CarPlayContentManager.swift                    # Data fetching, AppMediaItem → CPListItem
 │   └── SiriIntentHandler.swift                        # Siri media intents
+├── AppIntents/                                        # Shortcuts and Siri actions (AppIntentsHelper bridge)
 ├── CarPlay.entitlements, NoCarPlay.entitlements       # carplay-audio, Siri, associated domains
 ├── iOSApp.swift                                       # App entry, AppDelegate, deep links
 ├── ContentView.swift                                  # Compose host, DeviceChrome probe

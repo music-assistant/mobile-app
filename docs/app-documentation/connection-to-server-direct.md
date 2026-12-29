@@ -24,6 +24,8 @@ If you select or clear **SSL/TLS (wss://)**, the app changes a default port to t
 
 > **Caution:** Do not use port `8123`. Port `8123` is the port of Home Assistant. Music Assistant uses its own port, `8095` by default.
 
+> **Caution:** Do not enter the address of the Music Assistant page in Home Assistant, for example `https://ha.mydomain.com/d5369777_music_assistant`. The app cannot connect through Home Assistant (ingress). If you enter an address of Home Assistant, the app shows an error message. To connect from outside your home, use a [reverse proxy or a tunnel](#connecting-over-the-internet-without-exposing-the-ma-port) that goes to Music Assistant, or use [WebRTC (Remote Access)](connection-to-server-webrtc.md).
+
 Under the fields, the app shows the full address that it will use. Check this address before you connect.
 
 ![Direct connection with a hostname](screenshots/connection-to-server-direct/hostname.jpeg)
@@ -65,8 +67,9 @@ After you connect, the app asks you to sign in. Select one of these methods:
 | **Music Assistant** | Sign in with the username and the password of a Music Assistant user. |
 | **Music Assistant** with a token | Tap **Use a token instead**, then paste an **Access token**. Create a long-lived token on your profile page in the Music Assistant web interface. |
 | **Home Assistant** | Tap **Authorize with Home Assistant** to sign in with Home Assistant. The Home Assistant user must have a link to the Music Assistant server. |
+| Another sign-in method | Tap **Sign in with ...** to sign in with an identity provider that is set up on the server. Each method has its own button. |
 
-The **Home Assistant** tab shows only if the server offers Home Assistant sign-in.
+The **Home Assistant** tab shows only if the server offers Home Assistant sign-in. If an administrator turned off password sign-in and another sign-in method is available, the **Music Assistant** tab does not show at first. Tap **Sign in with a password or token** to show it. Then only administrators can sign in with a password, and every user can sign in with a token.
 
 ![Sign in with Music Assistant credentials](screenshots/connection-to-server-direct/ma-credentials.jpeg)
 ![Sign in using Home Assistant](screenshots/connection-to-server-direct/sign-in-using-ha.jpeg)

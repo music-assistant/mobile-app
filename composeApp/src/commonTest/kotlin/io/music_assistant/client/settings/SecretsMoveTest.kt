@@ -18,6 +18,7 @@ class SecretsMoveTest {
         "token_server-1" to "server-token",
         "connection_history" to "[]",
         "known_users" to "{}",
+        "pending_sign_in" to "sign-in",
         "client_certificate_alias" to "alias",
         // The iOS suite lists the global defaults too. They are not secrets.
         "AppleLanguages" to "en",
@@ -36,6 +37,7 @@ class SecretsMoveTest {
         assertEquals("/ma", vault.getStringOrNull("basePath"))
         assertEquals("user-token", vault.getStringOrNull("token_server-1_user-1"))
         assertEquals("server-token", vault.getStringOrNull("token_server-1"))
+        assertEquals("sign-in", vault.getStringOrNull("pending_sign_in"))
         assertEquals("alias", vault.getStringOrNull("client_certificate_alias"))
         assertFalse(vault.hasKey("AppleLanguages"), "A key that is not a secret stays out of the vault")
         assertEquals(setOf("AppleLanguages"), plain.keys, "The plain store keeps only what is not a secret")

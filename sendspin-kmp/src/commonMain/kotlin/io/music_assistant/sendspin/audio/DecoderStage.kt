@@ -1,5 +1,6 @@
 package io.music_assistant.sendspin.audio
 
+import co.touchlab.kermit.Logger
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioDecoder
 import io.music_assistant.sendspin.api.AudioFormatSpec
@@ -11,6 +12,7 @@ import kotlin.io.encoding.Base64
 
 /** Owns one decoder at a time on the audio thread. No locks: single owner. */
 internal class DecoderStage(private val factory: DecoderFactory) {
+    private val logger = Logger.withTag("Sendspin.DecoderStage")
     private var decoder: AudioDecoder? = null
     var consecutiveFailures = 0
         private set
@@ -27,9 +29,18 @@ internal class DecoderStage(private val factory: DecoderFactory) {
         return SinkFormat(stream.sampleRate, stream.channels, next.outputBitDepth, next.outputCodec, stream.codecHeader)
     }
 
-    /** PCM for [chunk], or null on a decode error (counted in [consecutiveFailures]). */
+    /**
+     * PCM for [chunk], or null on a decode error (counted in [consecutiveFailures]). A decoder
+     * that throws costs its chunk only: an exception from here would end the whole player.
+     */
     fun decode(chunk: AudioChunk): ByteArray? {
-        val pcm = decoder?.decode(chunk.body, chunk.offset, chunk.length) ?: return null
+        val current = decoder ?: return null
+        val pcm = try {
+            current.decode(chunk.body, chunk.offset, chunk.length)
+        } catch (e: Exception) {
+            logger.e(e) { "Decoder threw on a chunk of ${chunk.length} bytes" }
+            ByteArray(0)
+        }
         if (pcm.isEmpty()) {
             consecutiveFailures++
             return null
