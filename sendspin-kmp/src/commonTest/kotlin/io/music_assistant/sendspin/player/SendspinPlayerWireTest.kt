@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -425,6 +426,21 @@ internal class SpecSendspinPlayerTest : SendspinPlayerScenarios(WireVersion.SPEC
         runCurrent()
         assertEquals(AudioPhase.Idle, h.awaitConnected().audio.phase)
         assertEquals(writes, h.sink.handles.single().writes.size, "the buffered audio does not play")
+    }
+
+    @Test
+    fun aConnectionReportsThePlayerThatItsHelloOffered() {
+        // Each count of yields stops the state report of the old connection at another step.
+        repeat(6) { yields ->
+            sourceTest { h, _ ->
+                val server = connectSource(h)
+                h.config.value = h.config.value!!.copy(userDelayMs = 500)
+                repeat(yields) { yield() }
+                h.config.value = h.config.value!!.copy(player = false)
+                runCurrent()
+                assertTrue(server.clientStates.all { "player" in it }, "after $yields yields")
+            }
+        }
     }
 
     @Test

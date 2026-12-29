@@ -252,6 +252,7 @@ internal class SendspinPlayerImpl(
                     if (!key.player) session.endPlayback()
                     pipeline.capacityBytes = key.capacityBytes()
                     session.volume = key.volume
+                    session.offersPlayer = key.player
                     session.listedFormats = key.takeIf { it.player }
                         ?.formats(deps.decoders::supports).orEmpty().map(WireAudioFormat::from)
                     session.source.value = key.source?.let { source ->
@@ -308,6 +309,9 @@ internal class SendspinPlayerImpl(
          * accepts no player command, and the player reports no level.
          */
         var volume: VolumeControl? = null
+
+        /** The player role of the current connection key, set before its supervisor runs. */
+        var offersPlayer = true
 
         /**
          * The `supported_formats` of the current connection key, set before its supervisor runs.
@@ -489,7 +493,7 @@ internal class SendspinPlayerImpl(
                                     requiredLeadTimeMs = REQUIRED_LEAD_TIME_MS,
                                     minBufferMs = MIN_BUFFER_MS,
                                     level = level,
-                                ).takeIf { config.value?.player != false },
+                                ).takeIf { offersPlayer },
                                 source = signal?.let(::sourceStateOf),
                                 available = true,
                             ),
