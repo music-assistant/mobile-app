@@ -657,7 +657,8 @@ internal class RoomCorrectionViewModel(
             session.measuring || session.state == RoomCorrectionState.UNKNOWN ->
                 scope.launch { apiClient.sendRequest(Request.RoomCorrection.cancel(session.sessionId)) }
 
-            session.profileId != null ->
+            // Dropping the changes would also end a blind comparison that another device runs.
+            session.profileId != null && !preview.state.value.comparingElsewhere ->
                 scope.launch { apiClient.sendRequest(Request.RoomCorrection.discard(session.sessionId)) }
 
             // The device that this phone measured for can still listen.

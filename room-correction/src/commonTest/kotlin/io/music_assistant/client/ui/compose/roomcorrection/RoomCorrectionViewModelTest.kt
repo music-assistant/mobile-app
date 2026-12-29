@@ -1692,6 +1692,20 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
+    fun `leaving an adjusted correction keeps it while another device compares`() = runTest {
+        val viewModel = started()
+        emitSession(EDIT.replace("\"profile_id\"", "\"preview\": \"unknown\", \"profile_id\""))
+        runCurrent()
+        assertTrue(viewModel.preview.state.value.comparingElsewhere)
+
+        viewModel.leave {}
+        runCurrent()
+
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_DISCARD).isEmpty())
+        assertTrue(sent(APICommands.ROOM_CORRECTION_SESSION_PREVIEW).isEmpty())
+    }
+
+    @Test
     fun `a sound change turns the correction on and tells that it updates until the player plays it`() = runTest {
         val viewModel = started()
         emitSession(RESULT)
