@@ -471,8 +471,9 @@ actual class PlatformFeature {
   (`CarConnectionMonitor`) means away at once, also on the home Wi-Fi. The media session keeps its own rule
   for the car (`autoHostActive`), because that rule applies with the setting off too.
 
-  The settings let the user turn the option on only while the network shows the server. A hosted server, or a
-  network that blocks mDNS, would leave the user away everywhere. "Show all players" in the menu of the Players
+  The user can turn the option on anywhere, also while away. A hosted server, or a network that blocks mDNS,
+  leaves the user away everywhere. So the settings show a warning while the network does not show the server.
+  "Show all players" in the menu of the Players
   sheet lists every player until the user comes home (`AwayPlayers`). It is not stored.
 - **Search sources**: from schema 63 (`supportsSearchSources`, server 2.10.0), `music/search` takes
   `providers`, and the filter sheet shows a source picker instead of the "In library only" switch.
