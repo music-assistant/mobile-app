@@ -228,6 +228,7 @@ and ones that do not.
 | `bufferSeconds` | Yes | Restarts the connection, because the server reads `buffer_capacity` only from the hello. |
 | `source` | Yes | Restarts the connection. See [Source role](#source-role). |
 | `volume` | Yes | Restarts the connection. See [Volume control](#volume-control). |
+| `player` | Yes | Restarts the connection. `false` offers the source role only. See [Source role](#source-role). |
 | `userDelayMs` | No | Applies to the next scheduled chunk. |
 
 Clients should keep the same `Endpoint` instance while the endpoint did not change.
@@ -332,6 +333,12 @@ its players. The module does not record audio. The application supplies the inpu
 Set `LocalPlayerConfig.source` to a `SourceConfig` to offer the role. Set it to `null` to remove
 the role. The roles go to the server in `client/hello`, so each change restarts the connection.
 The role is available on the spec wires only (`WireVersion.isSpec`).
+
+Set `LocalPlayerConfig.player` to `false` to offer the source role without the player role, for a
+process that only sends audio. The server then sends no audio, and the player opens no sink. The
+change to `false` ends the playback with `PlaybackStopped(Disabled)`. A configuration without the
+two roles is not valid. The source role is not available on `WireVersion.LEGACY_9`, so the player
+goes to `Failed(IncompatibleProtocol)` there.
 
 | Type | Purpose |
 | --- | --- |

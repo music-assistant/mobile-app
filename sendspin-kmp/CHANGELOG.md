@@ -4,6 +4,23 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ## 0.4.0
 
+### Changes that need action
+
+- Constructor change: `LocalPlayerConfig` has the new parameter `player`. It has a default value, so
+  the source stays compatible. Compile again the code that was compiled against 0.3.0.
+
+### Fixes
+
+- The PCM source stream keeps the correct time after a pause of the input. Before, the audio that
+  waited for a full chunk gave its old time to the audio after the pause, so the server dropped it.
+
+### API
+
+- `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
+  out, so the connection offers the source role only. It needs `source`. A change restarts the
+  connection, and the change to `false` ends the playback. The source role is not
+  available on `LEGACY_9`, so `false` gives `Failed(IncompatibleProtocol)` there.
+
 ## 0.3.0
 
 ### Changes that need action

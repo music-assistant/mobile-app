@@ -149,6 +149,7 @@ internal class SendspinPlayerImpl(
         val bufferSeconds: Int,
         val source: SourceConfig?,
         val volume: VolumeControl?,
+        val player: Boolean,
     ) {
         fun formats(supports: (AudioCodec) -> Boolean) = advertisedFormats(codecs, bitDepth, sampleRates, supports)
     }
@@ -167,6 +168,12 @@ internal class SendspinPlayerImpl(
             is Endpoint.WebRtc -> wire
             is Endpoint.Unsupported -> WireVersion.LEGACY_9
         }
+
+    /** This client has no source role on the 9.x wire, so without the player role it has no role at all. */
+    private fun LocalPlayerConfig.usableEndpoint(): Endpoint = when {
+        player || endpoint.wire.isSpec || endpoint is Endpoint.Unsupported -> endpoint
+        else -> Endpoint.Unsupported("the source role alone needs a spec wire")
+    }
 
     init {
         scope.launch {
@@ -228,7 +235,7 @@ internal class SendspinPlayerImpl(
             config.filterNotNull()
                 .map {
                     ConnectionKey(
-                        it.endpoint,
+                        it.usableEndpoint(),
                         it.deviceName,
                         it.codecPreference,
                         it.bitDepth,
@@ -237,13 +244,17 @@ internal class SendspinPlayerImpl(
                         // The 9.x wire has a different, older source role.
                         it.source.takeIf { _ -> it.endpoint.wire.isSpec },
                         it.volume,
+                        it.player,
                     )
                 }
                 .distinctUntilChanged()
                 .collectLatest { key ->
+                    if (!key.player) session.endPlayback()
                     pipeline.capacityBytes = key.capacityBytes()
                     session.volume = key.volume
-                    session.listedFormats = key.formats(deps.decoders::supports).map(WireAudioFormat::from)
+                    session.offersPlayer = key.player
+                    session.listedFormats = key.takeIf { it.player }
+                        ?.formats(deps.decoders::supports).orEmpty().map(WireAudioFormat::from)
                     session.source.value = key.source?.let { source ->
                         SourceStreamer(
                             source,
@@ -299,17 +310,27 @@ internal class SendspinPlayerImpl(
          */
         var volume: VolumeControl? = null
 
-        /** The `supported_formats` of the current connection key, set before its supervisor runs. */
+        /** The player role of the current connection key, set before its supervisor runs. */
+        var offersPlayer = true
+
+        /**
+         * The `supported_formats` of the current connection key, set before its supervisor runs.
+         * Empty without the player role.
+         */
         var listedFormats: List<WireAudioFormat> = emptyList()
 
         fun sessionConfig(key: ConnectionKey) = SessionConfig(
             wire = key.endpoint.wire,
             deviceName = key.deviceName,
-            playerSupport = PlayerSupport(
-                supportedFormats = listedFormats,
-                bufferCapacity = key.capacityBytes(),
-                supportedCommands = key.volume?.let { PlayerCommand.VOLUME_COMMANDS } ?: emptyList(),
-            ),
+            playerSupport = if (key.player) {
+                PlayerSupport(
+                    supportedFormats = listedFormats,
+                    bufferCapacity = key.capacityBytes(),
+                    supportedCommands = key.volume?.let { PlayerCommand.VOLUME_COMMANDS } ?: emptyList(),
+                )
+            } else {
+                null
+            },
             deviceInfo = with(deps.deviceInfo) {
                 EncryptedDeviceInfo(
                     productName = productName,
@@ -317,8 +338,10 @@ internal class SendspinPlayerImpl(
                     softwareVersion = softwareVersion,
                 )
             },
-            roles = listOfNotNull(VersionedRole.PLAYER_V1, VersionedRole.SOURCE_V1.takeIf { key.source != null }) +
-                deps.applicationRoles.map(::VersionedRole),
+            roles = listOfNotNull(
+                VersionedRole.PLAYER_V1.takeIf { key.player },
+                VersionedRole.SOURCE_V1.takeIf { key.source != null },
+            ) + deps.applicationRoles.map(::VersionedRole),
             sourceSupport = key.source?.let { sourceSupportFor(key.endpoint.wire) },
         )
 
@@ -470,7 +493,7 @@ internal class SendspinPlayerImpl(
                                     requiredLeadTimeMs = REQUIRED_LEAD_TIME_MS,
                                     minBufferMs = MIN_BUFFER_MS,
                                     level = level,
-                                ),
+                                ).takeIf { offersPlayer },
                                 source = signal?.let(::sourceStateOf),
                                 available = true,
                             ),
@@ -543,6 +566,13 @@ internal class SendspinPlayerImpl(
                 }
                 _events.tryEmit(mapped)
             }
+        }
+
+        /** Without the player role the server ends no stream, so the last one must not play on. */
+        fun endPlayback() {
+            if (pipeline.phase != StreamPhase.Playing) return
+            pipeline.apply(StreamAction.Abort)
+            _events.tryEmit(PlayerEvent.PlaybackStopped(StopCause.Disabled))
         }
 
         /** Starved while playing with the connection down is a real outage: stop, and say so. */
