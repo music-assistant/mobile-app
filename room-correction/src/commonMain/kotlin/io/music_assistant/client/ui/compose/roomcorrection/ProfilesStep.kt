@@ -43,6 +43,7 @@ import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_cancel
 import musicassistantclient.room_correction.generated.resources.room_correction_delete
 import musicassistantclient.room_correction.generated.resources.room_correction_delete_text
+import musicassistantclient.room_correction.generated.resources.room_correction_delete_text_recordings
 import musicassistantclient.room_correction.generated.resources.room_correction_delete_title
 import musicassistantclient.room_correction.generated.resources.room_correction_empty
 import musicassistantclient.room_correction.generated.resources.room_correction_load_failed
@@ -167,7 +168,13 @@ private fun ProfileList(
     deleting?.let { profile ->
         ConfirmationDialog(
             title = stringResource(Res.string.room_correction_delete_title, profile.name),
-            message = stringResource(Res.string.room_correction_delete_text),
+            message = stringResource(
+                if (state.deletesRecordings(profile)) {
+                    Res.string.room_correction_delete_text_recordings
+                } else {
+                    Res.string.room_correction_delete_text
+                },
+            ),
             confirmLabel = stringResource(Res.string.room_correction_delete),
             onConfirm = { viewModel.delete(profile.profileId) },
             onDismiss = { deleting = null },

@@ -53,6 +53,7 @@
   <string name="room_correction_continue">Continue</string>
   <string name="room_correction_continue_anyway">Continue anyway</string>
   <string name="room_correction_delete_text">This can't be undone.</string>
+  <string name="room_correction_delete_text_recordings">This can't be undone. The kept recordings of its measurement are deleted too.</string>
   <string name="room_correction_delete_title">Delete %1$s?</string>
   <string name="room_correction_full_range">Correct more than the bass</string>
   <string name="room_correction_full_range_hint">Corrects the higher notes too, even after only one or two spots.</string>
@@ -152,6 +153,8 @@
   <string name="room_correction_join_title">Use this phone as the microphone?</string>
   <string name="room_correction_keep_measuring">Keep measuring</string>
   <string name="room_correction_keep_open">Keep open</string>
+  <string name="room_correction_keep_recordings">Keep the recordings</string>
+  <string name="room_correction_keep_recordings_hint">Stores what the microphone records on your server, to download later in the web app.</string>
   <string name="room_correction_keep_still">Measuring. Keep the microphone still.</string>
   <string name="room_correction_last_spot_done">Last spot done</string>
   <string name="room_correction_level_good_title">Good level</string>
