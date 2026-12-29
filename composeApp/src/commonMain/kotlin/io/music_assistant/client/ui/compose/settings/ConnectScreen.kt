@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Defaults
+import io.music_assistant.client.api.HomeAssistantAddressException
 import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
@@ -88,6 +89,7 @@ import musicassistantclient.composeapp.generated.resources.settings_connection_d
 import musicassistantclient.composeapp.generated.resources.settings_connection_experimental
 import musicassistantclient.composeapp.generated.resources.settings_connection_method
 import musicassistantclient.composeapp.generated.resources.settings_connection_webrtc
+import musicassistantclient.composeapp.generated.resources.settings_error_home_assistant_address
 import musicassistantclient.composeapp.generated.resources.settings_exit_app
 import musicassistantclient.composeapp.generated.resources.settings_port
 import musicassistantclient.composeapp.generated.resources.settings_port_home_assistant_hint
@@ -420,7 +422,10 @@ private fun ConnectionMethodTabs(
             error = error,
             probeGranted = probeGranted,
             locallyBlocked = localNetworkBlocked,
-        )?.toDisplayString() ?: error?.message?.toDisplayString()
+        )?.toDisplayString()
+            ?: (error as? HomeAssistantAddressException)
+                ?.let { Res.string.settings_error_home_assistant_address.toDisplayString() }
+            ?: error?.message?.toDisplayString()
 
         if (errorMessage != null) {
             Text(
