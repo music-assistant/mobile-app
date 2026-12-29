@@ -10,5 +10,6 @@ internal val RoomCorrectionSession.measuring: Boolean
 private val MEASURING_STATES = setOf(
     RoomCorrectionState.WAITING_FOR_MIC,
     RoomCorrectionState.LEVEL,
+    RoomCorrectionState.PHONE_CHECK,
     RoomCorrectionState.READY,
 )
