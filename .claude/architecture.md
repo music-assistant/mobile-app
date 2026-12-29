@@ -255,7 +255,7 @@ actual class PlatformFeature {
   "Export playlist" is in the menu of a library playlist page, because the server exports a library playlist
   only. The app writes the text to a `.m3u8` cache file and gives it to the share sheet (`FileSharer`, one
   implementation for each platform). The Import button in the Playlists list needs `library.write`. It opens the
-  platform file picker (`rememberPlaylistFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
+  platform file picker (`rememberTextFilePicker`). On iOS the picker offers the `.m3u` and `.m3u8` types.
   Android filters by MIME type only, so its picker also offers text and binary files, because some providers
   report an M3U file with these types. The app checks for the `#EXTM3U` header. The buttons show in every list
   state, also when the list is empty. The app reads 3 MiB at most, because the server reads a WebSocket message of 4 MiB at
@@ -583,7 +583,7 @@ actual class PlatformFeature {
   the flag, one for all pages, and it is never stored. A tap on the off pill opens
   `PlayerDialogRequest.KeepScreenOn`, and `KeepScreenOnDialog` warns that the device stays unlocked and
   that the lock ends with the expanded player. Only Continue sets the flag. A tap on the on pill clears
-  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`utils/`) with
+  it at once. The collapse clears the flag, and the pager composes `KeepScreenOn` (`ui-utils`) with
   `expanded && keepScreenOn`, so the lock cannot outlive the expanded player. The composable holds the
   window flag on Android and the idle timer on iOS, and releases it when it leaves the composition.
   `KeepScreenOnTest` checks the window flag through the dialog and the collapse.
@@ -698,6 +698,9 @@ actual class PlatformFeature {
   target shows `DeviceAudioIcon` instead of the type icon. The target comes from the server:
   the player whose
   active source is the source uri, or the queue whose current item is the `AudioSource` with that uri.
+- **Room correction**: the feature is in the `:room-correction` module. See `.claude/room-correction.md` for the
+  session, the microphone and the ports that the app implements. `Request.showsOwnError` keeps the error of a
+  `room_correction/` command off the shared `ErrorMessageBus`, because the page shows it.
 - **AI Radio**: The client supports server schema 88 and higher only (`supportsAiRadio`). Both gates,
   `MainDataSource.aiRadioAvailable` and `aiRadioQueueDjAvailable`, need it. A station is a finite
   Radio item (`ai_radio://radio/<station_id>`, `ServerAiRadioStation.uri`). Play it through
@@ -997,6 +1000,9 @@ See `sendspin-kmp/README.md` for the player module.
 - If code reads the `value` of a derived `StateFlow` after it writes the source, derive it with `mapState`
   (`utils/StateFlowExt.kt`). Do not use `map { }.stateIn(scope)` for it, because that value updates on
   another coroutine and the read can get the old value.
+- A ViewModel that needs the events in order with its requests reads `ServiceClient.events` through `followEvents`
+  (`client` module). The coroutine that emits the events also reads the answers, so a collector on a stalled main
+  thread holds up every request.
 - Use Kotlin-like idioms (e.g., prefer `let`, `also`, `apply` for scoping).
 - Instead of `if-else` chains, prefer `when` expressions for better readability.
 - Instead of `if-else` for nullable variable, use safe calls and the Elvis operator, or `?.let{} ?: run {}` expression.

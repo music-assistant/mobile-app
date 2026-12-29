@@ -224,6 +224,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Select source, select sound mode | yes | yes | no | no | no | Decided | `architecture.md` excludes native inputs |
 | AI DJ host | yes | yes | yes | no | no | Parity | App needs schema 88 |
 | DSP enable and preset | settings | settings | yes | presets | presets | Parity | |
+| Room correction | no | no | yes | n/a | n/a | Parity | App extra, `room_correction/*`. The phone records the room, which the web cannot |
 | Player select and order | yes | yes | yes | switch action | n/a | Parity | |
 | Cast to dashboard | yes | yes | no | n/a | n/a | Missing | `dashboard/*`, scope `users.invite` |
 | Dynamic colors | no | no | yes | n/a | n/a | Parity | App extra |
@@ -320,7 +321,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Volume slider mode and haptics | yes | yes | no | n/a | n/a | Missing | Low value |
 | Expert mode, onboarding, guided tour | no | yes | no | n/a | n/a | Out of scope | Web-only UX |
 | Local player, car, mTLS, saved connections | n/a | n/a | yes | yes | yes | Parity | App extras |
-| Player and DSP settings pages | yes | yes | no | n/a | n/a | Out of scope | Dead web deep links exist in `app/ui/compose/home/HomeScreenViewModel.kt` |
+| Player and DSP settings pages | yes | yes | no | n/a | n/a | Out of scope | Dead web deep links exist in `app/ui/compose/home/HomeScreenViewModel.kt`. Room correction is in 4.7 |
 
 ### 4.16 Live updates
 
@@ -668,7 +669,7 @@ the app:
 Admin features that the web has and the app does not need:
 
 - provider setup and configuration, member self-service sources
-- player configuration, the DSP editor, group player creation, queue settings pages
+- player configuration, the DSP editor (except room correction, see 4.7), group player creation, queue settings pages
 - core settings, storage (network shares and local folders)
 - user and role administration
 - metadata tools, genre management

@@ -22,6 +22,7 @@ in every session.
 | [settings-screen.md](settings-screen.md) | Server connection, sign-in methods, local player settings |
 | [webrtc-completion-summary.md](webrtc-completion-summary.md) | Remote access over WebRTC, data channels, Sendspin over WebRTC |
 | [ios_audio_pipeline.md](ios_audio_pipeline.md) | Audio output of the local player on iOS |
+| [room-correction.md](room-correction.md) | The `:room-correction` module: ports, older servers, saved corrections |
 | [volume-control.md](volume-control.md) | Media session volume, volume keys for a remote player |
 | [carplay.md](carplay.md) | CarPlay templates and Siri media intents |
 | [feature-parity-report.md](feature-parity-report.md) | Feature comparison with the web frontend (server 2.10 and 2.11) |

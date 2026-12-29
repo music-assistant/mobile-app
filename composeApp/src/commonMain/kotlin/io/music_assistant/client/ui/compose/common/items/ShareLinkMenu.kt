@@ -40,9 +40,9 @@ import io.music_assistant.client.data.model.server.supportsShareLinks
 import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.data.repository.ShareRepository
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.providers.ProviderIcon
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.utils.HasConnectionData
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

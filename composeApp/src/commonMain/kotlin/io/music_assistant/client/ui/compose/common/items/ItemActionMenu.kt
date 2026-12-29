@@ -6,7 +6,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import io.music_assistant.client.data.model.client.ClickContext
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import org.jetbrains.compose.resources.stringResource
 
 /**

@@ -16,6 +16,7 @@ open iosApp/iosApp.xcodeproj
 # Tests
 ./gradlew :client:testAndroidHostTest
 ./gradlew :composeApp:testAndroidHostTest
+./gradlew :room-correction:testAndroidHostTest
 ./gradlew :androidApp:testDebugUnitTest      # Robolectric UI suite
 ./gradlew :sendspin-kmp:testAndroidHostTest
 CI=true ./gradlew detektAll
@@ -44,5 +45,6 @@ CI=true ./gradlew detektAll
 - **CarPlay & Siri**: See `.claude/carplay.md` for CarPlay architecture, template constraints, and the Siri media-domain integration (`INPlayMediaIntent` donation, `INUpdateMediaAffinityIntent`, `INSearchForMediaIntent`)
 - **Deep links**: See `.claude/deep-links.md` for the `musicassistant://app` routes, the App Links and Universal Links, and the OAuth callback. The user reference is `docs/app-documentation/deep-links.md`
 - **Feature parity**: See `.claude/feature-parity-report.md` for the listener-feature comparison with the web frontend on server 2.10 and the 2.11 beta, with the adjustments and the missing features
+- **Room correction**: See `.claude/room-correction.md` for the `:room-correction` module
 - **WebRTC Remote Access**: See `.claude/webrtc-completion-summary.md` for the shipped implementation, which includes Sendspin over WebRTC
 - **Local player (Sendspin)**: See the Sendspin sections of `architecture.md` and `sendspin-kmp/README.md`. `.claude/ios_audio_pipeline.md` covers the iOS audio output
