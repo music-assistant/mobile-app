@@ -4,6 +4,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_finish_confirm_text
 import musicassistantclient.room_correction.generated.resources.room_correction_finish_confirm_title
@@ -17,6 +18,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun FinishDialog(kept: Int, recommended: Int, onFinish: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.turnedOver(LocalTurnedOver.current),
         title = {
             Text(pluralStringResource(Res.plurals.room_correction_finish_confirm_title, recommended, kept, recommended))
         },

@@ -100,6 +100,7 @@ internal fun MicrophoneCard(
                 onReconnect()
             },
             onDismiss = { confirmTakeBack = false },
+            modifier = Modifier.turnedOver(LocalTurnedOver.current),
         )
     }
 }

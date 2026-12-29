@@ -75,6 +75,13 @@ class RoomCorrectionViewModelTest {
     private fun TestScope.started(): RoomCorrectionViewModel = viewModel().also {
         it.start()
         runCurrent()
+        it.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
+    }
+
+    private fun TestScope.turnPhone(viewModel: RoomCorrectionViewModel, turned: Boolean, forMs: Long) {
+        viewModel.phoneTurned(turned)
+        advanceTimeBy(forMs)
+        runCurrent()
     }
 
     private fun TestScope.remoteViewModel(): RoomCorrectionViewModel {
@@ -160,17 +167,111 @@ class RoomCorrectionViewModelTest {
     }
 
     @Test
-    fun `the microphone opens on the volume step and not before a measurement starts`() = runTest {
+    fun `the microphone opens on the volume step once the phone was turned over for a moment`() = runTest {
         val viewModel = viewModel()
         viewModel.openSetup()
+        viewModel.start()
         runCurrent()
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+
+        turnPhone(viewModel, turned = true, forMs = 799)
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
         assertEquals(0, microphone.open)
 
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `a phone turned back before the moment ends stays on the turn step`() = runTest {
+        val viewModel = viewModel()
         viewModel.start()
         runCurrent()
 
+        turnPhone(viewModel, turned = true, forMs = 400)
+        turnPhone(viewModel, turned = false, forMs = 1000)
+
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a phone at the turn step leaves the microphone to another phone that goes on`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        emitSession("""{"session_id": "s1", "state": "level", "capture": {"connected": true}}""")
+        runCurrent()
         assertEquals(Page.LEVEL, viewModel.state.value.page)
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+
+        viewModel.reconnectMicrophone()
+        runCurrent()
         assertEquals(1, microphone.open)
+    }
+
+    @Test
+    fun `turning the phone over takes no microphone from another phone`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+        emitSession("""{"session_id": "s1", "state": "ready", "capture": {"connected": true}}""")
+
+        turnPhone(viewModel, turned = true, forMs = 800)
+
+        assertTrue(viewModel.state.value.yielded)
+        assertEquals(0, microphone.open)
+    }
+
+    @Test
+    fun `a measurement that is underway does not ask to turn the phone over`() = runTest {
+        val underway = """{"session_id": "s1", "player_id": "player", "state": "level"}"""
+        client.results[APICommands.ROOM_CORRECTION_SESSION_LIST] = "[$underway]"
+        client.results[APICommands.ROOM_CORRECTION_SESSION_GET] = underway
+        val viewModel = viewModel()
+        viewModel.continueOpen()
+        runCurrent()
+
+        emitSession("""{"session_id": "s1", "state": "ready"}""")
+        runCurrent()
+
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `a session that arrives after the intro closed is cancelled`() = runTest {
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<Unit>()
+        client.holds[APICommands.ROOM_CORRECTION_SESSION_START] = answer
+        viewModel.openSetup()
+        viewModel.showIntro(true)
+        viewModel.start()
+        runCurrent()
+
+        viewModel.showIntro(false)
+        answer.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("s1"), sentArgs(APICommands.ROOM_CORRECTION_SESSION_CANCEL, "session_id"))
+        assertEquals(Page.SETUP, viewModel.state.value.page)
+    }
+
+    @Test
+    fun `another microphone skips the turn step and a new measurement asks for it again`() = runTest {
+        val viewModel = viewModel()
+        viewModel.start()
+        runCurrent()
+
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
+        assertEquals(Page.LEVEL, viewModel.state.value.page)
+
+        viewModel.restart()
+        viewModel.start()
+        runCurrent()
+        assertEquals(Page.PREPARE, viewModel.state.value.page)
     }
 
     @Test
@@ -313,6 +414,8 @@ class RoomCorrectionViewModelTest {
 
         viewModel.restart()
         viewModel.start()
+        runCurrent()
+        viewModel.chooseMicrophone(RoomCorrectionViewModel.Microphone.PHONE_ELSEWHERE)
         runCurrent()
 
         assertEquals(1, microphone.open)

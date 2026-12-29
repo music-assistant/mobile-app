@@ -55,6 +55,8 @@ sends the commands.
   (`session/list`), and offers to continue it or to stop it. Nothing resumes without a tap.
 - Measuring needs a direct connection, because the remote connection cannot carry the microphone. An
   open measurement continues on a remote connection only once the server computes its result.
+- The user holds the phone upside down, because its measuring microphone is at the bottom. `TurnableContent`
+  turns the steps with the phone, and `Modifier.turnedOver` turns the dialogs.
 - When the user leaves the page, the measurement ends. A result stays unsaved on the server. The server answers these commands after the page clears
   its view models. So the view model runs its work in a scope of its own, which ends after the answers.
 
