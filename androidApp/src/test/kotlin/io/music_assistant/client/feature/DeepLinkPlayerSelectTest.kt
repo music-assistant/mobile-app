@@ -1,5 +1,6 @@
 package io.music_assistant.client.feature
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,6 +67,23 @@ class DeepLinkPlayerSelectTest {
             composeTestRule.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty()
         }
         page.assertPlayer(first.displayName)
+    }
+
+    @Test
+    fun `new link without a player cancels the lookup of the earlier link`() {
+        serviceClient.addPlayers(first, second)
+        val home = launchLoggedInApp(composeTestRule, serviceClient).assertPlayer(first.displayName)
+
+        deepLinkBus.handle("musicassistant://app/library/artists?player=Garage")
+        artistsPage().assertOnPage()
+        deepLinkBus.handle("musicassistant://app/home")
+        home.assertOnPage()
+        ShadowLooper.idleMainLooper(PlayLinkRunner.PLAYER_TIMEOUT.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        composeTestRule.waitForIdle()
+
+        val message = Res.string.deep_link_player_not_selected.get("Garage")
+        composeTestRule.onAllNodesWithText(message).assertCountEquals(0)
+        home.assertPlayer(first.displayName)
     }
 
     private fun artistsPage() = LibraryListPage(Res.string.media_type_artists.get(), composeTestRule)
