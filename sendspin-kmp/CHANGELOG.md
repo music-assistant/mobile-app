@@ -4,13 +4,30 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ## 0.4.0
 
+### Changes that need action
+
+- Constructor change: `LocalPlayerConfig` has the new parameter `player`. It has a default value, so
+  the source stays compatible. Compile again the code that was compiled against 0.3.0.
+
+### Fixes
+
+- The PCM source stream keeps the correct time after a pause of the input. Before, the audio that
+  waited for a full chunk gave its old time to the audio after the pause, so the server dropped it.
+
+### API
+
+- `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
+  out, so the connection offers the source role only. It needs `source`. A change restarts the
+  connection, and the change to `false` ends the playback. The source role is not
+  available on `LEGACY_9`, so `false` gives `Failed(IncompatibleProtocol)` there.
+
 ## 0.3.0
 
 ### Changes that need action
 
-- Constructor changes: `LocalPlayerConfig` has the new parameters `volume` and `player`, and
-  `SendspinDeps` has `applicationRoles`. Each has a default value, so the source stays compatible.
-  Compile again the code that was compiled against 0.2.0.
+- Constructor changes: `LocalPlayerConfig` has the new parameter `volume`, and `SendspinDeps` has
+  `applicationRoles`. Each has a default value, so the source stays compatible. Compile again the
+  code that was compiled against 0.2.0.
 - `SourceDialect` and `SourceConfig.dialect` are removed. The revision of the source role
   follows the `WireVersion` of the endpoint: `SPEC_1_0` has the rc1 shape, `SPEC_1_0_RC2` the
   current one. Select the wire from the server version instead of a retry on a refusal: a server
@@ -31,8 +48,6 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 - A seek and a hold no longer click on Android. The player ramps up the first 10 ms of PCM after a
   discontinuity, and `AudioTrackSink.pause` waits 50 ms for the fade of the mixer, because the
   flush that follows cut it.
-- The PCM source stream keeps the correct time after a pause of the input. Before, the audio that
-  waited for a full chunk gave its old time to the audio after the pause, so the server dropped it.
 - The liveness watchdog declares the server silent only when no frame at all arrived in 3 probe
   bursts. Before, 3 bursts without a `server/time` reply ended the connection, also while audio
   arrived. On a slow link the send-ahead burst of a stream start delays the replies, so each
@@ -67,10 +82,6 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 - `LocalPlayerConfig` has the new field `sampleRates` (`SampleRateRange`, default
   `STANDARD`). `SampleRateRange.HIGH` also advertises 88.2, 96, 176.4 and 192 kHz for FLAC and
   PCM, and sizes `buffer_capacity` for 192 kHz. A change restarts the connection.
-- `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
-  out, so the connection offers the source role only. It needs `source`. A change restarts the
-  connection, and the change to `false` ends the playback. The source role is not
-  available on `LEGACY_9`, so `false` gives `Failed(IncompatibleProtocol)` there.
 - `estimatedBytesPerSecond` has the new optional parameter `rates`.
 - `SendspinDeps.applicationRoles` adds application-specific role ids, such as
   `_myapp_display@v1`, to the `supported_roles` of `client/hello`, after the roles of the
