@@ -45,7 +45,7 @@ import io.music_assistant.client.ui.theme.AccentColor
 import io.music_assistant.client.ui.theme.AppTheme
 import io.music_assistant.client.ui.theme.SystemAppearance
 import io.music_assistant.client.ui.theme.ThemeViewModel
-import io.music_assistant.client.ui.theme.isSystemInDarkTheme
+import io.music_assistant.client.ui.theme.isDark
 import io.music_assistant.client.ui.utils.DeviceChrome
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import musicassistantclient.composeapp.generated.resources.Res
@@ -102,8 +102,9 @@ fun App(deviceChrome: DeviceChrome = DeviceChrome.None) {
     AppLifecycleObserver()
     val themeViewModel = koinViewModel<ThemeViewModel>()
     val accent = themeViewModel.accentColor.collectAsStateWithLifecycle(AccentColor.DEFAULT)
-    val darkTheme = isSystemInDarkTheme()
-    SystemAppearance(isDarkTheme = darkTheme)
+    val theme by themeViewModel.theme.collectAsStateWithLifecycle()
+    val darkTheme = theme.isDark()
+    SystemAppearance(theme)
     ProvideDynamicTypeFontScale {
         AppTheme(darkTheme = darkTheme, accent = accent.value) {
             // Paint a themed background behind everything so the (light) platform window background

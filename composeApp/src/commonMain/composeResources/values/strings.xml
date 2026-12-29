@@ -756,6 +756,10 @@
   <string name="settings_tap_radio">Tapping a radio station</string>
   <string name="settings_tap_subtitle">Choose whether tapping an item opens or plays it</string>
   <string name="settings_tap_track">Tapping a track</string>
+  <string name="settings_theme">Theme</string>
+  <string name="settings_theme_dark">Dark</string>
+  <string name="settings_theme_light">Light</string>
+  <string name="settings_theme_system">System</string>
   <string name="settings_use_tls">Use TLS (wss://)</string>
   <string name="settings_use_tls_wss">Use secure connection (WSS/TLS)</string>
   <string name="settings_user_options">User options</string>

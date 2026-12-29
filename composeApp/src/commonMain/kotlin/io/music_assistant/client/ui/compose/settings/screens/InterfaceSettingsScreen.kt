@@ -18,6 +18,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,9 +37,10 @@ import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.ui.theme.AccentColor
+import io.music_assistant.client.ui.theme.ThemeSetting
 import io.music_assistant.client.ui.theme.ThemeViewModel
 import io.music_assistant.client.ui.theme.accentColorScheme
-import io.music_assistant.client.ui.theme.isSystemInDarkTheme
+import io.music_assistant.client.ui.theme.isDark
 import io.music_assistant.client.utils.supportsVolumeKeyRouting
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.accent_color_blue
@@ -54,6 +58,10 @@ import musicassistantclient.composeapp.generated.resources.settings_accent_color
 import musicassistantclient.composeapp.generated.resources.settings_allow_landscape
 import musicassistantclient.composeapp.generated.resources.settings_allow_landscape_hint
 import musicassistantclient.composeapp.generated.resources.settings_misc
+import musicassistantclient.composeapp.generated.resources.settings_theme
+import musicassistantclient.composeapp.generated.resources.settings_theme_dark
+import musicassistantclient.composeapp.generated.resources.settings_theme_light
+import musicassistantclient.composeapp.generated.resources.settings_theme_system
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player
 import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player_hint
 import org.jetbrains.compose.resources.StringResource
@@ -66,10 +74,13 @@ fun InterfaceSettingsScreen(
     settingsViewModel: SettingsViewModel,
 ) {
     SettingsScreen(contentPadding = contentPadding) {
+        val theme by themeViewModel.theme.collectAsStateWithLifecycle()
+        ThemeSection(current = theme, onChange = themeViewModel::setTheme)
+
         val currentAccent by themeViewModel.accentColor.collectAsStateWithLifecycle(AccentColor.DEFAULT)
         AccentColorSection(
             current = currentAccent,
-            darkTheme = isSystemInDarkTheme(),
+            darkTheme = theme.isDark(),
             onChange = themeViewModel::setAccentColor,
         )
 
@@ -82,6 +93,23 @@ fun InterfaceSettingsScreen(
             onAllowLandscapeToggled = settingsViewModel::setAllowLandscapeOnAllDevices,
             onVolumeKeysControlPlayerToggled = settingsViewModel::setVolumeKeysControlSelectedPlayer,
         )
+    }
+}
+
+@Composable
+private fun ThemeSection(current: ThemeSetting, onChange: (ThemeSetting) -> Unit) {
+    SettingsSection {
+        SettingsSectionTitle(stringResource(Res.string.settings_theme))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ThemeSetting.entries.forEachIndexed { index, theme ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeSetting.entries.size),
+                    onClick = { onChange(theme) },
+                    selected = theme == current,
+                    label = { Text(stringResource(theme.label)) },
+                )
+            }
+        }
     }
 }
 
@@ -200,6 +228,13 @@ private fun CheckboxSetting(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+private val ThemeSetting.label: StringResource
+    get() = when (this) {
+        ThemeSetting.FollowSystem -> Res.string.settings_theme_system
+        ThemeSetting.Light -> Res.string.settings_theme_light
+        ThemeSetting.Dark -> Res.string.settings_theme_dark
+    }
 
 private val AccentColor.label: StringResource
     get() = when (this) {

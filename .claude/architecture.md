@@ -805,12 +805,18 @@ actual class PlatformFeature {
 - Use `remember`/`derivedStateOf` for computed values
 - Split large composables into smaller files by meaning
 - Previews only when explicitly requested
+- **Theme**: `ThemeSetting` (`ui/theme/`) is the System, Light or Dark choice, a local setting (key `theme`). Get the
+  darkness from `ThemeSetting.isDark()`. Do not call `isSystemInDarkTheme()` in a screen, because it ignores the choice.
+  `SystemAppearance` gives the choice to the platform. On iOS it sets the style of the windows. With System, the style
+  must stay unspecified, because Compose reads the system theme from the window. On Android it sets the system bars.
+  `enableEdgeToEdge` applies the system theme to the bars again on each configuration change, so `SystemAppearance`
+  adds a later child to the decor view that applies the choice after it. The Android launch window is always light.
 - **Accent color**: `AppTheme` takes an `AccentColor` (`ui/theme/AccentColor.kt`). `DEFAULT` keeps the hand-made schemes in
   `Theme.kt`, so a user who does not touch the setting sees no change. A seeded entry makes a Material 3 tonal spot scheme
   with MaterialKolor, and `WALLPAPER` reads the Material You scheme (`wallpaperColorScheme`, Android 12 and newer, null on
   iOS). `withPrimaryGroupOf` copies only the primary roles and the surface tint into the default scheme. The secondary,
   tertiary and neutral roles never change, so the favorite heart (`favoriteTint`, tertiary) and the surfaces keep their
-  colors. `isSystemInDarkTheme()` resolves the light or dark choice; the app always follows the system theme. The settings picker (`AccentColorSection`) shows one
+  colors. The settings picker (`AccentColorSection`) shows one
   swatch for each accent that `accentColorScheme` can give on the platform. CarPlay tints its browse icons with
   `accentPrimary` through `KmpHelper.carPlayAccent`, read on each connect.
 - **Sidebar sections**: the sidebar has three sections: Explore (Discover, Search, Browse), Library and System.
