@@ -48,6 +48,8 @@ data class RoomCorrectionSession(
     @SerialName("preview") val preview: String? = null,
     /** True from a preview switch until the player plays the new sound. */
     @SerialName("preview_switching") val previewSwitching: Boolean = false,
+    /** Unix seconds. */
+    @SerialName("started_at") val startedAt: Double = 0.0,
     /** What runs now that takes time. */
     @SerialName("progress") val progress: Progress? = null,
     /** An error code, also set for a step that can run again. */
