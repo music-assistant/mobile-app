@@ -1,9 +1,16 @@
 package io.music_assistant.client.regression
 
+import android.Manifest
+import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
+import io.music_assistant.client.data.model.server.Scope
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
@@ -18,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -78,6 +86,31 @@ class AndroidBackGestureTest {
         settingsPage.assertOnPage()
         androidBack()
         homePage.assertOnPage()
+    }
+
+    @Test
+    fun `using back during a measurement asks before it stops`() {
+        val player = ServerPlayerFixtures.player()
+        serviceClient.schemaVersion = ROOM_CORRECTION_MIN_SCHEMA
+        serviceClient.extraScopes += Scope.CONFIG_PLAYERS_WRITE
+        serviceClient.addPlayers(player)
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            phoneChecked = true,
+        )
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+
+        val roomCorrectionPage = launchLoggedInApp(composeTestRule, serviceClient)
+            .expandPlayer(player.displayName, playing = false, item = null)
+            .openRoomCorrection()
+            .tap("Continue")
+            .assertShows("Finish now")
+
+        androidBack()
+        roomCorrectionPage.assertShows("Stop measuring?")
     }
 
     private fun androidBack() {

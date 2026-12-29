@@ -4,6 +4,9 @@ import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrection
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_issue_level_dependent
 import musicassistantclient.room_correction.generated.resources.room_correction_issue_level_dependent_any
+import musicassistantclient.room_correction.generated.resources.room_correction_issue_noise_weak_speaker
+import musicassistantclient.room_correction.generated.resources.room_correction_issue_same_spot
+import musicassistantclient.room_correction.generated.resources.room_correction_issue_same_spot_room
 import musicassistantclient.room_correction.generated.resources.room_correction_issue_speaker_not_heard
 import musicassistantclient.room_correction.generated.resources.room_correction_issue_too_noisy
 import musicassistantclient.room_correction.generated.resources.room_correction_issue_too_noisy_quiet_check
@@ -57,6 +60,35 @@ class IssueTextTest {
             issueText(bass),
         )
         assertEquals(Res.string.room_correction_issue_level_dependent_any, issueText(wide).resource)
+    }
+
+    @Test
+    fun `a noise of a spot names its cause and the quiet check note does not`() {
+        val weak = Issue("too_noisy", "info", "FL", cause = "weak_speaker", rangesHz = listOf(listOf(20.0, 61.3)))
+        val steady = Issue("too_noisy", "repeat", cause = "steady_noise", rangesHz = listOf(listOf(40.0, 120.0)))
+
+        assertEquals(
+            IssueText(
+                Res.string.room_correction_issue_noise_weak_speaker,
+                listOf(IssueArg.Speaker("FL"), IssueArg.Frequency(61.3)),
+            ),
+            issueText(weak),
+        )
+        assertEquals(
+            listOf(IssueArg.Frequency(40.0), IssueArg.Frequency(120.0)),
+            issueText(steady).args,
+        )
+    }
+
+    @Test
+    fun `a spot that matches an earlier one names it and the distance of its mode`() {
+        val same = Issue("same_spot", "repeat", spot = 0)
+
+        assertEquals(
+            IssueText(Res.string.room_correction_issue_same_spot, listOf(IssueArg.Spot(1))),
+            issueText(same),
+        )
+        assertEquals(Res.string.room_correction_issue_same_spot_room, issueText(same, room = true).resource)
     }
 
     private companion object {

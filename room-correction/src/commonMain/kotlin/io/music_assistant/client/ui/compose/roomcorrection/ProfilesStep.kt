@@ -2,6 +2,7 @@ package io.music_assistant.client.ui.compose.roomcorrection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,21 +57,24 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_update_server
 import org.jetbrains.compose.resources.stringResource
 
-/** Off or one of the player's saved corrections. */
+/** Off or one of the player's saved corrections. [actions] are pinned below the list and [header] shows above it. */
 @Composable
 internal fun ProfilesStep(
     state: RoomCorrectionProfilesViewModel.State,
     playerName: String,
     viewModel: RoomCorrectionProfilesViewModel,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
+    header: @Composable ColumnScope.() -> Unit = {},
 ) {
     val profiles = state.profiles.takeIf { state.loaded }
     val loadError = state.loadError ?: state.settingError
-    StepLayout {
+    StepLayout(actions = actions) {
         Text(
             stringResource(Res.string.room_correction_profiles_intro),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (profiles != null) header()
         when {
             profiles == null && loadError?.code == CommandError.UNSUPPORTED -> NoticeCard(
                 stringResource(Res.string.room_correction_update_server),

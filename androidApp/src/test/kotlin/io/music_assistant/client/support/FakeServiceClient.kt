@@ -37,8 +37,11 @@ import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -103,6 +106,9 @@ class FakeServiceClient : ServiceClient {
     /** The saved room corrections, null for a server that does not know the commands. */
     var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
     var roomCorrection = RoomCorrectionSetting(playerId = "")
+
+    /** The measurement that is still open on the server, which the app offers to continue. */
+    var openRoomCorrectionSession: RoomCorrectionSession? = null
 
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
@@ -734,6 +740,46 @@ class FakeServiceClient : ServiceClient {
                 )
                 Result.success(answer(request, roomCorrection))
             }
+
+            APICommands.ROOM_CORRECTION_SESSION_LIST ->
+                Result.success(answer(request, listOfNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_GET ->
+                Result.success(answer(request, checkNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN, APICommands.ROOM_CORRECTION_SESSION_FINISH -> {
+                val open = checkNotNull(openRoomCorrectionSession)
+                val session = if (request.command == APICommands.ROOM_CORRECTION_SESSION_FINISH) {
+                    open.copy(
+                        state = RoomCorrectionState.COMPUTING,
+                        progress = RoomCorrectionSession.Progress(stage = "analyzing"),
+                    )
+                } else {
+                    open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+                }
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_START -> Result.success(
+                answer(
+                    request,
+                    RoomCorrectionSession(
+                        sessionId = "session",
+                        playerId = request.getArg("player_id"),
+                        mode = request.getArg("mode"),
+                        state = RoomCorrectionState.WAITING_FOR_MIC,
+                        canSetVolume = true,
+                    ),
+                ),
+            )
 
             else -> {
                 Result.failure(UnsupportedOperationException())

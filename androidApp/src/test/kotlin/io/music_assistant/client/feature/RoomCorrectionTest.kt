@@ -1,13 +1,21 @@
 package io.music_assistant.client.feature
 
+import android.Manifest
+import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.ROOM_CORRECTION_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Issue
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession.Spot
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
+import io.music_assistant.client.data.model.server.roomcorrection.SpotStatus
 import io.music_assistant.client.support.FakeServiceClient
 import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
@@ -21,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -108,6 +117,89 @@ class RoomCorrectionTest {
         serviceClient.roomCorrections = null
 
         expandPlayer().openRoomCorrection().assertServerNeedsUpdate()
+    }
+
+    @Test
+    fun `measuring starts with the listening area and then the test volume`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Measure your room")
+            .tap("Whole room")
+            .tap("Start measuring")
+            .assertShows("Set the test volume")
+    }
+
+    @Test
+    fun `finishing with all recommended spots does not ask again`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            spots = listOf(Spot(0, SpotStatus.OK), Spot(1, SpotStatus.OK)),
+            nextSpot = 2,
+            spotsRecommended = 2,
+            spotsMax = 2,
+            phoneChecked = true,
+            canFinish = true,
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Continue")
+            .tap("Finish now")
+            .assertShows("Working out the correction")
+    }
+
+    @Test
+    fun `a spot is measured again when both speakers changed their sound`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val issues = listOf(Issue("speaker_changed", "info", "FL"), Issue("speaker_changed", "info", "FR"))
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            spots = listOf(Spot(0, SpotStatus.OK, issues)),
+            issues = issues,
+            nextSpot = 1,
+            phoneChecked = true,
+            canMeasure = true,
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Continue")
+            .scrollAndTap("Measure again")
+            .assertShows("Go back to spot 1 and measure it again.")
+    }
+
+    @Test
+    fun `the last spot is measured again when the speaker changed its sound`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val issues = listOf(Issue("speaker_changed", "info", "FL"))
+        serviceClient.openRoomCorrectionSession = RoomCorrectionSession(
+            "session",
+            player.playerId,
+            state = RoomCorrectionState.SPOT_DONE,
+            spots = listOf(Spot(0, SpotStatus.OK, issues)),
+            issues = issues,
+            nextSpot = 1,
+            spotsMax = 1,
+            phoneChecked = true,
+            canMeasure = false,
+        )
+
+        expandPlayer()
+            .openRoomCorrection()
+            .tap("Continue")
+            .scrollAndTap("Measure again")
+            .assertShows("Go back to spot 1 and measure it again.")
     }
 
     private fun expandPlayer(): ExpandedPlayerPage =
