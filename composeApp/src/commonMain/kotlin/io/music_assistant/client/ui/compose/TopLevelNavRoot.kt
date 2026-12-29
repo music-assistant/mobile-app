@@ -24,6 +24,7 @@ import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.roomcorrection.RoomCorrectionPlayerControls
@@ -197,6 +198,20 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
             }
         }
     }
+
+    // A browser sign-in that is refused during the launch leaves the session waiting for a
+    // sign-in, which is no terminal state above. The Connect screen shows the reason.
+    val authState by authManager.authState.collectAsStateWithLifecycle()
+    val launchSignInRefused = splashVisible && authState is AuthState.Error &&
+            (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
+    LaunchedEffect(launchSignInRefused) {
+        if (launchSignInRefused) {
+            backStack.clear()
+            backStack.add(Nav.Connect)
+            splashDismissed = true
+        }
+    }
+
     val bottomSheetStrategy = remember { BottomSheetSceneStrategy<NavKey>() }
     val dialogStrategy = remember { DialogSceneStrategy<NavKey>() }
 

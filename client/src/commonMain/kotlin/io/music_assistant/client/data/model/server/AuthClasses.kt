@@ -37,6 +37,16 @@ data class AuthProvider(
     @SerialName("supports_remote_app") val supportsRemoteApp: Boolean = false,
     /** The name for the sign-in button. Null for the username and password provider. */
     @SerialName("name") val name: String? = null,
+    /** False while the method cannot be used. `auth/providers` lists only methods that can be used. */
+    @SerialName("available") val available: Boolean = true,
+)
+
+/** What the server offers to sign in with. [methods] does not include the username and password. */
+@Serializable
+data class SignInOptions(
+    @SerialName("methods") val methods: List<AuthProvider>,
+    /** False when only administrators can sign in with a password. */
+    @SerialName("password_enabled") val passwordEnabled: Boolean,
 )
 
 /** [url] is null, with an [error], when the server refuses the sign-in. */

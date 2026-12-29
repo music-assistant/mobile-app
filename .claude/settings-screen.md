@@ -165,8 +165,17 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 
 - The panel shows one tab for each provider of type `builtin` ("Music Assistant") and `homeassistant`
   ("Home Assistant"). Under the tabs, it shows a "Sign in with {name}" button for each other provider with
-  `requires_redirect`, in the order of the server. The server leaves out a method that is not available.
+  `requires_redirect`, in the order of the server. A method that is not available has no button.
   While the provider list is empty, the panel shows a Retry button.
+- `AuthenticationManager.getProviders` loads the list from `auth/signin_methods` if the server schema is
+  `SIGN_IN_POLICY_MIN_SCHEMA` (145) or higher, and from `auth/providers` on an older server.
+- `auth/signin_methods` also gives the sign-in policy. If `password_enabled` is false, only administrators
+  can sign in with a password, and the panel does not show the Music Assistant tab. The tab stays if no other
+  method has a button on this connection. An older server has no policy, so the tab always shows.
+- While the tab is hidden, "Sign in with a password or token" shows under the sign-in buttons. A tap adds the
+  tab to the list (`AuthenticationViewModel.showPasswordForm`), for administrators and for a long-lived token.
+  The tab stays when the app loads the list again, for as long as the screen is open.
+- The app does not open a method by itself. It ignores `auto_launch_provider_id`.
 - The panel shows an `AuthState.Error` message under the form while the error is the current state. A retry,
   a new login attempt or a reconnect replaces the state. A refused browser sign-in stays after a retry and a
   reconnect (`signInRefusal`), because a return to the app reconnects.
@@ -201,7 +210,7 @@ The app uses the second form (`AuthenticationManager.appRedirectTarget`) in thes
 
 - Direct connection: the server schema is `DIRECT_APP_SIGN_IN_MIN_SCHEMA` (142) or higher.
 - Remote Access: the server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`), and
-  `auth/providers` sets `supports_remote_app` for the provider.
+  the server sets `supports_remote_app` for the provider.
 
 Over Remote Access, the app hides a redirect provider if the browser cannot come back. The browser can come back
 if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.
@@ -221,7 +230,9 @@ sends the token, and it does not send the exchange again.
 `signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
 frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,
 and for the `error` of the callback. For an unknown key, the app shows the reason that the server sends. The
-app shows the reason of a callback with a `state` only for its own pending sign-in.
+app shows the reason of a callback with a `state` only for its own pending sign-in. If a refusal comes while the
+launch screen shows, `TopLevelNavRoot` closes the launch screen and opens the Connect screen, which shows the
+reason.
 
 ### Logout
 
@@ -232,7 +243,8 @@ app shows the reason of a callback with a `state` only for its own pending sign-
    because the server deletes the token with it. The token stays, and the user stays in the Known servers
    list.
 4. `TopLevelNavRoot` routes back to the Connect screen, which shows the login form and the Known servers
-   list. A tap on a known user lifts the block and signs in again. A manual login lifts it too.
+   list. A tap on a known user lifts the block and signs in again. Any other sign-in lifts it only
+   when it completes, so a refused sign-in keeps it.
 
 The app does not disconnect on logout. The session stays connected, so the login form can sign in as another
 user at once.
@@ -339,7 +351,7 @@ the current session. A login token of the server expires after 30 days without u
   login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
   and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
 - `auto_login_blocked` (general store) is the logout block. A logout and a tap on a known user without a
-  token set it. A manual login, an OAuth grant and a tap on a known user with a token clear it.
+  token set it. A completed sign-in and a tap on a known user with a token clear it.
   `willAutoLoginOnLaunch` is false while it is set.
 - The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
   unique on its server only.

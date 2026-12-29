@@ -270,8 +270,8 @@ class SettingsRepository(
     }
 
     /**
-     * True after a logout, and after a tap on a known user without a token, until a sign-in that
-     * the user starts. The saved sign-in waits while it is true, also after a restart.
+     * True after a logout, and after a tap on a known user without a token, until a sign-in
+     * completes. The saved sign-in waits while it is true, also after a restart.
      */
     var autoLoginBlocked: Boolean
         get() = settings.getBoolean("auto_login_blocked", false)

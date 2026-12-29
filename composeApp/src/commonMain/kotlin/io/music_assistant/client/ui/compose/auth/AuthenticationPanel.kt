@@ -51,6 +51,7 @@ import musicassistantclient.composeapp.generated.resources.auth_retry_providers
 import musicassistantclient.composeapp.generated.resources.auth_show_password
 import musicassistantclient.composeapp.generated.resources.auth_show_token
 import musicassistantclient.composeapp.generated.resources.auth_sign_in_with
+import musicassistantclient.composeapp.generated.resources.auth_sign_in_with_password_or_token
 import musicassistantclient.composeapp.generated.resources.auth_token
 import musicassistantclient.composeapp.generated.resources.auth_token_hint
 import musicassistantclient.composeapp.generated.resources.auth_use_password
@@ -127,6 +128,15 @@ fun AuthenticationPanel(
                 enabled = authState !is AuthState.Loading,
             ) {
                 Text(stringResource(Res.string.auth_sign_in_with, provider.name ?: provider.id))
+            }
+        }
+
+        if (providers.hidesPasswordForm()) {
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = viewModel::showPasswordForm,
+            ) {
+                Text(stringResource(Res.string.auth_sign_in_with_password_or_token))
             }
         }
 

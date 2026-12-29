@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.OAuthCallback
+import io.music_assistant.client.auth.PASSWORD_PROVIDER
 import io.music_assistant.client.data.model.server.AuthProvider
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -26,6 +28,10 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** Whether the sign-in methods are shown without the password form, so the user can ask for it. */
+internal fun List<AuthProvider>.hidesPasswordForm(): Boolean =
+    isNotEmpty() && none { it.type == PASSWORD_PROVIDER.type }
 
 /** Drives the authentication UI. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,16 +49,26 @@ class AuthenticationViewModel(
     // is mid-emission. We don't replay — late subscribers don't get stale retries.
     private val retryTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    private val passwordFormRequested = MutableStateFlow(false)
+
     val providers: StateFlow<List<AuthProvider>> = merge(
         sessionStateFlow.withConnectionCount().map(::autoSource).filterNotNull().distinctUntilChanged(),
         retryTrigger.mapNotNull { retrySource(sessionStateFlow.value) },
     )
         .flatMapLatest(::loadFlow)
+        .combine(passwordFormRequested) { loaded, requested ->
+            if (requested && loaded.hidesPasswordForm()) listOf(PASSWORD_PROVIDER) + loaded else loaded
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Forces a fresh providers load. Used by the Retry button after a failed initial fetch. */
     fun loadProviders() {
         retryTrigger.tryEmit(Unit)
+    }
+
+    /** Adds a hidden password form to [providers]. It stays there when the sign-in methods load again. */
+    fun showPasswordForm() {
+        passwordFormRequested.value = true
     }
 
     fun login(provider: AuthProvider) {

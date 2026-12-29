@@ -7,9 +7,11 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AuthProvider
 import io.music_assistant.client.data.model.server.LoginResponse
 import io.music_assistant.client.data.model.server.OauthUrl
+import io.music_assistant.client.data.model.server.SignInOptions
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.supportsAppSignIn
 import io.music_assistant.client.data.model.server.supportsDirectAppSignIn
+import io.music_assistant.client.data.model.server.supportsSignInPolicy
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.PendingSignIn
@@ -49,6 +51,9 @@ sealed class AuthState {
         constructor(message: String) : this(message.toDisplayString())
     }
 }
+
+/** The username and password form, as `auth/providers` lists it. */
+internal val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
 
 private val log = Logger.withTag("Session.AuthMgr")
 
@@ -199,6 +204,9 @@ class AuthenticationManager(
                             state.user?.let { user ->
                                 clearPendingOAuthGrant()
                                 settings.pendingSignIn = null
+                                // Only a completed sign-in lifts the logout block. After a refused
+                                // one, the next connection must not sign the logged-out user in.
+                                settings.autoLoginBlocked = false
                                 signInRefusal = null
                                 attemptedLogin = null
                                 log.i { "Authenticated" }
@@ -241,7 +249,11 @@ class AuthenticationManager(
     override suspend fun getProviders(): Result<List<AuthProvider>> {
         return try {
             _authState.value = signInRefusal ?: AuthState.Loading
-            val response = serviceClient.sendRequest(Request.Auth.providers())
+            val session = serviceClient.sessionState.value as? SessionState.Connected
+            val hasPolicy = supportsSignInPolicy(session?.serverInfo?.schemaVersion)
+            val response = serviceClient.sendRequest(
+                if (hasPolicy) Request.Auth.signInMethods() else Request.Auth.providers(),
+            )
 
             response.exceptionOrNull()?.let { cause ->
                 // The transport dropped the request, so a reconnect follows and the
@@ -253,7 +265,12 @@ class AuthenticationManager(
                 return Result.failure(Exception(error))
             }
 
-            response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)?.let { providers ->
+            val loaded = if (hasPolicy) {
+                response.resultAs<SignInOptions>()?.let(::providersToShow)
+            } else {
+                response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)
+            }
+            loaded?.let { providers ->
                 _authState.value = signInRefusal ?: AuthState.ProvidersLoaded(providers)
                 Result.success(providers)
             } ?: run {
@@ -289,12 +306,11 @@ class AuthenticationManager(
         manualLogin { serviceClient.authorize(token.trim(), isAutoLogin = false) }
 
     /**
-     * A sign-in that the user starts: it lifts the logout block and shows its failure. It runs in
-     * the manager scope, so a login screen that closes does not drop a login that the server took.
+     * A sign-in that the user starts: it shows its failure. It runs in the manager scope, so a
+     * login screen that closes does not drop a login that the server took.
      */
     private suspend fun manualLogin(send: suspend () -> Unit): Result<Unit> {
         return try {
-            settings.autoLoginBlocked = false
             attemptedLogin = null
             signInRefusal = null
             _authState.value = AuthState.Loading
@@ -388,6 +404,14 @@ class AuthenticationManager(
         return !provider.requiresRedirect ||
             appRedirectTarget(provider) != null ||
             (provider.type == "homeassistant" && !serverInfo.externalUrl.isNullOrBlank())
+    }
+
+    /** The methods that work on this connection, after the password form if the policy shows it. */
+    private fun providersToShow(options: SignInOptions): List<AuthProvider> {
+        val methods = options.methods.filter { it.available && canSignIn(it) }
+        // Only a redirect method has a button. Without one, the form keeps the panel from being empty.
+        val showsPasswordForm = options.passwordEnabled || methods.none { it.requiresRedirect }
+        return if (showsPasswordForm) listOf(PASSWORD_PROVIDER) + methods else methods
     }
 
     override fun startOAuthFlow(oauthUrl: String): Result<Unit> {
@@ -513,7 +537,6 @@ class AuthenticationManager(
         // Clear synchronously (before the launch) so the foreground collector,
         // which fires after this on the success path, sees no pending flow.
         awaitingOAuthCallback = false
-        settings.autoLoginBlocked = false
         signInRefusal = null
         pendingOAuthGrant = grant
         oauthGrantAttempted = false
@@ -641,8 +664,8 @@ class AuthenticationManager(
     }
 
     /**
-     * Keeps the next `AwaitingAuth(NotStarted)` on the login form, like a logout does. A manual
-     * login lifts the block. For a switch to a user without a token: the saved sign-in of another
+     * Keeps the next `AwaitingAuth(NotStarted)` on the login form, like a logout does. A completed
+     * sign-in lifts the block. For a switch to a user without a token: the saved sign-in of another
      * user must not run in their place.
      */
     fun blockAutoLogin() {
@@ -661,7 +684,7 @@ class AuthenticationManager(
 
     override suspend fun logout(): Result<Unit> {
         return try {
-            // The block is stored, so it survives a restart: a sign-in that the user starts lifts it.
+            // The block is stored, so it survives a restart: a completed sign-in lifts it.
             settings.autoLoginBlocked = true
             clearPendingOAuthGrant()
             settings.pendingSignIn = null

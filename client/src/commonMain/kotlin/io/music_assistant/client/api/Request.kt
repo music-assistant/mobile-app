@@ -1279,6 +1279,9 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
     data object Auth {
         fun providers() = Request(command = APICommands.AUTH_PROVIDERS)
 
+        /** The sign-in methods with the sign-in policy, for a server with `supportsSignInPolicy`. */
+        fun signInMethods() = Request(command = APICommands.AUTH_SIGNIN_METHODS)
+
         fun me() = Request(command = APICommands.AUTH_ME)
 
         /** Replaces ALL preferences of the signed-in user with [preferences]. */
