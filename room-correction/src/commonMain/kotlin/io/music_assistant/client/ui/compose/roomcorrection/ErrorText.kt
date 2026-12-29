@@ -3,9 +3,18 @@ package io.music_assistant.client.ui.compose.roomcorrection
 import androidx.compose.runtime.Composable
 import io.music_assistant.client.data.roomcorrection.CommandError
 import musicassistantclient.room_correction.generated.resources.Res
+import musicassistantclient.room_correction.generated.resources.room_correction_error_capture_lost
 import musicassistantclient.room_correction.generated.resources.room_correction_error_connection
+import musicassistantclient.room_correction.generated.resources.room_correction_error_grouped_player
+import musicassistantclient.room_correction.generated.resources.room_correction_error_idle_closed
+import musicassistantclient.room_correction.generated.resources.room_correction_error_invalid_state
+import musicassistantclient.room_correction.generated.resources.room_correction_error_no_capture
+import musicassistantclient.room_correction.generated.resources.room_correction_error_no_volume_control
+import musicassistantclient.room_correction.generated.resources.room_correction_error_playback_failed
+import musicassistantclient.room_correction.generated.resources.room_correction_error_replaced
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown
 import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_profile
+import musicassistantclient.room_correction.generated.resources.room_correction_error_unknown_session
 import musicassistantclient.room_correction.generated.resources.room_correction_update_server
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -26,4 +35,13 @@ private val ERRORS: Map<String, StringResource> = mapOf(
     CommandError.CONNECTION to Res.string.room_correction_error_connection,
     CommandError.UNSUPPORTED to Res.string.room_correction_update_server,
     "unknown_profile" to Res.string.room_correction_error_unknown_profile,
+    "no_volume_control" to Res.string.room_correction_error_no_volume_control,
+    "grouped_player" to Res.string.room_correction_error_grouped_player,
+    "no_capture" to Res.string.room_correction_error_no_capture,
+    "capture_lost" to Res.string.room_correction_error_capture_lost,
+    "playback_failed" to Res.string.room_correction_error_playback_failed,
+    "invalid_state" to Res.string.room_correction_error_invalid_state,
+    "unknown_session" to Res.string.room_correction_error_unknown_session,
+    "replaced" to Res.string.room_correction_error_replaced,
+    "idle_closed" to Res.string.room_correction_error_idle_closed,
 )
