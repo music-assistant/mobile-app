@@ -268,6 +268,9 @@ class ItemDetailsViewModelTrackSortTest {
 
         setup.viewModel.state.first { state -> state.playableItemsState.dataOrNull?.map { it.itemId } == listOf("c") }
         assertFalse(blanked)
+        setup.viewModel.onPlayableItemsQueryChanged("no such track")
+        val filtered = setup.viewModel.state.first { it.playableItemsState.dataOrNull?.isEmpty() == true }
+        assertEquals(listOf("c"), filtered.listedPlayableItems?.map { it.itemId })
         assertEquals(2, setup.trackRequests().size)
     }
 

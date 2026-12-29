@@ -864,8 +864,9 @@ actual class PlatformFeature {
   The server removes the tracks in a background task, after the answer. When the task ends, and when it
   refuses a removal, it sends `media_item_updated` for the playlist. `ItemDetailsViewModel` then loads the
   tracks again (`reloadPlaylistTracks`). The list stays on screen during the load and after a failed load.
-  A dynamic playlist does not load again, because each load gives a new sample. If the new list holds
-  another item at a selected position, the selection of that position ends.
+  A dynamic playlist does not load again, because each load gives a new sample. If the new list does not
+  hold a selected item at its position, the selection of that item ends (`ItemSelection.retainListed`). The
+  check uses the list without the text filter, so an item that the filter hides stays selected.
 
 ## State Management
 

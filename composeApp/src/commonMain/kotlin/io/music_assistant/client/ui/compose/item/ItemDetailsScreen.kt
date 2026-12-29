@@ -472,6 +472,12 @@ private fun ItemContent(
     var showDescription by rememberSaveable { mutableStateOf(false) }
     val description = remember(item) { item.itemDescription() }
     val itemSelection = LocalItemSelection.current
+    // A playlist can change on the server while the user selects items by position.
+    LaunchedEffect(itemSelection, state.listedPlayableItems) {
+        if (item is Playlist) {
+            state.listedPlayableItems?.let { itemSelection?.retainListed(it.filterIsInstance<AppMediaItem>()) }
+        }
+    }
 
     // The screen holds the rows of an artist page, because their edit mode replaces the top bar.
     val artistDetailsViewModel = (item as? Artist)?.let { koinViewModel<ArtistDetailsViewModel> { parametersOf(it) } }

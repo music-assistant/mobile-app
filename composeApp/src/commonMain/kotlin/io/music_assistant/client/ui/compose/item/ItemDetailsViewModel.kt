@@ -105,6 +105,8 @@ class ItemDetailsViewModel(
         val itemState: DataState<AppMediaItem>,
         val albumsState: DataState<List<Album>>,
         val playableItemsState: DataState<List<PlayableItem>>,
+        /** The loaded items behind [playableItemsState], without the text filter; null before the first load. */
+        val listedPlayableItems: List<PlayableItem>? = null,
         val series: List<MediaCollection> = emptyList(),
         val artistsState: DataState<List<Artist>> = DataState.Loading(),
         /** The genre overview rows after artists and albums (tracks, playlists, radio, podcasts, audiobooks). */
@@ -387,7 +389,9 @@ class ItemDetailsViewModel(
                 .flowOn(Dispatchers.Default)
                 .collect { (inputs, visible) ->
                     if (inputs === playableInputs.value) {
-                        _state.update { it.copy(playableItemsState = DataState.Data(visible)) }
+                        _state.update {
+                            it.copy(playableItemsState = DataState.Data(visible), listedPlayableItems = inputs.raw)
+                        }
                     }
                 }
         }

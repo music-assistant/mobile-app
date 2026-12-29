@@ -136,16 +136,16 @@ class ItemSelectionTest {
     }
 
     @Test
-    fun `another item at a selected position ends its selection`() {
+    fun `a selected position that is gone or holds another item ends its selection`() {
         val selection = ItemSelection(SelectionKey.POSITION)
         val kept = first.copy(position = 1)
-        val removed = second.copy(position = 2)
-        val filteredOut = first.copy(position = 9)
-        listOf(kept, removed, filteredOut).forEach(selection::toggle)
+        val replaced = second.copy(position = 2)
+        val gone = first.copy(position = 3)
+        listOf(kept, replaced, gone).forEach(selection::toggle)
 
-        selection.offer(listOf(kept, third.copy(position = 2)))
+        selection.retainListed(listOf(kept, third.copy(position = 2)))
 
-        assertEquals(listOf(kept, filteredOut), selection.items)
+        assertEquals(listOf(kept), selection.items)
     }
 
     @Test
