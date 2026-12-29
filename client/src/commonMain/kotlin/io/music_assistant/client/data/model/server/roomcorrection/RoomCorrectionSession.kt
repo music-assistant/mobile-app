@@ -118,7 +118,8 @@ data class RoomCorrectionSession(
     /**
      * [selected] is the version picked on the result, never the one without correction. [quick] marks a result
      * that corrects only the bass. [quieterDb] tells per version designed so far how many dB quieter it plays than
-     * no correction.
+     * no correction. Neutral, Warm and Bright follow the speaker's own balance while [followsSpeaker], so Reference
+     * then differs from Neutral.
      */
     @Serializable
     data class CorrectionResult(
@@ -126,6 +127,8 @@ data class RoomCorrectionSession(
         @SerialName("selected") val selected: String = STANDARD_VARIANT,
         @SerialName("quick") val quick: Boolean = false,
         @SerialName("quieter_db") val quieterDb: Map<String, Double> = emptyMap(),
+        @SerialName("design") val design: Design = Design(),
+        @SerialName("follows_speaker") val followsSpeaker: Boolean = true,
     ) {
         fun playsQuieter(variant: String): Boolean = (quieterDb[variant] ?: 0.0) > 0.0
 

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
 import musicassistantclient.room_correction.generated.resources.Res
+import musicassistantclient.room_correction.generated.resources.room_correction_adjust_sound
 import musicassistantclient.room_correction.generated.resources.room_correction_headroom
 import musicassistantclient.room_correction.generated.resources.room_correction_headroom_much
 import musicassistantclient.room_correction.generated.resources.room_correction_quick
@@ -22,6 +23,7 @@ internal fun ResultStep(
     preview: ResultPreview.State,
     playerName: String,
     onPreview: (Boolean) -> Unit,
+    onChangeSound: () -> Unit,
     onSave: () -> Unit,
     playerControls: @Composable (playerId: String, playerName: String) -> Unit,
 ) {
@@ -31,10 +33,17 @@ internal fun ResultStep(
             StepButton(
                 StepAction(
                     stringResource(Res.string.room_correction_save_it),
-                    enabled = !state.busy && result != null && !preview.comparingElsewhere,
+                    enabled = !state.busy && result != null && !preview.updating && !preview.comparingElsewhere,
                     onClick = onSave,
                 ),
                 filled = true,
+                Modifier.fillMaxWidth(),
+            )
+            StepButton(
+                StepAction(stringResource(Res.string.room_correction_adjust_sound), enabled = result != null) {
+                    onChangeSound()
+                },
+                filled = false,
                 Modifier.fillMaxWidth(),
             )
         },

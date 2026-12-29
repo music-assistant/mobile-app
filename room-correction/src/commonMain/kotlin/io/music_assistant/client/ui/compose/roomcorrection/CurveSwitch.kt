@@ -60,13 +60,15 @@ import kotlin.math.roundToInt
 
 /**
  * Off and On on a track, with one tile that slides to the selected side and a response curve above each label.
- * While [busy], a short dash runs along the curve of the selected side. [on] is null while neither is selected.
+ * While [busy], a short dash runs along the curve of the selected side. [on] is null while neither is selected, and
+ * [compact] makes the switch a little less tall.
  */
 @Composable
 internal fun CurveSwitch(
     on: Boolean?,
     busy: Boolean,
     onSelect: (Boolean) -> Unit,
+    compact: Boolean = false,
     enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -121,7 +123,7 @@ internal fun CurveSwitch(
             horizontalArrangement = Arrangement.spacedBy(TRACK_GAP),
         ) {
             listOf(false, true).forEach { side ->
-                CurveOption(side, selected = on == side, busy = busy, enabled = enabled) {
+                CurveOption(side, selected = on == side, busy = busy, compact = compact, enabled = enabled) {
                     onSelect(side)
                 }
             }
@@ -134,6 +136,7 @@ private fun RowScope.CurveOption(
     side: Boolean,
     selected: Boolean,
     busy: Boolean,
+    compact: Boolean,
     enabled: Boolean,
     onSelect: () -> Unit,
 ) {
@@ -156,7 +159,7 @@ private fun RowScope.CurveOption(
                 role = Role.RadioButton,
                 onClick = { if (!selected) onSelect() },
             )
-            .padding(top = 12.dp, bottom = 10.dp),
+            .padding(top = if (compact) 8.dp else 12.dp, bottom = if (compact) 6.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -225,7 +228,7 @@ private const val CURVE_STROKE = 2.25f
 private const val DASH_STROKE = 3.75f
 private const val DASH = 0.09f
 private const val DIMMED = 0.5f
-private const val DISABLED_ALPHA = 0.38f
+internal const val DISABLED_ALPHA = 0.38f
 private const val LUMINANCE_MIDPOINT = 0.5f
 private const val SLIDE_MS = 320
 private const val GLOW_MS = 450

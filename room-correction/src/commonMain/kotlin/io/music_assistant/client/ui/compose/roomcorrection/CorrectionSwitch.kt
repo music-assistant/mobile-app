@@ -15,16 +15,27 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_comparing_elsewhere
 import musicassistantclient.room_correction.generated.resources.room_correction_switched
 import musicassistantclient.room_correction.generated.resources.room_correction_switching
+import musicassistantclient.room_correction.generated.resources.room_correction_updating
 import org.jetbrains.compose.resources.stringResource
 
-/** An Off and On switch between no correction and the selected one, with a line that tells what the player plays. */
+/**
+ * An Off and On switch between no correction and the selected one, with a line that tells what the player plays.
+ * [compact] leaves out the label and makes the switch a little less tall.
+ */
 @Composable
-internal fun CorrectionSwitch(preview: ResultPreview.State, onSelect: (Boolean) -> Unit) {
+internal fun CorrectionSwitch(preview: ResultPreview.State, onSelect: (Boolean) -> Unit, compact: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldLabel(stringResource(Res.string.room_correction_action))
-        CurveSwitch(preview.on, busy = preview.switching, onSelect = onSelect, enabled = !preview.comparingElsewhere)
+        if (!compact) FieldLabel(stringResource(Res.string.room_correction_action))
+        CurveSwitch(
+            preview.on,
+            busy = preview.switching || preview.updating,
+            onSelect = onSelect,
+            compact = compact,
+            enabled = !preview.comparingElsewhere,
+        )
         val line = when {
             preview.comparingElsewhere -> 3
+            preview.updating -> 4
             preview.on == null -> 0
             preview.switching -> 1
             else -> 2
@@ -36,6 +47,7 @@ internal fun CorrectionSwitch(preview: ResultPreview.State, onSelect: (Boolean) 
                 { StatusLine(stringResource(Res.string.room_correction_switching), busy = true) },
                 { StatusLine(stringResource(Res.string.room_correction_switched), busy = false) },
                 { StatusLine(stringResource(Res.string.room_correction_comparing_elsewhere), busy = true) },
+                { StatusLine(stringResource(Res.string.room_correction_updating), busy = true) },
             ),
         )
     }

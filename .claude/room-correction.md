@@ -47,7 +47,8 @@ A measurement is a session on the server (`room_correction/session/*`). `RoomCor
 sends the commands.
 
 - The state comes from the `room_correction_session_updated` events, and from `session/get` after a reconnect.
-  Do not use the answer of a command, because it can be older than an event.
+  Do not use the answer of a command, because it can be older than an event. The exception is the answer of
+  `session/design`, which holds the new design (`ResultPreview`).
 - The view model follows the events before it sends `session/start`. An update that arrives before the answer
   waits until the answer gives the session id.
 - `pageOf` maps the session to a `Page`. A state that the app does not know gives the "update the app" page.
