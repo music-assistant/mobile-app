@@ -2,9 +2,11 @@ package io.music_assistant.client.ui.compose.home.players
 
 import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.data.model.server.DSP_APPLIED_EVENT_MIN_SCHEMA
 import io.music_assistant.client.data.model.server.DspConfig
 import io.music_assistant.client.data.model.server.DspConfigPreset
 import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.events.PlayerDspAppliedEvent
 import io.music_assistant.client.data.model.server.events.PlayerDspConfigUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsDspApplyPreset
 import io.music_assistant.client.data.model.server.supportsDspToggleKeepsPreset
@@ -38,13 +40,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DspSettingsViewModelTest {
-    private val client = FakeAiRadioClient(
-        mutableMapOf(
-            APICommands.CONFIG_PLAYERS_DSP_GET to json(STORED),
-            APICommands.CONFIG_PLAYERS_DSP_SAVE to json(STORED.copy(enabled = false)),
-            APICommands.CONFIG_DSP_PRESETS_GET to "[]",
-        ),
-    )
+    private var client = client()
 
     @AfterTest
     fun tearDown() {
@@ -240,6 +236,55 @@ class DspSettingsViewModelTest {
     }
 
     @Test
+    fun onlyTheAppliedEventOfTheShownPlayerEndsAChange() = runTest {
+        client = client(DSP_APPLIED_EVENT_MIN_SCHEMA)
+        val viewModel = opened()
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+
+        client.eventFlow.emit(PlayerDspAppliedEvent(EventType.PLAYER_DSP_APPLIED, "other", 0.0))
+        runCurrent()
+        assertTrue(viewModel.applyingShown.value)
+
+        client.eventFlow.emit(PlayerDspAppliedEvent(EventType.PLAYER_DSP_APPLIED, PLAYER, 0.0))
+        runCurrent()
+        assertFalse(viewModel.applyingShown.value)
+    }
+
+    @Test
+    fun aChangeOnAnotherClientShowsAsApplyingUntilItIsHeard() = runTest {
+        client = client(DSP_APPLIED_EVENT_MIN_SCHEMA)
+        val viewModel = opened()
+        assertFalse(viewModel.applyingShown.value)
+
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, STORED))
+        runCurrent()
+        assertTrue(viewModel.applyingShown.value)
+
+        client.eventFlow.emit(PlayerDspAppliedEvent(EventType.PLAYER_DSP_APPLIED, PLAYER, 0.0))
+        runCurrent()
+        assertFalse(viewModel.applyingShown.value)
+    }
+
+    @Test
+    fun anOlderServerShowsAChangeAsApplyingOnlyWhileItIsSaved() = runTest {
+        client = client(DSP_APPLIED_EVENT_MIN_SCHEMA - 1)
+        val viewModel = opened()
+        val answered = CompletableDeferred<Unit>()
+        client.holds[APICommands.CONFIG_PLAYERS_DSP_SAVE] = answered
+
+        viewModel.toggleEnabled(PLAYER)
+        runCurrent()
+        assertTrue(viewModel.applyingShown.value)
+
+        answered.complete(Unit)
+        runCurrent()
+        client.eventFlow.emit(PlayerDspConfigUpdatedEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, PLAYER, STORED))
+        runCurrent()
+        assertFalse(viewModel.applyingShown.value)
+    }
+
+    @Test
     fun applyPresetSupportStartsAtSchema38() {
         assertFalse(supportsDspApplyPreset(null))
         assertFalse(supportsDspApplyPreset(37))
@@ -313,6 +358,15 @@ class DspSettingsViewModelTest {
 
         assertEquals(STORED.copy(enabled = false), shown(viewModel))
     }
+
+    private fun client(schemaVersion: Int? = null) = FakeAiRadioClient(
+        mutableMapOf(
+            APICommands.CONFIG_PLAYERS_DSP_GET to json(STORED),
+            APICommands.CONFIG_PLAYERS_DSP_SAVE to json(STORED.copy(enabled = false)),
+            APICommands.CONFIG_DSP_PRESETS_GET to "[]",
+        ),
+        schemaVersion,
+    )
 
     private fun TestScope.viewModel(
         main: TestDispatcher = UnconfinedTestDispatcher(testScheduler),
