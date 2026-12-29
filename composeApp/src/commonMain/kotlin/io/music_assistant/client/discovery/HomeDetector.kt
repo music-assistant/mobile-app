@@ -5,6 +5,7 @@ import io.music_assistant.client.utils.NetworkLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -18,8 +19,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** Home is the network that the server advertises itself on. */
@@ -31,8 +35,8 @@ enum class HomePresence { UNKNOWN, HOME, AWAY }
  * It looks for the server only while the app is in the foreground, so [presence] keeps its last
  * value in the background. A found server means home until the network changes, because a missing
  * mDNS answer proves little. Away needs a search without an answer, so a short Wi-Fi drop at home
- * does not count. After that the search goes on, and a late answer still means home. A failed
- * search leaves the value as it is. A device in a car ([inCar]) is away at once, also on the Wi-Fi
+ * does not count. After that the search goes on, and a late answer still means home. A search that
+ * fails or that the system holds back leaves the value as it is. A device in a car ([inCar]) is away at once, also on the Wi-Fi
  * of the driveway, so the app and the car show the same player.
  */
 class HomeDetector(
@@ -80,6 +84,7 @@ class HomeDetector(
                 log.w(e) { "Server search failed" }
                 emit(false)
             }
+            .onStart { emit(false) } // A browse that does not run gives no value.
             .distinctUntilChanged()
             .transformLatest { found ->
                 if (!found) delay(LOOK_TIMEOUT)
@@ -101,13 +106,18 @@ class HomeDetector(
 
     private suspend fun search(serverId: String, link: NetworkLink) = try {
         coroutineScope {
-            val giveUp = launch {
-                delay(if (link.isCellular) CELLULAR_GRACE else SEARCH_TIMEOUT)
+            fun giveUpAfter(timeout: Duration) = launch {
+                delay(timeout)
                 settle(HomePresence.AWAY, link = null)
             }
-            if (!link.isCellular) {
-                isAdvertised(serverId).first { it }
-                giveUp.cancelAndJoin()
+            if (link.isCellular) {
+                giveUpAfter(CELLULAR_GRACE)
+            } else {
+                var giveUp: Job? = null
+                isAdvertised(serverId)
+                    .onEach { giveUp = giveUp ?: giveUpAfter(SEARCH_TIMEOUT) }
+                    .first { it }
+                giveUp?.cancelAndJoin()
                 settle(HomePresence.HOME, link)
             }
         }

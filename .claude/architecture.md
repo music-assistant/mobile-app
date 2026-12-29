@@ -462,7 +462,10 @@ actual class PlatformFeature {
   `HomeDetector` (`discovery/`) decides. Home is a network on which mDNS shows the `server_id` of the connected
   server. It needs no location permission. It searches in the foreground only, so a change in the background
   shows on the next foreground. A found server means home until the network changes. Away needs 8 s without an
-  answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. A car
+  answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. The 8 s start when
+  the browse runs. A browse that fails, or that iOS holds back because the local network permission is off, does
+  not change the state. On Android, `NetworkMonitor.link` leaves out a VPN, because an always-on VPN stays the
+  same network while the Wi-Fi changes. The Shortcuts player list (`shortcutPlayers`) ignores the setting. A car
   (`CarConnectionMonitor`) means away at once, also on the home Wi-Fi. The media session keeps its own rule
   for the car (`autoHostActive`), because that rule applies with the setting off too.
 

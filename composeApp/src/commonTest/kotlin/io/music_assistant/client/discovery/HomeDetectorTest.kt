@@ -4,8 +4,10 @@ import io.music_assistant.client.data.AwayPlayers
 import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.utils.NetworkLink
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -137,6 +139,16 @@ class HomeDetectorTest {
         network.value = WIFI
         advanceTimeBy(LONG)
         assertEquals(HomePresence.UNKNOWN, detector.presence.value)
+    }
+
+    @Test
+    fun `a search that the system holds back leaves the value and still tells the settings`() = runTest {
+        val detector = detector { flow { awaitCancellation() } }
+        network.value = WIFI
+        advanceTimeBy(LONG)
+        assertEquals(HomePresence.UNKNOWN, detector.presence.value)
+
+        assertEquals(HomePresence.AWAY, detector.lookFor("home").first())
     }
 
     @Test

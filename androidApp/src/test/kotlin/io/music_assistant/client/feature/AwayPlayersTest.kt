@@ -57,6 +57,8 @@ class AwayPlayersTest {
         home.assertPlayer(settings.sendspinPlayerSettings.value.name)
         assertEquals(listOf(PHONE_ID), dataSource.displayedPlayers.value.map { it.playerId })
 
+        assertEquals(2, dataSource.shortcutPlayers.value.size)
+
         joinHomeWifi()
         car.connected.value = false
         composeTestRule.waitUntil("every player is listed again") { dataSource.displayedPlayers.value.size == 2 }

@@ -458,6 +458,16 @@ class MainDataSource(
             .stateIn(this, SharingStarted.Eagerly, emptyList())
 
     /**
+     * The players that a shortcut can name: [displayedPlayers] without the away filter. A shortcut
+     * names its player on purpose, and the user can make it or run it away from home.
+     */
+    val shortcutPlayers: StateFlow<List<PlayerData>> =
+        playersData
+            .mapNotNull { it as? DataState.Data<List<PlayerData>> }
+            .combine(playerListOptions) { state, options -> state.data.pageable(options.copy(localOnly = false)) }
+            .stateIn(this, SharingStarted.Eagerly, emptyList())
+
+    /**
      * Persisted user choice of the server of [cachedOrigin]. Loaded when a session gets
      * another origin and written only by [selectPlayer]; the persistence collector in [init]
      * mirrors non-null values into [SettingsRepository.setLastSelectedPlayerId] for the next

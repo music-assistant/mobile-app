@@ -5,7 +5,10 @@ package io.music_assistant.client.utils
 import io.music_assistant.client.player.PlatformContext
 import kotlinx.coroutines.flow.StateFlow
 
-/** The network that the device uses. Another [id] can be another network, also of the same kind. */
+/**
+ * The network that the device is on, under a VPN if there is one. Another [id] can be another
+ * network, also of the same kind.
+ */
 data class NetworkLink(val id: Long, val isCellular: Boolean)
 
 expect class NetworkMonitor(platformContext: PlatformContext) {

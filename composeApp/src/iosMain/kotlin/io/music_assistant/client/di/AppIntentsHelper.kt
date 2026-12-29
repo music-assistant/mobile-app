@@ -45,15 +45,15 @@ object AppIntentsHelper : KoinComponent {
     private val playLinkRunner: PlayLinkRunner by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    /** The players of the pager. Waits for the session only if [waitForSession] is true. */
+    /** The players of the pager, all of them also away from home. Waits for the session only if [waitForSession] is true. */
     fun players(waitForSession: Boolean, completion: (List<IntentPlayer>) -> Unit) {
         scope.launch {
             if (waitForSession && awaitSession()) {
                 withTimeoutOrNull(PlayLinkRunner.PLAYER_TIMEOUT) {
-                    mainDataSource.displayedPlayers.first { it.isNotEmpty() }
+                    mainDataSource.shortcutPlayers.first { it.isNotEmpty() }
                 }
             }
-            completion(mainDataSource.displayedPlayers.value.map { IntentPlayer(it.linkId, it.player.name) })
+            completion(mainDataSource.shortcutPlayers.value.map { IntentPlayer(it.linkId, it.player.name) })
         }
     }
 
