@@ -121,6 +121,20 @@ internal fun sessionTransportActions(
 internal const val SESSION_BLOCK_DEBOUNCE_MS = 1500L
 
 /**
+ * The seek a media-button skip key triggers: on earbuds and car stereos Next and Previous
+ * step through long-form content by seek amount instead of switching the item. Null for
+ * music and unmapped keys, which keep the default handling.
+ */
+internal fun mediaButtonSeek(keyCode: Int, longFormContent: Boolean): PlayerAction.SeekBy? {
+    val offset = when (keyCode) {
+        KeyEvent.KEYCODE_MEDIA_NEXT -> LongFormSeekDefaults.FORWARD_SECONDS
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
+        else -> return null
+    }
+    return PlayerAction.SeekBy(offset).takeIf { longFormContent }
+}
+
+/**
  * Stable numeric id for a queue slot, used both as each [MediaSessionCompat.QueueItem]'s id
  * (in [SharedMediaSessionManager.launchQueueWriter]) and as the value passed to
  * [PlaybackStateCompat.Builder.setActiveQueueItemId] (in [MediaNotificationData.from]).
@@ -249,6 +263,7 @@ class SharedMediaSessionManager(
      * connection change must publish the phone/car layout even when the playback data is
      * unchanged — e.g. connecting Android Auto while the user is paused on an audiobook.
      */
+    @Synchronized
     private fun refreshPlaybackState() {
         if (sessionBlocked.value) return
         currentError?.let { writeErrorToSession(it) }
@@ -563,8 +578,10 @@ class SharedMediaSessionManager(
 
             override fun onCustomAction(action: String, extras: Bundle?) {
                 when (action) {
-                    "ACTION_SEEK_BACK" -> act(PlayerAction.SeekBy(-LongFormSeekDefaults.BACK_SECONDS))
-                    "ACTION_SEEK_FORWARD" -> act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                    CUSTOM_ACTION_SEEK_BACK -> act(PlayerAction.SeekBy(-LongFormSeekDefaults.BACK_SECONDS))
+                    CUSTOM_ACTION_SEEK_FORWARD -> act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                    CUSTOM_ACTION_NEXT -> act(PlayerAction.Next)
+                    CUSTOM_ACTION_PREVIOUS -> act(PlayerAction.Previous)
                     "ACTION_SWITCH_PLAYER" -> dataSource.switchSessionPlayer()
                     "ACTION_TOGGLE_SHUFFLE" -> currentPlayer()?.let { pd ->
                         pd.queueInfo?.let {
@@ -609,15 +626,11 @@ class SharedMediaSessionManager(
      * episode so the keys stay useful for long-form content. The on-screen Next and Previous
      * controls still change the item. Null leaves the key to the default handling.
      */
-    private fun wheelSeek(key: KeyEvent): PlayerAction.SeekBy? {
-        val offset = when (key.keyCode) {
-            KeyEvent.KEYCODE_MEDIA_NEXT -> LongFormSeekDefaults.FORWARD_SECONDS
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
-            else -> return null
-        }
-        val longForm = currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
-        return PlayerAction.SeekBy(offset).takeIf { longForm }
-    }
+    private fun wheelSeek(key: KeyEvent) =
+        mediaButtonSeek(
+            key.keyCode,
+            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent,
+        )
 
     /**
      * Set an error state. The error takes precedence: the writer will show the error
@@ -696,7 +709,7 @@ class SharedMediaSessionManager(
                 data.activeQueueItemId ?: MediaSessionCompat.QueueItem.UNKNOWN_ID.toLong(),
             )
             .also { builder ->
-                sessionActions(data).forEach { builder.addCustomAction(customAction(it, data)) }
+                sessionActions(data, surface).forEach { builder.addCustomAction(customAction(it, data)) }
             }
             .build()
         session.setPlaybackState(playbackState)
@@ -823,15 +836,27 @@ class SharedMediaSessionManager(
         )
 
         SessionAction.SEEK_BACK -> customAction(
-            "ACTION_SEEK_BACK",
+            CUSTOM_ACTION_SEEK_BACK,
             strings?.rewind,
             R.drawable.baseline_replay_10_24,
         )
 
         SessionAction.SEEK_FORWARD -> customAction(
-            "ACTION_SEEK_FORWARD",
+            CUSTOM_ACTION_SEEK_FORWARD,
             strings?.forward,
             R.drawable.baseline_forward_30_24,
+        )
+
+        SessionAction.NEXT -> customAction(
+            CUSTOM_ACTION_NEXT,
+            strings?.next,
+            R.drawable.baseline_skip_next_24,
+        )
+
+        SessionAction.PREVIOUS -> customAction(
+            CUSTOM_ACTION_PREVIOUS,
+            strings?.previous,
+            R.drawable.baseline_skip_previous_24,
         )
     }
 

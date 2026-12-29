@@ -60,9 +60,8 @@ class MediaNotificationManager(
             .also { builder ->
                 val style = androidx.media.app.NotificationCompat.MediaStyle().setMediaSession(sessionToken)
                 if (content != null && strings != null) {
-                    content.layout.order(transportActions(content, strings)).forEach(builder::addAction)
-                    val (previous, playPause, next) = content.layout.compactIndices
-                    style.setShowActionsInCompactView(previous, playPause, next)
+                    transportActions(content, strings).forEach(builder::addAction)
+                    forCompact(content, style)
                 }
                 builder.setStyle(style)
             }
@@ -79,18 +78,37 @@ class MediaNotificationManager(
             .build()
     }
 
-    private fun transportActions(content: NotificationContent, strings: MediaSessionStrings) = listOf(
-        transportAction(R.drawable.baseline_skip_previous_24, strings.previous, ACTION_TRANSPORT_PREVIOUS),
-        if (content.isPlaying) {
+    /**
+     * Assembles the notification's row in display order ([NotificationLayout.order]).
+     * Compact view slots come from [NotificationLayout.compactIndices], which for
+     * SEEK_PAIR put Seek back / Play / Seek forward in the collapsed notification.
+     */
+    private fun transportActions(
+        content: NotificationContent,
+        strings: MediaSessionStrings,
+    ): List<NotificationCompat.Action> {
+        val previous =
+            transportAction(R.drawable.baseline_skip_previous_24, strings.previous, ACTION_TRANSPORT_PREVIOUS)
+        val playPause = if (content.isPlaying) {
             transportAction(R.drawable.baseline_pause_24, strings.pause, ACTION_TRANSPORT_PAUSE)
         } else {
             transportAction(R.drawable.baseline_play_arrow_24, strings.play, ACTION_TRANSPORT_PLAY)
-        },
-        transportAction(R.drawable.baseline_skip_next_24, strings.next, ACTION_TRANSPORT_NEXT),
-    ) + content.customActions.map { custom ->
-        transportAction(custom.icon, custom.label, ACTION_TRANSPORT_CUSTOM) {
-            putExtra(EXTRA_CUSTOM_ACTION_ID, custom.id)
         }
+        val next = transportAction(R.drawable.baseline_skip_next_24, strings.next, ACTION_TRANSPORT_NEXT)
+        val customs = content.customActions.map { custom ->
+            transportAction(custom.icon, custom.label, ACTION_TRANSPORT_CUSTOM) {
+                putExtra(EXTRA_CUSTOM_ACTION_ID, custom.id)
+            }
+        }
+        return content.layout.order(previous, playPause, next, customs)
+    }
+
+    private fun forCompact(
+        content: NotificationContent,
+        style: androidx.media.app.NotificationCompat.MediaStyle,
+    ) {
+        val (first, second, third) = content.layout.compactIndices
+        style.setShowActionsInCompactView(first, second, third)
     }
 
     private fun transportAction(
