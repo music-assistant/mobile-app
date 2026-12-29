@@ -230,7 +230,9 @@ sends the token, and it does not send the exchange again.
 `signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
 frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,
 and for the `error` of the callback. For an unknown key, the app shows the reason that the server sends. The
-app shows the reason of a callback with a `state` only for its own pending sign-in.
+app shows the reason of a callback with a `state` only for its own pending sign-in. If a refusal comes while the
+launch screen shows, `TopLevelNavRoot` closes the launch screen and opens the Connect screen, which shows the
+reason.
 
 ### Logout
 
@@ -241,7 +243,8 @@ app shows the reason of a callback with a `state` only for its own pending sign-
    because the server deletes the token with it. The token stays, and the user stays in the Known servers
    list.
 4. `TopLevelNavRoot` routes back to the Connect screen, which shows the login form and the Known servers
-   list. A tap on a known user lifts the block and signs in again. A manual login lifts it too.
+   list. A tap on a known user lifts the block and signs in again. Any other sign-in lifts it only
+   when it completes, so a refused sign-in keeps it.
 
 The app does not disconnect on logout. The session stays connected, so the login form can sign in as another
 user at once.
@@ -348,7 +351,7 @@ the current session. A login token of the server expires after 30 days without u
   login clears that token only. A refused manual login clears no token. Every failure ends the attempt,
   and a manual or OAuth sign-in ends it too. The retry of an attempt that got no reply names it again.
 - `auto_login_blocked` (general store) is the logout block. A logout and a tap on a known user without a
-  token set it. A manual login, an OAuth grant and a tap on a known user with a token clear it.
+  token set it. A completed sign-in and a tap on a known user with a token clear it.
   `willAutoLoginOnLaunch` is false while it is set.
 - The selected player is a setting for each server (`getLastSelectedPlayerId`), because a player id is
   unique on its server only.

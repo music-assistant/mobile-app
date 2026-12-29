@@ -6,11 +6,14 @@ import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.ConnectionLostException
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.connection.ConnectionManager
 import io.music_assistant.client.data.model.server.AuthProvider
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
+import io.music_assistant.client.settings.ConnectionHistoryEntry
+import io.music_assistant.client.settings.ConnectionType
 import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.PendingSignIn
 import io.music_assistant.client.settings.SavedLogin
@@ -389,11 +392,19 @@ class AuthenticationManagerTest {
             )
 
             restarted.loginWithToken("typed")
-            runCurrent()
-            client.sessionState.value = awaitingAuth(AuthProcessState.InProgress)
+            client.sessionState.value = awaitingAuth(AuthProcessState.Failed("Invalid token"))
             client.sessionState.value = awaitingAuth()
             runCurrent()
-            assertEquals(listOf("typed" to false, "saved" to true), client.authorizeCalls)
+            assertEquals(
+                listOf("typed" to false),
+                client.authorizeCalls,
+                "A refused login must not sign the logged-out user in again",
+            )
+
+            client.sessionState.value = authenticated(token = "typed")
+            client.sessionState.value = awaitingAuth()
+            runCurrent()
+            assertEquals(listOf("typed" to false, "typed" to true), client.authorizeCalls)
         } finally {
             restarted.close()
         }
@@ -891,6 +902,39 @@ class AuthenticationManagerTest {
     }
 
     @Test
+    fun `a restart connects to the server of the sign-in and not to the last signed-in one`() = runTest {
+        val started = ConnectionInfo(host = "new.local", port = 8095, isTls = false)
+        listOf(
+            ConnectionHistoryEntry(ConnectionType.DIRECT, host = started.host, port = started.port, isTls = false),
+            ConnectionHistoryEntry(ConnectionType.WEBRTC, remoteId = REMOTE_ID.rawId),
+        ).forEach { connected ->
+            val settings = SettingsRepository(MapSettings(), MapSettings())
+            settings.addOrUpdateHistoryEntry(
+                ConnectionHistoryEntry(ConnectionType.DIRECT, "old.local", 8095, serverId = "old"),
+            )
+            settings.setTokenForServer("old", "saved")
+            // The client saves each new connection before the sign-in (`Effect.RecordConnection`).
+            settings.addOrUpdateHistoryEntry(connected)
+            settings.pendingSignIn = pendingSignIn()
+
+            val client = signInClient(SessionState.Disconnected.Initial)
+            val restarted = AuthenticationManager(client, settings)
+            try {
+                ConnectionManager(client, settings)
+                runCurrent()
+                assertEquals(listOf(connected.connectionInfo ?: REMOTE_ID), client.connects)
+
+                restarted.handleOAuthCallbackUrl(CODE_CALLBACK)
+                client.sessionState.value = directAwaitingAuth()
+                runCurrent()
+                assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+            } finally {
+                restarted.close()
+            }
+        }
+    }
+
+    @Test
     fun `a sign-in older than 10 minutes has expired`() = runTest {
         val client = signInClient(directAwaitingAuth())
         val settings = SettingsRepository(MapSettings(), MapSettings())
@@ -915,6 +959,7 @@ class AuthenticationManagerTest {
         val client = signInClient(directAwaitingAuth())
         val settings = SettingsRepository(MapSettings(), MapSettings())
         settings.pendingSignIn = pendingSignIn(serverId = "server-2")
+        settings.autoLoginBlocked = true
         val manager = AuthenticationManager(client, settings)
         try {
             manager.handleOAuthCallbackUrl(CODE_CALLBACK)
@@ -925,6 +970,31 @@ class AuthenticationManagerTest {
                 manager.authState.value,
             )
             assertTrue(client.requests.isEmpty())
+            assertTrue(settings.autoLoginBlocked, "A refused sign-in keeps the logout block")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a refused exchange does not sign the logged-out user in on the next connection`() = runTest {
+        val client = signInClient(SessionState.Disconnected.Initial)
+        val settings = SettingsRepository(MapSettings(), MapSettings())
+        settings.setTokenForServer("server-1", "saved")
+        settings.autoLoginBlocked = true
+        settings.pendingSignIn = pendingSignIn()
+        client.respond = { refusal("login_no_account") }
+        val manager = AuthenticationManager(client, settings)
+        try {
+            client.sessionState.value = directAwaitingAuth()
+            manager.handleOAuthCallbackUrl(CODE_CALLBACK)
+            runCurrent()
+            assertEquals("auth/exchange", client.requests.single().command)
+
+            client.sessionState.value = SessionState.Disconnected.Backgrounded
+            client.sessionState.value = directAwaitingAuth()
+            runCurrent()
+            assertTrue(client.authorizeCalls.isEmpty(), "Only a completed sign-in lifts the logout block")
         } finally {
             manager.close()
         }
@@ -1036,7 +1106,9 @@ class AuthenticationManagerTest {
     @Test
     fun `an access token never goes to another server than the one it was started on`() = runTest {
         val client = signInClient(directAwaitingAuth())
-        val manager = AuthenticationManager(client, settingsWithPendingToken(serverId = "server-2"))
+        val settings = settingsWithPendingToken(serverId = "server-2")
+        settings.autoLoginBlocked = true
+        val manager = AuthenticationManager(client, settings)
         try {
             manager.handleOAuthCallbackUrl(TOKEN_CALLBACK)
             runCurrent()
@@ -1046,6 +1118,7 @@ class AuthenticationManagerTest {
                 manager.authState.value,
             )
             assertTrue(client.authorizeCalls.isEmpty())
+            assertTrue(settings.autoLoginBlocked, "A refused sign-in keeps the logout block")
         } finally {
             manager.close()
         }
@@ -1630,8 +1703,15 @@ private class StubServiceClient : ServiceClient {
     override fun onAppForeground() = Unit
     override fun onAppBackground() = Unit
     override fun disconnectByUser() = Unit
-    override fun connect(connection: ConnectionInfo) = Unit
-    override fun connectWebRTC(remoteId: RemoteId) = Unit
+
+    /** The address or the Remote ID of each connect. */
+    val connects = mutableListOf<Any>()
+    override fun connect(connection: ConnectionInfo) {
+        connects += connection
+    }
+    override fun connectWebRTC(remoteId: RemoteId) {
+        connects += remoteId
+    }
     override fun onExternalConsumerActive() = Unit
     override fun requestCommandRecovery() = Unit
     override fun onPlaybackActive() = Unit
