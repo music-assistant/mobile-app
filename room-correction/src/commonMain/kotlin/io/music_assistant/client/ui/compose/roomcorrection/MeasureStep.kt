@@ -22,6 +22,7 @@ import io.music_assistant.client.data.roomcorrection.keptSpots
 import musicassistantclient.room_correction.generated.resources.Res
 import musicassistantclient.room_correction.generated.resources.room_correction_all_spots_done
 import musicassistantclient.room_correction.generated.resources.room_correction_hold_still
+import musicassistantclient.room_correction.generated.resources.room_correction_hold_still_aim_maker
 import musicassistantclient.room_correction.generated.resources.room_correction_last_spot_done
 import musicassistantclient.room_correction.generated.resources.room_correction_measure_spot
 import musicassistantclient.room_correction.generated.resources.room_correction_minutes_left
@@ -71,7 +72,13 @@ internal fun MeasureStep(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(Res.string.room_correction_hold_still),
+                stringResource(
+                    if (session.calibration == null) {
+                        Res.string.room_correction_hold_still
+                    } else {
+                        Res.string.room_correction_hold_still_aim_maker
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

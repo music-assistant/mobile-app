@@ -18,7 +18,7 @@ The server needs a direct connection to the app to measure. Measuring does not w
 
 1. Open the room correction page of a player, then tap **Measure your room**.
 2. Select **My seat** or **Whole room**.
-3. Take the case off and turn the phone upside down, so that its microphone points up. If your microphone is somewhere else, tap **My microphone is somewhere else, skip**.
+3. Take the case off and turn the phone upside down, so that its microphone points up. If your microphone is somewhere else, tap **My microphone is somewhere else**.
 4. Start the noise and set the test volume until the microphone hears the speaker well.
 5. The microphone check makes sure that the room is quiet enough and that the speaker plays the test tones.
 6. Hold the phone at each spot that the app shows. The phone vibrates when a spot is recorded.
@@ -27,6 +27,14 @@ The server needs a direct connection to the app to measure. Measuring does not w
 Measuring takes about 5 to 10 minutes. Keep the room quiet while the test tones play.
 
 The microphone records only on the steps that need it, and only while the app is in front. If you leave the app during a step, the step stops and you measure it again. The recording goes only to your own Music Assistant server.
+
+### Measure With a Calibrated Microphone
+
+A measurement microphone connected to the phone gives a more accurate result than the microphone of the phone. Plug it in, then tap **My microphone is somewhere else** and **I use a calibrated microphone connected to my phone**.
+
+- Add the calibration file that came with your microphone, or select one that is already on your server. The files stay on your server for your next measurement.
+- **Continue** works only once the app records with the connected microphone. If the phone records with its own microphone, plug the measurement microphone in again.
+- At each spot, point the microphone the way its maker says.
 
 ### Change the Sound
 

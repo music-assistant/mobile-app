@@ -2,6 +2,7 @@ package io.music_assistant.client.data.roomcorrection
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -35,7 +36,7 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
 
     // Callers ask for RECORD_AUDIO first. Without it the recorder does not initialize, and that throws.
     @SuppressLint("MissingPermission")
-    override fun record(): Flow<MeasurementCapture> = flow {
+    override fun record(external: Boolean): Flow<MeasurementCapture> = flow {
         val unprocessed = audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED).toBoolean()
         val record = AudioRecord(
             if (unprocessed) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION,
@@ -56,16 +57,22 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
         val silenceWatch = watchSilence(record, silenced)
         val rerouted = AtomicBoolean(false)
         var routeWatch: AudioRouting.OnRoutingChangedListener? = null
+        var deviceWatch: AudioDeviceCallback? = null
         try {
             check(record.state == AudioRecord.STATE_INITIALIZED) { "Microphone did not initialize" }
-            builtInMicrophone()?.let(record::setPreferredDevice)
+            val connected = connectedMicrophone().takeIf { external }
+            (connected ?: builtInMicrophone())?.let(record::setPreferredDevice)
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone did not start" }
             log.i { "Recording from the ${if (unprocessed) "unprocessed" else "voice recognition"} source" }
             // Platform pre-processing attaches when the input starts, so the effects are checked after it.
             disableEffects(record.audioSessionId, effects)
-            routeWatch = watchRoute(record, record.routedDevice?.id, rerouted)
-            emit(MeasurementCapture.Started)
+            val routed = record.routedDevice
+            routeWatch = watchRoute(record, routed?.id, rerouted)
+            // A microphone plugged in later is one the recording should move to.
+            if (external && connected == null) deviceWatch = watchConnected(rerouted)
+            emit(MeasurementCapture.Started(routed?.toCaptureInput()))
+            var inputKnown = routed != null
             val stamp = AudioTimestamp()
             var framesRead = 0L
             while (currentCoroutineContext().isActive) {
@@ -79,12 +86,20 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
                 // A silenced recorder keeps reading, and what it reads is zeros.
                 if (silenced.get()) throw MicrophoneFailure(MIC_INTERRUPTED_FAILURE)
                 if (rerouted.get()) throw MicrophoneFailure(MIC_ROUTE_CHANGED_FAILURE)
+                // The system can need a moment after the start to tell the input.
+                if (!inputKnown) {
+                    record.routedDevice?.let {
+                        inputKnown = true
+                        emit(MeasurementCapture.InputKnown(it.toCaptureInput()))
+                    }
+                }
                 emit(MeasurementCapture.Samples(chunk, captureTime(record, stamp, framesRead)))
                 framesRead += CHUNK_SAMPLES
             }
         } finally {
             silenceWatch?.let(record::unregisterAudioRecordingCallback)
             routeWatch?.let(record::removeOnRoutingChangedListener)
+            deviceWatch?.let(audioManager::unregisterAudioDeviceCallback)
             effects.forEach { it.release() }
             runCatching { record.stop() }
             record.release()
@@ -134,6 +149,20 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
             AudioManager.GET_DEVICES_INPUTS,
         ).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
 
+    /** Sets [rerouted] once a microphone is connected to the phone. */
+    private fun watchConnected(rerouted: AtomicBoolean): AudioDeviceCallback {
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                if (addedDevices.any { it.isSource && it.type in CONNECTED_MICROPHONES }) rerouted.set(true)
+            }
+        }
+        audioManager.registerAudioDeviceCallback(callback, null)
+        return callback
+    }
+
+    private fun connectedMicrophone(): AudioDeviceInfo? =
+        audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type in CONNECTED_MICROPHONES }
+
     /** Turns off each effect the session carries, and keeps them in [keep] until the recording ends. */
     private fun disableEffects(sessionId: Int, keep: MutableList<AudioEffect>) {
         val effects = listOf(
@@ -154,5 +183,13 @@ internal class AudioRecordMeasurementMicrophone(context: Context) : MeasurementM
         const val CHUNK_SAMPLES = MEASUREMENT_SAMPLE_RATE / 50 // 20 ms
         const val BUFFER_BYTES = MEASUREMENT_SAMPLE_RATE * Float.SIZE_BYTES / 2 // 500 ms
         const val NANOS_PER_SECOND = 1e9
+        val CONNECTED_MICROPHONES = setOf(
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        )
     }
 }
+
+private fun AudioDeviceInfo.toCaptureInput() =
+    CaptureInput(productName.toString(), builtIn = type == AudioDeviceInfo.TYPE_BUILTIN_MIC)

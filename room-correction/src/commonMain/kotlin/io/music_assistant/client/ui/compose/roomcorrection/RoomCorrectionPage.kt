@@ -11,6 +11,9 @@ internal enum class Page(val stepNumber: Int? = null, val microphone: Boolean = 
 
     /** The user turns the phone over here, and nothing records yet. */
     PREPARE(stepNumber = 1),
+
+    /** Sets up a calibrated microphone, which records to tell what is connected. */
+    CALIBRATION(stepNumber = 1, microphone = true),
     LEVEL(stepNumber = 2, microphone = true),
     PHONE_CHECK(stepNumber = 3, microphone = true),
     MEASURING(stepNumber = 4, microphone = true),
@@ -35,6 +38,7 @@ internal fun pageOf(
     intro: Boolean = false,
     preparing: Boolean = false,
     changingSound: Boolean = false,
+    calibrated: Boolean = false,
 ): Page = when (session?.state) {
     null -> when {
         setup && intro -> Page.INTRO
@@ -56,7 +60,11 @@ internal fun pageOf(
         settingVolume && session.canSetVolume -> Page.LEVEL
         session.phoneChecked -> Page.MEASURING
         // The check has not run at this volume yet.
-        session.checks.quiet == null && session.checks.level == null -> if (preparing) Page.PREPARE else Page.LEVEL
+        session.checks.quiet == null && session.checks.level == null -> when {
+            !preparing -> Page.LEVEL
+            calibrated -> Page.CALIBRATION
+            else -> Page.PREPARE
+        }
         else -> Page.PHONE_CHECK
     }
     RoomCorrectionState.UNKNOWN -> Page.UPDATE_APP

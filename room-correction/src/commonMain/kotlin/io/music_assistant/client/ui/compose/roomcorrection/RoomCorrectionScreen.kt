@@ -45,6 +45,7 @@ import musicassistantclient.room_correction.generated.resources.room_correction_
 import musicassistantclient.room_correction.generated.resources.room_correction_replace_unsaved_text_adjust
 import musicassistantclient.room_correction.generated.resources.room_correction_stay_here
 import musicassistantclient.room_correction.generated.resources.room_correction_step_measure
+import musicassistantclient.room_correction.generated.resources.room_correction_step_microphone
 import musicassistantclient.room_correction.generated.resources.room_correction_step_prepare
 import musicassistantclient.room_correction.generated.resources.room_correction_step_volume
 import musicassistantclient.room_correction.generated.resources.room_correction_stop
@@ -93,9 +94,6 @@ internal fun RoomCorrectionScreen(
     // The steps of a measurement turn with a phone held upside down.
     val hold = rememberPhoneHold(enabled = page.stepNumber != null && state.phoneAtBottom)
     val upsideDown = hold.upsideDownOnScreen
-    LaunchedEffect(hold.turnedOver, page == Page.PREPARE) {
-        if (page == Page.PREPARE) viewModel.phoneTurned(hold.turnedOver)
-    }
     val feedback = rememberFeedback()
     LaunchedEffect(viewModel) { viewModel.spotRecorded.collect { feedback.vibrate() } }
     // The BackHandler of the nav module does nothing on iOS.
@@ -107,6 +105,7 @@ internal fun RoomCorrectionScreen(
             page == Page.INTRO -> viewModel.showIntro(false)
             page == Page.NAME -> viewModel.nameResult(false)
             page == Page.SOUND -> viewModel.changeSound(false)
+            page == Page.CALIBRATION -> viewModel.chooseMicrophone(Microphone.PHONE_BOTTOM)
             session?.measuring == true -> confirmStop = true
             viewModel.hasUnsavedChanges() -> confirmDiscard = viewModel::restart
             else -> viewModel.restart()
@@ -136,7 +135,13 @@ internal fun RoomCorrectionScreen(
                     StepIndicator(
                         current,
                         labels = listOf(
-                            stringResource(Res.string.room_correction_step_prepare),
+                            stringResource(
+                                if (state.measuringWith == Microphone.CALIBRATED) {
+                                    Res.string.room_correction_step_microphone
+                                } else {
+                                    Res.string.room_correction_step_prepare
+                                },
+                            ),
                             stringResource(Res.string.room_correction_step_volume),
                             stringResource(Res.string.room_correction_phone_check),
                             stringResource(Res.string.room_correction_step_measure),
@@ -176,7 +181,15 @@ internal fun RoomCorrectionScreen(
 
                         shown == Page.PREPARE -> PrepareStep(
                             hold.turnedOver,
-                            onElsewhere = { viewModel.chooseMicrophone(Microphone.PHONE_ELSEWHERE) },
+                            onTurned = { if (page == Page.PREPARE) viewModel.phoneTurned(it) },
+                            onMicrophone = viewModel::chooseMicrophone,
+                        )
+
+                        shown == Page.CALIBRATION -> CalibrationStep(
+                            session,
+                            state,
+                            onContinue = viewModel::calibratedMicrophoneReady,
+                            onReconnect = viewModel::reconnectMicrophone,
                         )
 
                         shown == Page.LEVEL -> LevelStep(session, state, viewModel)

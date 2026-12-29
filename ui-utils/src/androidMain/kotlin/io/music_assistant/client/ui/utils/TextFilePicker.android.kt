@@ -1,4 +1,4 @@
-package io.music_assistant.client.ui.compose.common
+package io.music_assistant.client.ui.utils
 
 import android.content.ContentResolver
 import android.net.Uri
@@ -11,7 +11,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import co.touchlab.kermit.Logger
-import io.music_assistant.client.data.model.client.MAX_M3U_FILE_BYTES
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,31 +29,40 @@ private val playlistMimeTypes = arrayOf(
     "application/octet-stream",
 )
 
+// Microphone makers ship calibration files as .txt, .cal, .frd or .csv, which providers report as text or binary.
+private val calibrationMimeTypes = arrayOf("text/*", "application/octet-stream")
+
+private val TextFileKind.mimeTypes: Array<String>
+    get() = when (this) {
+        TextFileKind.PLAYLIST -> playlistMimeTypes
+        TextFileKind.CALIBRATION -> calibrationMimeTypes
+    }
+
 @Composable
-actual fun rememberPlaylistFilePicker(onResult: (PickedPlaylistFile) -> Unit): () -> Unit {
+actual fun rememberTextFilePicker(kind: TextFileKind, maxBytes: Int, onResult: (PickedTextFile) -> Unit): () -> Unit {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     val currentOnResult by rememberUpdatedState(onResult)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch { currentOnResult(withContext(Dispatchers.IO) { resolver.readPlaylistFile(uri) }) }
+        scope.launch { currentOnResult(withContext(Dispatchers.IO) { resolver.readTextFile(uri, maxBytes) }) }
     }
-    return { launcher.launch(playlistMimeTypes) }
+    return { launcher.launch(kind.mimeTypes) }
 }
 
-private fun ContentResolver.readPlaylistFile(uri: Uri): PickedPlaylistFile = try {
-    val bytes = openInputStream(uri)?.use { it.readAtMost(MAX_M3U_FILE_BYTES) }
+private fun ContentResolver.readTextFile(uri: Uri, maxBytes: Int): PickedTextFile = try {
+    val bytes = openInputStream(uri)?.use { it.readAtMost(maxBytes) }
     when {
-        bytes == null -> PickedPlaylistFile.Unreadable
-        bytes.size > MAX_M3U_FILE_BYTES -> PickedPlaylistFile.TooLarge
-        else -> PickedPlaylistFile.Read(displayName(uri) ?: uri.lastPathSegment.orEmpty(), bytes.decodeToString())
+        bytes == null -> PickedTextFile.Unreadable
+        bytes.size > maxBytes -> PickedTextFile.TooLarge
+        else -> PickedTextFile.Read(displayName(uri) ?: uri.lastPathSegment.orEmpty(), bytes.decodeText())
     }
 } catch (e: IOException) {
-    Logger.withTag("PlaylistFilePicker").w(e) { "Cannot read $uri" }
-    PickedPlaylistFile.Unreadable
+    Logger.withTag("TextFilePicker").w(e) { "Cannot read $uri" }
+    PickedTextFile.Unreadable
 } catch (e: SecurityException) {
-    Logger.withTag("PlaylistFilePicker").w(e) { "No access to $uri" }
-    PickedPlaylistFile.Unreadable
+    Logger.withTag("TextFilePicker").w(e) { "No access to $uri" }
+    PickedTextFile.Unreadable
 }
 
 /** Stops after the first buffer past [limit], so a result larger than [limit] means a larger file. */
