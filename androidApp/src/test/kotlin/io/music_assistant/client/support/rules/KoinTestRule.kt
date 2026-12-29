@@ -6,6 +6,7 @@ import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.music_assistant.client.api.ErrorMessageBus
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.CarConnectionMonitor
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.di.SECRETS
 import io.music_assistant.client.di.androidModule
@@ -14,6 +15,7 @@ import io.music_assistant.client.di.sharedModule
 import io.music_assistant.client.di.webrtcModule
 import io.music_assistant.client.discovery.MdnsBrowser
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.support.FakeCarConnectionMonitor
 import io.music_assistant.client.support.FakeMdnsBrowser
 import io.music_assistant.client.support.FakeServiceClient
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +51,7 @@ fun createKoinTestRule(
 private val testOverrides = module {
     single { PlayDispatcher(get(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
     single { FakeMdnsBrowser() } bind MdnsBrowser::class
+    single { FakeCarConnectionMonitor() } bind CarConnectionMonitor::class
     // Robolectric has no Android Keystore, so the secrets stay in a plain test file.
     single<Settings>(named(SECRETS)) {
         SharedPreferencesSettings(androidContext().getSharedPreferences("TestSecrets", Context.MODE_PRIVATE))

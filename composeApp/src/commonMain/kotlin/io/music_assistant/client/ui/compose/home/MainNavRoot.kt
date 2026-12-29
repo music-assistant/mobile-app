@@ -382,6 +382,7 @@ fun MainNavigationRoot(
                     val showGroupedPlayers by homeScreenViewModel.showGroupedPlayers.collectAsStateWithLifecycle()
                     val canShowFilteredPlayers by homeScreenViewModel.canShowFilteredPlayers.collectAsStateWithLifecycle()
                     val showFilteredPlayers by homeScreenViewModel.showFilteredPlayers.collectAsStateWithLifecycle()
+                    val awayPlayersMode by homeScreenViewModel.awayPlayersMode.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
                         selectedPlayer = selectedPlayer,
@@ -406,6 +407,8 @@ fun MainNavigationRoot(
                         onToggleShowFilteredPlayers = {
                             homeScreenViewModel.setShowFilteredPlayers(!showFilteredPlayers)
                         },
+                        awayPlayersMode = awayPlayersMode,
+                        onShowAllPlayersAway = homeScreenViewModel::setShowAllPlayersAway,
                         playerDelays = playerDelays,
                         onLoadPlayerDelays = homeScreenViewModel::loadPlayerDelays,
                         onAdjustPlayerDelay = homeScreenViewModel::adjustPlayerDelay,

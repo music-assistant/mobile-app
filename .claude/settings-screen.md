@@ -337,6 +337,8 @@ the current session. A login token of the server expires after 30 days without u
 whose `SettingsSectionTitle` holds the switch.
 
 - The switch in the title turns the local player on or off (`sendspinEnabled`). It applies at once.
+- `LocalOnlyAwaySection`: "Only this device when away" (`localOnlyAwayServers`), with its own `LocalOnlyAwayViewModel`.
+  It applies at once. The user can turn it on only while the network shows the server. See `architecture.md`.
 - `DeviceNameSection`: the player name. The clear button restores "My Phone".
 - `CodecPreferenceSection`: Opus, FLAC or PCM.
 - `HiResAudioSection`: 24-bit audio. It is off where `supportsHiResAudio` is false, and for Opus.

@@ -7,6 +7,8 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.AwayPlayers
+import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.Bookmark
 import io.music_assistant.client.data.model.client.BookmarkTarget
@@ -114,6 +116,7 @@ class HomeScreenViewModel(
     private val volumeButtonService: VolumeButtonService,
     private val bookmarkRepository: BookmarkRepository,
     private val playLinkRunner: PlayLinkRunner,
+    private val awayPlayers: AwayPlayers,
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
@@ -211,6 +214,11 @@ class HomeScreenViewModel(
     val showFilteredPlayers: StateFlow<Boolean> get() = settings.showFilteredPlayers
 
     fun setShowFilteredPlayers(show: Boolean) = settings.setShowFilteredPlayers(show)
+
+    /** Away from home, the player list offers to show every player. See [AwayPlayers]. */
+    val awayPlayersMode: StateFlow<AwayPlayersMode> get() = awayPlayers.mode
+
+    fun setShowAllPlayersAway(show: Boolean) = awayPlayers.setShowAll(show)
 
     /**
      * Seconds of audio buffered ahead of the local playhead, sampled to ~2 Hz so the buffered

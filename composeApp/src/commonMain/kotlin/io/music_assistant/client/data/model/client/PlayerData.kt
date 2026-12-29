@@ -106,7 +106,7 @@ fun List<PlayerData>.byId(id: String): PlayerData? = firstOrNull { it.playerId =
 
 /** The players with a page in the pager: the [listable] players that the app can act on. */
 fun List<PlayerData>.pageable(options: PlayerListOptions): List<PlayerData> =
-    listable(options).filter { it.player.isSelectable }
+    listable(options).filter { it.player.isSelectable || options.localOnly && it.isLocal }
 
 /**
  * The players with a row in the player list, also those that the app cannot act on. A player
@@ -115,8 +115,17 @@ fun List<PlayerData>.pageable(options: PlayerListOptions): List<PlayerData> =
  * Players sheet and its "Show filtered players" option. Unless [PlayerListOptions.showGrouped],
  * a player that plays along with a leader the app can act on is left out, so a group shows as
  * its leader. The local player always stays.
+ *
+ * With [PlayerListOptions.localOnly], the list is the local player, also while the server cannot
+ * reach it, so a lost audio link does not bring the other players back. It offers its group
+ * members, so that they can leave, and no new ones. Without a local player the list is the usual one.
  */
 fun List<PlayerData>.listable(options: PlayerListOptions): List<PlayerData> {
+    if (options.localOnly) {
+        firstOrNull { it.isLocal }?.let { local ->
+            return listOf(local.copy(childrenBinds = local.childrenBinds.filter { it.isBound }))
+        }
+    }
     val admitted = filter(options.filter::admits).takeIf { list -> list.any { it.player.isSelectable } } ?: this
     if (options.showGrouped) return admitted
     val selectableIds = admitted.filter { it.player.isSelectable }.mapTo(mutableSetOf()) { it.playerId }

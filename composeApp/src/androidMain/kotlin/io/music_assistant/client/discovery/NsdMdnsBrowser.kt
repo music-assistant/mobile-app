@@ -41,6 +41,7 @@ class NsdMdnsBrowser(context: Context) : MdnsBrowser {
             override fun onStartDiscoveryFailed(type: String, errorCode: Int) {
                 log.w { "Discovery of $type failed: $errorCode" }
                 changes.close()
+                close(IllegalStateException("Discovery failed: $errorCode"))
             }
 
             override fun onStopDiscoveryFailed(type: String, errorCode: Int) = Unit

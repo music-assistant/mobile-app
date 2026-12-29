@@ -9,6 +9,8 @@ import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ConnectionManager
 import io.music_assistant.client.connection.ServerSwitcher
+import io.music_assistant.client.data.AwayPlayers
+import io.music_assistant.client.data.CarConnectionMonitor
 import io.music_assistant.client.data.CarDspApplier
 import io.music_assistant.client.data.ItemDetailsMainDataSource
 import io.music_assistant.client.data.LocalPlayerAdapter
@@ -45,6 +47,7 @@ import io.music_assistant.client.data.share.DeviceAudioRouter
 import io.music_assistant.client.data.share.DeviceAudioShare
 import io.music_assistant.client.data.share.DeviceAudioSource
 import io.music_assistant.client.data.share.UnsupportedDeviceAudioShare
+import io.music_assistant.client.discovery.HomeDetector
 import io.music_assistant.client.imageloader.ArtworkDiskStore
 import io.music_assistant.client.imageloader.ArtworkRepository
 import io.music_assistant.client.imageloader.ArtworkTransport
@@ -82,6 +85,7 @@ import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.compose.search.SearchViewModel
 import io.music_assistant.client.ui.compose.settings.CarActionsViewModel
 import io.music_assistant.client.ui.compose.settings.CarDspViewModel
+import io.music_assistant.client.ui.compose.settings.LocalOnlyAwayViewModel
 import io.music_assistant.client.ui.compose.settings.LogsViewModel
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
 import io.music_assistant.client.ui.compose.settings.SettingsViewModel
@@ -100,7 +104,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.singleOf
@@ -322,6 +328,21 @@ fun sharedModule(
             )
         }
         singleOf(::LibrarySortRepository)   // Library sort choices; caches the 2.11 sort_options
+        single {                            // Whether the device is on the network of the server
+            val settings = get<SettingsRepository>()
+            HomeDetector(
+                browser = get(),
+                network = get<NetworkMonitor>().link,
+                watchedServerId = combine(
+                    get<ServiceClient>().sessionState.mapNotNull { (it as? HasConnectionData)?.serverInfo?.serverId },
+                    settings.localOnlyAwayServers,
+                    settings.sendspinEnabled,
+                ) { serverId, servers, localPlayerOn -> serverId.takeIf { localPlayerOn && it in servers } },
+                inCar = get<CarConnectionMonitor>().connected,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        }
+        single { AwayPlayers(get<HomeDetector>().presence, CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
         singleOf(::MainDataSource)          // Singleton - held by foreground service
         single<ItemDetailsMainDataSource> { get<MainDataSource>() }
         single<RemoteVolumeTarget> { get<MainDataSource>() }
@@ -343,6 +364,7 @@ fun sharedModule(
                 isLocalPlayerPlaying = { mainDataSource.localPlayer.value?.player?.isPlaying == true },
             )
         }
+        factory { LocalOnlyAwayViewModel(get(), get(), get()) }
         factory { CarActionsViewModel(get(), get()) }
         factory { CarDspViewModel(get(), get()) }
         factory { TapSettingsViewModel(get()) }
@@ -385,7 +407,7 @@ fun sharedModule(
         factory { params -> ItemListViewModel(params[0], get(), get()) }
         factory { DspSettingsViewModel(get()) }
         factory { QueueDjViewModel(get(), get<MainDataSource>().aiRadioQueueDjAvailable) }
-        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory { HomeScreenViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         factory { SearchViewModel(get(), get(), get(), get(), get()) }
         factory { ProviderViewModel(get(), get()) }
     }
