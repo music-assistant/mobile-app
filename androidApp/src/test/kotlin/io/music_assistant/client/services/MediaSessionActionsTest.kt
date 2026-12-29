@@ -6,6 +6,7 @@ import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.LongFormSeekDefaults
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -307,6 +308,20 @@ class MediaSessionActionsTest {
         // Music keeps the item-switch behavior, and unmapped keys keep the default handling.
         assertEquals(null, mediaButtonSeek(KeyEvent.KEYCODE_MEDIA_NEXT, longFormContent = false))
         assertEquals(null, mediaButtonSeek(KeyEvent.KEYCODE_MEDIA_STOP, longFormContent = true))
+    }
+
+    @Test
+    fun `headset hook and play pause double presses are the gesture the app detects`() {
+        // With ACTION_SKIP_TO_NEXT absent on the phone's long-form layout, Android never
+        // turns this gesture into Next — the app does (see onMediaButtonEvent).
+        assertTrue(headsetDoublePress(KeyEvent.KEYCODE_HEADSETHOOK, 200))
+        assertTrue(headsetDoublePress(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 399))
+        // Slower than a double press, the very first press, and neighbor keys stay single.
+        assertFalse(headsetDoublePress(KeyEvent.KEYCODE_HEADSETHOOK, HEADSET_DOUBLE_PRESS_MS + 1))
+        assertFalse(headsetDoublePress(KeyEvent.KEYCODE_HEADSETHOOK, 0))
+        assertFalse(headsetHookKey(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertFalse(headsetHookKey(KeyEvent.KEYCODE_MEDIA_STOP))
+        assertFalse(headsetDoublePress(KeyEvent.KEYCODE_MEDIA_STOP, 200))
     }
 
     private fun data(

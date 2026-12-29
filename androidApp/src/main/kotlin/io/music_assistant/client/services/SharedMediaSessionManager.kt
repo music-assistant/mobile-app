@@ -134,6 +134,25 @@ internal fun mediaButtonSeek(keyCode: Int, longFormContent: Boolean): PlayerActi
     return PlayerAction.SeekBy(offset).takeIf { longFormContent }
 }
 
+/** Two presses inside this window are a double press (Android's own gesture window). */
+internal const val HEADSET_DOUBLE_PRESS_MS = 400L
+
+/** A double press of the headset hook or the media play/pause key maps to this seek. */
+internal fun headsetHookKey(keyCode: Int): Boolean =
+    keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+
+/**
+ * A double press of the headset hook or the media play/pause key. Android normally turns
+ * this gesture into Next, but only when the session advertises ACTION_SKIP_TO_NEXT — and
+ * on the phone's long-form layout Next is disabled, so the app detects the gesture itself
+ * (see [SharedMediaSessionManager.createCallback]).
+ */
+internal fun headsetDoublePress(
+    keyCode: Int,
+    sincePreviousPressMs: Long,
+): Boolean =
+    headsetHookKey(keyCode) && sincePreviousPressMs in 1..HEADSET_DOUBLE_PRESS_MS
+
 /**
  * Stable numeric id for a queue slot, used both as each [MediaSessionCompat.QueueItem]'s id
  * (in [SharedMediaSessionManager.launchQueueWriter]) and as the value passed to
@@ -520,6 +539,9 @@ class SharedMediaSessionManager(
 
     private fun createCallback(): MediaSessionCompat.Callback =
         object : MediaSessionCompat.Callback() {
+            // 0 resets the pair after a consumed double press; see onMediaButtonEvent.
+            private var lastHeadsetHookDownMs = 0L
+
             override fun onPlay() = act(PlayerAction.Play)
             override fun onPause() = act(PlayerAction.Pause)
             override fun onSkipToNext() = act(PlayerAction.Next)
@@ -571,6 +593,24 @@ class SharedMediaSessionManager(
                     Intent.EXTRA_KEY_EVENT,
                     KeyEvent::class.java,
                 )
+                if (key?.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&
+                    headsetHookKey(key.keyCode)
+                ) {
+                    // On the phone's long-form layout Android cannot see Next double-press
+                    // gestures (ACTION_SKIP_TO_NEXT is not advertised), so the app detects
+                    // headset-hook / play-pause double presses and seeks forward instead.
+                    val lastPress = lastHeadsetHookDownMs
+                    val now = SystemClock.elapsedRealtime()
+                    lastHeadsetHookDownMs = now
+                    val phoneLongForm =
+                        !autoHostActive.value &&
+                            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
+                    if (phoneLongForm && headsetDoublePress(key.keyCode, now - lastPress)) {
+                        lastHeadsetHookDownMs = 0
+                        act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                        return true
+                    }
+                }
                 val seek = key?.let(::wheelSeek) ?: return super.onMediaButtonEvent(mediaButtonEvent)
                 if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) act(seek)
                 return true
