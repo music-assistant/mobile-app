@@ -9,6 +9,7 @@ data class LoginResponse(
     @SerialName("access_token") val token: String? = null,
     @SerialName("user") val user: User? = null,
     @SerialName("error") val error: String? = null,
+    @SerialName("translation_key") val translationKey: String? = null,
 )
 
 @Serializable
@@ -34,6 +35,8 @@ data class AuthProvider(
     @SerialName("requires_redirect") val requiresRedirect: Boolean,
     /** Server 2.11: the browser can return to the app, over Remote Access only. */
     @SerialName("supports_remote_app") val supportsRemoteApp: Boolean = false,
+    /** The name for the sign-in button. Null for the username and password provider. */
+    @SerialName("name") val name: String? = null,
 )
 
 /** [url] is null, with an [error], when the server refuses the sign-in. */
@@ -42,4 +45,5 @@ data class OauthUrl(
     @SerialName("authorization_url") val url: String? = null,
     @SerialName("state") val state: String? = null,
     @SerialName("error") val error: String? = null,
+    @SerialName("translation_key") val translationKey: String? = null,
 )

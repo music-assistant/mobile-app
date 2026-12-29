@@ -242,6 +242,13 @@ class SettingsRepository(
         _knownUsers.update { updated }
     }
 
+    /** The sign-in that waits for the browser, or null. It survives an app restart. */
+    var pendingSignIn: PendingSignIn?
+        get() = secrets.getStringOrNull(PENDING_SIGN_IN_KEY)
+            ?.let { runCatching { myJson.decodeFromString<PendingSignIn>(it) }.getOrNull() }
+        set(value) = value?.let { secrets.putString(PENDING_SIGN_IN_KEY, myJson.encodeToString(it)) }
+            ?: secrets.remove(PENDING_SIGN_IN_KEY)
+
     @OptIn(ExperimentalUuidApi::class)
     override val deviceName = MutableStateFlow(
         settings.getStringOrNull("deviceName")
@@ -1009,6 +1016,7 @@ class SettingsRepository(
         private const val TOKEN_PREFIX = "token_"
         private const val SERVER_ID_PREFIX = "id_"
         private const val KNOWN_USERS_KEY = "known_users"
+        private const val PENDING_SIGN_IN_KEY = "pending_sign_in"
         private const val LAST_SELECTED_PLAYER_KEY = "last_selected_player_id"
         private const val LOCAL_ONLY_AWAY_SERVERS_KEY = "local_only_away_servers"
         private const val SENDSPIN_ONBOARDING_SEEN_KEY = "sendspin_onboarding_seen"
