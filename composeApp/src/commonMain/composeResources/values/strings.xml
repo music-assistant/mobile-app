@@ -436,6 +436,10 @@
   <string name="media_action_rewind">Rewind 10s</string>
   <string name="media_action_shuffle">Shuffle</string>
   <string name="media_artist_on_player">%1$s (on %2$s)</string>
+  <string name="widget_connecting">Connecting</string>
+  <string name="widget_disconnected">Disconnected</string>
+  <string name="widget_nothing_playing">Nothing playing</string>
+  <string name="widget_open_app">Open Music Assistant</string>
   <string name="media_error_connection_lost">Connection lost</string>
   <string name="media_error_local_player_off">Local player is not enabled</string>
   <string name="media_error_reconnecting">Reconnecting…</string>

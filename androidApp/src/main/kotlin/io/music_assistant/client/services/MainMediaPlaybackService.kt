@@ -19,6 +19,11 @@ import androidx.media.MediaBrowserServiceCompat
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.widget.AppPresence
+import io.music_assistant.client.widget.NowPlayingWidgetUpdater
+import io.music_assistant.client.widget.WidgetCommand
+import io.music_assistant.client.widget.WidgetPress
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,6 +56,13 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
 
     private val dataSource: MainDataSource by inject()
     private val sharedSession: SharedMediaSessionManager by inject()
+    private val widgetPress: WidgetPress by inject()
+    private val widgetUpdater: NowPlayingWidgetUpdater by inject()
+
+    private var pendingPress: Job? = null
+
+    // The start intent arrives after onCreate, so the idle stop waits for it.
+    private val firstPress = CompletableDeferred<Job?>()
 
     // Debounce job to prevent double-pause when multiple BT devices are removed simultaneously
     // (e.g., wireless Android Auto disconnects both TYPE_BLUETOOTH_A2DP and TYPE_BLUETOOTH_SCO)
@@ -95,6 +107,12 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val command = WidgetCommand.from(intent)
+        // A second press while one is still connecting is dropped.
+        if (command != null && pendingPress?.isActive != true) {
+            pendingPress = scope.launch { widgetPress.run(command, transportControls) }
+        }
+        firstPress.complete(pendingPress)
         return START_STICKY
     }
 
@@ -137,6 +155,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         }
         scope.launch {
             // Block until everything is stopped, then bail
+            firstPress.await()?.join()
             dataSource.doesAnythingHavePlayableItem.first { !it }
             stopService()
         }
@@ -157,6 +176,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         dataSource.apiClient.onPlaybackActive()
         registerNotificationReceivers()
         fullyInitialized = true
+        AppPresence.mediaServiceRunning.value = true
     }
 
     @Suppress("DEPRECATION")
@@ -275,6 +295,9 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        AppPresence.mediaServiceRunning.value = false
+        // With no task left, nothing keeps this process for a later redraw.
+        if (!AppPresence.hasTask.value) widgetUpdater.drawClosed()
         if (fullyInitialized) {
             releaseWifiLock()
             unregisterReceiver(notificationDismissReceiver)
