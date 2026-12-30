@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Music Assistant</string>
     <string name="widget_description">Now playing and playback controls</string>
+    <string name="widget_small_description">Cover art with play and next</string>
     <string name="widget_previous">Previous</string>
     <string name="widget_play_pause">Play or pause</string>
     <string name="widget_next">Next</string>

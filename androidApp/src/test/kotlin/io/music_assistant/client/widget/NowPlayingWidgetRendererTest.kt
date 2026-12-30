@@ -41,6 +41,17 @@ class NowPlayingWidgetRendererTest {
     }
 
     @Test
+    fun `the small layout inflates with the same actions`() {
+        val views = runBlocking {
+            renderer.views(WidgetState.Disconnected(track, connecting = false), cover = null, WidgetSize.SMALL)
+        }
+        val view = views.apply(context, FrameLayout(context))
+
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_scrim).visibility)
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_controls).visibility)
+    }
+
+    @Test
     fun `no track hides the controls and the scrim`() {
         val view = inflate(WidgetState.NotSetUp)
 

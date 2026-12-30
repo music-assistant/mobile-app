@@ -6,7 +6,7 @@ import android.content.Context
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
-class NowPlayingWidgetProvider : AppWidgetProvider(), KoinComponent {
+open class NowPlayingWidgetProvider : AppWidgetProvider(), KoinComponent {
     private val updater: NowPlayingWidgetUpdater by inject()
 
     // Also sent after boot and after an app update, when no one else redraws.

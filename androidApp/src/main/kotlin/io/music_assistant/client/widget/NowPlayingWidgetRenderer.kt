@@ -18,18 +18,28 @@ import musicassistantclient.composeapp.generated.resources.widget_nothing_playin
 import musicassistantclient.composeapp.generated.resources.widget_open_app
 import org.jetbrains.compose.resources.getString
 
-internal class NowPlayingWidgetRenderer(private val context: Context) {
-    private val component = ComponentName(context, NowPlayingWidgetProvider::class.java)
+internal enum class WidgetSize(val provider: Class<out NowPlayingWidgetProvider>, val layout: Int) {
+    WIDE(NowPlayingWidgetProvider::class.java, R.layout.widget_now_playing),
+    SMALL(NowPlayingSmallWidgetProvider::class.java, R.layout.widget_now_playing_small),
+}
 
-    fun hasWidgets(): Boolean =
-        AppWidgetManager.getInstance(context)?.getAppWidgetIds(component)?.isNotEmpty() == true
+internal class NowPlayingWidgetRenderer(private val context: Context) {
+    fun hasWidgets(): Boolean = WidgetSize.entries.any { placed(it) }
 
     suspend fun update(state: WidgetState, cover: Bitmap?) {
-        AppWidgetManager.getInstance(context)?.updateAppWidget(component, views(state, cover))
+        WidgetSize.entries.filter(::placed).forEach {
+            AppWidgetManager.getInstance(context).updateAppWidget(component(it), views(state, cover, it))
+        }
     }
 
-    suspend fun views(state: WidgetState, cover: Bitmap?): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_now_playing)
+    private fun component(size: WidgetSize) = ComponentName(context, size.provider)
+
+    private fun placed(size: WidgetSize): Boolean =
+        AppWidgetManager.getInstance(context)?.getAppWidgetIds(component(size))?.isNotEmpty() == true
+
+    // The small layout lacks some views; RemoteViews skips actions on ids that are absent.
+    suspend fun views(state: WidgetState, cover: Bitmap?, size: WidgetSize = WidgetSize.WIDE): RemoteViews {
+        val views = RemoteViews(context.packageName, size.layout)
         val track = when (state) {
             is WidgetState.Connected -> state.track
             is WidgetState.Disconnected -> state.track
