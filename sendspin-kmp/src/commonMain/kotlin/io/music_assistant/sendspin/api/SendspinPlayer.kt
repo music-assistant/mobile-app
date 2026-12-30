@@ -22,6 +22,14 @@ public interface SendspinPlayer {
     public fun hold(held: Boolean)
 
     /**
+     * Releases the hold when the stream that plays now is over, or at once if none plays. Call
+     * it when the server confirms the pause: a server that fades a pause out reports it first,
+     * and streams the fade after that. The end of the stream, or a stream on a new connection,
+     * releases the hold. `hold(false)` releases it earlier. Without a hold, no effect.
+     */
+    public fun releaseHoldAtStreamEnd()
+
+    /**
      * Asks for a connection check now, for example when the app returns to the
      * foreground after a long sleep. A waiting reconnect starts at once with the
      * shortest backoff. A connected player probes the server at once, and a link

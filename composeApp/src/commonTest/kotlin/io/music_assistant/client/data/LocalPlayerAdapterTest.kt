@@ -139,6 +139,26 @@ class LocalPlayerAdapterTest {
     }
 
     @Test
+    fun aConfirmedPauseStaysHeldWhileTheServerStreamsItsFadeOut() = runBlocking<Unit> {
+        val local = playing()
+        player.streaming = true
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Pause)
+        assertEquals(PAUSE, client.nextSent().command)
+
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = false))
+        assertTrue(player.held.value, "the fade-out is not heard")
+        assertFalse(adapter.wantsSession.value, "the server has the pause")
+
+        // The server runs the play after the fade-out, so the play does not release it either.
+        adapter.handleLocalCommand(requireNotNull(adapter.localPlayerData.value), PlayerAction.Play)
+        assertEquals(PLAY, client.nextSent().command, "no second pause")
+        assertTrue(player.held.value)
+
+        adapter.onServerPlayerUpdate(local.copy(isPlaying = true))
+        assertFalse(player.held.value, "real playback is always heard")
+    }
+
+    @Test
     fun starvationWhileAlreadyPausedChangesNothing() = runBlocking<Unit> {
         adapter.onInitialPlayersReceived(hasLocalPlayer = false)
         await { adapter.localPlayerData.value }
@@ -518,6 +538,13 @@ class LocalPlayerAdapterTest {
 
         override fun hold(held: Boolean) {
             this.held.value = held
+        }
+
+        /** While true, the server still streams, so a confirmed pause stays held. */
+        var streaming = false
+
+        override fun releaseHoldAtStreamEnd() {
+            if (!streaming) held.value = false
         }
 
         var connectionChecks = 0

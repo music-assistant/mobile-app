@@ -8,6 +8,9 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 - Constructor change: `LocalPlayerConfig` has the new parameter `player`. It has a default value, so
   the source stays compatible. Compile again the code that was compiled against 0.3.0.
+- `SendspinPlayer` has the new function `releaseHoldAtStreamEnd()`. Add it to each class of your own
+  that implements the interface, for example a test fake. When the server confirms a pause, call it
+  instead of `hold(false)`.
 
 ### Fixes
 
@@ -16,6 +19,9 @@ All changes to `io.github.music-assistant:sendspin-kmp` are in this file.
 
 ### API
 
+- `SendspinPlayer.releaseHoldAtStreamEnd()` releases the hold when the current stream ends, or at
+  once if no stream plays. Music Assistant 2.12 confirms a pause first and streams its fade-out
+  after that. With `hold(false)` at the confirmation, the user hears the fade-out after the pause.
 - `LocalPlayerConfig` has the new field `player` (default `true`). `false` leaves the player role
   out, so the connection offers the source role only. It needs `source`. A change restarts the
   connection, and the change to `false` ends the playback. The source role is not
