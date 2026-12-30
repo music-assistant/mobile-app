@@ -203,6 +203,7 @@ abstract interface io.music_assistant.sendspin.api/SendspinPlayer { // io.music_
 
     abstract fun checkConnection() // io.music_assistant.sendspin.api/SendspinPlayer.checkConnection|checkConnection(){}[0]
     abstract fun hold(kotlin/Boolean) // io.music_assistant.sendspin.api/SendspinPlayer.hold|hold(kotlin.Boolean){}[0]
+    abstract fun releaseHoldAtStreamEnd() // io.music_assistant.sendspin.api/SendspinPlayer.releaseHoldAtStreamEnd|releaseHoldAtStreamEnd(){}[0]
 }
 
 abstract interface io.music_assistant.sendspin.api/SendspinTransport { // io.music_assistant.sendspin.api/SendspinTransport|null[0]

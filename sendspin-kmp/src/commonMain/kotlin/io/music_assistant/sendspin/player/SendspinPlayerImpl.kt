@@ -26,6 +26,7 @@ import io.music_assistant.sendspin.api.advertisedFormats
 import io.music_assistant.sendspin.api.bufferCapacityBytes
 import io.music_assistant.sendspin.audio.AudioEvent
 import io.music_assistant.sendspin.audio.AudioPipeline
+import io.music_assistant.sendspin.audio.Hold
 import io.music_assistant.sendspin.audio.StreamAction
 import io.music_assistant.sendspin.audio.StreamLifecycle
 import io.music_assistant.sendspin.audio.StreamPhase
@@ -129,11 +130,15 @@ internal class SendspinPlayerImpl(
     override val state: StateFlow<PlayerState> = _state
     override val events: Flow<PlayerEvent> = _events
 
-    private val held = MutableStateFlow(false)
+    private val hold = MutableStateFlow(Hold.Off)
     private val connectionChecks = MutableStateFlow(0)
 
     override fun hold(held: Boolean) {
-        this.held.value = held
+        hold.value = if (held) Hold.On else Hold.Off
+    }
+
+    override fun releaseHoldAtStreamEnd() {
+        hold.update { if (it == Hold.On) Hold.UntilStreamEnds else it }
     }
 
     override fun checkConnection() {
@@ -227,7 +232,7 @@ internal class SendspinPlayerImpl(
                 pipeline.userDelayMicros = it.userDelayMs * 1_000L
             }
         }
-        launch { held.collect(pipeline::hold) }
+        launch { hold.collect(pipeline::hold) }
         launch { session.publishState() }
         launch { session.forwardAudioEvents() }
         launch { session.watchStarvation() }
@@ -390,7 +395,7 @@ internal class SendspinPlayerImpl(
                 return
             }
             if (gatedOnPlayback) format.formatRejection(listedFormats)?.let { reject(format, it) }
-            if (held.value) _events.tryEmit(PlayerEvent.StreamStartedWhileHeld(playerId))
+            if (hold.value == Hold.On) _events.tryEmit(PlayerEvent.StreamStartedWhileHeld(playerId))
             pipeline.apply(StreamLifecycle.onStart(pipeline.phase, pipeline.stream.value.format, format, newConnection))
             newConnection = false
         }

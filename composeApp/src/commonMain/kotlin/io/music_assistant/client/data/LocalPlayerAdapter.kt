@@ -243,7 +243,12 @@ class LocalPlayerAdapter(
 
     private val outputHeld: Boolean get() = localState.value.held
 
+    /**
+     * A release without a hold does nothing: after a confirmed pause the player still silences the
+     * rest of the paused stream, and the server runs a play intent only after that stream.
+     */
     private fun hold(held: Boolean) {
+        if (!held && !outputHeld) return
         localState.update { it.copy(held = held) }
         player.hold(held)
     }
@@ -672,9 +677,13 @@ class LocalPlayerAdapter(
     fun onServerPlayerUpdate(player: Player) {
         if (player.isPlaying) {
             cancelPendingPlayTimeout()
-        } else {
+            // Real playback after a confirmed pause, also when the paused stream never ended.
+            if (!outputHeld) this.player.hold(false)
+        } else if (outputHeld) {
             // The server caught up with the local pause: its next stream/start is a real play.
-            hold(false)
+            // It may still stream the fade-out of the pause, which must stay silent.
+            localState.update { it.copy(held = false) }
+            this.player.releaseHoldAtStreamEnd()
         }
         updateData { current ->
             if (current == null) {

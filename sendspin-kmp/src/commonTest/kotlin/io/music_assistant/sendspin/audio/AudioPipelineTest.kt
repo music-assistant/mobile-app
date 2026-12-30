@@ -186,7 +186,7 @@ class AudioPipelineTest {
         assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
         val writes = h.handle.writes.size
 
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         runCurrent()
         assertTrue(h.handle.paused, "the sink stops without a server message")
         assertEquals(1, h.handle.flushes)
@@ -198,7 +198,7 @@ class AudioPipelineTest {
         assertEquals(writes, h.handle.writes.size, "audio that arrives while held is never played")
         assertTrue(h.pipeline.buffer.isEmpty)
 
-        h.pipeline.hold(false)
+        h.pipeline.hold(Hold.Off)
         runCurrent()
         assertFalse(h.handle.paused)
         h.feed(currentTime + 100)
@@ -211,7 +211,7 @@ class AudioPipelineTest {
 
     @Test
     fun aStreamStartWhileHeldOpensNothingUntilRelease() = pipelineTest { h ->
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         h.pipeline.apply(StreamAction.StartFresh(flac)) // a reconnect while the local pause is in flight
         runCurrent()
         h.feed(0, 10)
@@ -219,12 +219,66 @@ class AudioPipelineTest {
         assertTrue(h.sink.handles.isEmpty(), "no sink while held")
         assertEquals(StreamPhase.Playing, h.pipeline.phase, "the lifecycle still follows the server")
 
-        h.pipeline.hold(false)
+        h.pipeline.hold(Hold.Off)
         runCurrent()
         assertEquals(1, h.sink.handles.size)
         h.feed(0)
         runCurrent()
         assertEquals(1, h.handle.writes.size)
+    }
+
+    @Test
+    fun aConfirmedPauseStaysSilentUntilItsStreamEnds() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(0, 1_000)
+        runCurrent()
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
+        val writes = h.handle.writes.size
+        h.pipeline.hold(Hold.On)
+        h.pipeline.hold(Hold.UntilStreamEnds)
+
+        // The server takes its audio back and sends it again, faded out.
+        h.pipeline.apply(StreamAction.ClearFrom(0))
+        h.feed(currentTime + 100, currentTime + 200)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(writes, h.handle.writes.size, "the fade-out is not heard")
+        assertTrue(h.events.isEmpty, "no start is reported")
+
+        h.pipeline.apply(StreamAction.End)
+        assertFalse(h.pipeline.stream.value.held)
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(currentTime)
+        runCurrent()
+        assertEquals(AudioEvent.Ended, h.events.tryReceive().getOrNull())
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull(), "the next stream plays")
+    }
+
+    @Test
+    fun aConfirmedPauseWithoutAStreamReleasesAtOnce() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        h.pipeline.hold(Hold.On)
+        h.pipeline.apply(StreamAction.End)
+        assertTrue(h.pipeline.stream.value.held, "the end alone does not confirm the pause")
+
+        h.pipeline.hold(Hold.UntilStreamEnds)
+
+        assertFalse(h.pipeline.stream.value.held)
+    }
+
+    @Test
+    fun aStreamOnANewConnectionReleasesAConfirmedPause() = pipelineTest { h ->
+        listOf(StreamAction.StartFresh(flac), StreamAction.ResumeKeepBuffer).forEach { start ->
+            h.pipeline.apply(StreamAction.StartFresh(flac))
+            h.pipeline.hold(Hold.On)
+            h.pipeline.hold(Hold.UntilStreamEnds)
+
+            h.pipeline.apply(start)
+
+            assertFalse(h.pipeline.stream.value.held, "$start")
+        }
     }
 
     @Test
@@ -637,7 +691,7 @@ class AudioPipelineTest {
         val interrupted = h.handle
         interrupted.emit(SinkEvent.FocusLost)
         runCurrent()
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
         interrupted.emit(SinkEvent.FocusRegained)
