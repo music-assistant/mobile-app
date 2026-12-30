@@ -37,7 +37,7 @@ class NowPlayingWidgetRendererTest {
 
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_connecting).visibility)
         assertEquals(View.GONE, view.findViewById<View>(R.id.widget_disconnected_icon).visibility)
-        assertEquals("Bathroom", view.findViewById<TextView>(R.id.widget_player).text.toString())
+        assertEquals("Artist • Bathroom", view.findViewById<TextView>(R.id.widget_artist).text.toString())
     }
 
     @Test

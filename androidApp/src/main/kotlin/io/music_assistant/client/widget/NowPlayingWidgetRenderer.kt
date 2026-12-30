@@ -50,13 +50,13 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
             else -> getString(Res.string.widget_open_app)
         }
         views.setTextViewText(R.id.widget_title, title)
-        views.setTextViewText(R.id.widget_artist, track?.artist.orEmpty())
-        views.setTextViewText(R.id.widget_player, track?.playerName.orEmpty())
-        if (track != null && cover != null) {
-            views.setImageViewBitmap(R.id.widget_cover, cover)
-        } else {
-            views.setImageViewResource(R.id.widget_cover, R.drawable.baseline_library_music_24)
-        }
+        views.setTextViewText(
+            R.id.widget_artist,
+            listOfNotNull(track?.artist, track?.playerName).filter { it.isNotBlank() }.joinToString(" • "),
+        )
+        val art = cover.takeIf { track != null }
+        views.setImageViewBitmap(R.id.widget_cover, art)
+        views.setViewVisibility(R.id.widget_placeholder, if (art == null) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_controls, if (track == null) View.GONE else View.VISIBLE)
         views.setImageViewResource(
             R.id.widget_play_pause,

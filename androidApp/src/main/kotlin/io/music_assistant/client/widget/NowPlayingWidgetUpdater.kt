@@ -150,6 +150,6 @@ internal class NowPlayingWidgetUpdater(
     private companion object {
         const val SETTLE_MS = 500L
         const val CLOSE_DRAW_MS = 2_000L
-        const val MAX_COVER_PX = 400
+        const val MAX_COVER_PX = 800
     }
 }
