@@ -146,7 +146,7 @@ settings entry:
   servers".
 - `AppSettingsNav.Sendspin`: `SendspinSettingsScreen` with `SendspinSettingsSection`.
 - `AppSettingsNav.Car`: `CarSettingsScreen`, if the local player is on.
-- `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the accent color picker and `MiscSettingsSection`.
+- `AppSettingsNav.Interface`: `InterfaceSettingsScreen` with the theme choice, the accent color picker and `MiscSettingsSection`.
 - `AppSettingsNav.Tap`: `TapSettingsScreen` (open or play on a tap, per media type), if the user has
   `queues.control`.
 - `AppSettingsNav.About`: `AboutSettingsScreen`: the app description, the app version and a link to the app
@@ -393,8 +393,10 @@ item actions and, with `canConfigurePlayers`, the car DSP actions.
 
 ## Interface
 
-`InterfaceSettingsScreen` holds the accent color picker:
+`InterfaceSettingsScreen` holds the theme choice and the accent color picker:
 
+- The theme choice is a segmented button: System, Light or Dark (`ThemeSetting`, key `theme`). See the Theme item of
+  `.claude/architecture.md`.
 - One swatch for each `AccentColor` that the platform can give, in the primary color of that accent in the
   current theme. The line under the swatches names the current choice.
 - `ThemeViewModel.accentColor` and `setAccentColor` read and write the setting (key `accent_color`).

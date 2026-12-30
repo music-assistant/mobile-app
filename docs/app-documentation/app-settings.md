@@ -1,5 +1,9 @@
 # Settings
 
+## Theme
+
+The **Theme** section sets the light or the dark look of the app. **System** follows the theme of your device. **Light** and **Dark** keep one look at all times. The choice applies to this device only.
+
 ## Accent Color
 
 The **Accent color** section sets the main color of the app. Tap a color to select it. **Default** keeps the standard colors of the app. **Wallpaper** uses the colors of your wallpaper. **Wallpaper** shows only on Android 12 or later.
