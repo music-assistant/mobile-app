@@ -14,6 +14,9 @@ It works on Android and iOS. The server needs no open port.
 - `SignalingClient` connects to `wss://signaling.music-assistant.io/ws` (`DEFAULT_SIGNALING_URL`).
 - `WebRTCConnectionManager` sends the Remote ID, gets the ICE servers, sends the SDP offer and exchanges
   the ICE candidates.
+- The Remote ID is the start of the SHA-256 fingerprint of the server certificate. `checkAnswerCertificate`
+  compares it with every fingerprint in the SDP answer. If one differs, the manager reports an error and
+  does not apply the answer. It removes the fingerprints of other algorithms from the SDP.
 - An ICE `DISCONNECTED` state gets a grace time of 4 s (`ICE_DISCONNECT_GRACE_MS`) before the manager
   reports an error. `FAILED` and `CLOSED` report the error at once.
 - `api/WebRTCTransport.kt` owns one manager for each connection and restarts it after an error.
