@@ -83,25 +83,6 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         if (terminal) splashDismissed = true
     }
 
-    // Determine initial screen based on authentication state.
-    //
-    // If auto-login is going to run on this cold launch, bias the initial screen to Connected
-    // so the splash overlay covers Connected while it loads. When auth resolves successfully
-    // splash dismisses and the user lands directly on Connected — without this bias the
-    // transition-less NavDisplay (workaround for the iOS SubcomposeLayout crash) would
-    // briefly flash Connect before the LaunchedEffect below navigates to Connected.
-    // Auto-login failure is also covered: splash stays up until terminal state, and the
-    // LaunchedEffect below redirects Connected → Connect in the same recomposition pass.
-    val initialScreen = when {
-        sessionState is SessionState.Connected &&
-                (sessionState as SessionState.Connected).dataConnectionState is
-                        DataConnectionState.Authenticated ->
-            Nav.Connected((sessionState as SessionState.Connected).origin())
-
-        authManager.willAutoLoginOnLaunch -> Nav.Connected(origin = null)
-        else -> Nav.Connect
-    }
-
     val backStack = SingleItemBackStack(
         rememberNavBackStack(
             SavedStateConfiguration(
@@ -115,7 +96,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                     }
                 },
             ),
-            initialScreen,
+            Nav.Connect,
         ),
     )
 
@@ -139,12 +120,13 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 val connectedState = sessionState as SessionState.Connected
                 val authProcessState = connectedState.authProcessState
 
-                when {
-                    connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        backStack.replace(Nav.Connected(connectedState.origin()))
-                    }
-
-                    authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
+                if (authProcessState is AuthProcessState.Failed) {
+                    backStack.replace(Nav.Connect)
+                } else {
+                    val origin = connectedState.origin()
+                    if (origin != null) {
+                        backStack.replace(Nav.Connected(origin))
+                    } else {
                         backStack.replace(Nav.Connect)
                     }
                 }
@@ -233,7 +215,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
 private sealed interface Nav : NavKey {
     @Serializable
-    data class Connected(val origin: SessionOrigin?) : Nav
+    data class Connected(val origin: SessionOrigin) : Nav
 
     @Serializable
     data object Connect : Nav
