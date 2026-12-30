@@ -131,7 +131,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 } else {
                     // Navigate to Connect for all other disconnected states
                     // This includes: ByUser, Initial, NoServerData, and Error (max attempts reached)
-                    backStack.replaceIfDifferent(Nav.Connect)
+                    backStack.replace(Nav.Connect)
                 }
             }
 
@@ -141,11 +141,11 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
 
                 when {
                     connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        backStack.replaceIfDifferent(Nav.Connected(connectedState.origin()))
+                        backStack.replace(Nav.Connected(connectedState.origin()))
                     }
 
                     authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
-                        backStack.replaceIfDifferent(Nav.Connect)
+                        backStack.replace(Nav.Connect)
                     }
                 }
             }
@@ -163,7 +163,7 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
             (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
     LaunchedEffect(launchSignInRefused) {
         if (launchSignInRefused) {
-            backStack.replaceIfDifferent(Nav.Connect)
+            backStack.replace(Nav.Connect)
             splashDismissed = true
         }
     }
