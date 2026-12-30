@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -175,7 +177,11 @@ private fun RailLayout(
         Row(Modifier.fillMaxWidth()) {
             if (showNavigation) {
                 Surface(modifier = Modifier.width(fold?.start ?: 280.dp)) {
-                    Column(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp)) {
+                    Column(
+                        Modifier
+                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .padding(top = 8.dp),
+                    ) {
                         SidebarHeader(
                             appName = appName,
                             editState = editState,
