@@ -13,6 +13,7 @@ import io.music_assistant.client.data.share.DeviceAudioSource
 import io.music_assistant.client.data.share.UnsupportedDeviceAudioShare
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.utils.NetworkLink
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioStatus
@@ -57,6 +58,7 @@ class LocalPlayerAdapterTest {
     private val player = FakePlayer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val tracker = PlayerPositionTracker()
+    private val link = MutableStateFlow<NetworkLink?>(NetworkLink(1L, isCellular = false))
     private val adapter = run {
         val preferences = UserPreferences(client)
         LocalPlayerAdapter(
@@ -67,6 +69,7 @@ class LocalPlayerAdapterTest {
             userPreferences = preferences,
             errorBus = ErrorMessageBus(),
             endpoints = LocalPlayerEndpoints(client, settings, scope),
+            networkLink = link,
             playerFactory = { _, _, _ -> player },
             deviceAudioSource = DeviceAudioSource(UnsupportedDeviceAudioShare(), MutableStateFlow(null)),
         )
@@ -102,6 +105,22 @@ class LocalPlayerAdapterTest {
         player.emit(PlayerEvent.ServerRefreshNeeded)
         delay(SETTLE_MS)
 
+        assertTrue(client.sent.tryReceive().isFailure)
+    }
+
+    @Test
+    fun networkHandoffsCheckTheExistingConnectionWithoutIssuingPlaybackCommands() = runBlocking<Unit> {
+        playing()
+        assertEquals(0, player.connectionChecks)
+        link.value = NetworkLink(2L, isCellular = true)
+        assertEquals(1, await { player.connectionChecks.takeIf { it > 0 } })
+        link.value = null
+        delay(SETTLE_MS)
+        assertEquals(1, player.connectionChecks)
+        link.value = NetworkLink(3L, isCellular = false)
+        assertEquals(2, await { player.connectionChecks.takeIf { it > 1 } })
+        assertFalse(player.held.value)
+        assertTrue(adapter.localPlayerData.value?.player?.isPlaying == true)
         assertTrue(client.sent.tryReceive().isFailure)
     }
 
@@ -547,6 +566,7 @@ class LocalPlayerAdapterTest {
             if (!streaming) held.value = false
         }
 
+        @kotlin.concurrent.Volatile
         var connectionChecks = 0
 
         override fun checkConnection() {

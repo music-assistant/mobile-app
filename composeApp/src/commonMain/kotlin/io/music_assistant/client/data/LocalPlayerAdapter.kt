@@ -23,6 +23,7 @@ import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.utils.NetworkLink
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.combineState
 import io.music_assistant.client.utils.mapState
@@ -108,6 +109,7 @@ class LocalPlayerAdapter(
     private val endpoints: LocalPlayerEndpoints,
     playerFactory: LocalPlayerFactory,
     deviceAudioSource: DeviceAudioSource,
+    networkLink: StateFlow<NetworkLink?>,
     /**
      * The device output level, offered to the server while the user turns it on. Null on a platform that
      * cannot set it ([io.music_assistant.client.utils.supportsServerVolume]).
@@ -257,6 +259,14 @@ class LocalPlayerAdapter(
         launch { player.events.collect(::onPlayerEvent) }
         // A long background leaves the link in a long backoff or silently dead; check it at once.
         launch { apiClient.foregroundEvents.collect { player.checkConnection() } }
+        // A VPN can keep the default network online throughout a handoff. Probe the
+        // existing session on the new link, or wake a retry, without dropping queued audio.
+        val linkAtStart = networkLink.value
+        launch {
+            networkLink.dropWhile { it == linkAtStart }.collect { link ->
+                if (link != null) player.checkConnection()
+            }
+        }
         val formatAtStart = settings.sendspinPlayerSettings.value.streamFormat()
         launch { restartStreamOnFormatChange(formatAtStart) }
         // A connection proves the peer again, so a later lost channel may rebuild it.
