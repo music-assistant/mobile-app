@@ -13,8 +13,8 @@ screen.
 For an audiobook or a podcast episode, the previous and next buttons skip back and forward in the item.
 
 A widget shows the same player as the media notification. The switch player button moves to the next player
-that has something in its queue. The button does not show when there is only one such player. The 2x2 widget
-shows the name of the new player for a short time.
+that has something in its queue. When the app is connected and there is only one such player, the button does
+not show. The 2x2 widget shows the name of the new player for a short time.
 
 A tap outside the buttons opens the app.
 
@@ -31,8 +31,8 @@ Each 2x2 widget has its own setting. On Android 11 and lower, the setting shows 
 When the app is not connected, the widget shows the last track with a dark layer and a disconnected icon. Press
 a button to connect again. A spinner shows during the connection.
 
-The app shows this state after you remove it from the recent apps, after Android stops the idle app, and after
-a restart of the phone. If Android stops the app without a notice, the widget can show old information until
+The widget shows this state after you remove the app from the recent apps while nothing plays, after Android stops the
+idle app, and after a restart of the phone. If Android stops the app without a notice, the widget can show old information until
 you press a button or open the app.
 
 ## Away from home

@@ -175,7 +175,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         dataSource.apiClient.onPlaybackActive()
         registerNotificationReceivers()
         fullyInitialized = true
-        AppPresence.mediaServiceRunning.value = true
+        AppPresence.setMediaServiceRunning(true)
     }
 
     @Suppress("DEPRECATION")
@@ -294,7 +294,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
-        AppPresence.mediaServiceRunning.value = false
+        AppPresence.setMediaServiceRunning(false)
         // With no task left, nothing keeps this process for a later redraw.
         if (!AppPresence.hasTask.value) widgetUpdater.drawClosed()
         if (fullyInitialized) {

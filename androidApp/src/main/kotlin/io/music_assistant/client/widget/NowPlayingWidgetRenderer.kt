@@ -85,8 +85,8 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
         if (size == WidgetSize.SMALL) views.setPlayerFlash(showPlayer)
         val art = cover.takeIf { track != null }
         views.setImageViewBitmap(R.id.widget_cover, art)
-        views.setViewVisibility(R.id.widget_placeholder, if (art == null) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.widget_controls, if (track == null) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_placeholder, art?.let { View.GONE } ?: View.VISIBLE)
+        views.setViewVisibility(R.id.widget_controls, track?.let { View.VISIBLE } ?: View.GONE)
         views.setImageViewResource(
             R.id.widget_play_pause,
             if (track?.isPlaying == true) R.drawable.baseline_pause_24 else R.drawable.baseline_play_arrow_24,

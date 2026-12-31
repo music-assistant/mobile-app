@@ -1,5 +1,3 @@
 <resources>
     <string name="app_name">Music Assistant</string>
-    <string name="widget_description">Now playing and playback controls</string>
-    <string name="widget_small_description">Cover art with playback controls</string>
 </resources>

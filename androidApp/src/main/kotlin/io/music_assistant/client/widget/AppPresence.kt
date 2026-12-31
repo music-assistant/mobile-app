@@ -14,8 +14,19 @@ internal object AppPresence {
     val onScreen: StateFlow<Boolean> = _onScreen.asStateFlow()
 
     // False in a process that the launcher or a boot started, and after a swipe from recents.
-    val hasTask = MutableStateFlow(false)
-    val mediaServiceRunning = MutableStateFlow(false)
+    private val _hasTask = MutableStateFlow(false)
+    val hasTask: StateFlow<Boolean> = _hasTask.asStateFlow()
+
+    private val _mediaServiceRunning = MutableStateFlow(false)
+    val mediaServiceRunning: StateFlow<Boolean> = _mediaServiceRunning.asStateFlow()
+
+    fun onTaskGone() {
+        _hasTask.value = false
+    }
+
+    fun setMediaServiceRunning(running: Boolean) {
+        _mediaServiceRunning.value = running
+    }
 
     // The widget's settings dialog is not the app being open.
     private fun Activity.isWidgetSettings() = this is NowPlayingSmallWidgetSettingsActivity
@@ -26,7 +37,7 @@ internal object AppPresence {
                 override fun onActivityStarted(activity: Activity) {
                     if (activity.isWidgetSettings()) return
                     _onScreen.value = ++startedActivities > 0
-                    hasTask.value = true
+                    _hasTask.value = true
                 }
 
                 override fun onActivityStopped(activity: Activity) {

@@ -24,10 +24,10 @@ class AppExitWatcherService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         logger.d { "Task removed" }
-        AppPresence.hasTask.value = false
+        AppPresence.onTaskGone()
         // Playback keeps the process and the media service, so the widget stays live.
         if (!dataSource.isAnythingPlaying.value) {
-            AppPresence.mediaServiceRunning.value = false
+            AppPresence.setMediaServiceRunning(false)
             updater.drawClosed()
         }
         stopSelf()
@@ -35,7 +35,7 @@ class AppExitWatcherService : Service() {
 
     override fun onDestroy() {
         logger.d { "Exit watcher stopped" }
-        AppPresence.hasTask.value = false
+        AppPresence.onTaskGone()
         if (!AppPresence.mediaServiceRunning.value) updater.drawClosed()
         super.onDestroy()
     }
