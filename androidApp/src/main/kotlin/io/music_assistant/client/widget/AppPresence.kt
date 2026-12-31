@@ -37,7 +37,7 @@ internal object AppPresence {
 
                 // Also called after an unlock, when a start refused earlier can succeed.
                 override fun onActivityResumed(activity: Activity) {
-                    if (!activity.isWidgetSettings()) TaskRemovalService.start(activity)
+                    if (!activity.isWidgetSettings()) AppExitWatcherService.start(activity)
                 }
 
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

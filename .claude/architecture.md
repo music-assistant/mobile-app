@@ -1016,7 +1016,7 @@ state and no player choice of its own.
 - A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` waits for a player and
   then uses the transport controls of the media session. The service does not stop while a press waits.
 - A killed process cannot draw. Thus the widget shows "Disconnected" when the app has no task and no media
-  service. `TaskRemovalService` reports a swipe from recents and the stop of an idle app.
+  service. `AppExitWatcherService` reports a swipe from recents and the stop of an idle app.
 - `HomeDetector` looks for the server only when the app is in the foreground. `WidgetPress` sets this for the
   time of a press.
 - `WidgetStore` keeps the last track and cover for the disconnected state. It clears them on a logout or a

@@ -13,7 +13,7 @@ import org.koin.android.ext.android.inject
  * Reports the last moments at which the widget can still be drawn: a swipe from recents, and
  * Android stopping the idle app. A killed process runs no code.
  */
-class TaskRemovalService : Service() {
+class AppExitWatcherService : Service() {
     private val dataSource: MainDataSource by inject()
     private val updater: NowPlayingWidgetUpdater by inject()
     private val logger = Logger.withTag("NowPlayingWidget")
@@ -34,7 +34,7 @@ class TaskRemovalService : Service() {
     }
 
     override fun onDestroy() {
-        logger.d { "Task watcher stopped" }
+        logger.d { "Exit watcher stopped" }
         AppPresence.hasTask.value = false
         if (!AppPresence.mediaServiceRunning.value) updater.drawClosed()
         super.onDestroy()
@@ -44,9 +44,9 @@ class TaskRemovalService : Service() {
         // Android refuses while it still counts the app as background, as behind a lock screen.
         fun start(context: Context) {
             try {
-                context.startService(Intent(context, TaskRemovalService::class.java))
+                context.startService(Intent(context, AppExitWatcherService::class.java))
             } catch (e: IllegalStateException) {
-                Logger.withTag("NowPlayingWidget").w(e) { "Cannot start the task watcher yet" }
+                Logger.withTag("NowPlayingWidget").w(e) { "Cannot start the exit watcher yet" }
             }
         }
     }

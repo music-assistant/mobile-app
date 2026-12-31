@@ -163,7 +163,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".widget.TaskRemovalService"
+            android:name=".widget.AppExitWatcherService"
             android:exported="false" />
         <service
             android:name=".services.MainMediaPlaybackService"
