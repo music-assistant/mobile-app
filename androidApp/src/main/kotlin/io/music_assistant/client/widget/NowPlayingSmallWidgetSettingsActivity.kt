@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
-import musicassistantclient.composeapp.generated.resources.widget_setting_next
+import musicassistantclient.composeapp.generated.resources.widget_setting_next_or_skip
 import musicassistantclient.composeapp.generated.resources.widget_setting_switch_player
 import musicassistantclient.composeapp.generated.resources.widget_setting_title
 import org.jetbrains.compose.resources.getString
@@ -33,7 +33,7 @@ class NowPlayingSmallWidgetSettingsActivity : ComponentActivity() {
         val settings = SmallWidgetSettings(this)
         lifecycleScope.launch {
             val choices = arrayOf<CharSequence>(
-                getString(Res.string.widget_setting_next),
+                getString(Res.string.widget_setting_next_or_skip),
                 getString(Res.string.widget_setting_switch_player),
             )
             AlertDialog.Builder(

@@ -22,7 +22,7 @@ A tap outside the buttons opens the app.
 
 1. Touch and hold the widget.
 2. Tap the settings icon.
-3. Select **Next track** or **Switch player**.
+3. Select **Next or skip forward** or **Switch player**.
 
 Each 2x2 widget has its own setting. On Android 11 and lower, the setting shows when you add the widget.
 

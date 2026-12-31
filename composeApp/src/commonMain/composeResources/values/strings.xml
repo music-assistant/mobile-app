@@ -441,7 +441,7 @@
   <string name="widget_nothing_playing">Nothing playing</string>
   <string name="widget_open_app">Open Music Assistant</string>
   <string name="widget_play_pause">Play or pause</string>
-  <string name="widget_setting_next">Next track</string>
+  <string name="widget_setting_next_or_skip">Next or skip forward</string>
   <string name="widget_setting_switch_player">Switch player</string>
   <string name="widget_setting_title">Second button</string>
   <string name="media_error_connection_lost">Connection lost</string>
