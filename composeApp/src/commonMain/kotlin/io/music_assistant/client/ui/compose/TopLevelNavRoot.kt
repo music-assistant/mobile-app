@@ -35,7 +35,6 @@ import io.music_assistant.client.ui.compose.nav.exitApp
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
-import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.origin
@@ -50,39 +49,6 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val authManager: AuthenticationManager = koinInject()
     val serverSwitcher: ServerSwitcher = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
-
-    // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
-    // or connection error), it never reappears within this composable's lifetime —
-    // user-initiated reconnects and background→foreground transitions don't bring it back.
-    var splashDismissed by remember { mutableStateOf(false) }
-    val splashVisible = !splashDismissed &&
-            authManager.willAutoLoginOnLaunch &&
-            when (val s = sessionState) {
-                SessionState.Disconnected.Initial -> true
-                SessionState.Connecting -> true
-                is SessionState.Connected ->
-                    s.dataConnectionState !is DataConnectionState.Authenticated &&
-                            s.authProcessState !is AuthProcessState.Failed
-
-                else -> false
-            }
-    LaunchedEffect(sessionState) {
-        val terminal = when (val s = sessionState) {
-            is SessionState.Connected -> {
-                s.dataConnectionState is DataConnectionState.Authenticated ||
-                        s.authProcessState is AuthProcessState.Failed
-            }
-
-            is SessionState.Disconnected.Error,
-            is SessionState.Disconnected.ByUser,
-            is SessionState.Disconnected.NoServerData,
-                -> true
-
-            else -> false
-        }
-        if (terminal) splashDismissed = true
-    }
-
     val backStack = SingleItemBackStack(
         rememberNavBackStack(
             SavedStateConfiguration(
@@ -100,8 +66,9 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         ),
     )
 
+    // Backstack: navigate according to the session state.
     LaunchedEffect(sessionState) {
-        when (sessionState) {
+        when (val s = sessionState) {
             is SessionState.Reconnecting -> {
                 // Preserve current screen during reconnection - don't navigate
             }
@@ -117,36 +84,17 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
             }
 
             is SessionState.Connected -> {
-                val connectedState = sessionState as SessionState.Connected
-                val authProcessState = connectedState.authProcessState
-
-                if (authProcessState is AuthProcessState.Failed) {
+                val origin = s.origin()
+                if (s.authProcessState is AuthProcessState.Failed || origin == null) {
                     backStack.replace(Nav.Connect)
                 } else {
-                    val origin = connectedState.origin()
-                    if (origin != null) {
-                        backStack.replace(Nav.Connected(origin))
-                    } else {
-                        backStack.replace(Nav.Connect)
-                    }
+                    backStack.replace(Nav.Connected(origin))
                 }
             }
 
             is SessionState.Connecting -> {
                 /* Do nothing */
             }
-        }
-    }
-
-    // A browser sign-in that is refused during the launch leaves the session waiting for a
-    // sign-in, which is no terminal state above. The Connect screen shows the reason.
-    val authState by authManager.authState.collectAsStateWithLifecycle()
-    val launchSignInRefused = splashVisible && authState is AuthState.Error &&
-            (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
-    LaunchedEffect(launchSignInRefused) {
-        if (launchSignInRefused) {
-            backStack.replace(Nav.Connect)
-            splashDismissed = true
         }
     }
 
@@ -199,14 +147,61 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         val switchingTo by serverSwitcher.switching.collectAsStateWithLifecycle()
         ServerSwitchDialog(serverName = switchingTo, onCancel = serverSwitcher::cancel)
 
+        // Cold-launch splash overlay during silent auto-login. Starts hidden; the splash
+        // LaunchedEffect below turns it on during the launch phase. Once the launch ends —
+        // auth resolved, connection error, or the user cancels — splashDismissed latches it
+        // off so it never reappears within this composable's lifetime.
+        var splashVisible by remember { mutableStateOf(false) }
+        var splashDismissed by remember { mutableStateOf(false) }
+        // Splash: visible during the cold-launch auto-login, hidden once the Connected entry is
+        // on top of the backstack or the launch fails, and latched off after that. Keyed on the
+        // top of the backstack as well, so the splash never uncovers the Connect screen while the
+        // NavDisplay is still catching up with the backstack change.
+        val topKey = backStack.backstack.lastOrNull()
+        LaunchedEffect(sessionState, topKey) {
+            if (splashDismissed) return@LaunchedEffect
+            val ended = topKey is Nav.Connected ||
+                    (sessionState as? SessionState.Connected)?.authProcessState is AuthProcessState.Failed ||
+                    sessionState is SessionState.Disconnected.Error ||
+                    sessionState is SessionState.Disconnected.ByUser ||
+                    sessionState is SessionState.Disconnected.NoServerData
+            if (ended) {
+                splashDismissed = true
+                splashVisible = false
+            } else {
+                splashVisible = authManager.willAutoLoginOnLaunch && when (sessionState) {
+                    is SessionState.Disconnected.Initial,
+                    is SessionState.Connecting,
+                    is SessionState.Connected,
+                    -> true
+
+                    else -> false
+                }
+            }
+        }
+
+        // A browser sign-in that is refused during the launch leaves the session waiting for a
+        // sign-in, which is no terminal state above. The Connect screen shows the reason.
+        val authState by authManager.authState.collectAsStateWithLifecycle()
+        val launchSignInRefused = splashVisible && authState is AuthState.Error &&
+                (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
+        LaunchedEffect(launchSignInRefused) {
+            if (launchSignInRefused) {
+                backStack.replace(Nav.Connect)
+                splashDismissed = true
+                splashVisible = false
+            }
+        }
+
         // Auto-login splash — drawn last so it covers the banner during the splash window.
         AutoLoginSplash(
             visible = splashVisible,
             onCancel = {
-                // Tear down transport (cancels any in-flight `client/auth`) and lock
-                // splash dismissed via the terminal-state branch in LaunchedEffect above.
+                // Tear down transport (cancels any in-flight `client/auth`) and latch the
+                // splash off so a later reconnect doesn't bring it back.
                 serviceClient.disconnectByUser()
                 splashDismissed = true
+                splashVisible = false
             },
             modifier = Modifier.fillMaxSize(),
         )
