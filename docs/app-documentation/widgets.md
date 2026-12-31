@@ -8,7 +8,7 @@ screen.
 | Widget | Shows | Buttons |
 |---|---|---|
 | 4x2 | Cover, title, artist, player | Previous, play or pause, next, switch player |
-| 2x2 | Cover, title, artist | Play or pause, and next or switch player |
+| 2x2 | Cover, title, artist | Play or pause, and next, previous, or switch player |
 
 For an audiobook or a podcast episode, the previous and next buttons skip back and forward in the item.
 
@@ -22,7 +22,7 @@ A tap outside the buttons opens the app.
 
 1. Touch and hold the widget.
 2. Tap the settings icon.
-3. Select **Next or skip forward** or **Switch player**.
+3. Select **Next or skip forward**, **Previous or skip back**, or **Switch player**.
 
 Each 2x2 widget has its own setting. On Android 11 and lower, the setting shows when you add the widget.
 

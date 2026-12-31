@@ -133,6 +133,17 @@
             android:tint="#FFFFFFFF" />
 
         <ImageButton
+            android:id="@+id/widget_previous"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:scaleType="center"
+            android:src="@drawable/baseline_skip_previous_24"
+            android:tint="#FFFFFFFF"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/widget_next"
             android:layout_width="0dp"
             android:layout_height="match_parent"

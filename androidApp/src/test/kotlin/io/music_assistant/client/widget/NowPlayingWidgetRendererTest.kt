@@ -69,6 +69,23 @@ class NowPlayingWidgetRendererTest {
     }
 
     @Test
+    fun `a small widget set to previous shows that button instead of next`() {
+        val views = runBlocking {
+            renderer.views(
+                WidgetState.Connected(track, canSwitch = true),
+                cover = null,
+                WidgetSize.SMALL,
+                SmallWidgetButton.PREVIOUS,
+            )
+        }
+        val view = views.apply(context, FrameLayout(context))
+
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_previous).visibility)
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_next).visibility)
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_switch).visibility)
+    }
+
+    @Test
     fun `the switch button stays while disconnected`() {
         val view = inflate(WidgetState.Disconnected(track, connecting = false))
 

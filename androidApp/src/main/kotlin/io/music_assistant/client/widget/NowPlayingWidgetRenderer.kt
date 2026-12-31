@@ -117,6 +117,8 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
         views.setViewVisibility(R.id.widget_switch, if (canSwitch) View.VISIBLE else View.GONE)
         val nextChosen = size == WidgetSize.WIDE || smallButton == SmallWidgetButton.NEXT
         views.setViewVisibility(R.id.widget_next, if (nextChosen) View.VISIBLE else View.GONE)
+        val previousChosen = size == WidgetSize.WIDE || smallButton == SmallWidgetButton.PREVIOUS
+        views.setViewVisibility(R.id.widget_previous, if (previousChosen) View.VISIBLE else View.GONE)
         val disconnected = state is WidgetState.Disconnected
         views.setViewVisibility(R.id.widget_scrim, if (disconnected) View.VISIBLE else View.GONE)
         views.setContentDescription(R.id.widget_disconnected_icon, getString(Res.string.widget_disconnected))

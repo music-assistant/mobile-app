@@ -855,6 +855,7 @@
   <string name="widget_open_app">Open Music Assistant</string>
   <string name="widget_play_pause">Play or pause</string>
   <string name="widget_setting_next_or_skip">Next or skip forward</string>
+  <string name="widget_setting_previous_or_skip_back">Previous or skip back</string>
   <string name="widget_setting_switch_player">Switch player</string>
   <string name="widget_setting_title">Second button</string>
 </resources>

@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 
 /** What the second button of a 2x2 widget does. */
-internal enum class SmallWidgetButton { NEXT, SWITCH_PLAYER }
+internal enum class SmallWidgetButton { NEXT, PREVIOUS, SWITCH_PLAYER }
 
 internal class SmallWidgetSettings(context: Context) {
     private val preferences = context.getSharedPreferences("now_playing_widget_settings", Context.MODE_PRIVATE)
