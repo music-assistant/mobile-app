@@ -193,7 +193,8 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 
 1. The user taps "Authorize with Home Assistant" or "Sign in with {name}".
 2. The provider page opens. Android uses a Custom Tab (`CustomTabsOAuthHandler`). iOS uses an
-   `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`).
+   `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`), which shares the cookies of Safari, so iOS
+   asks for consent first. The passkey page of the hosted web app opens in a private session without that alert.
 3. The browser opens `musicassistant://auth/callback`, and the app gets the deep link.
 4. `AuthenticationManager` keeps the grant until the session can use it, then it authorizes.
 5. If the app does not use the grant in 20 s (`OAUTH_TOKEN_WAIT_MS = 20_000L`), the panel shows
@@ -237,6 +238,8 @@ returns the answer to the app as `code`, with the Remote ID that the passkey sig
 
 - The app opens only that page: the same scheme, host and path, without a port or a query, and the values in the
   fragment. It refuses any other address from `auth/authorization_url`.
+- The page needs no cookies, so `AuthenticationManager.startOAuthFlow` opens it with `sharesBrowserSession` false.
+  On iOS, it then opens in a private session. Android ignores the value.
 - The pending sign-in keeps the Remote ID of the connection (`PendingSignIn.passkeyRemoteId`). Immediately before
   `auth/exchange`, the callback must have exactly one `remote_id`, and the callback, the pending sign-in and the
   WebRTC connection must have the same Remote ID. Otherwise the app refuses the sign-in.

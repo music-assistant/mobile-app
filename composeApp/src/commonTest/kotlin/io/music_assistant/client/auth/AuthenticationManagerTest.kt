@@ -954,6 +954,38 @@ class AuthenticationManagerTest {
     }
 
     @Test
+    fun `a remote passkey sign-in opens its page without the session of the browser`() = runTest {
+        val client = passkeyClient(remoteAwaitingAuth(schemaVersion = 149))
+        val handler = FakeOAuthHandler(reportsCancellation = true)
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        manager.oauthHandler = handler
+        try {
+            manager.startOAuthFlow(manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL).getOrThrow())
+
+            assertEquals(listOf(PASSKEY_PAGE), handler.openedUrls)
+            assertEquals(listOf(false), handler.sharedBrowserSessions, "sharesBrowserSession of the passkey page")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `another remote sign-in opens its page with the session of the browser`() = runTest {
+        val client = signInClient(remoteAwaitingAuth(schemaVersion = 149))
+        val handler = FakeOAuthHandler(reportsCancellation = true)
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        manager.oauthHandler = handler
+        try {
+            manager.startOAuthFlow(manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL).getOrThrow())
+
+            assertEquals(listOf("https://ha.example/auth/authorize"), handler.openedUrls)
+            assertEquals(listOf(true), handler.sharedBrowserSessions, "sharesBrowserSession of the provider page")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
     fun `a remote passkey callback without the one Remote ID of the connection is refused`() = runTest {
         val start = "musicassistant://auth/callback?code=a.b.c.d.e&state=n.state-1"
         listOf(
@@ -1997,7 +2029,9 @@ private class StubServiceClient : ServiceClient {
 /** Records presentation without doing any. */
 private class FakeOAuthHandler(override val reportsCancellation: Boolean) : OAuthHandler {
     val openedUrls = mutableListOf<String>()
-    override fun openOAuthUrl(url: String) {
+    val sharedBrowserSessions = mutableListOf<Boolean>()
+    override fun openOAuthUrl(url: String, sharesBrowserSession: Boolean) {
         openedUrls += url
+        sharedBrowserSessions += sharesBrowserSession
     }
 }

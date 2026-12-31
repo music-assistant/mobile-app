@@ -454,7 +454,8 @@ class AuthenticationManager(
             // reports it through cancelOAuthFlow() from inside openOAuthUrl, and
             // setting the flag afterwards would resurrect a flow that already ended.
             awaitingOAuthCallback = true
-            handler.openOAuthUrl(oauthUrl)
+            // The passkey page needs no cookies, and a private session has no consent alert on iOS.
+            handler.openOAuthUrl(oauthUrl, sharesBrowserSession = !oauthUrl.startsWith(PASSKEY_PAGE_PREFIX))
             Result.success(Unit)
         } catch (e: Exception) {
             awaitingOAuthCallback = false

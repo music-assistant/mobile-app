@@ -22,19 +22,22 @@ final class OAuthWebSession: NSObject, OAuthHandler, ASWebAuthenticationPresenta
     /// also infer abandonment from foreground events.
     var reportsCancellation: Bool { true }
 
-    /// The external label is required: Kotlin exports this as the selector
-    /// `openOAuthUrlUrl:`, which `openOAuthUrl(_ url:)` would not satisfy.
-    func openOAuthUrl(url: String) {
+    /// The external labels are required: Kotlin exports this as the selector
+    /// `openOAuthUrlUrl:sharesBrowserSession:`, which `openOAuthUrl(_ url:sharesBrowserSession:)`
+    /// would not satisfy.
+    func openOAuthUrl(url: String, sharesBrowserSession: Bool) {
         // `startOAuthFlow` is a plain non-suspend method on the shared AuthCoordinator
         // interface, so a future caller could reach it off the main thread. UIKit cannot.
         if Thread.isMainThread {
-            present(url)
+            present(url, sharesBrowserSession: sharesBrowserSession)
         } else {
-            DispatchQueue.main.async { [weak self] in self?.present(url) }
+            DispatchQueue.main.async { [weak self] in
+                self?.present(url, sharesBrowserSession: sharesBrowserSession)
+            }
         }
     }
 
-    private func present(_ url: String) {
+    private func present(_ url: String, sharesBrowserSession: Bool) {
         guard let authURL = URL(string: url) else {
             fail("Malformed authorization URL")
             return
@@ -58,7 +61,8 @@ final class OAuthWebSession: NSObject, OAuthHandler, ASWebAuthenticationPresenta
         // Share Safari's cookies: a user already signed in to their Home Assistant gets a
         // one-tap approve instead of retyping credentials and MFA. The cost is the system
         // consent alert on each attempt, whose Cancel arrives as .canceledLogin below.
-        session.prefersEphemeralWebBrowserSession = false
+        // A page that needs no cookies gets a private session, which has no such alert.
+        session.prefersEphemeralWebBrowserSession = !sharesBrowserSession
         self.session = session
 
         // start() returning false never invokes the completion handler, so an unhandled
