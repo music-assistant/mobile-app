@@ -10,9 +10,14 @@ sealed interface OAuthCallbackResult {
 
     /**
      * The sign-in returned to the app. The app sends [code] with its PKCE verifier to
-     * `auth/exchange` for the access token.
+     * `auth/exchange` for the access token. [remoteId] is the `remote_id` of the callback, or null
+     * unless the callback has exactly one.
      */
-    data class AuthorizationCode(val code: String, val state: String) : OAuthCallbackResult
+    data class AuthorizationCode(
+        val code: String,
+        val state: String,
+        val remoteId: String? = null,
+    ) : OAuthCallbackResult
 
     /**
      * The callback shape matched but carried a failure, or no code at all. [error] is a
@@ -70,8 +75,13 @@ object OAuthCallback {
         // completes the sign-in and returns the access token alone.
         val state = url.parameter("state")
         url.parameter("code")?.let { code ->
-            return state?.let { OAuthCallbackResult.AuthorizationCode(code, it) }
-                ?: OAuthCallbackResult.Token(code)
+            return state?.let {
+                OAuthCallbackResult.AuthorizationCode(
+                    code = code,
+                    state = it,
+                    remoteId = url.parameters.getAll("remote_id")?.singleOrNull(),
+                )
+            } ?: OAuthCallbackResult.Token(code)
         }
         return OAuthCallbackResult.Failed(
             error = url.parameter("error"),

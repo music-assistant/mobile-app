@@ -19,4 +19,11 @@ class AppSignInSupportTest {
         assertFalse(supportsSignInPolicy(144))
         assertTrue(supportsSignInPolicy(145))
     }
+
+    @Test
+    fun aRemotePasskeySignInReturnsToTheAppFromSchema149() {
+        assertFalse(supportsRemotePasskeySignIn(null))
+        assertFalse(supportsRemotePasskeySignIn(148))
+        assertTrue(supportsRemotePasskeySignIn(149))
+    }
 }

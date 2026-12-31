@@ -15,6 +15,7 @@ import musicassistantclient.composeapp.generated.resources.auth_error_login_emai
 import musicassistantclient.composeapp.generated.resources.auth_error_login_identity_linked_elsewhere
 import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
 import musicassistantclient.composeapp.generated.resources.auth_error_login_role_unavailable
+import musicassistantclient.composeapp.generated.resources.auth_error_passkey_sign_in_failed
 import musicassistantclient.composeapp.generated.resources.auth_error_rate_limited
 import musicassistantclient.composeapp.generated.resources.auth_error_self_registration_disabled
 import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_expired
@@ -39,6 +40,7 @@ internal fun signInErrorText(key: String?, reason: String?): DisplayString? = wh
     "login_identity_linked_elsewhere" -> Res.string.auth_error_login_identity_linked_elsewhere
     "login_no_account" -> Res.string.auth_error_login_no_account
     "login_role_unavailable" -> Res.string.auth_error_login_role_unavailable
+    "passkey_sign_in_failed" -> Res.string.auth_error_passkey_sign_in_failed
     "rate_limited" -> Res.string.auth_error_rate_limited
     "self_registration_disabled" -> Res.string.auth_error_self_registration_disabled
     "sign_in_expired" -> Res.string.auth_error_sign_in_expired

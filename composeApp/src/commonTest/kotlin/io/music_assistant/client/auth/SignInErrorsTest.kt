@@ -4,6 +4,7 @@ import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_error_idp_refused
 import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
+import musicassistantclient.composeapp.generated.resources.auth_error_passkey_sign_in_failed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -14,6 +15,10 @@ class SignInErrorsTest {
         assertEquals(
             Res.string.auth_error_login_no_account.toDisplayString(),
             signInErrorText("login_no_account", "No account"),
+        )
+        assertEquals(
+            Res.string.auth_error_passkey_sign_in_failed.toDisplayString(),
+            signInErrorText("passkey_sign_in_failed", "Refused"),
         )
     }
 

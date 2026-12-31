@@ -2,6 +2,8 @@ package io.music_assistant.client.auth
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -44,6 +46,33 @@ class OAuthCallbackTest {
             OAuthCallbackResult.AuthorizationCode(code = "abc123", state = "n.xyz"),
             result,
             "Only a sign-in with a code challenge has a state, and its code is not a token",
+        )
+    }
+
+    @Test
+    fun `the Remote ID of a callback counts only when there is exactly one`() {
+        fun remoteIdOf(query: String) = assertIs<OAuthCallbackResult.AuthorizationCode>(
+            OAuthCallback.parse("musicassistant://auth/callback?code=abc123&state=n.xyz$query"),
+        ).remoteId
+
+        assertEquals("PGSVXKGZJCFA6MOH4UPBH5Q9HY", remoteIdOf("&remote_id=PGSVXKGZJCFA6MOH4UPBH5Q9HY"))
+        assertNull(remoteIdOf(""))
+        assertNull(
+            remoteIdOf("&remote_id=PGSVXKGZJCFA6MOH4UPBH5Q9HY&remote_id=PGSVXKGZJCFA6MOH4UPBH5Q9HY"),
+            "Two equal values are still two",
+        )
+    }
+
+    @Test
+    fun `a long code of dotted parts stays whole`() {
+        // 4096 characters, the longest code that the server takes.
+        val code = listOf(342, 3410, 200, 96, 44).joinToString(".") { "aZ0-_9".repeat(it).take(it) }
+
+        assertEquals(
+            OAuthCallbackResult.AuthorizationCode(code, "n.xyz", "PGSVXKGZJCFA6MOH4UPBH5Q9HY"),
+            OAuthCallback.parse(
+                "musicassistant://auth/callback?code=$code&state=n.xyz&remote_id=PGSVXKGZJCFA6MOH4UPBH5Q9HY",
+            ),
         )
     }
 

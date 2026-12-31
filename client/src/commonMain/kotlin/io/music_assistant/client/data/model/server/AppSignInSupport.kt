@@ -24,3 +24,12 @@ const val SIGN_IN_POLICY_MIN_SCHEMA = 145
 
 fun supportsSignInPolicy(schemaVersion: Int?): Boolean =
     schemaVersion != null && schemaVersion >= SIGN_IN_POLICY_MIN_SCHEMA
+
+/**
+ * First server API schema where a passkey sign-in over Remote Access can return the browser to the
+ * app. The server lists the method without a redirect there, so only the schema tells.
+ */
+const val REMOTE_PASSKEY_SIGN_IN_MIN_SCHEMA = 149
+
+fun supportsRemotePasskeySignIn(schemaVersion: Int?): Boolean =
+    schemaVersion != null && schemaVersion >= REMOTE_PASSKEY_SIGN_IN_MIN_SCHEMA
