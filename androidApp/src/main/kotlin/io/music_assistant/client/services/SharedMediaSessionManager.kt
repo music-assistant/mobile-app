@@ -312,8 +312,10 @@ class SharedMediaSessionManager(
     }
 
     /** The player the session currently targets: local-only under an AA host, else canonical. */
-    private fun currentPlayer() =
-        if (autoHostActive.value) dataSource.localPlayer.value else dataSource.nowPlayingPlayer.value
+    val sessionPlayer: StateFlow<PlayerData?> =
+        sessionTarget(autoHostActive, dataSource.nowPlayingPlayer, dataSource.localPlayer)
+
+    private fun currentPlayer() = sessionPlayer.value
 
     private fun ensureSession(): MediaSessionCompat {
         mediaSession?.let { return it }

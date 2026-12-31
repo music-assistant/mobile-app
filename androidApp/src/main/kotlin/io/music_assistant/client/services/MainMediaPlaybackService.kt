@@ -23,6 +23,7 @@ import io.music_assistant.client.widget.AppPresence
 import io.music_assistant.client.widget.NowPlayingWidgetUpdater
 import io.music_assistant.client.widget.WidgetCommand
 import io.music_assistant.client.widget.WidgetPress
+import io.music_assistant.client.widget.asPressControls
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +111,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         // A second press while one is still connecting is dropped.
         WidgetCommand.from(intent)
             ?.takeUnless { pendingPress?.isActive == true }
-            ?.let { pendingPress = scope.launch { widgetPress.run(it, transportControls) } }
+            ?.let { pendingPress = scope.launch { widgetPress.run(it, transportControls.asPressControls()) } }
         firstPress.complete(pendingPress)
         return START_STICKY
     }

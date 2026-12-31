@@ -1006,16 +1006,19 @@ See `sendspin-kmp/README.md` for the player module.
 ### Home Screen Widgets (Android)
 
 The code is in `androidApp/.../client/widget/`. A widget is a remote control for the app. It has no player
-choice of its own.
+choice of its own: it shows and controls the player of the media session (`SharedMediaSessionManager.sessionPlayer`),
+which is the local player while a car host is active.
 
 - There are two widgets: `NowPlayingWidgetProvider` (4x2) and `NowPlayingSmallWidgetProvider` (2x2). They use
   `RemoteViews`.
-- `NowPlayingWidgetUpdater` draws `MainDataSource.nowPlayingPlayer` and the session state. `widgetState()` is
+- `NowPlayingWidgetUpdater` draws `sessionPlayer` and the session state. `widgetState()` is
   the pure mapping.
 - The updater sends only complete updates. A launcher can drop an update that it has not applied yet.
-- A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` waits for a player and
-  then uses the transport controls of the media session, or switches the session player. The service does not stop
-  while a press waits.
+- A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` asks the app to reconnect,
+  waits for the connection, and then uses the transport controls of the media session, or switches the session
+  player. With "Only this device when away" on, it first waits for the home or away answer for the current network
+  (`HomeDetector.lookFor`), because the detector keeps its last answer while the app is in the background. The
+  service does not stop while a press waits. `PressEnvironment` is what `WidgetPress` needs from the app.
 - A killed process cannot draw. Thus the widget shows "Disconnected" when the app has no task and no media
   service. `AppExitWatcherService` reports a swipe from recents and the stop of an idle app.
 - `HomeDetector` looks for the server only when the app is in the foreground. `WidgetPress` sets this for the

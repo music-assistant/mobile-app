@@ -3,16 +3,11 @@ package io.music_assistant.client.widget
 import android.content.Intent
 import android.support.v4.media.session.MediaControllerCompat
 import co.touchlab.kermit.Logger
-import io.music_assistant.client.data.MainDataSource
-import io.music_assistant.client.discovery.HomeDetector
-import io.music_assistant.client.discovery.HomePresence
-import io.music_assistant.client.settings.SettingsRepository
-import io.music_assistant.client.utils.HasConnectionData
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class WidgetCommand {
@@ -33,59 +28,89 @@ internal enum class WidgetCommand {
     }
 }
 
+/** What a button press needs from the app. */
+internal interface PressEnvironment {
+    val ready: StateFlow<Boolean>
+
+    /** The id of the player that the media session controls. */
+    val playerId: StateFlow<String?>
+    val playerPlaying: Boolean
+
+    fun requestRecovery()
+
+    /** Returns when the home or away answer is known for the current network, if the away setting applies. */
+    suspend fun awaitAwayCheck()
+
+    fun setSearching(searching: Boolean)
+    fun setConnecting(connecting: Boolean)
+    fun switchPlayer()
+}
+
+internal interface PressControls {
+    fun play()
+    fun pause()
+    fun skipToPrevious()
+    fun skipToNext()
+    fun seekBack()
+    fun seekForward()
+}
+
+internal fun MediaControllerCompat.TransportControls.asPressControls() = object : PressControls {
+    override fun play() = this@asPressControls.play()
+    override fun pause() = this@asPressControls.pause()
+    override fun skipToPrevious() = this@asPressControls.skipToPrevious()
+    override fun skipToNext() = this@asPressControls.skipToNext()
+    override fun seekBack() = sendCustomAction("ACTION_SEEK_BACK", null)
+    override fun seekForward() = sendCustomAction("ACTION_SEEK_FORWARD", null)
+}
+
 /** Forwards a widget button to the media session, the same path as the notification buttons. */
 internal class WidgetPress(
-    private val dataSource: MainDataSource,
-    private val homeDetector: HomeDetector,
-    private val settings: SettingsRepository,
-    private val updater: NowPlayingWidgetUpdater,
+    private val environment: PressEnvironment,
+    private val onScreen: () -> Boolean = { AppPresence.onScreen.value },
 ) {
     private val logger = Logger.withTag("NowPlayingWidget")
 
-    suspend fun run(command: WidgetCommand, controls: MediaControllerCompat.TransportControls) {
+    suspend fun run(command: WidgetCommand, controls: PressControls) {
         // With no screen, nothing else tells the home detection to look.
-        val offScreen = !AppPresence.onScreen.value
-        if (offScreen) homeDetector.setForeground(true)
+        val offScreen = !onScreen()
+        if (offScreen) environment.setSearching(true)
         try {
-            val warm = dataSource.apiClient.isReadyForCommands.value && dataSource.nowPlayingPlayer.value != null
-            if (!warm) updater.setConnecting(true)
+            val warm = environment.ready.value && environment.playerId.value != null
+            if (!warm) environment.setConnecting(true)
             withTimeoutOrNull(TIMEOUT_MS) { awaitPlayer(warm) } ?: run {
                 logger.w { "Gave up on $command: no player in ${TIMEOUT_MS}ms" }
                 return
             }
             send(command, controls)
         } finally {
-            updater.setConnecting(false)
-            if (offScreen && !AppPresence.onScreen.value) homeDetector.setForeground(false)
+            environment.setConnecting(false)
+            if (offScreen && !onScreen()) environment.setSearching(false)
         }
     }
 
     @OptIn(FlowPreview::class)
     private suspend fun awaitPlayer(warm: Boolean) {
-        dataSource.apiClient.isReadyForCommands.first { it }
-        val serverId = (dataSource.apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.serverId
-        if (serverId in settings.localOnlyAwayServers.value && settings.sendspinEnabled.value) {
-            homeDetector.presence.first { it != HomePresence.UNKNOWN }
-        }
+        environment.requestRecovery()
+        environment.ready.first { it }
+        environment.awaitAwayCheck()
         // The default player changes while the list loads, so wait for it to stop changing.
         val settle = if (warm) 0L else SETTLE_MS
-        dataSource.nowPlayingPlayer.map { it?.playerId }.debounce(settle).filterNotNull().first()
+        environment.playerId.debounce(settle).filterNotNull().first()
     }
 
-    private fun send(command: WidgetCommand, controls: MediaControllerCompat.TransportControls) {
+    private fun send(command: WidgetCommand, controls: PressControls) {
         when (command) {
-            WidgetCommand.PLAY_PAUSE ->
-                if (dataSource.nowPlayingPlayer.value?.player?.isPlaying == true) controls.pause() else controls.play()
-
+            WidgetCommand.PLAY_PAUSE -> if (environment.playerPlaying) controls.pause() else controls.play()
             WidgetCommand.PREVIOUS -> controls.skipToPrevious()
             WidgetCommand.NEXT -> controls.skipToNext()
-            WidgetCommand.SEEK_BACK -> controls.sendCustomAction("ACTION_SEEK_BACK", null)
-            WidgetCommand.SEEK_FORWARD -> controls.sendCustomAction("ACTION_SEEK_FORWARD", null)
-            WidgetCommand.SWITCH_PLAYER -> dataSource.switchSessionPlayer()
+            WidgetCommand.SEEK_BACK -> controls.seekBack()
+            WidgetCommand.SEEK_FORWARD -> controls.seekForward()
+            WidgetCommand.SWITCH_PLAYER -> environment.switchPlayer()
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TIMEOUT_MS = 12_000L
         const val SETTLE_MS = 1_500L
     }

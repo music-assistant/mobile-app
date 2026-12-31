@@ -34,6 +34,10 @@ internal fun widgetLink(session: SessionState, playersLoaded: Boolean): WidgetLi
     }
 }
 
+/** The saved track and cover go on a logout, and when the app connects to another server. */
+internal fun mustClearSaved(link: WidgetLink, serverId: String?, savedServerId: String?): Boolean =
+    link == WidgetLink.SIGNED_OUT || (serverId != null && savedServerId != null && savedServerId != serverId)
+
 internal fun widgetState(
     link: WidgetLink,
     current: WidgetTrack?,

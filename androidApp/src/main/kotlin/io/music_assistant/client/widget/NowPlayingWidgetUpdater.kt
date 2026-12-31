@@ -8,6 +8,7 @@ import coil3.SingletonImageLoader
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.items.isLongFormSpokenContent
+import io.music_assistant.client.services.SharedMediaSessionManager
 import io.music_assistant.client.services.loadCoilBitmap
 import io.music_assistant.client.utils.HasConnectionData
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class NowPlayingWidgetUpdater(
     private val context: Context,
     dataSourceProvider: () -> MainDataSource,
+    sessionProvider: () -> SharedMediaSessionManager,
 ) {
     private data class Inputs(
         val link: WidgetLink,
@@ -45,6 +47,7 @@ internal class NowPlayingWidgetUpdater(
     private data class CoverRequest(val generation: Int, val state: WidgetState, val imageUrl: String?)
 
     private val dataSource by lazy(dataSourceProvider)
+    private val session by lazy(sessionProvider)
     private val connecting = MutableStateFlow(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val store = WidgetStore(context)
@@ -105,18 +108,19 @@ internal class NowPlayingWidgetUpdater(
     }
 
     private fun inputs(): Flow<Inputs> = combine(
-        combine(dataSource.apiClient.sessionState, appOpen, ::Pair),
-        dataSource.nowPlayingPlayer,
+        combine(dataSource.apiClient.sessionState, appOpen, session.autoHostActive, ::Triple),
+        session.sessionPlayer,
         dataSource.displayedPlayers,
         dataSource.sessionMultiplePlayers,
         connecting,
-    ) { (session, open), nowPlaying, players, multiplePlayers, isConnecting ->
-        val link = widgetLink(session, playersLoaded = players.isNotEmpty())
+    ) { (sessionState, open, car), nowPlaying, players, multiplePlayers, isConnecting ->
+        val link = widgetLink(sessionState, playersLoaded = players.isNotEmpty())
         Inputs(
             link = if (link == WidgetLink.UP && !open) WidgetLink.DOWN else link,
-            serverId = (session as? HasConnectionData)?.serverInfo?.serverId,
+            serverId = (sessionState as? HasConnectionData)?.serverInfo?.serverId,
             track = nowPlaying?.toWidgetTrack(),
-            canSwitch = multiplePlayers,
+            // The car shows one player, and the session offers no switch there.
+            canSwitch = multiplePlayers && !car,
             connecting = isConnecting,
         )
     }
@@ -139,8 +143,7 @@ internal class NowPlayingWidgetUpdater(
     private suspend fun drawNow(inputs: Inputs): CoverRequest? {
         generation++
         var saved = store.read()
-        val otherServer = inputs.serverId != null && saved != null && saved.serverId != inputs.serverId
-        if (inputs.link == WidgetLink.SIGNED_OUT || otherServer) {
+        if (mustClearSaved(inputs.link, inputs.serverId, saved?.serverId)) {
             store.clear()
             saved = null
         }

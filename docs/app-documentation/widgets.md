@@ -14,7 +14,8 @@ For an audiobook or a podcast episode, the previous and next buttons skip back a
 
 A widget shows the same player as the media notification. The switch player button moves to the next player
 that has something in its queue. When the app is connected and there is only one such player, the button does
-not show. The 2x2 widget shows the name of the new player for a short time.
+not show. The 2x2 widget shows the name of the new player for a short time. While Android Auto is connected, the
+widget shows the player of this phone, and the switch player button does not show.
 
 A tap outside the buttons opens the app.
 
