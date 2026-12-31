@@ -49,7 +49,7 @@ internal class WidgetPress(
         try {
             val warm = dataSource.apiClient.isReadyForCommands.value && dataSource.nowPlayingPlayer.value != null
             if (!warm) updater.setConnecting(true)
-            if (withTimeoutOrNull(TIMEOUT_MS) { awaitPlayer(warm) } == null) {
+            withTimeoutOrNull(TIMEOUT_MS) { awaitPlayer(warm) } ?: run {
                 logger.w { "Gave up on $command: no player in ${TIMEOUT_MS}ms" }
                 return
             }

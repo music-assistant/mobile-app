@@ -17,6 +17,7 @@
 - [Search](global-search.md)
 - [The Item Details View](item-details.md)
 - [The Players Pager](players-pager.md)
+- [Home Screen Widgets](widgets.md) (Android)
 - [Managing Playlists](playlists.md)
 - [AI Radio](ai-radio.md)
 - [Party](party.md)

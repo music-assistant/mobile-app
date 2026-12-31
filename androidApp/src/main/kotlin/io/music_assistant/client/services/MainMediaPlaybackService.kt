@@ -107,11 +107,10 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val command = WidgetCommand.from(intent)
         // A second press while one is still connecting is dropped.
-        if (command != null && pendingPress?.isActive != true) {
-            pendingPress = scope.launch { widgetPress.run(command, transportControls) }
-        }
+        WidgetCommand.from(intent)
+            ?.takeUnless { pendingPress?.isActive == true }
+            ?.let { pendingPress = scope.launch { widgetPress.run(it, transportControls) } }
         firstPress.complete(pendingPress)
         return START_STICKY
     }

@@ -42,6 +42,8 @@ internal class NowPlayingWidgetUpdater(
         val connecting: Boolean,
     )
 
+    private data class CoverRequest(val generation: Int, val state: WidgetState, val imageUrl: String?)
+
     private val dataSource by lazy(dataSourceProvider)
     private val connecting = MutableStateFlow(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -52,6 +54,7 @@ internal class NowPlayingWidgetUpdater(
     private var observer: Job? = null
     private var drawnPlayer: String? = null
     private var drawn: WidgetState? = null
+    private var generation = 0
     private var flashing = false
     private var flashJob: Job? = null
 
@@ -118,7 +121,23 @@ internal class NowPlayingWidgetUpdater(
         )
     }
 
-    private suspend fun apply(inputs: Inputs) = renderLock.withLock {
+    // The lock is not held while a cover loads, so that the closing draw never has to wait for one.
+    private suspend fun apply(inputs: Inputs) {
+        val request = renderLock.withLock { drawNow(inputs) } ?: return
+        val cover = request.imageUrl
+            ?.let { loadCoilBitmap(context, SingletonImageLoader.get(context), it) }
+            ?.fitWithin(MAX_COVER_PX)
+        renderLock.withLock {
+            // A newer draw, such as the closing one, supersedes this load.
+            if (request.generation != generation) return@withLock
+            store.writeCover(cover, request.imageUrl)
+            draw(request.state, cover)
+        }
+    }
+
+    /** Draws with what is at hand, and returns the cover that still has to load. */
+    private suspend fun drawNow(inputs: Inputs): CoverRequest? {
+        generation++
         var saved = store.read()
         val otherServer = inputs.serverId != null && saved != null && saved.serverId != inputs.serverId
         if (inputs.link == WidgetLink.SIGNED_OUT || otherServer) {
@@ -129,19 +148,25 @@ internal class NowPlayingWidgetUpdater(
         val connected = (state as? WidgetState.Connected)?.track
         val previousPlayer = drawnPlayer ?: saved?.track?.playerName
         drawnPlayer = connected?.playerName
-        if (connected == null) {
-            flashJob?.cancel()
-            flashing = false
-        } else if (previousPlayer != null && previousPlayer != connected.playerName) {
-            flashPlayer()
+        when (connected?.playerName) {
+            null -> {
+                flashJob?.cancel()
+                flashing = false
+            }
+
+            previousPlayer -> Unit
+            else -> previousPlayer?.let { flashPlayer() }
         }
-        if (connected == null || inputs.serverId == null) {
-            draw(state, store.cover())
-            return@withLock
+        val serverId = inputs.serverId
+        if (connected == null || serverId == null) {
+            // The last cover only goes with the last track if it was loaded for it.
+            draw(state, store.cover().takeIf { store.coverUrl() == saved?.track?.imageUrl })
+            return null
         }
-        // Buttons and text do not wait for a new cover.
-        if (saved?.track?.imageUrl != connected.imageUrl) draw(state, store.cover())
-        draw(state, remember(inputs.serverId, connected, saved?.track))
+        store.writeTrack(serverId, connected)
+        draw(state, store.cover())
+        return CoverRequest(generation, state, connected.imageUrl)
+            .takeUnless { store.coverUrl() == connected.imageUrl }
     }
 
     private suspend fun draw(state: WidgetState, cover: Bitmap?) {
@@ -163,16 +188,6 @@ internal class NowPlayingWidgetUpdater(
                 drawn?.let { draw(it, store.cover()) }
             }
         }
-    }
-
-    private suspend fun remember(serverId: String, track: WidgetTrack, previous: WidgetTrack?): Bitmap? {
-        val kept = store.cover().takeIf { previous?.imageUrl == track.imageUrl }
-        val cover = kept ?: track.imageUrl
-            ?.let { loadCoilBitmap(context, SingletonImageLoader.get(context), it) }
-            ?.fitWithin(MAX_COVER_PX)
-        if (kept == null) store.writeCover(cover)
-        store.writeTrack(serverId, track)
-        return cover
     }
 
     private fun PlayerData.toWidgetTrack() = WidgetTrack(

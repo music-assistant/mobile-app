@@ -11,6 +11,7 @@ internal class WidgetStore(context: Context) {
     private val directory = File(context.noBackupFilesDir, "now_playing_widget")
     private val trackFile = File(directory, "track.properties")
     private val coverFile = File(directory, "cover.png")
+    private val coverUrlFile = File(directory, "cover.url")
 
     data class Saved(val serverId: String, val track: WidgetTrack)
 
@@ -32,6 +33,9 @@ internal class WidgetStore(context: Context) {
 
     fun cover(): Bitmap? = coverFile.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 
+    /** The URL that the stored cover was loaded from. */
+    fun coverUrl(): String? = coverUrlFile.takeIf { it.exists() }?.readText()
+
     fun writeTrack(serverId: String, track: WidgetTrack) {
         directory.mkdirs()
         val values = Properties()
@@ -44,13 +48,14 @@ internal class WidgetStore(context: Context) {
         trackFile.outputStream().use { values.store(it, null) }
     }
 
-    fun writeCover(cover: Bitmap?) {
+    // A failed load records no URL, so the next draw tries again.
+    fun writeCover(cover: Bitmap?, imageUrl: String?) {
         directory.mkdirs()
-        if (cover == null) {
-            coverFile.delete()
-        } else {
-            coverFile.outputStream().use { cover.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
-        }
+        coverUrlFile.delete()
+        cover?.let { bitmap ->
+            coverFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+            imageUrl?.let(coverUrlFile::writeText)
+        } ?: coverFile.delete()
     }
 
     fun clear() {

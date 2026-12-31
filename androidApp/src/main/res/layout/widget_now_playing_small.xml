@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Layers: cover above the control strip, then the disconnected scrim, then the controls. -->
+<!-- Launchers ignore app:tint, and the content descriptions are set in code. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
+    tools:ignore="ContentDescription,UseAppTint"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
@@ -125,7 +128,6 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/widget_play_pause"
             android:scaleType="center"
             android:src="@drawable/baseline_play_arrow_24"
             android:tint="#FFFFFFFF" />
@@ -136,7 +138,6 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/widget_next"
             android:scaleType="center"
             android:src="@drawable/baseline_skip_next_24"
             android:tint="#FFFFFFFF" />
@@ -147,7 +148,6 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/widget_switch_player"
             android:scaleType="center"
             android:src="@drawable/ic_speaker"
             android:tint="#FFFFFFFF"

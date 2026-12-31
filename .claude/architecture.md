@@ -1003,6 +1003,25 @@ Android foreground services integrate with Sendspin through MainDataSource:
 
 See `sendspin-kmp/README.md` for the player module.
 
+### Home Screen Widgets (Android)
+
+The code is in `androidApp/.../client/widget/`. A widget is a remote control for the app. It has no player
+state and no player choice of its own.
+
+- There are two widgets: `NowPlayingWidgetProvider` (4x2) and `NowPlayingSmallWidgetProvider` (2x2). They use
+  `RemoteViews`.
+- `NowPlayingWidgetUpdater` draws `MainDataSource.nowPlayingPlayer` and the session state. `widgetState()` is
+  the pure mapping.
+- The updater sends only complete updates. A launcher can drop an update that it has not applied yet.
+- A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` waits for a player and
+  then uses the transport controls of the media session. The service does not stop while a press waits.
+- A killed process cannot draw. Thus the widget shows "Disconnected" when the app has no task and no media
+  service. `TaskRemovalService` reports a swipe from recents and the stop of an idle app.
+- `HomeDetector` looks for the server only when the app is in the foreground. `WidgetPress` sets this for the
+  time of a press.
+- `WidgetStore` keeps the last track and cover for the disconnected state. It clears them on a logout or a
+  server change.
+
 ## Misc rules
 
 - Don't ever use non-null assertions in live code (!!). Always handle nulls safely.

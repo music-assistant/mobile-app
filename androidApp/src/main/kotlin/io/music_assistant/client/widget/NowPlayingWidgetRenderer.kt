@@ -12,10 +12,16 @@ import io.music_assistant.client.MainActivity
 import io.music_assistant.client.R
 import io.music_assistant.client.services.MainMediaPlaybackService
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.media_action_forward
+import musicassistantclient.composeapp.generated.resources.media_action_next
+import musicassistantclient.composeapp.generated.resources.media_action_next_player
+import musicassistantclient.composeapp.generated.resources.media_action_previous
+import musicassistantclient.composeapp.generated.resources.media_action_rewind
 import musicassistantclient.composeapp.generated.resources.widget_connecting
 import musicassistantclient.composeapp.generated.resources.widget_disconnected
 import musicassistantclient.composeapp.generated.resources.widget_nothing_playing
 import musicassistantclient.composeapp.generated.resources.widget_open_app
+import musicassistantclient.composeapp.generated.resources.widget_play_pause
 import org.jetbrains.compose.resources.getString
 
 internal enum class WidgetSize(val provider: Class<out NowPlayingWidgetProvider>, val layout: Int) {
@@ -94,6 +100,16 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
             R.id.widget_next,
             if (longForm) R.drawable.baseline_forward_30_24 else R.drawable.baseline_skip_next_24,
         )
+        views.setContentDescription(
+            R.id.widget_previous,
+            getString(if (longForm) Res.string.media_action_rewind else Res.string.media_action_previous),
+        )
+        views.setContentDescription(
+            R.id.widget_next,
+            getString(if (longForm) Res.string.media_action_forward else Res.string.media_action_next),
+        )
+        views.setContentDescription(R.id.widget_play_pause, getString(Res.string.widget_play_pause))
+        views.setContentDescription(R.id.widget_switch, getString(Res.string.media_action_next_player))
         val switchChosen = size == WidgetSize.WIDE || smallButton == SmallWidgetButton.SWITCH_PLAYER
         // While disconnected the player count is unknown, and a press connects first.
         val canSwitch = switchChosen &&
