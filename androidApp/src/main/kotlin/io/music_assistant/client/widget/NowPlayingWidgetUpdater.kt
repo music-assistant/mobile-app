@@ -15,8 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -48,15 +50,27 @@ internal class NowPlayingWidgetUpdater(
     private val renderLock = Mutex()
     private val logger = Logger.withTag("NowPlayingWidget")
     private var observer: Job? = null
+    private var drawnPlayer: String? = null
+    private var drawn: WidgetState? = null
+    private var flashing = false
+    private var flashJob: Job? = null
 
     @OptIn(FlowPreview::class)
     @Synchronized
     fun start() {
         if (observer != null || !renderer.hasWidgets()) return
         observer = scope.launch {
-            inputs().distinctUntilChanged().debounce(SETTLE_MS).collect { apply(it) }
+            inputs().distinctUntilChanged()
+                // A player switch is drawn at once; other changes settle first.
+                .debounce { if (isPlayerSwitch(it)) 0L else SETTLE_MS }
+                // A newer state abandons a cover that is still loading.
+                .collectLatest { apply(it) }
         }
     }
+
+    private fun isPlayerSwitch(inputs: Inputs): Boolean =
+        inputs.link == WidgetLink.UP && drawnPlayer != null &&
+            inputs.track != null && inputs.track.playerName != drawnPlayer
 
     fun setConnecting(value: Boolean) {
         connecting.value = value
@@ -112,13 +126,43 @@ internal class NowPlayingWidgetUpdater(
             saved = null
         }
         val state = widgetState(inputs.link, inputs.track, saved?.track, inputs.canSwitch, inputs.connecting)
-        val cover = if (state is WidgetState.Connected && inputs.serverId != null) {
-            remember(inputs.serverId, state.track, saved?.track)
-        } else {
-            store.cover()
+        val connected = (state as? WidgetState.Connected)?.track
+        val previousPlayer = drawnPlayer ?: saved?.track?.playerName
+        drawnPlayer = connected?.playerName
+        if (connected == null) {
+            flashJob?.cancel()
+            flashing = false
+        } else if (previousPlayer != null && previousPlayer != connected.playerName) {
+            flashPlayer()
         }
-        logger.d { "Drawing ${state::class.simpleName}" }
-        renderer.update(state, cover)
+        if (connected == null || inputs.serverId == null) {
+            draw(state, store.cover())
+            return@withLock
+        }
+        // Buttons and text do not wait for a new cover.
+        if (saved?.track?.imageUrl != connected.imageUrl) draw(state, store.cover())
+        draw(state, remember(inputs.serverId, connected, saved?.track))
+    }
+
+    private suspend fun draw(state: WidgetState, cover: Bitmap?) {
+        drawn = state
+        logger.d {
+            "Drawing ${state::class.simpleName} " +
+                "playing=${(state as? WidgetState.Connected)?.track?.isPlaying} flash=$flashing"
+        }
+        renderer.update(state, cover, flashing)
+    }
+
+    private fun flashPlayer() {
+        flashing = true
+        flashJob?.cancel()
+        flashJob = scope.launch {
+            delay(FLASH_MS)
+            renderLock.withLock {
+                flashing = false
+                drawn?.let { draw(it, store.cover()) }
+            }
+        }
     }
 
     private suspend fun remember(serverId: String, track: WidgetTrack, previous: WidgetTrack?): Bitmap? {
@@ -149,6 +193,7 @@ internal class NowPlayingWidgetUpdater(
 
     private companion object {
         const val SETTLE_MS = 500L
+        const val FLASH_MS = 2_000L
         const val CLOSE_DRAW_MS = 2_000L
         const val MAX_COVER_PX = 800
     }

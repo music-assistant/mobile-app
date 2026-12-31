@@ -17,21 +17,28 @@ internal object AppPresence {
     val hasTask = MutableStateFlow(false)
     val mediaServiceRunning = MutableStateFlow(false)
 
+    // The widget's settings dialog is not the app being open.
+    private fun Activity.isWidgetSettings() = this is NowPlayingSmallWidgetSettingsActivity
+
     fun track(application: Application) {
         application.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityStarted(activity: Activity) {
+                    if (activity.isWidgetSettings()) return
                     _onScreen.value = ++startedActivities > 0
                     hasTask.value = true
                 }
 
                 override fun onActivityStopped(activity: Activity) {
+                    if (activity.isWidgetSettings()) return
                     startedActivities = (startedActivities - 1).coerceAtLeast(0)
                     _onScreen.value = startedActivities > 0
                 }
 
                 // Also called after an unlock, when a start refused earlier can succeed.
-                override fun onActivityResumed(activity: Activity) = TaskRemovalService.start(activity)
+                override fun onActivityResumed(activity: Activity) {
+                    if (!activity.isWidgetSettings()) TaskRemovalService.start(activity)
+                }
 
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
                 override fun onActivityPaused(activity: Activity) = Unit

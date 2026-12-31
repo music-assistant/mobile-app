@@ -12,4 +12,6 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
+    android:configure="io.music_assistant.client.widget.NowPlayingSmallWidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     tools:targetApi="31" />

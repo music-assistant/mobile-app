@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.ViewFlipper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.R
@@ -49,6 +50,45 @@ class NowPlayingWidgetRendererTest {
 
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_scrim).visibility)
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_controls).visibility)
+    }
+
+    @Test
+    fun `a small widget set to switch player shows that button instead of next`() {
+        val views = runBlocking {
+            renderer.views(
+                WidgetState.Connected(track, canSwitch = true),
+                cover = null,
+                WidgetSize.SMALL,
+                SmallWidgetButton.SWITCH_PLAYER,
+            )
+        }
+        val view = views.apply(context, FrameLayout(context))
+
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_switch).visibility)
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_next).visibility)
+    }
+
+    @Test
+    fun `the switch button stays while disconnected`() {
+        val view = inflate(WidgetState.Disconnected(track, connecting = false))
+
+        assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_switch).visibility)
+    }
+
+    @Test
+    fun `the small banner shows the player only when asked`() {
+        val connected = WidgetState.Connected(track, canSwitch = true)
+        fun inflateSmall(showPlayer: Boolean) = runBlocking {
+            renderer.views(connected, cover = null, WidgetSize.SMALL, showPlayer = showPlayer)
+        }.apply(context, FrameLayout(context))
+
+        val banner = inflateSmall(showPlayer = false)
+        assertEquals("Artist", banner.findViewById<TextView>(R.id.widget_artist).text.toString())
+        assertEquals(0, banner.findViewById<ViewFlipper>(R.id.widget_player_flash).displayedChild)
+
+        val flash = inflateSmall(showPlayer = true)
+        assertEquals("Bathroom", flash.findViewById<TextView>(R.id.widget_player).text.toString())
+        assertEquals(1, flash.findViewById<ViewFlipper>(R.id.widget_player_flash).displayedChild)
     }
 
     @Test

@@ -26,11 +26,24 @@ internal enum class WidgetSize(val provider: Class<out NowPlayingWidgetProvider>
 internal class NowPlayingWidgetRenderer(private val context: Context) {
     fun hasWidgets(): Boolean = WidgetSize.entries.any { placed(it) }
 
-    suspend fun update(state: WidgetState, cover: Bitmap?) {
-        WidgetSize.entries.filter(::placed).forEach {
-            AppWidgetManager.getInstance(context).updateAppWidget(component(it), views(state, cover, it))
+    // Always a complete update: a launcher drops one still being applied when the next arrives.
+    suspend fun update(state: WidgetState, cover: Bitmap?, showPlayer: Boolean) {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        WidgetSize.entries.filter(::placed).forEach { size ->
+            when (size) {
+                WidgetSize.WIDE -> manager.updateAppWidget(component(size), views(state, cover, size))
+                // Each 2x2 widget has its own settings.
+                WidgetSize.SMALL -> manager.getAppWidgetIds(component(size)).forEach { id ->
+                    manager.updateAppWidget(id, views(state, cover, size, settings.button(id), showPlayer))
+                }
+            }
         }
     }
+
+    private fun RemoteViews.setPlayerFlash(shown: Boolean) =
+        setInt(R.id.widget_player_flash, "setDisplayedChild", if (shown) 1 else 0)
+
+    private val settings = SmallWidgetSettings(context)
 
     private fun component(size: WidgetSize) = ComponentName(context, size.provider)
 
@@ -38,7 +51,13 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
         AppWidgetManager.getInstance(context)?.getAppWidgetIds(component(size))?.isNotEmpty() == true
 
     // The small layout lacks some views; RemoteViews skips actions on ids that are absent.
-    suspend fun views(state: WidgetState, cover: Bitmap?, size: WidgetSize = WidgetSize.WIDE): RemoteViews {
+    suspend fun views(
+        state: WidgetState,
+        cover: Bitmap?,
+        size: WidgetSize = WidgetSize.WIDE,
+        smallButton: SmallWidgetButton = SmallWidgetButton.NEXT,
+        showPlayer: Boolean = false,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, size.layout)
         val track = when (state) {
             is WidgetState.Connected -> state.track
@@ -50,10 +69,14 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
             else -> getString(Res.string.widget_open_app)
         }
         views.setTextViewText(R.id.widget_title, title)
+        // The small banner flashes the player on a change, so it does not repeat it here.
+        val detail = track?.playerName.takeIf { size == WidgetSize.WIDE }
         views.setTextViewText(
             R.id.widget_artist,
-            listOfNotNull(track?.artist, track?.playerName).filter { it.isNotBlank() }.joinToString(" • "),
+            listOfNotNull(track?.artist, detail).filter { it.isNotBlank() }.joinToString(" • "),
         )
+        views.setTextViewText(R.id.widget_player, track?.playerName.orEmpty())
+        if (size == WidgetSize.SMALL) views.setPlayerFlash(showPlayer)
         val art = cover.takeIf { track != null }
         views.setImageViewBitmap(R.id.widget_cover, art)
         views.setViewVisibility(R.id.widget_placeholder, if (art == null) View.VISIBLE else View.GONE)
@@ -71,8 +94,13 @@ internal class NowPlayingWidgetRenderer(private val context: Context) {
             R.id.widget_next,
             if (longForm) R.drawable.baseline_forward_30_24 else R.drawable.baseline_skip_next_24,
         )
-        val canSwitch = (state as? WidgetState.Connected)?.canSwitch == true
+        val switchChosen = size == WidgetSize.WIDE || smallButton == SmallWidgetButton.SWITCH_PLAYER
+        // While disconnected the player count is unknown, and a press connects first.
+        val canSwitch = switchChosen &&
+            (state is WidgetState.Disconnected || (state as? WidgetState.Connected)?.canSwitch == true)
         views.setViewVisibility(R.id.widget_switch, if (canSwitch) View.VISIBLE else View.GONE)
+        val nextChosen = size == WidgetSize.WIDE || smallButton == SmallWidgetButton.NEXT
+        views.setViewVisibility(R.id.widget_next, if (nextChosen) View.VISIBLE else View.GONE)
         val disconnected = state is WidgetState.Disconnected
         views.setViewVisibility(R.id.widget_scrim, if (disconnected) View.VISIBLE else View.GONE)
         views.setContentDescription(R.id.widget_disconnected_icon, getString(Res.string.widget_disconnected))
