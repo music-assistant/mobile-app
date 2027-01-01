@@ -1019,7 +1019,9 @@ which is the local player while a car host is active.
   waits for the connection, and then uses the transport controls of the media session, or switches the session
   player. With "Only this device when away" on, it first waits until `HomeDetector.resolved` says that the search for
   the current network has ended, because the detector keeps its last answer while the app is in the background,
-  and then until the session player is the local one when the lists hold the local player only. The connection,
+  and then until the session player is the local one when the lists hold the local player only. The widget
+  remembers the network on which it found the phone away (`AwayCheck`), so the next press there does not wait for
+  another search. A car does not count, because it means away on any network. The connection,
   the away check and the player each have their own time limit. The
   service does not stop while a press waits. `PressEnvironment` is what `WidgetPress` needs from the app.
 - A killed process cannot draw. Thus the widget shows "Disconnected" when the app has no task and no media

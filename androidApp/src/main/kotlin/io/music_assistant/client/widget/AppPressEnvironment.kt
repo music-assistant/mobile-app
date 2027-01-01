@@ -6,6 +6,7 @@ import io.music_assistant.client.discovery.HomeDetector
 import io.music_assistant.client.services.SharedMediaSessionManager
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.utils.HasConnectionData
+import io.music_assistant.client.utils.NetworkMonitor
 import io.music_assistant.client.utils.mapState
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,8 +17,10 @@ internal class AppPressEnvironment(
     private val homeDetector: HomeDetector,
     private val awayPlayers: AwayPlayers,
     private val settings: SettingsRepository,
+    private val networkMonitor: NetworkMonitor,
     private val updater: NowPlayingWidgetUpdater,
 ) : PressEnvironment {
+    private val awayCheck = AwayCheck(homeDetector)
     override val ready: StateFlow<Boolean> get() = dataSource.apiClient.isReadyForCommands
     override val playerId: StateFlow<String?> = session.sessionPlayer.mapState { it?.playerId }
     override val playerPlaying: Boolean get() = session.sessionPlayer.value?.player?.isPlaying == true
@@ -26,11 +29,12 @@ internal class AppPressEnvironment(
 
     override suspend fun awaitAwayCheck() {
         val serverId = (dataSource.apiClient.sessionState.value as? HasConnectionData)?.serverInfo?.serverId
-        awaitAwayAnswer(
-            homeDetector,
+        awayCheck.await(
             serverId,
             settings.localOnlyAwayServers.value,
             settings.sendspinEnabled.value,
+            networkMonitor.link.value,
+            session.autoHostActive.value,
         )
         awaitAwayPlayer(awayPlayers.mode, session.sessionPlayer) { it.isLocal }
     }

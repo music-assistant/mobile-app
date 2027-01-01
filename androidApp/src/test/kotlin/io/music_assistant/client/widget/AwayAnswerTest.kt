@@ -46,7 +46,8 @@ class AwayAnswerTest {
         serverId: String? = SERVER,
         awayServers: Set<String> = setOf(SERVER),
         sendspinEnabled: Boolean = true,
-    ) = awaitAwayAnswer(this, serverId, awayServers, sendspinEnabled)
+        check: AwayCheck = AwayCheck(this),
+    ) = check.await(serverId, awayServers, sendspinEnabled, network.value, inCar.value)
 
     @Test
     fun `a stale home answer does not pass after the user left the network`() = runTest {
@@ -131,6 +132,72 @@ class AwayAnswerTest {
     }
 
     @Test
+    fun `a second press on a network where the phone is away does not search again`() = runTest {
+        val detector = detector()
+        val check = AwayCheck(detector)
+        network.value = OTHER_WIFI
+        runCurrent()
+        val first = launch { detector.await(check = check) }
+        advanceTimeBy(HomeDetector.SEARCH_TIMEOUT + 1.seconds)
+        runCurrent()
+        assertFalse(first.isActive)
+        assertEquals(HomePresence.AWAY, detector.presence.value)
+
+        detector.setForeground(false)
+        runCurrent()
+        detector.setForeground(true)
+        val second = launch { detector.await(check = check) }
+        runCurrent()
+
+        assertFalse(second.isActive, "the press waited for a search that it already knew")
+        assertFalse(detector.resolved.value)
+    }
+
+    @Test
+    fun `a press on another network searches again`() = runTest {
+        val detector = detector()
+        val check = AwayCheck(detector)
+        network.value = OTHER_WIFI
+        runCurrent()
+        val first = launch { detector.await(check = check) }
+        advanceTimeBy(HomeDetector.SEARCH_TIMEOUT + 1.seconds)
+        runCurrent()
+        assertFalse(first.isActive)
+
+        detector.setForeground(false)
+        runCurrent()
+        network.value = THIRD_WIFI
+        runCurrent()
+        detector.setForeground(true)
+        val second = launch { detector.await(check = check) }
+        runCurrent()
+
+        assertTrue(second.isActive)
+    }
+
+    @Test
+    fun `a press in a car does not make the network count as away`() = runTest {
+        val detector = detector()
+        val check = AwayCheck(detector)
+        inCar.value = true
+        network.value = HOME_WIFI
+        runCurrent()
+        val first = launch { detector.await(check = check) }
+        runCurrent()
+        assertFalse(first.isActive)
+        assertEquals(HomePresence.AWAY, detector.presence.value)
+
+        detector.setForeground(false)
+        inCar.value = false
+        runCurrent()
+        detector.setForeground(true)
+        val second = launch { detector.await(check = check) }
+        runCurrent()
+
+        assertTrue(second.isActive, "the press trusted an answer that came from the car")
+    }
+
+    @Test
     fun `nothing waits while the away setting is off or does not apply`() = runTest {
         val detector = detector()
         network.value = OTHER_WIFI
@@ -198,5 +265,6 @@ class AwayAnswerTest {
         const val SERVER = "home"
         val HOME_WIFI = NetworkLink(id = 1, isCellular = false)
         val OTHER_WIFI = NetworkLink(id = 2, isCellular = false)
+        val THIRD_WIFI = NetworkLink(id = 4, isCellular = false)
     }
 }
