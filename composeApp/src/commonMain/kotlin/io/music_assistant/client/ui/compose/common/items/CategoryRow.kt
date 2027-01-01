@@ -41,7 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +98,7 @@ fun <T, U> CategoryRow(
     libraryActions: LibraryActions,
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
+    bottomFocusRequester: FocusRequester? = null,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
     headerActions: @Composable () -> Unit = {},
 ) {
@@ -108,6 +115,7 @@ fun <T, U> CategoryRow(
             libraryActions = libraryActions,
             progressActions = progressActions,
             providerIconFetcher = providerIconFetcher,
+            bottomFocusRequester = bottomFocusRequester,
             viewAllColor = viewAllColor,
         )
     } else if (data is DataState.Loading) {
@@ -125,6 +133,7 @@ fun <T, U> CategoryRow(
                 PlaceHolderText(Modifier.widthIn(gridItemMinSize()), placeholderColor, LocalTextStyle.current)
             },
             actions = {},
+            bottomFocusRequester = bottomFocusRequester,
             row = {
                 repeat(PLACEHOLDER_ITEMS) {
                     item {
@@ -148,6 +157,7 @@ fun <T> CategoryRow(
     libraryActions: LibraryActions,
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
+    bottomFocusRequester: FocusRequester? = null,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
     // Shown before the filter, for a row-specific control.
     headerActions: @Composable () -> Unit = {},
@@ -192,6 +202,7 @@ fun <T> CategoryRow(
         progressActions = progressActions,
         providerIconFetcher = providerIconFetcher,
         rowTag = itemCategory.tag,
+        bottomFocusRequester = bottomFocusRequester,
     )
 }
 
@@ -211,6 +222,14 @@ fun CategoryRow(
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
     rowTag: String? = null,
+    // Android TV: set by a caller only on its last visible row, to route D-pad DOWN out of this
+    // row's LazyRow to a fixed element below the scrolling content (e.g. the persistent
+    // mini-player), since that element isn't a normal sibling default focus search can reach.
+    bottomFocusRequester: FocusRequester? = null,
+    // Android TV: set by a caller that needs to land D-pad focus on this row's first item
+    // programmatically (e.g. once async search results appear, when nothing upstream is a
+    // reliable relative-focus anchor -- see SearchScreen.kt). Only applied to the first item.
+    firstItemFocusRequester: FocusRequester? = null,
 ) {
     val modifier = if (rowTag != null) {
         Modifier.testTag(rowTag)
@@ -228,7 +247,7 @@ fun CategoryRow(
     }
 
     // Stacked list items keep one title line, so both items of a column have the same height.
-    val tile: @Composable (AppMediaItem, ViewMode) -> Unit = { item, viewMode ->
+    val tile: @Composable (AppMediaItem, ViewMode, FocusRequester?) -> Unit = { item, viewMode, itemFocusRequester ->
         when (item) {
             is Artist -> ArtistWithMenu(
                 item = item,
@@ -236,6 +255,7 @@ fun CategoryRow(
                 onPlayOption = onPlayClick,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is Album -> AlbumWithMenu(
@@ -249,6 +269,7 @@ fun CategoryRow(
                 providerIconFetcher = providerIconFetcher,
                 // Inside an artist the artist name repeats on every album, so show the year.
                 subtitle = if (containerItem is Artist) AlbumSubtitle.YEAR else AlbumSubtitle.ARTISTS,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is Playlist -> PlaylistWithMenu(
@@ -257,6 +278,7 @@ fun CategoryRow(
                 onPlayOption = onPlayClick,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is Podcast -> PodcastWithMenu(
@@ -265,6 +287,7 @@ fun CategoryRow(
                 onPlayOption = onPlayClick,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is Track -> TrackWithMenu(
@@ -276,6 +299,7 @@ fun CategoryRow(
                 playlistActions = playlistActions,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is PodcastEpisode -> PodcastEpisodeWithMenu(
@@ -298,6 +322,7 @@ fun CategoryRow(
                 libraryActions = libraryActions,
                 progressActions = progressActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             // Audiobookshelf "Continue series" / "Recent series" rows.
@@ -316,6 +341,7 @@ fun CategoryRow(
                 playlistActions = playlistActions,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             is Genre -> GenreWithMenu(
@@ -324,6 +350,7 @@ fun CategoryRow(
                 onPlayOption = onPlayClick,
                 libraryActions = libraryActions,
                 providerIconFetcher = providerIconFetcher,
+                firstItemFocusRequester = itemFocusRequester,
             )
 
             else -> {}
@@ -356,6 +383,8 @@ fun CategoryRow(
                 }
             },
             actions = actions,
+            // In a stacked row, DOWN from an upper item goes to the item below it.
+            bottomFocusRequester = bottomFocusRequester.takeIf { stackedPairs == null },
         ) {
             emptyText?.takeIf { mediaItems.isEmpty() }?.let { text ->
                 item(contentType = "Empty") {
@@ -372,17 +401,26 @@ fun CategoryRow(
                     items = pairs,
                     key = { index, _ -> itemKeys[index * 2] },
                     contentType = { _, _ -> "PlayablePair" },
-                ) { _, pair ->
+                ) { index, pair ->
                     // The next column shows at the edge, and a wide window gets several columns.
                     Column(
                         modifier = Modifier.width(stackedColumnWidth),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         val cardColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        pair.forEach {
+                        pair.forEachIndexed { pairIndex, item ->
                             // The card shape matches the ripple shape of RowItem.
-                            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(cardColor)) {
-                                tile(it, ViewMode.LIST)
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardColor)
+                                    .downTo(bottomFocusRequester.takeIf { pairIndex == pair.lastIndex }),
+                            ) {
+                                tile(
+                                    item,
+                                    ViewMode.LIST,
+                                    if (index == 0 && pairIndex == 0) firstItemFocusRequester else null,
+                                )
                             }
                         }
                     }
@@ -405,16 +443,27 @@ fun CategoryRow(
                         else -> "Unknown"
                     }
                 },
-            ) { _, item -> tile(item, ViewMode.GRID) }
+            ) { index, item -> tile(item, ViewMode.GRID, if (index == 0) firstItemFocusRequester else null) }
         }
     }
 }
+
+/**
+ * Android TV: sends D-pad DOWN to [requester]. The preview phase catches the key for every focused
+ * descendant, where a FocusProperties.down on a container covers the container itself only.
+ */
+private fun Modifier.downTo(requester: FocusRequester?): Modifier = requester?.let {
+    onPreviewKeyEvent { event ->
+        event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && it.requestFocus()
+    }
+} ?: this
 
 @Composable
 private fun RowWithTitle(
     modifier: Modifier = Modifier,
     title: @Composable () -> Unit,
     actions: @Composable () -> Unit,
+    bottomFocusRequester: FocusRequester? = null,
     row: LazyListScope.() -> Unit,
 ) {
     Column(modifier) {
@@ -443,6 +492,7 @@ private fun RowWithTitle(
 
         val rowListState = rememberLazyListState()
         LazyRow(
+            modifier = Modifier.downTo(bottomFocusRequester),
             state = rowListState,
             contentPadding = PaddingValues(horizontal = ROW_PADDING),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

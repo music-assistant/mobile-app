@@ -58,18 +58,25 @@ import io.music_assistant.client.settings.ui.SettingsSection
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.common.QrScanner
+import io.music_assistant.client.ui.compose.common.TvFocusFlow
+import io.music_assistant.client.ui.compose.common.rememberTvFocusFlow
+import io.music_assistant.client.ui.compose.common.tvFocus
+import io.music_assistant.client.ui.compose.common.tvFocusRing
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersList
 import io.music_assistant.client.ui.compose.settings.sections.KnownServers
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.utils.ExperimentalPill
+import io.music_assistant.client.ui.utils.isTelevisionDevice
 import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.hasCamera
 import io.music_assistant.client.utils.isIpPort
 import io.music_assistant.client.utils.isValidBasePath
 import io.music_assistant.client.utils.isValidHost
 import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.app_name
 import musicassistantclient.composeapp.generated.resources.cd_scan_qr_code
@@ -181,12 +188,37 @@ fun ConnectScreen(onExitApp: () -> Unit) {
         }
     }
 
+    val tvFlow = rememberTvFocusFlow().takeIf { isTelevisionDevice() }
+    val isDisconnected = sessionState is SessionState.Disconnected
+    // Android TV: land D-pad focus on a control that is not a text field. The cold start of Google
+    // TV can clear the first grant, so ask again for a short time.
+    LaunchedEffect(tvFlow, isDisconnected) {
+        if (isDisconnected) {
+            tvFlow?.let { flow ->
+                flow.focusedTarget = null
+                repeat(CONFIG_FOCUS_RETRIES) {
+                    // The user already moved on: leave the focus where it is.
+                    if (flow.focusedTarget !in listOf(null, "tabDirect")) return@let
+                    flow.requestFocus("tabDirect")
+                    delay(CONFIG_FOCUS_RETRY_DELAY)
+                }
+            }
+        }
+    }
+    val knownServers by viewModel.knownServers.collectAsStateWithLifecycle()
+    val exitLinks = mapOf(
+        "exitApp" to TvFocusFlow.Links(down = "tabDirect".takeIf { isDisconnected && knownServers.isEmpty() }),
+    )
+
     Scaffold { contentPadding ->
         Column(
             modifier = Modifier.padding(contentPadding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            IconButton(modifier = Modifier.align(Alignment.Start), onClick = onExitApp) {
+            IconButton(
+                modifier = Modifier.align(Alignment.Start).tvFocus(tvFlow, exitLinks, "exitApp"),
+                onClick = onExitApp,
+            ) {
                 Icon(
                     Icons.Default.Close,
                     stringResource(Res.string.settings_exit_app),
@@ -219,6 +251,8 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                     KnownServers(viewModel, sessionState)
                     ConnectionMethodTabs(
                         viewModel = viewModel,
+                        tvFlow = tvFlow,
+                        hasKnownServers = knownServers.isNotEmpty(),
                         ipAddress = ipAddress,
                         port = port,
                         isTls = isTls,
@@ -309,6 +343,8 @@ private fun LocalNetworkOnboardingCard(
 @Composable
 private fun ConnectionMethodTabs(
     viewModel: SettingsViewModel,
+    tvFlow: TvFocusFlow?,
+    hasKnownServers: Boolean,
     ipAddress: String,
     port: String,
     isTls: Boolean,
@@ -338,6 +374,14 @@ private fun ConnectionMethodTabs(
                 basePath,
             )
         }
+    val discoveredServers by viewModel.discoveredServers.collectAsStateWithLifecycle()
+    val tvLinks = buildConfigLinks(
+        isDirect = selectedTab == 0,
+        hasKnownServers = hasKnownServers,
+        hasDiscoveredServers = discoveredServers.isNotEmpty(),
+        canConnect = if (selectedTab == 0) directConnectEnabled else RemoteId.isValid(webrtcRemoteId),
+        canScanQr = rememberQrScanner() != null,
+    )
     val webrtcSavedUser = webrtcRemoteId.takeIf { it.isNotBlank() }?.let(viewModel::savedUserForWebRTC)
 
     SettingsSection {
@@ -352,11 +396,13 @@ private fun ConnectionMethodTabs(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { viewModel.setPreferredConnectionMethod("direct") },
+                modifier = Modifier.tvFocus(tvFlow, tvLinks, "tabDirect").tvFocusRing(),
                 text = { Text(stringResource(Res.string.settings_connection_direct)) },
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { viewModel.setPreferredConnectionMethod("webrtc") },
+                modifier = Modifier.tvFocus(tvFlow, tvLinks, "tabWebRTC").tvFocusRing(),
                 text = {
                     FlowRow(
                         horizontalArrangement = Arrangement.Center,
@@ -377,14 +423,29 @@ private fun ConnectionMethodTabs(
         when (selectedTab) {
             0 -> {
                 // Direct connection tab
-                val discoveredServers by viewModel.discoveredServers.collectAsStateWithLifecycle()
                 val connectAttemptInFlight by viewModel.connectAttemptInFlight.collectAsStateWithLifecycle()
                 DiscoveredServersList(
                     servers = discoveredServers,
                     enabled = !connectAttemptInFlight,
                     onSelect = { onServerSelected(it.connection) },
                 )
-                DirectConnectionContent(
+                tvFlow?.let { flow ->
+                    DirectConnectionContentTv(
+                        configFlow = flow,
+                        configLinks = tvLinks,
+                        ipAddress = ipAddress,
+                        basePath = basePath,
+                        port = port,
+                        isTls = isTls,
+                        savedUser = directSavedUser,
+                        onIpAddressChange = onIpAddressChange,
+                        onBasePathChange = onBasePathChange,
+                        onPortChange = onPortChange,
+                        onTlsChange = onTlsChange,
+                        onConnect = onDirectConnect,
+                        enabled = directConnectEnabled,
+                    )
+                } ?: DirectConnectionContent(
                     ipAddress = ipAddress,
                     port = port,
                     isTls = isTls,
@@ -403,7 +464,17 @@ private fun ConnectionMethodTabs(
 
             1 -> {
                 // WebRTC connection tab
-                WebRTCConnectionContent(
+                tvFlow?.let { flow ->
+                    WebRTCConnectionContentTv(
+                        configFlow = flow,
+                        configLinks = tvLinks,
+                        remoteId = webrtcRemoteId,
+                        onRemoteIdChange = { viewModel.setWebrtcRemoteId(it.uppercase()) },
+                        onConnect = { viewModel.attemptWebRTCConnection(webrtcRemoteId) },
+                        sessionState = sessionState,
+                        savedUser = webrtcSavedUser,
+                    )
+                } ?: WebRTCConnectionContent(
                     remoteId = webrtcRemoteId,
                     onRemoteIdChange = { viewModel.setWebrtcRemoteId(it.uppercase()) },
                     onConnect = { viewModel.attemptWebRTCConnection(webrtcRemoteId) },
@@ -421,7 +492,11 @@ private fun ConnectionMethodTabs(
         )?.toDisplayString()
             ?: (error as? HomeAssistantAddressException)
                 ?.let { Res.string.settings_error_home_assistant_address.toDisplayString() }
-            ?: error?.message?.toDisplayString()
+            ?: when {
+                error == null -> null
+                tvFlow != null -> friendlyConnectionError(error)
+                else -> error.message?.toDisplayString()
+            }
 
         if (errorMessage != null) {
             Text(
@@ -600,8 +675,7 @@ private fun WebRTCConnectionContent(
     val isConnected = sessionState is SessionState.Connected.WebRTC
     val isConnecting = sessionState is SessionState.Connecting
     var showQrDialog by remember { mutableStateOf(false) }
-    val koinScope = currentKoinScope()
-    val qrScanner = remember(koinScope) { koinScope.getOrNull<QrScanner>() }
+    val qrScanner = rememberQrScanner()
     val focusManager = LocalFocusManager.current
 
     Text(
@@ -715,9 +789,16 @@ private fun WebRTCConnectionContent(
     }
 }
 
+/** Null on a build without a scanner and on a device without a camera, such as a TV. */
+@Composable
+internal fun rememberQrScanner(): QrScanner? {
+    val koinScope = currentKoinScope()
+    return remember(koinScope) { koinScope.getOrNull<QrScanner>() }.takeIf { hasCamera() }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QrScanDialog(
+internal fun QrScanDialog(
     scanner: QrScanner,
     onDismiss: () -> Unit,
     onScanned: (String) -> Unit,
@@ -787,4 +868,7 @@ private fun ConnectingSection(
     }
 }
 
-private const val WEB_RTC_URL_PREFIX = "https://app.music-assistant.io/?remote_id="
+private const val CONFIG_FOCUS_RETRIES = 5
+private const val CONFIG_FOCUS_RETRY_DELAY = 250L
+
+internal const val WEB_RTC_URL_PREFIX = "https://app.music-assistant.io/?remote_id="

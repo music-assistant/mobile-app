@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.compose.common.tvFocusRing
 
 @Composable
 fun SettingsItem(
@@ -38,7 +39,13 @@ fun SettingsItem(
         ),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Box(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .tvFocusRing(shape = RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     icon,

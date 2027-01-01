@@ -63,10 +63,13 @@ import io.music_assistant.client.settings.SendspinPlayerSettings
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.settings.ui.SettingsScreen
 import io.music_assistant.client.settings.ui.SettingsSectionTitle
+import io.music_assistant.client.ui.compose.common.TvTextPreference
 import io.music_assistant.client.ui.compose.common.displayName
 import io.music_assistant.client.ui.compose.common.localizedDescription
 import io.music_assistant.client.ui.compose.settings.LocalOnlyAwayViewModel
 import io.music_assistant.client.ui.compose.settings.SendspinSettingsViewModel
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import io.music_assistant.client.utils.isIpPort
 import io.music_assistant.client.utils.supportsHiResAudio
 import io.music_assistant.client.utils.supportsServerVolume
 import io.music_assistant.sendspin.api.AudioCodec
@@ -329,6 +332,15 @@ private fun DeviceNameSection(
     name: String,
     onNameChange: (String) -> Unit,
 ) {
+    if (isTelevisionDevice()) {
+        TvTextPreference(
+            label = stringResource(Res.string.settings_player_name),
+            value = name,
+            onSave = onNameChange,
+        )
+        return
+    }
+
     val focusManager = LocalFocusManager.current
 
     OutlinedTextField(
@@ -524,6 +536,32 @@ private fun ConnectionFieldsSection(
     connection: SendspinConnectionSettings,
     onConnectionChange: (SendspinConnectionSettings) -> Unit,
 ) {
+    if (isTelevisionDevice()) {
+        Column {
+            TvTextPreference(
+                label = stringResource(Res.string.settings_host),
+                value = connection.host,
+                onSave = { onConnectionChange(connection.copy(host = it)) },
+                enabled = connection.enabled,
+            )
+            TvTextPreference(
+                label = stringResource(Res.string.settings_port),
+                value = connection.port.toString(),
+                onSave = { onConnectionChange(connection.copy(port = it.toPortOrDefault())) },
+                enabled = connection.enabled,
+                keyboardType = KeyboardType.Number,
+                validate = { it.isEmpty() || it.isIpPort() },
+            )
+            TvTextPreference(
+                label = stringResource(Res.string.settings_path),
+                value = connection.path,
+                onSave = { onConnectionChange(connection.copy(path = it)) },
+                enabled = connection.enabled,
+            )
+        }
+        return
+    }
+
     val focusManager = LocalFocusManager.current
 
     var isPortFocused by remember { mutableStateOf(false) }
@@ -718,29 +756,42 @@ private fun BufferSizeSection(
         settings.effectiveSampleRates(),
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.settings_buffer_size),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (isTelevisionDevice()) {
+            TvTextPreference(
+                label = stringResource(Res.string.settings_buffer_size),
+                value = seconds.toString(),
+                displayValue = stringResource(Res.string.settings_buffer_seconds_value, seconds),
+                onSave = { text -> text.toIntOrNull()?.let(onBufferSecondsChange) },
+                keyboardType = KeyboardType.Number,
+                validate = {
+                    it.toIntOrNull() in SettingsRepository.BUFFER_SECONDS_MIN..SettingsRepository.BUFFER_SECONDS_MAX
+                },
             )
-            Text(
-                text = stringResource(Res.string.settings_buffer_seconds_value, seconds),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.settings_buffer_size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(Res.string.settings_buffer_seconds_value, seconds),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            Slider(
+                value = seconds.toFloat(),
+                onValueChange = { onBufferSecondsChange(it.roundToInt()) },
+                valueRange = SettingsRepository.BUFFER_SECONDS_MIN.toFloat()..SettingsRepository.BUFFER_SECONDS_MAX.toFloat(),
+                steps = (SettingsRepository.BUFFER_SECONDS_MAX - SettingsRepository.BUFFER_SECONDS_MIN) /
+                        SettingsRepository.BUFFER_SECONDS_STEP - 1,
             )
         }
-        Slider(
-            value = seconds.toFloat(),
-            onValueChange = { onBufferSecondsChange(it.roundToInt()) },
-            valueRange = SettingsRepository.BUFFER_SECONDS_MIN.toFloat()..SettingsRepository.BUFFER_SECONDS_MAX.toFloat(),
-            steps = (SettingsRepository.BUFFER_SECONDS_MAX - SettingsRepository.BUFFER_SECONDS_MIN) /
-                    SettingsRepository.BUFFER_SECONDS_STEP - 1,
-        )
         Text(
             text = stringResource(Res.string.settings_buffer_size_estimate, estimateBytes.toMegabytes()),
             style = MaterialTheme.typography.labelMedium,

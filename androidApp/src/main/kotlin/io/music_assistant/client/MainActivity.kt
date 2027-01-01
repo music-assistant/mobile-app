@@ -3,6 +3,7 @@ package io.music_assistant.client
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -47,11 +48,7 @@ class MainActivity : ComponentActivity() {
         // triggers a configuration change the activity already handles itself.
         settings.allowLandscapeOnAllDevices.asLiveData()
             .observe(this) { allowLandscape ->
-                requestedOrientation = if (!allowLandscape && isCompactDevice()) {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
+                requestedOrientation = resolveOrientation(resources.configuration, allowLandscape)
             }
 
         // Provide OAuthHandler to AuthenticationManager
@@ -83,9 +80,6 @@ class MainActivity : ComponentActivity() {
             App()
         }
     }
-
-    private fun isCompactDevice() =
-        resources.configuration.smallestScreenWidthDp <= COMPACT_DEVICE_WIDTH
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -156,6 +150,21 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val COMPACT_DEVICE_WIDTH = 600
+        internal const val COMPACT_DEVICE_WIDTH = 600
     }
 }
+
+/**
+ * A TV is always landscape, also when its width in dp is that of a phone. A compact device is locked
+ * to portrait, unless the user opted out. Every other device rotates freely.
+ */
+internal fun resolveOrientation(configuration: Configuration, allowLandscape: Boolean): Int = when {
+    configuration.isTelevision() -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    !allowLandscape && configuration.smallestScreenWidthDp <= MainActivity.COMPACT_DEVICE_WIDTH ->
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+
+    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+}
+
+internal fun Configuration.isTelevision(): Boolean =
+    (uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION

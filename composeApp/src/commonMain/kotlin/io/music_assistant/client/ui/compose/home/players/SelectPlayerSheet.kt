@@ -6,6 +6,7 @@ package io.music_assistant.client.ui.compose.home.players
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -54,11 +56,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +84,7 @@ import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.client.byId
+import io.music_assistant.client.ui.MAX_DIALOG_HEIGHT
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
@@ -77,6 +92,8 @@ import io.music_assistant.client.ui.compose.common.icons.NowPlayingIcon
 import io.music_assistant.client.ui.utils.OverflowMenuButton
 import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.SnapToHeightLayout
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_more
@@ -171,6 +188,7 @@ fun SelectPlayerSheet(
                 )
             } else {
                 PlayerLayout(
+                    sheetOpen = sheetState.currentValue == SheetValue.Expanded,
                     players = players,
                     playerOrder = playerOrder,
                     selectedPlayer = selectedPlayer,
@@ -195,6 +213,7 @@ fun SelectPlayerSheet(
 
 @Composable
 private fun PlayerLayout(
+    sheetOpen: Boolean,
     players: List<PlayerData>,
     playerOrder: List<String>,
     selectedPlayer: PlayerData,
@@ -270,6 +289,7 @@ private fun PlayerLayout(
 
         Box(modifier = Modifier.sheetListPadding().nestedScroll(SheetStaysOnContentScroll)) {
             PlayerSelection(
+                sheetOpen = sheetOpen,
                 contentPadding = sheetListContentPadding(),
                 players = shownPlayers,
                 selectedPlayer = selectedPlayer,
@@ -366,8 +386,12 @@ private fun sheetListContentPadding() = PaddingValues(
         16.dp,
 )
 
+private const val FIRST_ROW_FOCUS_RETRIES = 20
+private const val FIRST_ROW_FOCUS_RETRY_DELAY = 100L
+
 @Composable
 private fun PlayerSelection(
+    sheetOpen: Boolean,
     contentPadding: PaddingValues,
     players: List<PlayerData>,
     selectedPlayer: PlayerData,
@@ -382,6 +406,9 @@ private fun PlayerSelection(
     var internalPlayers by remember { mutableStateOf(players) }
     var dragEndIndex by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
+    // Used once, on dialog entry, to claim D-pad focus for the first player row.
+    val firstRowRequester = remember { FocusRequester() }
+    var listFocused by remember { mutableStateOf(false) }
     val reorderableLazyListState =
         rememberReorderableLazyListState(listState) { from, to ->
             // The local player is pinned first (see MainDataSource.buildPlayerDataList):
@@ -392,6 +419,21 @@ private fun PlayerSelection(
             }
             dragEndIndex = to.index
         }
+
+    val isTv = isTelevisionDevice()
+    val inputModeManager = LocalInputModeManager.current
+    // Android TV: claim D-pad focus for the first row, because the remote has nothing to move between
+    // in the sheet otherwise and can adjust what was focused behind it, such as the volume slider.
+    // Wait until the sheet is open: a focus request during the slide-in never lets the sheet settle.
+    LaunchedEffect(sheetOpen) {
+        if (!isTv || !sheetOpen) return@LaunchedEffect
+        var attempt = 0
+        while (attempt++ < FIRST_ROW_FOCUS_RETRIES && !listFocused) {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            firstRowRequester.requestFocus()
+            delay(FIRST_ROW_FOCUS_RETRY_DELAY)
+        }
+    }
 
     // Upstream emits frequently while a player is playing. Adopting them emits
     // mid-drag wipes the user's reorder and the list jumps. Sync upstream into
@@ -407,10 +449,35 @@ private fun PlayerSelection(
         }
     }
 
+    // D-pad navigation. The dialog is its own window, so a remote's up/down must never leak to
+    // whatever holds OS focus behind it. focusGroup() already contains 2D focus search within the
+    // list; routing the keys through focusManager.moveFocus — the Compose-recommended way to
+    // advance focus programmatically — keeps them inside that group and lets the LazyColumn's own
+    // focus handling scroll the focused row into view at the boundaries. TV-only: phone/iOS have no
+    // D-pad, so this stays out of their focus/key-event path entirely.
+    val focusManager = LocalFocusManager.current
     LazyColumn(
         modifier = Modifier
             .testTag("PlayersList")
-            .selectableGroup(),
+            .onFocusChanged { listFocused = it.hasFocus }
+            .then(if (isTv) Modifier.focusGroup().heightIn(max = MAX_DIALOG_HEIGHT) else Modifier)
+            .selectableGroup()
+            .then(
+                if (isTv) {
+                    Modifier.onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val direction = when (event.key) {
+                            Key.DirectionDown -> FocusDirection.Down
+                            Key.DirectionUp -> FocusDirection.Up
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        focusManager.moveFocus(direction)
+                        true
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -431,6 +498,9 @@ private fun PlayerSelection(
                 Color.Transparent
             }
 
+            // A player that the app cannot act on has a disabled row, which takes no focus.
+            val isFirstRow = item.player.id == internalPlayers.firstOrNull { it.player.isSelectable }?.player?.id
+
             ReorderableItem(
                 state = reorderableLazyListState,
                 key = item.player.id,
@@ -440,6 +510,14 @@ private fun PlayerSelection(
                     modifier = Modifier
                         .height(56.dp)
                         .fillMaxWidth()
+                        .testTag("PlayerRow-${item.player.id}")
+                        .then(
+                            if (isFirstRow) {
+                                Modifier.focusRequester(firstRowRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .clip(shape = plateShape)
                         .background(color = backgroundColor)
                         .border(

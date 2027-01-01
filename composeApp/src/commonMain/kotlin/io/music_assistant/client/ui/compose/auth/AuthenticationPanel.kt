@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.data.model.server.AuthProvider
+import io.music_assistant.client.ui.compose.common.TvFocusFlow
+import io.music_assistant.client.ui.compose.common.TvTextInputGuard
+import io.music_assistant.client.ui.compose.common.rememberTvFocusFlow
+import io.music_assistant.client.ui.compose.common.tvFocus
+import io.music_assistant.client.ui.compose.common.tvFocusRing
+import io.music_assistant.client.ui.compose.common.tvSelectToEdit
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_authenticating
 import musicassistantclient.composeapp.generated.resources.auth_authorize_ha
@@ -72,9 +81,27 @@ fun AuthenticationPanel(
     val loginError = (authState as? AuthState.Error)?.message?.string()
     val (tabs, others) = providers.partition { it.type == "builtin" || it.type == "homeassistant" }
 
+    var selectedTab by remember(key1 = providers) { mutableIntStateOf(0) }
+    var useToken by remember { mutableStateOf(false) }
+
+    val tvFlow = rememberTvFocusFlow().takeIf { isTelevisionDevice() }
+    val tvLinks = buildAuthLinks(tabs.map { it.type }, tabs.getOrNull(selectedTab)?.type, useToken)
+    LaunchedEffect(tvFlow, tabs.isNotEmpty()) {
+        if (tabs.isNotEmpty()) {
+            tvFlow?.let { flow ->
+                flow.focusedTarget = null
+                repeat(AUTH_FOCUS_RETRIES) {
+                    // The user already moved on: leave the focus where it is.
+                    if (flow.focusedTarget !in listOf(null, tabs.first().type)) return@let
+                    flow.requestFocus(tabs.first().type)
+                    delay(AUTH_FOCUS_RETRY_DELAY)
+                }
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         if (tabs.isNotEmpty()) {
-            var selectedTab by remember(key1 = providers) { mutableIntStateOf(0) }
             // Provider tabs
             PrimaryTabRow(
                 selectedTabIndex = selectedTab,
@@ -84,6 +111,7 @@ fun AuthenticationPanel(
                         "builtin" -> Tab(
                             selected = index == selectedTab,
                             onClick = { selectedTab = index },
+                            modifier = Modifier.tvFocus(tvFlow, tvLinks, provider.type).tvFocusRing(),
                             text = {
                                 Text("Music Assistant")
                             },
@@ -92,6 +120,7 @@ fun AuthenticationPanel(
                         "homeassistant" -> Tab(
                             selected = index == selectedTab,
                             onClick = { selectedTab = index },
+                            modifier = Modifier.tvFocus(tvFlow, tvLinks, provider.type).tvFocusRing(),
                             text = {
                                 Text("Home Assistant")
                             },
@@ -107,9 +136,16 @@ fun AuthenticationPanel(
             // Show provider-specific UI
             tabs.getOrNull(selectedTab)?.let { provider ->
                 when (provider.type) {
-                    "builtin" -> BuiltinAuthForm(viewModel, provider)
+                    "builtin" -> BuiltinAuthForm(
+                        viewModel,
+                        provider,
+                        useToken = useToken,
+                        onUseTokenChange = { useToken = it },
+                        authFlow = tvFlow,
+                        authLinks = tvLinks,
+                    )
                     "homeassistant" -> Button(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.tvFocus(tvFlow, tvLinks, "authorize").fillMaxWidth(),
                         onClick = { viewModel.login(provider) },
                         enabled = authState !is AuthState.Loading,
                     ) {
@@ -177,13 +213,51 @@ fun AuthenticationPanel(
     }
 }
 
+private const val AUTH_FOCUS_RETRIES = 5
+private const val AUTH_FOCUS_RETRY_DELAY = 250L
+
+/** Android TV: the D-pad links between the provider tabs and the form of the selected one. */
+private fun buildAuthLinks(
+    tabs: List<String>,
+    selectedTab: String?,
+    useToken: Boolean,
+): Map<String, TvFocusFlow.Links> = buildMap {
+    val firstField = when {
+        selectedTab != "builtin" -> "authorize"
+        useToken -> "token"
+        else -> "username"
+    }
+    tabs.forEachIndexed { index, tab ->
+        put(
+            tab,
+            TvFocusFlow.Links(
+                left = tabs.getOrNull(index - 1),
+                right = tabs.getOrNull(index + 1),
+                down = firstField,
+            ),
+        )
+    }
+    put("authorize", TvFocusFlow.Links(up = selectedTab))
+    put("token", TvFocusFlow.Links(up = selectedTab, down = "useToken"))
+    put("username", TvFocusFlow.Links(up = selectedTab, down = "password"))
+    put("password", TvFocusFlow.Links(up = "username", down = "useToken"))
+    put("useToken", TvFocusFlow.Links(up = if (useToken) "token" else "password"))
+    put("login", TvFocusFlow.Links(up = "useToken"))
+}
+
 /** The Music Assistant provider signs in with a username and a password, or with a long-lived token. */
 @Composable
-private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthProvider) {
+private fun BuiltinAuthForm(
+    viewModel: AuthenticationViewModel,
+    provider: AuthProvider,
+    useToken: Boolean,
+    onUseTokenChange: (Boolean) -> Unit,
+    authFlow: TvFocusFlow?,
+    authLinks: Map<String, TvFocusFlow.Links>,
+) {
     val username by viewModel.username.collectAsStateWithLifecycle()
     val password by viewModel.password.collectAsStateWithLifecycle()
     val token by viewModel.token.collectAsStateWithLifecycle()
-    var useToken by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val canLogin = if (useToken) token.isNotBlank() else username.isNotEmpty() && password.isNotEmpty()
     val login = {
@@ -195,67 +269,93 @@ private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthPr
             login()
         }
     }
+    val tv = isTelevisionDevice()
+    // TV only: the input method stays closed while the D-pad traverses the fields and opens on an
+    // explicit CENTER/ENTER press (see TvTextInput.kt). On phones the guard is skipped entirely and
+    // tapping a field opens the keyboard as usual.
+    val usernameEditing = remember { mutableStateOf(false) }
+    val passwordEditing = remember { mutableStateOf(false) }
+    val tokenEditing = remember { mutableStateOf(false) }
 
-    Column {
-        if (useToken) {
-            SecretTextField(
-                value = token,
-                onValueChange = { viewModel.token.value = it },
-                label = stringResource(Res.string.auth_token),
-                showDescription = stringResource(Res.string.auth_show_token),
-                hideDescription = stringResource(Res.string.auth_hide_token),
-                onDone = onDone,
-            )
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.auth_token_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            )
-        } else {
-            TextField(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                value = username,
-                onValueChange = { viewModel.username.value = it },
-                label = { Text(stringResource(Res.string.auth_username)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                ),
-                colors = TextFieldDefaults.colors(
-                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
-            SecretTextField(
-                value = password,
-                onValueChange = { viewModel.password.value = it },
-                label = stringResource(Res.string.auth_password),
-                showDescription = stringResource(Res.string.auth_show_password),
-                hideDescription = stringResource(Res.string.auth_hide_password),
-                onDone = onDone,
-            )
-        }
+    TvTextInputGuard(
+        enabled = tv,
+        editing = usernameEditing.value || passwordEditing.value || tokenEditing.value,
+    ) {
+        Column {
+            if (useToken) {
+                SecretTextField(
+                    modifier = Modifier
+                        .tvFocus(authFlow, authLinks, "token", textField = true)
+                        .tvSelectToEdit(tokenEditing),
+                    value = token,
+                    onValueChange = { viewModel.token.value = it },
+                    label = stringResource(Res.string.auth_token),
+                    showDescription = stringResource(Res.string.auth_show_token),
+                    hideDescription = stringResource(Res.string.auth_hide_token),
+                    onDone = onDone,
+                )
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(Res.string.auth_token_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                )
+            } else {
+                TextField(
+                    modifier = Modifier
+                        .tvFocus(authFlow, authLinks, "username", textField = true)
+                        .tvSelectToEdit(usernameEditing)
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    value = username,
+                    onValueChange = { viewModel.username.value = it },
+                    label = { Text(stringResource(Res.string.auth_username)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                    ),
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    ),
+                )
+                SecretTextField(
+                    modifier = Modifier
+                        .tvFocus(authFlow, authLinks, "password", textField = true)
+                        .tvSelectToEdit(passwordEditing),
+                    value = password,
+                    onValueChange = { viewModel.password.value = it },
+                    label = stringResource(Res.string.auth_password),
+                    showDescription = stringResource(Res.string.auth_show_password),
+                    hideDescription = stringResource(Res.string.auth_hide_password),
+                    onDone = onDone,
+                )
+            }
 
-        TextButton(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { useToken = !useToken },
-            contentPadding = PaddingValues(0.dp),
-        ) {
-            Text(
-                stringResource(
-                    if (useToken) Res.string.auth_use_password else Res.string.auth_use_token,
-                ),
-            )
-        }
+            TextButton(
+                modifier = Modifier
+                    .tvFocus(authFlow, authLinks, "useToken")
+                    .fillMaxWidth(),
+                onClick = { onUseTokenChange(!useToken) },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (useToken) Res.string.auth_use_password else Res.string.auth_use_token,
+                    ),
+                )
+            }
 
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = login,
-            enabled = canLogin,
-        ) {
-            Text(stringResource(Res.string.auth_login))
+            Button(
+                modifier = Modifier
+                    .tvFocus(authFlow, authLinks, "login")
+                    .fillMaxWidth(),
+                onClick = login,
+                enabled = canLogin,
+            ) {
+                Text(stringResource(Res.string.auth_login))
+            }
         }
     }
 }
@@ -269,11 +369,12 @@ private fun SecretTextField(
     showDescription: String,
     hideDescription: String,
     onDone: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isVisible by remember { mutableStateOf(false) }
 
     TextField(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        modifier = modifier.fillMaxWidth().padding(bottom = 16.dp),
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },

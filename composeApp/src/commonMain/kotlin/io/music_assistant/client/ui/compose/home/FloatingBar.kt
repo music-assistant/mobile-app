@@ -29,8 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +46,12 @@ import androidx.compose.ui.unit.dp
 fun FloatingBar(
     expanded: Boolean = false,
     onExpand: (Boolean) -> Unit = {},
+    // Android TV: the bar's own content (player-select button, play/pause, etc.) has several
+    // individually-focusable leaf nodes, so a plain FocusProperties.up declared on one of them
+    // wouldn't cover D-pad UP from whichever one currently holds focus. Intercepting the key here,
+    // on the bar's own container, catches UP regardless of which inner control is focused — the
+    // same pattern SelectPlayerSheet uses for its own D-pad containment.
+    upFocusRequester: FocusRequester? = null,
     content: @Composable (expanded: Boolean, contentPadding: PaddingValues) -> Unit,
 ) {
     val clip by animateDpAsState(if (expanded) 0.dp else 16.dp)
@@ -49,6 +61,19 @@ fun FloatingBar(
     Surface(
         modifier = Modifier
             .testTag(FloatingBarSemantics.TAG)
+            .then(
+                if (upFocusRequester != null) {
+                    Modifier.onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
+                            upFocusRequester.requestFocus()
+                        } else {
+                            false
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             // Collapsed, the bar sits above the system navigation bar, and the content scrolls behind
             // it. A layout that pads the content for the bar already consumes the inset. Expanded,
             // the bar keeps its background under the system bar and insets its content below.

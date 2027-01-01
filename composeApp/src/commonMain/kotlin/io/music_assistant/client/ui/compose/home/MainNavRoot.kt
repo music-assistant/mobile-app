@@ -36,6 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -126,6 +129,7 @@ import io.music_assistant.client.ui.compose.search.SearchViewModel
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.ui.utils.isTelevisionDevice
 import io.music_assistant.client.ui.utils.rememberToastState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
@@ -163,6 +167,18 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+
+// Android TV: a fresh Nav.Main root (cold start, or returning from Settings via the back arrow)
+// doesn't reliably get an initial focus grant once the window already holds focus, leaving the
+// remote dead until a D-pad press. On a cold start the app window can sit unfocused for several
+// seconds (auto-login splash / first-frame cold start), and every requestFocus in that window is
+// a no-op, so retry until the active nav item actually reports focus. While the view is in touch
+// mode (cold start, or after a mouse/touch click) requestFocus is also a no-op, so the loop asks
+// the input mode manager to leave touch mode first. The loop exits on the first success, so once
+// the user can actually interact the requests stop immediately (mirrors the SettingsScreen /
+// PlayersPager cold-start handling).
+private const val HOME_FOCUS_RETRIES = 40
+private const val HOME_FOCUS_RETRY_DELAY = 250L
 
 @Composable
 fun MainNavigationRoot(
@@ -225,6 +241,60 @@ fun MainNavigationRoot(
 
     val onExpandPlayer = remember { { expanded: Boolean -> playerExpanded = expanded } }
 
+    // Queue panel visibility inside the expanded player. Hoisted from PlayersPager so the
+    // "players" deep link (notification / TV now-playing card) can land directly on the
+    // queue with the transport controls visible instead of the collapsed-controls view.
+    var isQueueExpanded by remember { mutableStateOf(false) }
+
+    // TV: this is the D-pad's entry point into the collapsed player — PlayersPager hands it to
+    // whichever of the current page's own controls renders first (group, power, transport row, or
+    // the player chip), so focus lands on a real, visibly-indicated button rather than the bar's
+    // outer (non-indicated) container. Expanding tears down that control and the expanded layout
+    // grants no focus (remote goes dead), so restore focus on it when collapsing back.
+    val isTv = isTelevisionDevice()
+    val floatingBarFocusRequester = remember { FocusRequester() }
+    var wasPlayerExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(playerExpanded) {
+        if (isTv && !playerExpanded && wasPlayerExpanded) {
+            floatingBarFocusRequester.requestFocus()
+        }
+        wasPlayerExpanded = playerExpanded
+    }
+
+    // TV: land initial focus on the active nav item whenever this root becomes the visible
+    // destination. A fresh Nav.Main (cold start, or returning from Settings via the back arrow)
+    // doesn't reliably get a focus grant once the window already holds focus, leaving the remote
+    // dead until a D-pad press. The Nav.Main entry is torn down and recreated on return from
+    // Settings, so keying the landing on the entry lifecycle (RESUMED = Main is on top again)
+    // re-runs it on every return. The expanded player requests its own focus when shown
+    // (PlayersPager).
+    //
+    // Compose's FocusRequester.requestFocus() is a no-op while the Android view is in touch mode
+    // (a cold start or a mouse/touch click leaves it there): with nothing currently focused the
+    // focus transaction first asks the owner view for focus, and View.requestFocus() declines
+    // while in touch mode, so the request returns false every attempt. requestInputMode(Keyboard)
+    // exits touch mode (requestFocusFromTouch() on Android) so the follow-up request can land.
+    //
+    // selectedNavItemFocusRequester is attached to the selected sidebar item by
+    // AdaptiveNavigationBarLayout's selectedItemFocusRequester param (nav module), which also
+    // reports focus changes back through onSelectedItemFocusChanged below.
+    val navEntryLifecycleOwner = LocalLifecycleOwner.current
+    val inputModeManager = LocalInputModeManager.current
+    val selectedNavItemFocusRequester = remember { FocusRequester() }
+    val selectedNavItemFocused = remember { mutableStateOf(false) }
+    LaunchedEffect(navEntryLifecycleOwner) {
+        navEntryLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!isTv) return@repeatOnLifecycle
+            selectedNavItemFocused.value = false
+            var attempts = 0
+            while (attempts++ < HOME_FOCUS_RETRIES && !playerExpanded && !selectedNavItemFocused.value) {
+                inputModeManager.requestInputMode(InputMode.Keyboard)
+                selectedNavItemFocusRequester.requestFocus()
+                delay(HOME_FOCUS_RETRY_DELAY)
+            }
+        }
+    }
+
     val backStacks = listOf(
         rememberMainNavBackStack(MainNav.Landing),
         rememberMainNavBackStack(MainNav.Search),
@@ -279,8 +349,10 @@ fun MainNavigationRoot(
             is DeepLinkDestination.Players -> {
                 // Expand the now-playing layout over the current tab (the
                 // FloatingBar is global, so no tab switch needed). The pager
-                // renders its own empty state if no player is present.
+                // renders its own empty state if no player is present. On Android TV, open the queue
+                // too: this path is also the return to a playing app from the now-playing card.
                 playerExpanded = true
+                if (isTv) isQueueExpanded = true
             }
 
             // Plays without expanding: the link is often fired from automation, not by a viewer.
@@ -522,6 +594,9 @@ fun MainNavigationRoot(
             menuLabel = stringResource(Res.string.nav_menu),
             moreLabel = stringResource(Res.string.cd_more),
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
+            bottomFocusRequester = floatingBarFocusRequester.takeIf { isTv },
+            selectedItemFocusRequester = selectedNavItemFocusRequester,
+            onSelectedItemFocusChanged = { selectedNavItemFocused.value = it },
             content = { scaffoldContentPadding, drawerOpen ->
                 FloatingBarLayout(
                     // The bar layout pads past the system navigation bar, so the floating bar adds no inset there.
@@ -539,6 +614,7 @@ fun MainNavigationRoot(
                             FloatingBar(
                                 expanded = playerExpanded,
                                 onExpand = onExpandPlayer,
+                                upFocusRequester = selectedNavItemFocusRequester.takeIf { isTv },
                                 content = { expanded, contentPadding ->
                                     PlayersPager(
                                         playerPagerState = playerPagerState,
@@ -552,6 +628,8 @@ fun MainNavigationRoot(
                                         onClose = { playerExpanded = false },
                                         contentPadding = contentPadding,
                                         toastState = toastState,
+                                        isQueueExpanded = isQueueExpanded,
+                                        onExpandQueue = { isQueueExpanded = it },
                                         navigateToItem = { item ->
                                             multiBackStack.add(
                                                 MainNav.ItemDetails(
@@ -563,6 +641,7 @@ fun MainNavigationRoot(
                                         },
                                         onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
                                         onGroupPlayer = { playerSheet = PlayerSheetStart.Group(it) },
+                                        entryFocusRequester = floatingBarFocusRequester,
                                         onOpenRoomCorrection = { playerId, playerName ->
                                             goToRoomCorrection(RoomCorrectionDestination.Player(playerId, playerName))
                                         },
@@ -588,6 +667,7 @@ fun MainNavigationRoot(
                         searchAutoFocus,
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
+                        floatingBarFocusRequester = floatingBarFocusRequester.takeIf { isTv },
                     )
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
                     CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
@@ -727,6 +807,7 @@ private fun mainNavEntryProvider(
     searchAutoFocus: MutableState<Boolean>,
     goToSettings: () -> Unit,
     onEditingRowsChanged: (Boolean) -> Unit,
+    floatingBarFocusRequester: FocusRequester? = null,
 ): (NavKey) -> NavEntry<NavKey> {
     // Hoisted here (outlives the per-NavEntry SearchViewModel) to carry an empty-quick-search
     // escalation from the library tab to the Search tab. Set by ItemList, consumed by SearchScreen.
@@ -768,6 +849,7 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 state = screenState,
                 onOpenSettings = goToSettings,
+                floatingBarFocusRequester = floatingBarFocusRequester,
             )
         }
 

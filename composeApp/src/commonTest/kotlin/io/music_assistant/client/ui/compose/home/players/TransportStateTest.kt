@@ -24,6 +24,28 @@ class TransportStateTest {
 
     private fun PlayerData.transport() = transportState(chapterProgressEnabled = false)
 
+    private val allControls =
+        playerControlsSequence(showAdditionalButtons = true, showSkip = true, showSkipBack = true)
+
+    private fun PlayerData.focusable() = focusableControls(allControls, chapterProgressEnabled = false)
+
+    @Test
+    fun `an empty queue has no control for the focus`() {
+        assertEquals(emptyList(), PlayerDataFixtures.playerData().focusable())
+    }
+
+    @Test
+    fun `a source without skip leaves only the main button for the focus`() {
+        assertEquals(listOf("play"), onSource(PlayerSource(id = URI, canPlayPause = true)).focusable())
+    }
+
+    @Test
+    fun `a source that skips adds the skip buttons for the focus`() {
+        val source = PlayerSource(id = URI, canPlayPause = true, canNextPrevious = true)
+
+        assertEquals(listOf("prev", "play", "next"), onSource(source).focusable())
+    }
+
     @Test
     fun `a source that can pause keeps Pause`() {
         val main = onSource(PlayerSource(id = URI, canPlayPause = true)).mainTransport()

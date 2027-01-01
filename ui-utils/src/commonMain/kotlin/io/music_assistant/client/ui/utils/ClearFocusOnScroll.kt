@@ -17,8 +17,17 @@ import androidx.compose.ui.platform.LocalFocusManager
  * Only a scroll made while a pointer is pressed counts. Compose dispatches semantics scrolls and
  * bring-into-view animations as [NestedScrollSource.UserInput] too; clearing focus on those lets
  * the platform re-focus the first focusable child, whose bring-into-view scrolls again, endlessly.
+ *
+ * Android TV hits the same endless-reclear loop from a different direction: D-pad-driven focus
+ * changes can themselves trigger a "bring newly-focused item into view" scroll dispatched through
+ * this same nested-scroll connection, and since nothing there is a pointer press, the isPressed
+ * guard above doesn't catch it -- verified live via CategoryRow's first search result never
+ * staying focused (isFocused flipped true then false ~20ms later, in an infinite loop, only
+ * stopping once this modifier was removed from the list it was scrolling into view within). TV
+ * has no touch gesture for this to guard in the first place, so the function no-ops there instead.
  */
 fun Modifier.clearFocusOnScroll(): Modifier = composed {
+    if (isTelevisionDevice()) return@composed this
     val focusManager = LocalFocusManager.current
     val pointer = remember { PointerPressState() }
     val connection = remember(focusManager) {

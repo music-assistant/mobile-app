@@ -819,6 +819,13 @@ actual class PlatformFeature {
   colors. The settings picker (`AccentColorSection`) shows one
   swatch for each accent that `accentColorScheme` can give on the platform. CarPlay tints its browse icons with
   `accentPrimary` through `KmpHelper.carPlayAccent`, read on each connect.
+- **Android TV**: `isTelevisionDevice()` (`ui-utils`) gates the TV layouts and every focus request.
+  Focus rings and links stay on a phone, where they show with a hardware keyboard only.
+  `TvFocusFlow` (`ui/compose/common/`) holds the explicit D-pad links of a screen, because the geometric focus
+  search is not reliable on a TV. A disabled button or an absent node takes no focus, so a link to it is dead:
+  build the links from the enabled controls (`focusableControls`). A text field keeps the D-pad, so a settings form
+  uses `TvPreferenceRow` or `TvTextPreference`, which open `TvTextEditorDialog`. `ConnectScreenTv.kt` holds the TV
+  form of the connect screen. `WatchNextManager` (`androidApp`) puts the playing item in the Watch Next row.
 - **Sidebar sections**: the sidebar has three sections: Explore (Discover, Search, Browse), Library and System.
   `LibraryCategoriesViewModel` stores one config for all categories, which includes Browse. Browse can be hidden
   but it does not move, like in the web frontend. In edit mode, a `Section` with `reorderable` gets drag handles,

@@ -70,6 +70,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -115,6 +117,7 @@ import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.PlayerColors
+import io.music_assistant.client.ui.compose.common.TvFocusFlow
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.common.bufferIndicatorMenuOption
@@ -129,6 +132,8 @@ import io.music_assistant.client.ui.compose.common.items.shareLinkMenuOption
 import io.music_assistant.client.ui.compose.common.rememberAnimatedPlayerColors
 import io.music_assistant.client.ui.compose.common.rememberDynamicColorsEnabled
 import io.music_assistant.client.ui.compose.common.rememberExtractedColorsSource
+import io.music_assistant.client.ui.compose.common.rememberTvFocusFlow
+import io.music_assistant.client.ui.compose.common.tvFocus
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.common.waveformMenuOption
 import io.music_assistant.client.ui.compose.home.CollapsibleQueue
@@ -155,8 +160,10 @@ import io.music_assistant.client.ui.utils.OverflowMenuEntry
 import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.ToastState
 import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.ui.utils.isTelevisionDevice
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.sendspin.api.PlayerState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
@@ -234,9 +241,14 @@ fun PlayersPager(
     contentPadding: PaddingValues,
     toastState: ToastState,
     navigateToItem: (AppMediaItem) -> Unit,
+    isQueueExpanded: Boolean,
+    onExpandQueue: (Boolean) -> Unit,
     onSelectPlayer: () -> Unit,
     onGroupPlayer: (String) -> Unit,
     onOpenRoomCorrection: (playerId: String, playerName: String) -> Unit,
+    // Android TV: an external caller (e.g. "DOWN from the sidebar reaches the player") attaches its
+    // own requester here; the current page hands it to its own first real control.
+    entryFocusRequester: FocusRequester? = null,
 ) {
     LaunchedEffect(actionsViewModel, toastState) {
         actionsViewModel.toasts.collect { toastState.showToast(it) }
@@ -285,7 +297,6 @@ fun PlayersPager(
                     action,
                 )
             }
-        var isQueueExpanded by remember { mutableStateOf(false) }
         // Lyrics go beside the player only where the layout has pages; otherwise in a sheet.
         val lyricsOnPage = pageSplitOrNull(lyricsOpen = true) != null
         // Extract playerData list to ensure proper recomposition
@@ -612,6 +623,7 @@ fun PlayersPager(
                                 playerAction = playerAction1,
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 livePositionFlow = livePositionFlow,
+                                entryFocusRequester = entryFocusRequester.takeIf { isCurrentPage },
                                 playsDeviceAudio = deviceAudio.target?.playerId == playerId,
                             )
                         } else {
@@ -660,7 +672,7 @@ fun PlayersPager(
                                 isWideScreen = isWideScreen,
                                 sendspinState = state.sendspinState,
                                 isQueueExpanded = isQueueExpanded,
-                                onExpandQueue = { isQueueExpanded = it },
+                                onExpandQueue = onExpandQueue,
                                 contentPadding = contentPadding,
                                 isCurrentPage = isCurrentPage,
                                 navigateToItem = navigateToItem,
@@ -841,6 +853,66 @@ private fun ExpandedPlayerPage(
     val dismissThresholdPx = with(LocalDensity.current) { 120.dp.toPx() }
     // Minimum gesture speed (px/s) to count as a fling rather than a slow drag.
     val minFlingVelocityPx = with(LocalDensity.current) { 1000.dp.toPx() }
+    // TV: expanding the FloatingBar replaces the collapsed (focused) Surface with this layout,
+    // which grants no focus on its own — the remote would go dead. Land initial focus on the
+    // main play/pause control so transport is immediately reachable, re-requesting whenever this
+    // player becomes the current pager page.
+    val playerTvFocusFlow = rememberTvFocusFlow()
+    // With the queue open the full control cluster (FullPlayerItem) is hidden and replaced by
+    // CompactPlayerItem, whose transport row renders against its own flow so the "play" target
+    // always exists in the current layout. Without this the initial focus request no-ops and the
+    // remote goes dead.
+    val compactTvFocusFlow = rememberTvFocusFlow()
+    // The switcher header (collapse / player pill / group icon / overflow) sits above both the
+    // full control cluster (queue collapsed) and the compact row (queue expanded), so its D-pad
+    // chain must live in whichever flow owns the visible transport below it. DOWN lands on the
+    // seek slider in the full layout and on the play/pause button in the compact layout; UP from
+    // the transport (slider -> pill, or compact play -> pill) returns to the switcher.
+    val headerTvFocusFlow = if (isQueueExpanded) compactTvFocusFlow else playerTvFocusFlow
+    val sliderFocusable = player.hasSeekableTimeline
+    val headerGroupShown = onGroup != null && player.offersGrouping
+    // The main control below the header. The compact row names its power button "powerOn". Null while
+    // play is disabled, so DOWN falls back to the geometric search instead of a dead link.
+    val mainTarget = when {
+        player.player.isPoweredOff -> if (isQueueExpanded) "powerOn" else "play"
+        player.mainTransport().enabled -> "play"
+        else -> null
+    }
+    val headerFocusLinks = remember(isQueueExpanded, sliderFocusable, headerGroupShown, mainTarget) {
+        val downTarget = if (isQueueExpanded || !sliderFocusable) mainTarget else "slider"
+        mapOf(
+            // left/right self-links on the two ends: this header sits inside a HorizontalPager
+            // page, so an unset edge would fall back to geometric search and can land on the
+            // next/previous player's page instead of staying put.
+            "collapse" to TvFocusFlow.Links(left = "collapse", right = "playerSelect", down = downTarget),
+            "playerSelect" to TvFocusFlow.Links(
+                left = "collapse",
+                right = if (headerGroupShown) "group" else "more",
+                down = downTarget,
+            ),
+            "group" to TvFocusFlow.Links(left = "playerSelect", right = "more", down = downTarget),
+            "more" to TvFocusFlow.Links(left = if (headerGroupShown) "group" else "playerSelect", right = "more", down = downTarget),
+        )
+    }
+    val isTv = isTelevisionDevice()
+    val currentMainTarget by rememberUpdatedState(mainTarget)
+    LaunchedEffect(isCurrentPage, isQueueExpanded) {
+        if (isTv && isCurrentPage) {
+            val flow = if (isQueueExpanded) compactTvFocusFlow else playerTvFocusFlow
+            // The visible control cluster swaps with the queue toggle, so the previous layout's
+            // "play" node is gone. On a cold start the window may also not hold focus when this
+            // first runs, and a single requestFocus can no-op and leave the remote dead. Retry
+            // until focus actually lands on the play/pause control.
+            flow.focusedTarget = null
+            var attempts = 0
+            while (attempts++ < 30 && flow.focusedTarget == null) {
+                flow.requestFocus(currentMainTarget ?: "play")
+                delay(100)
+            }
+            // Nothing to play leaves the button disabled, so land on the header instead.
+            if (flow.focusedTarget == null) flow.requestFocus("collapse")
+        }
+    }
     // Stable handlers, because they key the gesture detectors below.
     val closeQueue = remember(onExpandQueue) { { onExpandQueue(false) } }
     val openQueue: (() -> Unit)? = remember(onExpandQueue, showSideQueue) {
@@ -914,7 +986,10 @@ private fun ExpandedPlayerPage(
             CenteredThreeSlotRow(
                 modifier = Modifier.fillMaxWidth(),
                 start = {
-                    IconButton(onClick = onClose) {
+                    IconButton(
+                        modifier = Modifier.tvFocus(headerTvFocusFlow, headerFocusLinks, "collapse"),
+                        onClick = onClose,
+                    ) {
                         Icon(
                             Icons.Default.ExpandMore,
                             "Collapse",
@@ -929,6 +1004,8 @@ private fun ExpandedPlayerPage(
                         sendSpinState = sendspinState,
                         onSelectPlayer = onSelectPlayer,
                         onGroup = onGroup,
+                        tvFocusFlow = headerTvFocusFlow,
+                        tvFocusLinks = headerFocusLinks,
                     )
                 },
                 end = {
@@ -954,6 +1031,8 @@ private fun ExpandedPlayerPage(
                         showWaveformToggle = waveformToggleAvailable,
                         queueDjMenu = queueDjMenu,
                         onQueueDjSelected = onQueueDjSelected,
+                        tvFocusFlow = headerTvFocusFlow,
+                        tvFocusLinks = headerFocusLinks,
                     )
                 },
             )
@@ -999,6 +1078,7 @@ private fun ExpandedPlayerPage(
                         onSelectPlayer = if (isWideScreen && !isQueueExpanded) onSelectPlayer else null,
                         showAdditionalControls = isWideScreen,
                         sendSpinState = sendspinState,
+                        tvFocusFlow = compactTvFocusFlow,
                         chapterProgressEnabled = chapterProgressEnabled,
                         livePositionFlow = livePositionFlow,
                     )
@@ -1050,6 +1130,7 @@ private fun ExpandedPlayerPage(
                                 onPlaybackSpeedClick = onPlaybackSpeedClick,
                                 onAmbientSoundClick = onAmbientSoundButton,
                                 livePositionFlow = livePositionFlow,
+                                tvFocusFlow = playerTvFocusFlow,
                                 bufferedAheadSecFlow = bufferedAheadSecFlow,
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 onChapterProgressChange = onChapterProgressChange,
@@ -1069,6 +1150,10 @@ private fun ExpandedPlayerPage(
                             var currentVolume by remember(player.player.currentVolume) {
                                 mutableStateOf(player.player.currentVolume)
                             }
+                            // Android TV: enlarge the thumb while the slider holds D-pad focus so
+                            // adjusting volume is visibly armed (Material3 shows no focus change on a
+                            // slider, so a focused slider reads as inert).
+                            var volumeSliderFocused by remember { mutableStateOf(false) }
                             val controlTint = colors.controlTint
                             val volumeSliderColors = SliderDefaults.colors().copy(
                                 thumbColor = controlTint,
@@ -1137,7 +1222,11 @@ private fun ExpandedPlayerPage(
                                     },
                                 ) {
                                     Slider(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .onFocusChanged { state ->
+                                                volumeSliderFocused = state.isFocused
+                                            },
                                         value = currentVolume,
                                         valueRange = 0f..100f,
                                         onValueChange = {
@@ -1156,7 +1245,11 @@ private fun ExpandedPlayerPage(
                                         thumb = {
                                             SliderDefaults.Thumb(
                                                 interactionSource = remember { MutableInteractionSource() },
-                                                thumbSize = DpSize(16.dp, 16.dp),
+                                                thumbSize = if (volumeSliderFocused) {
+                                                    DpSize(26.dp, 26.dp)
+                                                } else {
+                                                    DpSize(16.dp, 16.dp)
+                                                },
                                                 colors = volumeSliderColors,
                                             )
                                         },
@@ -1266,6 +1359,8 @@ private fun PlayerOverflowMenu(
     showWaveformToggle: Boolean = false,
     queueDjMenu: QueueDjMenu? = null,
     onQueueDjSelected: (queueId: String, hostId: String?) -> Unit = { _, _ -> },
+    tvFocusFlow: TvFocusFlow? = null,
+    tvFocusLinks: Map<String, TvFocusFlow.Links> = emptyMap(),
 ) {
     var transferMenuExpanded by remember { mutableStateOf(false) }
     var sourceMenuExpanded by remember { mutableStateOf(false) }
@@ -1506,7 +1601,10 @@ private fun PlayerOverflowMenu(
             modifier = Modifier,
             options = menuOptions,
         ) { onClick ->
-            IconButton(onClick = onClick) {
+            IconButton(
+                modifier = Modifier.tvFocus(tvFocusFlow, tvFocusLinks, "more"),
+                onClick = onClick,
+            ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.cd_more),
@@ -1532,8 +1630,14 @@ private fun CollapsedPlayerPage(
     chapterProgressEnabled: Boolean = true,
     livePositionFlow: Flow<Double>? = null,
     playsDeviceAudio: Boolean = false,
+    entryFocusRequester: FocusRequester? = null,
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
+    // Android TV: without a flow, every button in this row falls back to Compose's geometric
+    // focus search, which can land on the next/previous HorizontalPager page instead of a
+    // sibling in this row — the collapsed bar is the default-focused surface on Home, so this is
+    // the most exposed case of that leak (see CompactPlayerItem's own focus-link comment).
+    val tvFocusFlow = rememberTvFocusFlow()
     CompactPlayerItem(
         modifier = Modifier.padding(top = if (belowPagerIndicator) 8.dp else 16.dp, bottom = 16.dp),
         item = player,
@@ -1543,11 +1647,13 @@ private fun CollapsedPlayerPage(
         // The vertical bar already carries the player selection.
         onSelectPlayer = if (isWideScreen && verticalBarArea == null) onSelectPlayer else null,
         sendSpinState = sendspinState,
+        tvFocusFlow = tvFocusFlow,
         chapterProgressEnabled = chapterProgressEnabled,
         livePositionFlow = livePositionFlow,
         transportOnBar = verticalBarArea != null,
         // The wide row has grouping in its player chip; the vertical bar keeps Play and Next.
         onGroup = onGroup.takeIf { verticalBarArea == null },
+        entryFocusRequester = entryFocusRequester,
     )
 }
 
