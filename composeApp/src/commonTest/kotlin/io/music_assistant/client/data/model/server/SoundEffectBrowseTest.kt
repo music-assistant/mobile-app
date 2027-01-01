@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import io.music_assistant.client.data.factory.MediaItemFactory
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.items.SoundEffect
 import io.music_assistant.client.data.model.client.items.canBeFavorited
@@ -65,11 +64,10 @@ class SoundEffectBrowseTest {
     }
 
     @Test
-    fun `browse sound menu offers queue actions without library or customization actions`() {
+    fun `browse sound menu offers queue actions without library actions`() {
         val item = browseItem("rain_mood", "rain", "Rain", 0)
         val actions = resolveLongClickActions(
             item = item,
-            clickContext = ClickContext.BROWSE,
             canEditLibrary = true,
             dislikeSupported = true,
             librarySupported = true,
@@ -77,8 +75,6 @@ class SoundEffectBrowseTest {
             canRemoveFromPlaylist = false,
             progressSupported = false,
             playMediaSupport = PlayMediaSupport.ALL,
-            defaultAction = ItemAction.Play(QueueOption.REPLACE),
-            customizationAllowed = true,
         )
         assertEquals(
             listOf(

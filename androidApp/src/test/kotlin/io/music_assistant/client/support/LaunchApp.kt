@@ -1,5 +1,6 @@
 package io.music_assistant.client.support
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import io.music_assistant.client.support.pages.ConnectPage
 import io.music_assistant.client.support.pages.HomePage
@@ -11,9 +12,10 @@ import io.music_assistant.client.ui.utils.DeviceChrome
 fun launchApp(
     composeTestRule: ComposeContentTestRule,
     deviceChrome: () -> DeviceChrome = { DeviceChrome.None },
+    wrapContent: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
 ): ConnectPage {
     composeTestRule.setContent {
-        App(deviceChrome = deviceChrome())
+        wrapContent { App(deviceChrome = deviceChrome()) }
     }
 
     return ConnectPage(composeTestRule).assertOnPage()
@@ -22,9 +24,10 @@ fun launchApp(
 fun launchLoggedInApp(
     composeTestRule: ComposeContentTestRule,
     fakeServiceClient: FakeServiceClient,
+    wrapContent: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
     deviceChrome: () -> DeviceChrome = { DeviceChrome.None },
 ): HomePage {
-    return launchApp(composeTestRule, deviceChrome)
+    return launchApp(composeTestRule, deviceChrome, wrapContent)
         .connect()
         .login(fakeServiceClient.username, fakeServiceClient.password)
 }

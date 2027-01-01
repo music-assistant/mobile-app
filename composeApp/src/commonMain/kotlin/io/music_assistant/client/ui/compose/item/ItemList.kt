@@ -1,13 +1,16 @@
 package io.music_assistant.client.ui.compose.item
 
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.data.model.client.AlbumType
 import io.music_assistant.client.data.model.client.ArtistReleases
 import io.music_assistant.client.data.model.client.ArtistType
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SubItemContext
+import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.ui.compose.item.artist.newestFirstByAlbumYear
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -49,6 +52,17 @@ sealed interface ItemList {
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_TOP_TRACKS
     }
 
+    /**
+     * The artist's own track list, as the server lists it. Unlike [ArtistLibraryTopTracks] this is
+     * available for providers that implement no "top tracks" listing (e.g. a local files library).
+     */
+    @Serializable
+    data class ArtistTracks(val artistId: String) : ItemList {
+        override val mediaType: MediaType = MediaType.TRACK
+        override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
+        override val sortContext: SubItemContext get() = SubItemContext.ARTIST_TRACKS
+    }
+
     /** The library [releases] of a library artist. */
     @Serializable
     data class ArtistLibrary(
@@ -68,9 +82,9 @@ sealed interface ItemList {
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_APPEARS_ON
     }
 
-    /** The MusicBrainz discography of a library artist (server 2.11). */
+    /** The MusicBrainz discography of a library artist (server 2.11), of the [types] only; all when empty. */
     @Serializable
-    data class ArtistDiscography(val artistId: String) : ItemList {
+    data class ArtistDiscography(val artistId: String, val types: List<AlbumType> = emptyList()) : ItemList {
         override val mediaType: MediaType = MediaType.ALBUM
         override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_DISCOGRAPHY
@@ -115,6 +129,13 @@ fun ItemList.toRequests(): List<Request> {
             ),
         )
 
+        is ItemList.ArtistTracks -> listOf(
+            Request.Artist.getTracks(
+                this.artistId,
+                ServerMediaItem.LIBRARY_PROVIDER,
+            ),
+        )
+
         is ItemList.ArtistLibrary -> listOf(
             Request.Artist.getAlbums(
                 this.artistId,
@@ -124,7 +145,9 @@ fun ItemList.toRequests(): List<Request> {
 
         is ItemList.ArtistAppearsOn -> listOf(Request.Artist.getAppearsOn(this.artistId))
 
-        is ItemList.ArtistDiscography -> listOf(Request.Artist.getDiscography(this.artistId))
+        is ItemList.ArtistDiscography -> listOf(
+            Request.Artist.getDiscography(this.artistId, types.map { it.serverValue }),
+        )
 
         is ItemList.ArtistAudiobooks -> this.providerMappings.map {
             Request.Artist.getAudiobooks(it.itemId, it.providerInstance, this.artistType.serverValue)
@@ -145,5 +168,9 @@ fun ItemList.toRequests(): List<Request> {
 fun ItemList.select(items: List<AppMediaItem>): List<AppMediaItem> = when (this) {
     is ItemList.ArtistAlbums -> items.filter(releases::contains)
     is ItemList.ArtistLibrary -> items.filter(releases::contains)
+    // The server lists these A-Z; the artist page shows them newest first on every reload too.
+    is ItemList.ArtistTracks -> items.newestFirstByAlbumYear()
+    // A server without `album_types` answers every type.
+    is ItemList.ArtistDiscography -> if (types.isEmpty()) items else items.filter { it is Album && it.albumType in types }
     else -> items
 }

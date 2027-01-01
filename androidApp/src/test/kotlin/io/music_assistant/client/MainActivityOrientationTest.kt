@@ -6,7 +6,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityOrientationTest {
@@ -17,7 +16,10 @@ class MainActivityOrientationTest {
             smallestScreenWidthDp = MainActivity.COMPACT_DEVICE_WIDTH
         }
 
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, resolveOrientationLock(configuration))
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            resolveOrientation(configuration, allowLandscape = false),
+        )
     }
 
     @Test
@@ -27,7 +29,10 @@ class MainActivityOrientationTest {
             smallestScreenWidthDp = MainActivity.COMPACT_DEVICE_WIDTH
         }
 
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, resolveOrientationLock(configuration))
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            resolveOrientation(configuration, allowLandscape = false),
+        )
     }
 
     @Test
@@ -37,6 +42,22 @@ class MainActivityOrientationTest {
             smallestScreenWidthDp = MainActivity.COMPACT_DEVICE_WIDTH + 1
         }
 
-        assertNull(resolveOrientationLock(configuration))
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+            resolveOrientation(configuration, allowLandscape = false),
+        )
+    }
+
+    @Test
+    fun `leaves compact devices unlocked when the user allows landscape`() {
+        val configuration = Configuration().apply {
+            uiMode = Configuration.UI_MODE_TYPE_NORMAL
+            smallestScreenWidthDp = MainActivity.COMPACT_DEVICE_WIDTH
+        }
+
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+            resolveOrientation(configuration, allowLandscape = true),
+        )
     }
 }

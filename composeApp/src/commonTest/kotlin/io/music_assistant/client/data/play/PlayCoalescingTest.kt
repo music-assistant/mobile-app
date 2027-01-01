@@ -28,6 +28,13 @@ class PlayCoalescingTest {
     }
 
     @Test
+    fun `a play without option and a play replace each other`() {
+        val defaultC = playC.copy(option = null)
+        assertEquals(listOf(defaultC), coalesce(listOf(playB), playA, defaultC))
+        assertEquals(listOf(playB), coalesce(listOf(defaultC), playA, playB))
+    }
+
+    @Test
     fun `tapping the item in progress again cancels the waiting play`() {
         assertEquals(emptyList(), coalesce(listOf(playB), playA, playA))
     }

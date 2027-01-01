@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.item
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.client.AudiobookProgress
 import io.music_assistant.client.data.model.client.ItemDescription
 import io.music_assistant.client.data.model.client.ItemDescriptionKind
 import io.music_assistant.client.data.model.client.ItemText
@@ -49,6 +51,7 @@ import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PlaylistAccessPart
 import io.music_assistant.client.data.model.client.items.PlaylistOwnerLine
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
+import io.music_assistant.client.data.model.client.listeningProgress
 import io.music_assistant.client.data.model.client.stringResource
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
 import io.music_assistant.client.utils.TotalDuration
@@ -58,11 +61,18 @@ import musicassistantclient.composeapp.generated.resources.item_description_more
 import musicassistantclient.composeapp.generated.resources.item_duration_hours
 import musicassistantclient.composeapp.generated.resources.item_duration_hours_minutes
 import musicassistantclient.composeapp.generated.resources.item_duration_minutes
+import musicassistantclient.composeapp.generated.resources.item_finished
 import musicassistantclient.composeapp.generated.resources.item_publisher
 import musicassistantclient.composeapp.generated.resources.item_section_about_episode
 import musicassistantclient.composeapp.generated.resources.item_section_biography
 import musicassistantclient.composeapp.generated.resources.item_section_description
 import musicassistantclient.composeapp.generated.resources.item_section_review
+import musicassistantclient.composeapp.generated.resources.item_source
+import musicassistantclient.composeapp.generated.resources.item_sources
+import musicassistantclient.composeapp.generated.resources.item_sources_collapse
+import musicassistantclient.composeapp.generated.resources.item_sources_expand
+import musicassistantclient.composeapp.generated.resources.item_sources_more
+import musicassistantclient.composeapp.generated.resources.item_time_left
 import musicassistantclient.composeapp.generated.resources.item_track_count
 import musicassistantclient.composeapp.generated.resources.playlist_access_collaborative
 import musicassistantclient.composeapp.generated.resources.playlist_access_personal
@@ -83,8 +93,10 @@ private const val CLAMPED_LINES = 3
 
 /**
  * The facts under the subtitle: the album type, the track count and the total playing time, the
- * playing time of a podcast episode, the publisher of an audiobook, the music services of a
- * library item, and the owner of a playlist.
+ * playing time of a podcast episode, the publisher of an audiobook and the owner of a playlist.
+ * A separate line shows the library accounts selected by [sourceNames]. Tap to see more accounts.
+ * The playing time and the time left of an audiobook have their own line. The stored resume
+ * position does not change while the page is open.
  * Nothing renders when the item has none.
  */
 @Composable
@@ -104,24 +116,39 @@ fun ItemFacts(
         (item as? PodcastEpisode)?.duration?.takeIf { it > 0 }?.toTotalDuration()?.localized(),
         (item as? Audiobook)?.publisher?.takeIf { it.isNotBlank() }
             ?.let { stringResource(Res.string.item_publisher, it) },
-        item.sourceNames(providerDetails),
     )
+    val sources = item.sourceNames(providerDetails)
+    // The time of an audiobook gets its own line after the music services, so it never wraps between them.
+    val bookTime = (item as? Audiobook)?.let { book ->
+        listOfNotNull(
+            book.duration?.takeIf { it > 0 }?.toTotalDuration()?.localized(),
+            book.listeningProgress()?.let { progress ->
+                when (progress) {
+                    AudiobookProgress.Finished -> stringResource(Res.string.item_finished)
+                    is AudiobookProgress.Left ->
+                        stringResource(Res.string.item_time_left, progress.seconds.toTotalDuration().localized())
+                }
+            },
+        ).takeIf { it.isNotEmpty() }
+    }
     val owner = ownerLine?.localized()
-    if (facts.isEmpty() && owner == null) return
+    if (facts.isEmpty() && sources.isEmpty() && bookTime == null && owner == null) return
 
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         facts.takeIf { it.isNotEmpty() }?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
+        if (sources.isNotEmpty()) SourceLine(sources, textAlign, item.uri)
+        bookTime?.let { FactText(it.joinToString(PART_SEPARATOR), textAlign) }
         owner?.let { FactText(it, textAlign) }
     }
 }
 
 @Composable
-private fun FactText(text: String, textAlign: TextAlign) {
+private fun FactText(text: String, textAlign: TextAlign, modifier: Modifier = Modifier) {
     Text(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         text = text,
         textAlign = textAlign,
         style = MaterialTheme.typography.bodyMedium,
@@ -129,14 +156,41 @@ private fun FactText(text: String, textAlign: TextAlign) {
     )
 }
 
-/** The names of the music services that hold a library item, in the order of its mappings. */
-private fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): String? =
-    takeIf { isLibraryItem }?.providerMappings.orEmpty()
-        .filter { it.available }
+@Composable
+private fun SourceLine(sources: List<String>, textAlign: TextAlign, uri: String?) {
+    if (sources.size == 1) {
+        FactText(stringResource(Res.string.item_source, sources.first()), textAlign)
+        return
+    }
+
+    var expanded by remember(uri, sources) { mutableStateOf(false) }
+    val remaining = sources.size - 1
+    val names = if (expanded) {
+        sources.joinToString(", ")
+    } else {
+        pluralStringResource(Res.plurals.item_sources_more, remaining, sources.first(), remaining)
+    }
+    val action = if (expanded) Res.string.item_sources_collapse else Res.string.item_sources_expand
+    FactText(
+        stringResource(Res.string.item_sources, names),
+        textAlign,
+        Modifier.clickable(role = Role.Button, onClickLabel = stringResource(action)) { expanded = !expanded }
+            .animateContentSize(),
+    )
+}
+
+/**
+ * Prefer available accounts that hold the item in their library, then those with unknown membership.
+ * If all deny membership, keep the available sources of the item retained in the Music Assistant library.
+ */
+internal fun AppMediaItem.sourceNames(providerDetails: (String) -> ProviderDetails?): List<String> {
+    val available = takeIf { isLibraryItem }?.providerMappings.orEmpty().filter { it.available }
+    return available.filter { it.inLibrary == true }
+        .ifEmpty { available.filter { it.inLibrary == null } }
+        .ifEmpty { available }
         .mapNotNull { (providerDetails(it.providerInstance) ?: providerDetails(it.providerDomain))?.name }
         .distinct()
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(", ")
+}
 
 @Composable
 private fun TotalDuration.localized(): String = when {

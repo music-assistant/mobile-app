@@ -7,14 +7,25 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.auth.AuthCoordinator
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.data.ItemDetailsMainDataSource
+import io.music_assistant.client.data.model.client.Bookmark
+import io.music_assistant.client.data.model.client.Chapter
+import io.music_assistant.client.data.model.client.ChapterListRow
+import io.music_assistant.client.data.model.client.ChapterPlayback
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.SortConfig
+import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.SubItemContext
+import io.music_assistant.client.data.model.client.bookmarkTarget
+import io.music_assistant.client.data.model.client.canPlayBookmark
+import io.music_assistant.client.data.model.client.chapterListRows
+import io.music_assistant.client.data.model.client.chapterPlayback
+import io.music_assistant.client.data.model.client.chaptersFitBookmarks
 import io.music_assistant.client.data.model.client.clientFiltered
 import io.music_assistant.client.data.model.client.clientSorted
+import io.music_assistant.client.data.model.client.isCurrentQueueItem
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
@@ -33,16 +44,20 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.hasFiniteTracklist
 import io.music_assistant.client.data.model.client.items.ownerLine
 import io.music_assistant.client.data.model.client.items.refreshItemAction
+import io.music_assistant.client.data.model.client.navigationChapters
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
+import io.music_assistant.client.data.repository.LibrarySortMenu
+import io.music_assistant.client.data.repository.LibrarySortRepository
+import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
-import io.music_assistant.client.data.repository.TranscriptRepository
 import io.music_assistant.client.data.repository.favoriteAfter
 import io.music_assistant.client.settings.PlayedFilter
 import io.music_assistant.client.settings.SettingsRepository
@@ -52,6 +67,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +75,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -75,17 +93,24 @@ class ItemDetailsViewModel(
     private val providerRepository: ProviderRepository,
     private val itemRefresher: ItemRefresher,
     private val authCoordinator: AuthCoordinator,
-    private val transcriptRepository: TranscriptRepository,
+    private val lyricsRepository: LyricsRepository,
     private val playlistTransfer: PlaylistTransfer,
+    private val librarySortRepository: LibrarySortRepository,
+    private val bookmarkRepository: BookmarkRepository,
     private val itemId: String,
     private val mediaType: MediaType,
     private val providerId: String,
-) : ViewModel() {
+) : ViewModel(), BookmarkListActions {
     data class State(
         val itemState: DataState<AppMediaItem>,
         val albumsState: DataState<List<Album>>,
         val playableItemsState: DataState<List<PlayableItem>>,
+        /** The loaded items behind [playableItemsState], without the text filter; null before the first load. */
+        val listedPlayableItems: List<PlayableItem>? = null,
+        val series: List<MediaCollection> = emptyList(),
         val artistsState: DataState<List<Artist>> = DataState.Loading(),
+        /** The genre overview rows after artists and albums (tracks, playlists, radio, podcasts, audiobooks). */
+        val genreItemsState: DataState<List<AppMediaItem>> = DataState.NoData(),
         /** Lazily loaded on demand from the artist overflow menu; NoData until then. */
         val similarArtistsState: DataState<List<Artist>> = DataState.NoData(),
         val trackVersionsState: DataState<List<Track>> = DataState.NoData(),
@@ -96,6 +121,8 @@ class ItemDetailsViewModel(
         val lyrics: Lyrics? = null,
         val albumsSortOption: SortOption? = null,
         val playableItemsSortOption: SortOption? = null,
+        /** The server sort fields of an album or playlist track listing (server 2.11); null for the static table. */
+        val playableItemsSortOffers: List<SortOffer>? = null,
         /** Podcast only: whether the episodes tab hides the episodes played to the end. */
         val episodesPlayedFilter: PlayedFilter = PlayedFilter.ALL,
         /** In-list text filter; null while the search field is closed, "" once opened. */
@@ -108,7 +135,34 @@ class ItemDetailsViewModel(
         val genres: List<Genre> = emptyList(),
         /** The owner line of a playlist; null for every other item and for a playlist without one. */
         val playlistOwnerLine: PlaylistOwnerLine? = null,
+        /** Whether the server understands `play_media` `start_position` for podcast chapter taps. */
+        val startPositionSupported: Boolean = false,
+        /** The bookmarks of the user on the copies of an audiobook or a podcast episode. */
+        val bookmarks: List<Bookmark> = emptyList(),
+        /** The user's pick in the chapters tab; null follows the first available filter. */
+        val userChapterFilter: ChapterFilter? = null,
     ) {
+        private val chapters: List<Chapter>
+            get() = (itemOrNull() as? PlayableItem)?.navigationChapters().orEmpty()
+
+        val chapterFilters: List<ChapterFilter>
+            get() = chapterFilters(
+                hasChapters = chapters.isNotEmpty(),
+                hasBookmarks = bookmarks.isNotEmpty(),
+                chaptersFit = itemOrNull()?.chaptersFitBookmarks ?: true,
+            )
+
+        val chapterFilter: ChapterFilter
+            get() = chapterFilters.let { filters -> userChapterFilter?.takeIf { it in filters } ?: filters.first() }
+
+        /** The rows of the chapters tab under [chapterFilter]. */
+        val chapterRows: List<ChapterListRow>
+            get() = when (chapterFilter) {
+                ChapterFilter.ALL -> chapterListRows(chapters, bookmarks)
+                ChapterFilter.CHAPTERS -> chapterListRows(chapters, emptyList())
+                ChapterFilter.BOOKMARKS -> chapterListRows(emptyList(), bookmarks)
+            }
+
         /**
          * The count and the total playing time of the loaded tracks of an album or a playlist, for
          * the facts line of the header. Null while they load, for an empty list, and for a type
@@ -125,7 +179,7 @@ class ItemDetailsViewModel(
         /** Tabs derive purely from the loaded item, so there's nothing to store or keep in sync. */
         val tabs: List<ItemDetailsTab>
             get() = itemOrNull()?.let { item ->
-                tabsFor(item).filterNot { tab ->
+                tabsFor(item, startPositionSupported, bookmarks.isNotEmpty()).filterNot { tab ->
                     when (tab) {
                         ItemDetailsTab.SIMILAR_TRACKS ->
                             similarTracksState is DataState.NoData
@@ -140,10 +194,23 @@ class ItemDetailsViewModel(
                                 is DataState.Stale -> state.data.isEmpty()
                                 else -> false
                             }
+                        in GENRE_TABS -> isHiddenGenreTab(tab)
                         else -> false
                     }
                 }
             } ?: emptyList()
+
+        /** The genre overview items of the media type of [tab]. */
+        fun genreItems(tab: ItemDetailsTab): DataState<List<AppMediaItem>> =
+            genreItemsState.map { items -> items.filter { it.mediaType == tab.viewMediaType } }
+
+        /**
+         * A genre shows only the rows that have items. While no row has items (a load, an error or
+         * an empty genre), it shows the artist and album tabs only.
+         */
+        private fun isHiddenGenreTab(tab: ItemDetailsTab): Boolean =
+            !tab.subState(this).hasItems() &&
+                (GENRE_TABS.any { it.subState(this).hasItems() } || tab !in GENRE_BASE_TABS)
 
         /** While any visible tab's backing list is still loading, defer the tabs bar entirely. */
         val subItemsLoading: Boolean get() = tabs.any { it.subState(this) is DataState.Loading }
@@ -164,7 +231,12 @@ class ItemDetailsViewModel(
     private var rawAlbums: List<Album> = emptyList()
     private var rawPlayableItems: List<PlayableItem> = emptyList()
     private var playableItemsContext: SubItemContext? = null
-    private var transcriptJob: Job? = null
+
+    /** Non-null while the server sorts the album or playlist track listing; see [loadTracks]. */
+    private var trackSortMenu: LibrarySortMenu? = null
+    private var tracksLoad: Job? = null
+    private var tracksReload: Job? = null
+    private var lyricsJob: Job? = null
     private var exportJob: Job? = null
 
     /** Inputs of the visible playable list. Null while that list is not Data; see [setPlayableItemsState]. */
@@ -175,7 +247,8 @@ class ItemDetailsViewModel(
         val raw: List<PlayableItem>,
         val context: SubItemContext,
         val query: String,
-        val sort: SortOption,
+        /** Null keeps the order of the server, which sorted the listing. */
+        val sort: SortOption?,
     )
 
     fun onTabSelected(tab: ItemDetailsTab) {
@@ -187,9 +260,37 @@ class ItemDetailsViewModel(
             itemState = DataState.Loading(),
             albumsState = DataState.Loading(),
             playableItemsState = DataState.Loading(),
+            startPositionSupported = mainDataSource.playMediaSupport.value.startPosition,
         ),
     )
     val state = _state.asStateFlow()
+
+    /**
+     * Chapter markers of the open audiobook. Follows the live position while the selected player
+     * plays that book, otherwise the stored library progress.
+     */
+    val chapterPlayback: StateFlow<ChapterPlayback> =
+        combine(
+            _state.map { it.itemOrNull() as? PlayableItem }.distinctUntilChanged(),
+            mainDataSource.selectedPlayerFlow,
+        ) { item, player -> item to player }
+            .flatMapLatest { (item, player) ->
+                when {
+                    item == null || item.navigationChapters().isNullOrEmpty() -> flowOf(ChapterPlayback())
+                    item.isCurrentQueueItem(player) -> {
+                        val queueKey = player?.positionKey
+                        if (queueKey == null) {
+                            flowOf(item.chapterPlayback())
+                        } else {
+                            mainDataSource.observePosition(queueKey)
+                                .map { elapsed -> item.chapterPlayback(elapsed, isLivePlayback = true) }
+                                .distinctUntilChanged()
+                        }
+                    }
+                    else -> flowOf(item.chapterPlayback())
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChapterPlayback())
 
     /** The refresh entry of the item menu; null hides it. */
     val refreshAction: StateFlow<RefreshItemAction?> =
@@ -202,6 +303,45 @@ class ItemDetailsViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     init {
+        viewModelScope.launch {
+            _state.map { it.itemOrNull()?.bookmarkTarget() }
+                .distinctUntilChanged()
+                .flatMapLatest { target -> target?.let(bookmarkRepository::observe) ?: flowOf(emptyList()) }
+                .collect { bookmarks -> _state.update { it.copy(bookmarks = bookmarks) } }
+        }
+        viewModelScope.launch {
+            mainDataSource.playMediaSupport.collect { support ->
+                _state.update { state ->
+                    state.copy(startPositionSupported = support.startPosition)
+                }
+            }
+        }
+        viewModelScope.launch {
+            _state.map { state ->
+                (state.itemOrNull() as? Audiobook)?.takeIf { it.isLibraryItem }
+                    ?.source?.metadata?.collections.orEmpty().map { it.title }.filter { it.isNotBlank() }.distinct()
+            }.distinctUntilChanged().mapLatest { titles ->
+                titles.mapNotNull { title -> findSeries(title) }
+            }.collect { series -> _state.update { it.copy(series = series) } }
+        }
+        viewModelScope.launch {
+            val pending = mutableSetOf<String>()
+            var timer: Job? = null
+            mediaItemRepository.itemChanges.collect { change ->
+                val book = change.item as? Audiobook ?: return@collect
+                val affected = _state.value.series.filter { it.matchesBook(book) }
+                if (affected.isEmpty()) return@collect
+                affected.mapTo(pending) { it.itemId }
+                timer?.cancel()
+                timer = launch {
+                    delay(SERIES_REFRESH_DELAY_MS)
+                    val ids = pending.toSet()
+                    pending.clear()
+                    timer = null
+                    refreshSeries(ids)
+                }
+            }
+        }
         // Listen to library changes; refresh the open item + its sub-lists.
         // The repository already handles the library-fallback re-keying that
         // used to live here for delete events.
@@ -212,6 +352,9 @@ class ItemDetailsViewModel(
                     if (current.hasAnyMappingFrom(updated)) {
                         val item = updated.withFavorite(change.favoriteAfter(current.favorite))
                         _state.update { it.copy(itemState = DataState.Data(item)) }
+                        // The server announces a playlist after it changed the tracks, and when it
+                        // refuses an edit because the tracks are not the ones that the page shows.
+                        if (change is MediaItemChange.Updated) reloadPlaylistTracks()
                     }
                 }
                 updateSubItemIfNeeded(updated, change)
@@ -240,17 +383,39 @@ class ItemDetailsViewModel(
         viewModelScope.launch {
             playableInputs.filterNotNull()
                 .mapLatest { inputs ->
-                    inputs to inputs.raw.clientFiltered(inputs.query).clientSorted(inputs.sort, inputs.context)
+                    val filtered = inputs.raw.clientFiltered(inputs.query)
+                    inputs to (inputs.sort?.let { filtered.clientSorted(it, inputs.context) } ?: filtered)
                 }
                 .flowOn(Dispatchers.Default)
                 .collect { (inputs, visible) ->
                     if (inputs === playableInputs.value) {
-                        _state.update { it.copy(playableItemsState = DataState.Data(visible)) }
+                        _state.update {
+                            it.copy(playableItemsState = DataState.Data(visible), listedPlayableItems = inputs.raw)
+                        }
                     }
                 }
         }
 
         loadItem()
+    }
+
+    private suspend fun findSeries(title: String): MediaCollection? =
+        mediaItemRepository.fetchMediaItem(Request.Audiobook.getCollectionByTitle(title))
+            .getOrNull() as? MediaCollection
+
+    private fun MediaCollection.matchesBook(book: Audiobook): Boolean =
+        book.source.metadata?.collections.orEmpty().any { it.title == name } ||
+                items.any { (it.provider == book.provider && it.itemId == book.itemId) || it.hasAnyMappingFrom(book) }
+
+    private suspend fun refreshSeries(ids: Set<String>) {
+        for (series in _state.value.series) {
+            if (series.itemId !in ids) continue
+            val refreshed = getItemById(series.itemId, MediaType.COLLECTION, series.provider) as? MediaCollection
+                ?: continue
+            _state.update { state ->
+                state.copy(series = state.series.map { if (it === series) refreshed else it })
+            }
+        }
     }
 
     private fun loadItem() {
@@ -300,6 +465,8 @@ class ItemDetailsViewModel(
     }
 
     private fun loadSubItems(item: AppMediaItem) {
+        lyricsJob?.cancel()
+        _state.update { it.copy(lyrics = null) }
         when (item) {
             is Artist -> {
                 // Prefetch similar artists in the background so the sheet opens warm: the server's
@@ -310,26 +477,14 @@ class ItemDetailsViewModel(
             }
 
             is Album -> {
-                _state.update {
-                    it.copy(
-                        albumsState = DataState.NoData(),
-                        albumsSortOption = null,
-                        playableItemsSortOption = settingsRepository.getSortOption(SubItemContext.ALBUM_TRACKS),
-                    )
-                }
-                loadAlbumTracks(item.itemId, item.provider)
+                _state.update { it.copy(albumsState = DataState.NoData(), albumsSortOption = null) }
+                loadTracks(item)
                 loadGenres(item)
             }
 
             is Playlist -> {
-                _state.update {
-                    it.copy(
-                        albumsState = DataState.NoData(),
-                        albumsSortOption = null,
-                        playableItemsSortOption = settingsRepository.getSortOption(SubItemContext.PLAYLIST_ITEMS),
-                    )
-                }
-                loadPlaylistTracks(item.itemId, item.provider)
+                _state.update { it.copy(albumsState = DataState.NoData(), albumsSortOption = null) }
+                loadTracks(item)
                 loadPlaylistOwner(item)
             }
             is RadioStation -> {
@@ -462,51 +617,49 @@ class ItemDetailsViewModel(
         }
     }
 
-    private fun loadAlbumTracks(itemId: String, provider: String) {
-        viewModelScope.launch {
-            setPlayableItemsState(DataState.Loading())
-
-            try {
-                val tracks = mediaItemRepository.fetchAllMediaItems(
-                    Request.Album.getTracks(
-                        itemId = itemId,
-                        providerInstanceIdOrDomain = provider,
-                    ),
-                )
-                    ?.filterIsInstance<Track>()
-                    ?: emptyList()
-
-                setPlayableItems(tracks, SubItemContext.ALBUM_TRACKS)
-            } catch (e: Exception) {
-                Logger.e("Failed to load album tracks", e)
-                setPlayableItemsState(DataState.Error())
-            }
+    /**
+     * The tracks of an album or a playlist. From server 2.11 the server sorts the listing with the
+     * sort that a play request of the page also sends, so the page shows the order that the queue
+     * plays. An older server gets the fixed [SortConfig] order, sorted on the client.
+     *
+     * With [keepShown], a loaded list stays on screen until the answer, and also if the load fails.
+     */
+    private fun loadTracks(item: AppMediaItem, forceRefresh: Boolean = false, keepShown: Boolean = false) {
+        val context = when (item) {
+            is Album -> SubItemContext.ALBUM_TRACKS
+            is Playlist -> SubItemContext.PLAYLIST_ITEMS
+            else -> return
         }
-    }
-
-    private fun loadPlaylistTracks(
-        itemId: String,
-        provider: String,
-        forceRefresh: Boolean = false,
-    ) {
-        viewModelScope.launch {
-            setPlayableItemsState(DataState.Loading())
-
-            try {
-                val tracks = mediaItemRepository.fetchAllMediaItems(
-                    Request.Playlist.getTracks(
-                        itemId = itemId,
-                        providerInstanceIdOrDomain = provider,
-                        forceRefresh = forceRefresh.takeIf { it },
-                    ),
+        tracksLoad?.cancel()
+        tracksLoad = viewModelScope.launch {
+            val keepsList = keepShown && _state.value.playableItemsState is DataState.Data
+            if (!keepsList) setPlayableItemsState(DataState.Loading())
+            val menu = librarySortRepository.trackListingMenu(context)
+            trackSortMenu = menu
+            val sort = menu?.resolve(settingsRepository.getListingSort(context))
+            _state.update {
+                it.copy(
+                    playableItemsSortOption = sort ?: settingsRepository.getSortOption(context),
+                    playableItemsSortOffers = menu?.offers,
                 )
-                    ?.filterIsInstance<PlayableItem>()
-                    ?: emptyList()
-
-                setPlayableItems(tracks, SubItemContext.PLAYLIST_ITEMS)
+            }
+            val listSort = menu?.let { m -> sort?.let(m::sortFor) }
+            val request = when (item) {
+                is Album -> Request.Album.getTracks(item.itemId, item.provider, listSort)
+                else -> Request.Playlist.getTracks(item.itemId, item.provider, forceRefresh.takeIf { it }, listSort)
+            }
+            try {
+                val answer = mediaItemRepository.fetchAllMediaItems(request)
+                if (answer == null && keepsList) return@launch
+                val items = answer.orEmpty()
+                // A playlist also holds radio stations, podcast episodes and audiobooks.
+                val tracks = if (item is Album) items.filterIsInstance<Track>() else items.filterIsInstance<PlayableItem>()
+                setPlayableItems(tracks, context)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Logger.e("Failed to load playlist tracks", e)
-                setPlayableItemsState(DataState.Error())
+                Logger.e("Failed to load the tracks of ${item.uri}", e)
+                if (!keepsList) setPlayableItemsState(DataState.Error())
             }
         }
     }
@@ -576,9 +729,9 @@ class ItemDetailsViewModel(
 
     /** Follows the transcript of [episode] into [State.lyrics]; the repository loads it once. */
     private fun loadTranscript(episode: PodcastEpisode) {
-        transcriptJob?.cancel()
-        transcriptJob = viewModelScope.launch {
-            transcriptRepository.also { it.load(episode) }.transcript(episode).collect { transcript ->
+        lyricsJob?.cancel()
+        lyricsJob = viewModelScope.launch {
+            lyricsRepository.also { it.load(episode) }.transcript(episode).collect { transcript ->
                 _state.update { it.copy(lyrics = transcript.dataOrNull) }
             }
         }
@@ -590,6 +743,7 @@ class ItemDetailsViewModel(
                 it.copy(
                     artistsState = DataState.Loading(),
                     albumsState = DataState.Loading(),
+                    genreItemsState = DataState.Loading(),
                 )
             }
 
@@ -606,11 +760,13 @@ class ItemDetailsViewModel(
                 val allItems = folders.flatMap { it.items.orEmpty() }
                 val artists = allItems.filterIsInstance<Artist>()
                 val albums = allItems.filterIsInstance<Album>()
+                val others = allItems.filter { it !is Artist && it !is Album }
 
                 _state.update {
                     it.copy(
                         artistsState = DataState.Data(artists),
                         albumsState = DataState.Data(albums),
+                        genreItemsState = DataState.Data(others),
                     )
                 }
             } catch (e: Exception) {
@@ -619,6 +775,7 @@ class ItemDetailsViewModel(
                     it.copy(
                         artistsState = DataState.Error(),
                         albumsState = DataState.Error(),
+                        genreItemsState = DataState.Error(),
                     )
                 }
             }
@@ -653,11 +810,11 @@ class ItemDetailsViewModel(
                 _state.update { it.copy(similarTracksState = similar) }
             }
         }
-        viewModelScope.launch {
-            val lyrics = track.lyrics ?: mediaItemRepository.fetchTrackLyrics(track)
-                .onFailure { Logger.e("Failed to load track lyrics", it) }
-                .getOrNull()
-            _state.update { it.copy(lyrics = lyrics) }
+        lyricsJob?.cancel()
+        lyricsJob = viewModelScope.launch {
+            lyricsRepository.also { it.load(track) }.lyrics(track).collect { lyrics ->
+                _state.update { it.copy(lyrics = lyrics.dataOrNull) }
+            }
         }
     }
 
@@ -744,30 +901,79 @@ class ItemDetailsViewModel(
                     startItem = startItem?.itemId,
                     shuffle = mode.shuffle,
                     startFromBeginning = mode.startFromBeginning,
+                    sort = listingSortFor(itemToPlay),
                 ),
             )
         }
     }
 
-    fun onChapterClick(chapterPosition: Int) {
-        (_state.value.itemState as? DataState.Data)?.data?.let { item ->
-            item.uri?.let { uri ->
-                mainDataSource.selectedPlayer?.queueOrPlayerId?.let { queueId ->
-                    Logger.withTag("Session.PlayDispatch").i {
-                        "ItemDetailsViewModel.onChapterClick: uri=$uri " +
-                                "chapter=$chapterPosition queue=$queueId"
-                    }
-                    playDispatcher.play(
-                        PlayRequest(
-                            queueOrPlayerId = queueId,
-                            media = listOf(uri),
-                            option = QueueOption.REPLACE,
-                            startItem = chapterPosition.toString(),
-                        ),
-                    )
-                }
-            }
+    /**
+     * The sort of the track listing for a play request of the page item itself, like the web page:
+     * the server plays the album or playlist in the order that the page shows. Null for any other item.
+     */
+    private fun listingSortFor(media: AppMediaItem): SortOption? =
+        _state.value.playableItemsSortOption
+            ?.takeIf { trackSortMenu != null && media.uri == _state.value.itemOrNull()?.uri }
+
+    fun onChapterClick(chapter: Chapter) {
+        val item = (_state.value.itemState as? DataState.Data)?.data ?: return
+        val uri = item.uri ?: return
+        val queueId = mainDataSource.selectedPlayer?.queueOrPlayerId ?: return
+        Logger.withTag("Session.PlayDispatch").i {
+            "ItemDetailsViewModel.onChapterClick: uri=$uri " +
+                    "chapter=${chapter.position} queue=$queueId"
         }
+        playDispatcher.play(
+            if (item is PodcastEpisode) {
+                if (!_state.value.startPositionSupported) return
+                // an episode plays on its own, so it starts at a position, not a chapter
+                PlayRequest(
+                    queueOrPlayerId = queueId,
+                    media = listOf(uri),
+                    option = QueueOption.REPLACE,
+                    startPosition = chapter.start,
+                )
+            } else {
+                PlayRequest(
+                    queueOrPlayerId = queueId,
+                    media = listOf(uri),
+                    option = QueueOption.REPLACE,
+                    startItem = chapter.position.toString(),
+                )
+            },
+        )
+    }
+
+    override fun onChapterFilterSelected(filter: ChapterFilter) {
+        _state.update { it.copy(userChapterFilter = filter) }
+    }
+
+    /** Plays the copy of the bookmark from its position: the position fits that copy only. */
+    override fun onBookmarkClick(bookmark: Bookmark) {
+        val item = _state.value.itemOrNull()?.takeIf { it.canPlayBookmark(bookmark) } ?: return
+        val queueId = mainDataSource.selectedPlayer?.queueOrPlayerId ?: return
+        Logger.withTag("Session.PlayDispatch").i {
+            "ItemDetailsViewModel.onBookmarkClick: uri=${bookmark.copyUri} start=${bookmark.start} " +
+                "item=${item.uri} queue=$queueId"
+        }
+        playDispatcher.play(
+            PlayRequest(
+                queueOrPlayerId = queueId,
+                media = listOf(bookmark.copyUri),
+                option = QueueOption.REPLACE,
+                startPosition = bookmark.start,
+            ),
+        )
+    }
+
+    override fun renameBookmark(bookmark: Bookmark, name: String) {
+        viewModelScope.launch {
+            bookmarkRepository.set(bookmark.mediaType, bookmark.providerInstance, bookmark.itemId, bookmark.start, name)
+        }
+    }
+
+    override fun deleteBookmark(bookmark: Bookmark) {
+        viewModelScope.launch { bookmarkRepository.remove(bookmark) }
     }
 
     private var episodesLoad: Job? = null
@@ -786,6 +992,12 @@ class ItemDetailsViewModel(
     }
 
     fun onPlayableItemsSortChanged(context: SubItemContext, sortOption: SortOption) {
+        // The server sorts the track listing, so the list loads again in the new order.
+        if (trackSortMenu != null && context == playableItemsContext) {
+            settingsRepository.setListingSort(context, sortOption)
+            _state.value.itemOrNull()?.let { loadTracks(it) }
+            return
+        }
         settingsRepository.setSortOption(context, sortOption)
         _state.update { it.copy(playableItemsSortOption = sortOption) }
         publishPlayableItems()
@@ -815,7 +1027,7 @@ class ItemDetailsViewModel(
             raw = rawPlayableItems,
             context = context,
             query = st.playableItemsQuery.orEmpty(),
-            sort = st.playableItemsSortOption ?: SortConfig.defaultFor(context),
+            sort = if (trackSortMenu != null) null else st.playableItemsSortOption ?: SortConfig.defaultFor(context),
         )
     }
 
@@ -830,7 +1042,7 @@ class ItemDetailsViewModel(
     fun refreshPlaylistTracks() {
         if (_state.value.playableItemsState is DataState.Loading) return
         val playlist = (state.value.itemState as? DataState.Data)?.data as? Playlist ?: return
-        loadPlaylistTracks(playlist.itemId, playlist.provider, forceRefresh = true)
+        loadTracks(playlist, forceRefresh = true)
     }
 
     /** The [ItemRefresher] sends it in the app scope; [ItemRefresher.refreshed] gives the answer. */
@@ -848,13 +1060,24 @@ class ItemDetailsViewModel(
         }
     }
 
-    fun reload() {
-        (state.value.itemState as? DataState.Data)?.data?.let {
-            loadSubItems(it)
+    /**
+     * Loads the tracks of the open playlist again while the list stays on screen. A burst of calls
+     * gives one load. It waits for a load in progress, whose answer can be older than the change.
+     * A dynamic playlist answers a new sample each time, so it does not load again.
+     */
+    fun reloadPlaylistTracks() {
+        tracksReload?.cancel()
+        tracksReload = viewModelScope.launch {
+            delay(PLAYLIST_RELOAD_DELAY_MS)
+            tracksLoad?.join()
+            (_state.value.itemOrNull() as? Playlist)
+                ?.takeUnless { it.isDynamic }
+                ?.let { loadTracks(it, keepShown = true) }
         }
     }
 
     private fun updateSubItemIfNeeded(changed: AppMediaItem, change: MediaItemChange) {
+        _state.update { it.copy(genreItemsState = it.genreItemsState.replacingItem(changed, change)) }
         when (changed) {
             is Artist -> {
                 val artistsData = (_state.value.artistsState as? DataState.Data)?.data ?: return
@@ -921,7 +1144,20 @@ class ItemDetailsViewModel(
         )
     }
 
+    private fun DataState<List<AppMediaItem>>.replacingItem(
+        changed: AppMediaItem,
+        change: MediaItemChange,
+    ): DataState<List<AppMediaItem>> {
+        val isChanged = { item: AppMediaItem -> item.mediaType == changed.mediaType && item.itemId == changed.itemId }
+        val items = (this as? DataState.Data)?.data?.takeIf { list -> list.any(isChanged) } ?: return this
+        return DataState.Data(
+            items.map { if (isChanged(it)) changed.withFavorite(change.favoriteAfter(it.favorite)) else it },
+        )
+    }
+
     companion object {
+        private const val SERIES_REFRESH_DELAY_MS = 300L
+        private const val PLAYLIST_RELOAD_DELAY_MS = 300L
         const val SIMILAR_TRACKS_FEATURE = "similar_tracks"
         const val ARTIST_SECTION_LIMIT = 10
     }
@@ -957,9 +1193,17 @@ private fun ItemDetailsTab.subState(
         -> state.playableItemsState
 
     ItemDetailsTab.GENRE_ARTISTS -> state.artistsState
-    ItemDetailsTab.AUDIOBOOK_CHAPTERS ->
-        DataState.Data((state.itemOrNull() as? Audiobook)?.chapters.orEmpty())
+    ItemDetailsTab.GENRE_TRACKS,
+    ItemDetailsTab.GENRE_PLAYLISTS,
+    ItemDetailsTab.GENRE_RADIOS,
+    ItemDetailsTab.GENRE_PODCASTS,
+    ItemDetailsTab.GENRE_AUDIOBOOKS,
+        -> state.genreItems(this)
+    ItemDetailsTab.CHAPTERS -> DataState.Data(state.chapterRows)
 }
+
+/** The genre tabs that show also without items; see `isHiddenGenreTab`. */
+private val GENRE_BASE_TABS = setOf(ItemDetailsTab.GENRE_ARTISTS, ItemDetailsTab.GENRE_ALBUMS)
 
 private fun DataState<List<*>>.hasItems(): Boolean = when (this) {
     is DataState.Data -> data.isNotEmpty()

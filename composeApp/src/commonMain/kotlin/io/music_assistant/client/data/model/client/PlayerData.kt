@@ -1,6 +1,7 @@
 package io.music_assistant.client.data.model.client
 
 import io.music_assistant.client.data.model.client.items.AudioSource
+import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.ui.compose.common.DataState
 
 data class PlayerData(
@@ -15,7 +16,7 @@ data class PlayerData(
 ) {
     val playerId = player.id
     val queueInfo = (queue as? DataState.Data)?.data?.info
-    val queueItems = ((queue as? DataState.Data)?.data?.items as? DataState.Data)?.data
+    val queueItems = (queue as? DataState.Data)?.data?.items
     val queueId = queueInfo?.id
     val queueOrPlayerId = queueId ?: player.id
 
@@ -23,46 +24,55 @@ data class PlayerData(
     val usesGroupVolume: Boolean
         get() = childrenBinds.any { it.isBound }
 
+    /** The source that plays in place of the queue, or null while a queue plays. */
+    val externalSource: PlayerSource? get() = player.externalSource
+
+    /** Whether the position at [positionKey] moves. See [QueueInfo.advancesOn]. */
+    val positionAdvances: Boolean get() = queueInfo?.advancesOn(player) ?: player.isPlaying
+
+    /** The key of the playback position in `PlayerPositionTracker`: the queue, or the external source. */
+    val positionKey: String? get() = queueId ?: externalSource?.let { player.sourcePositionKey }
+
     /**
-     * False for a live input without pause support and for a radio stream, like the web app:
-     * the player then offers Stop instead of Pause.
+     * False for a source without pause support and for a radio stream, like the web app:
+     * the player then offers Stop instead of Pause. A queue whose own source entry reports
+     * that it cannot pause (a Web Broadcast station) offers Stop too, while a radio stream
+     * stays Stop even when its queue could pause.
      */
     val canPauseContent: Boolean
-        get() = when (val track = queueInfo?.currentItem?.track) {
-            is AudioSource -> track.canPlayPause
-            else -> player.currentMedia?.mediaType != MediaType.RADIO
+        get() {
+            val track = queueInfo?.currentItem?.track
+            val source = externalSource
+            return when {
+                track is AudioSource -> track.canPlayPause
+                source != null -> source.canPlayPause
+                player.activeSourceEntry?.canPlayPause == false -> false
+                else -> player.currentMedia?.mediaType != MediaType.RADIO
+            }
+        }
+
+    /** False for a radio stream, and for a source in place of the queue that cannot seek. */
+    val canSeekContent: Boolean
+        get() = externalSource?.canSeek ?: (player.currentMedia?.mediaType != MediaType.RADIO)
+
+    /**
+     * [PlayerMedia.subtitle] with the album year. The year comes from the queue, so it shows only
+     * while the queue and the player report the same item, and only next to an album name.
+     */
+    val subtitleWithYear: String?
+        get() {
+            val media = player.currentMedia ?: return null
+            val year = queueInfo?.currentItem
+                ?.takeIf { it.id == media.queueItemId && !media.album.isNullOrBlank() }
+                ?.let { it.track as? Track }?.album?.year
+            return listOfNotNull(media.subtitle, year).joinToString(" • ").ifEmpty { null }
         }
 
     fun updateFrom(other: PlayerData): PlayerData {
         return PlayerData(
             player = other.player,
-            queue = when (queue) {
-                is DataState.Data -> {
-                    when (other.queue) {
-                        is DataState.Loading -> queue
-                        is DataState.Error -> queue
-                        is DataState.NoData -> queue
-                        is DataState.Stale -> queue  // Preserve data during stale state
-                        is DataState.Data -> {
-                            // Preserve queue items if new data doesn't have them loaded
-                            val oldQueueData = queue.data
-                            val newQueueData = other.queue.data
-                            when (newQueueData.items) {
-                                is DataState.NoData -> {
-                                    // Keep old items, but update queue info
-                                    DataState.Data(
-                                        newQueueData.copy(items = oldQueueData.items),
-                                    )
-                                }
-
-                                else -> other.queue
-                            }
-                        }
-                    }
-                }
-
-                else -> other.queue
-            },
+            // A loaded queue stays until the new data carries one.
+            queue = if (queue is DataState.Data) (other.queue as? DataState.Data) ?: queue else other.queue,
             parentBind = other.parentBind,
             childrenBinds = other.childrenBinds,
             isLocal = other.isLocal,
@@ -93,3 +103,31 @@ data class PlayerData(
 }
 
 fun List<PlayerData>.byId(id: String): PlayerData? = firstOrNull { it.playerId == id }
+
+/** The players with a page in the pager: the [listable] players that the app can act on. */
+fun List<PlayerData>.pageable(options: PlayerListOptions): List<PlayerData> =
+    listable(options).filter { it.player.isSelectable || options.localOnly && it.isLocal }
+
+/**
+ * The players with a row in the player list, also those that the app cannot act on. A player
+ * that the [PlayerListOptions.filter] does not admit is left out, unless the filter admits no
+ * player that the app can act on: then the pager would be empty, and with it the way to the
+ * Players sheet and its "Show filtered players" option. Unless [PlayerListOptions.showGrouped],
+ * a player that plays along with a leader the app can act on is left out, so a group shows as
+ * its leader. The local player always stays.
+ *
+ * With [PlayerListOptions.localOnly], the list is the local player, also while the server cannot
+ * reach it, so a lost audio link does not bring the other players back. It offers its group
+ * members, so that they can leave, and no new ones. Without a local player the list is the usual one.
+ */
+fun List<PlayerData>.listable(options: PlayerListOptions): List<PlayerData> {
+    if (options.localOnly) {
+        firstOrNull { it.isLocal }?.let { local ->
+            return listOf(local.copy(childrenBinds = local.childrenBinds.filter { it.isBound }))
+        }
+    }
+    val admitted = filter(options.filter::admits).takeIf { list -> list.any { it.player.isSelectable } } ?: this
+    if (options.showGrouped) return admitted
+    val selectableIds = admitted.filter { it.player.isSelectable }.mapTo(mutableSetOf()) { it.playerId }
+    return admitted.filter { it.isLocal || it.player.leaderId !in selectableIds }
+}

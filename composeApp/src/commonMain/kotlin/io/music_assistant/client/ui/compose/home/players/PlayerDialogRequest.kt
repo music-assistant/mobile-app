@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.data.model.client.Bookmark
+import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Track
@@ -19,8 +21,15 @@ sealed interface PlayerDialogRequest {
 
     data class SleepTimer(override val playerId: String) : PlayerDialogRequest
 
-    /** The lyrics of a track, or the transcript of a podcast episode, with [itemId] the current queue item. */
-    data class Lyrics(override val playerId: String, val itemId: String) : PlayerDialogRequest
+    /**
+     * The lyrics of a track, or the transcript of a podcast episode, with [itemId] the current queue item.
+     * A [pinned] request follows the player from track to track instead of closing with [itemId].
+     */
+    data class Lyrics(
+        override val playerId: String,
+        val itemId: String,
+        val pinned: Boolean = false,
+    ) : PlayerDialogRequest
 
     data class ChooseArtist(override val playerId: String, val trackId: String) : PlayerDialogRequest
 
@@ -38,6 +47,12 @@ sealed interface PlayerDialogRequest {
 
     data class AmbientSound(override val playerId: String) : PlayerDialogRequest
 
+    /** The intro of a device audio share on this player, before the system asks for consent. */
+    data class DeviceAudio(override val playerId: String) : PlayerDialogRequest
+
+    /** The warning before the screen stays on with the expanded player, opened from this player's badge. */
+    data class KeepScreenOn(override val playerId: String) : PlayerDialogRequest
+
     /**
      * Carries the item itself: the add-to-playlist target is a snapshot taken at click time
      * (a queue row the user long-pressed), not something to re-derive from the player.
@@ -46,7 +61,27 @@ sealed interface PlayerDialogRequest {
         override val playerId: String,
         val item: AppMediaItem,
     ) : PlayerDialogRequest
+
+    /** The name of a new bookmark at [start] seconds on the copy that plays in [queueItemId]. */
+    data class AddBookmark(
+        override val playerId: String,
+        val queueItemId: String,
+        val mediaType: MediaType,
+        val providerInstance: String,
+        val itemId: String,
+        val start: Double,
+    ) : PlayerDialogRequest
+
+    /** Rename or delete a bookmark of the item that plays in [queueItemId]. */
+    data class EditBookmark(
+        override val playerId: String,
+        val queueItemId: String,
+        val bookmark: Bookmark,
+        val edit: BookmarkEdit,
+    ) : PlayerDialogRequest
 }
+
+enum class BookmarkEdit { RENAME, DELETE }
 
 /**
  * True while the thing this dialog describes still exists on [player].
@@ -57,7 +92,7 @@ sealed interface PlayerDialogRequest {
  */
 fun PlayerDialogRequest.hasAnchor(player: PlayerData): Boolean = when (this) {
     is PlayerDialogRequest.Lyrics ->
-        player.queueInfo?.currentItem?.track?.itemId == itemId
+        pinned || player.queueInfo?.currentItem?.track?.itemId == itemId
 
     is PlayerDialogRequest.ChooseArtist ->
         (player.queueInfo?.currentItem?.track as? Track)?.itemId == trackId
@@ -70,6 +105,10 @@ fun PlayerDialogRequest.hasAnchor(player: PlayerData): Boolean = when (this) {
             ?: false
 
     is PlayerDialogRequest.AmbientSound -> player.queueInfo?.overlay != null
+
+    is PlayerDialogRequest.AddBookmark -> player.queueInfo?.currentItem?.id == queueItemId
+
+    is PlayerDialogRequest.EditBookmark -> player.queueInfo?.currentItem?.id == queueItemId
 
     else -> true
 }

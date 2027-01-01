@@ -6,9 +6,11 @@ import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.create
 import io.music_assistant.client.data.model.client.ArtistType
 import io.music_assistant.client.data.model.client.LibraryFilters
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortOption
 import io.music_assistant.client.data.model.client.genreMediaTypeFilter
@@ -34,9 +36,9 @@ import io.music_assistant.client.settings.SeriesGrouping
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.Timings
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.PickedPlaylistFile
 import io.music_assistant.client.ui.compose.common.SelectOption
 import io.music_assistant.client.ui.compose.common.mapData
+import io.music_assistant.client.ui.utils.PickedTextFile
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.toast_error_add_by_url
 import musicassistantclient.composeapp.generated.resources.toast_error_create_playlist
 import musicassistantclient.composeapp.generated.resources.toast_error_import_playlist
 import musicassistantclient.composeapp.generated.resources.toast_playlist_file_invalid
@@ -452,9 +455,9 @@ class LibraryListViewModel(
 
     // The list refresh is driven by the resulting MediaItemAddedEvent (see the
     // itemChanges collector), so success needs no explicit refetch here.
-    fun createPlaylist(name: String) {
+    fun createPlaylist(playlist: NewPlaylist) {
         viewModelScope.launch {
-            apiClient.sendRequest(Request.Playlist.create(name))
+            apiClient.sendRequest(Request.Playlist.create(playlist))
                 .onFailure {
                     Logger.e("Failed to create playlist", it)
                     _toasts.emit(getString(Res.string.toast_error_create_playlist))
@@ -462,12 +465,29 @@ class LibraryListViewModel(
         }
     }
 
+    // The list refresh is driven by the resulting MediaItemAddedEvent (see the
+    // itemChanges collector), so success needs no explicit refetch here.
+    fun addByUrl(url: String, name: String) {
+        val request = when (mediaType) {
+            MediaType.RADIO -> Request.Builtin.addRadio(url, name)
+            MediaType.TRACK -> Request.Builtin.addTrack(url, name)
+            else -> return
+        }
+        viewModelScope.launch {
+            apiClient.sendRequest(request)
+                .onFailure {
+                    Logger.e("Failed to add $mediaType by URL", it)
+                    _toasts.emit(getString(Res.string.toast_error_add_by_url))
+                }
+        }
+    }
+
     /** Opens the import options for a valid M3U file; any other result gives a toast. */
-    fun onPlaylistFilePicked(file: PickedPlaylistFile) {
+    fun onPlaylistFilePicked(file: PickedTextFile) {
         val problem = when (file) {
-            PickedPlaylistFile.TooLarge -> Res.string.toast_playlist_file_too_large
-            PickedPlaylistFile.Unreadable -> Res.string.toast_playlist_file_unreadable
-            is PickedPlaylistFile.Read -> {
+            PickedTextFile.TooLarge -> Res.string.toast_playlist_file_too_large
+            PickedTextFile.Unreadable -> Res.string.toast_playlist_file_unreadable
+            is PickedTextFile.Read -> {
                 if (isM3uPlaylist(file.text)) {
                     val name = m3uPlaylistName(file.text, file.name)
                     val draft = PlaylistImportDraft(name, file.text, playlistTransfer.supportsMatchPolicy)

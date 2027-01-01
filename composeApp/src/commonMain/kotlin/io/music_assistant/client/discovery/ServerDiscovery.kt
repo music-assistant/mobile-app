@@ -21,7 +21,11 @@ data class MdnsService(
     val port: Int? = null,
 )
 
-/** Browses the local network for one DNS-SD type while the flow is collected. Each value is the current set. */
+/**
+ * Browses the local network for one DNS-SD type while the flow is collected. Each value is the
+ * current set. The first one, which can be empty, comes when the browse runs. So a browse that the
+ * system holds back gives no value, and a failed one ends the flow with an error.
+ */
 fun interface MdnsBrowser {
     fun browse(serviceType: String): Flow<List<MdnsService>>
 }

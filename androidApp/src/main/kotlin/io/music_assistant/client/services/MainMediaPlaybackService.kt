@@ -44,6 +44,11 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var fullyInitialized = false
 
+    // Android forbids startForeground from the background. After stopService, the repost
+    // collector can still emit until onDestroy cancels the scope; it must not promote again.
+    private val foregroundLock = Any()
+    private var foregroundStopped = false
+
     private val dataSource: MainDataSource by inject()
     private val sharedSession: SharedMediaSessionManager by inject()
 
@@ -116,8 +121,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         // startForegroundService contract demands it before we may stop.
         if (sharedSession.sessionBlocked.value) {
             logger.i { "Session blocked (car connected, no local player) — no notification" }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopService()
             return
         }
 
@@ -134,15 +138,13 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             // Block until everything is stopped, then bail
             dataSource.doesAnythingHavePlayableItem.first { !it }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopService()
         }
         scope.launch {
             // Same, for the car-connected-without-local-player window.
             sharedSession.sessionBlocked.filter { it }.first()
             logger.i { "Session became blocked — removing notification" }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopService()
         }
         // Hold the Wi-Fi radio only while audio is actually playing, not for the whole service
         // lifetime — a paused-in-background player keeps the service (for the notification) but
@@ -190,8 +192,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
                     }
                 }
             } else {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                stopService()
             }
         }
     }
@@ -241,15 +242,26 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         strings: MediaSessionStrings,
     ) {
         val notification = mediaNotificationManager.createNotification(content, strings)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                MediaNotificationManager.NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-            )
-        } else {
-            startForeground(MediaNotificationManager.NOTIFICATION_ID, notification)
+        synchronized(foregroundLock) {
+            if (foregroundStopped) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    MediaNotificationManager.NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                )
+            } else {
+                startForeground(MediaNotificationManager.NOTIFICATION_ID, notification)
+            }
         }
+    }
+
+    private fun stopService() {
+        synchronized(foregroundLock) {
+            foregroundStopped = true
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+        stopSelf()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -258,8 +270,7 @@ class MainMediaPlaybackService : MediaBrowserServiceCompat() {
         // recents. Playing state is left running so background audio continues uninterrupted.
         // onDestroy releases the local audio stack.
         if (!dataSource.isAnythingPlaying.value) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            stopService()
         }
     }
 

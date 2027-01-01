@@ -67,6 +67,12 @@ internal class FakeNoiseServer(
     /** `client/state` payloads received by [serve], in order. */
     val clientStates = mutableListOf<JsonObject>()
 
+    /** The `source` object of every `client-stream/start` received by [serve], in order. */
+    val clientStreamStarts = mutableListOf<JsonObject>()
+
+    /** Source-role audio received by [serve]: the timestamp and the encoded bytes. */
+    val sourceChunks = mutableListOf<Pair<Long, ByteArray>>()
+
     private suspend fun clientText(): String =
         assertIs<Frame.Text>(withTimeout(AWAIT_MILLIS) { transport.outbound.receive() }).text
 
@@ -75,7 +81,7 @@ internal class FakeNoiseServer(
 
     private fun message1Payload(pskId: String, categoryCode: String): String = when (wire) {
         WireVersion.LEGACY_9 -> """{"psk_id":"$pskId"}"""
-        WireVersion.SPEC_1_0 -> """{"psk_id":"$pskId","psk_category":"$categoryCode"}"""
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> """{"psk_id":"$pskId","psk_category":"$categoryCode"}"""
     }
 
     /**
@@ -123,9 +129,10 @@ internal class FakeNoiseServer(
         transport.serverSends(message("server/error") { put("reason", reason) })
     }
 
-    suspend fun sendJson(text: String) {
+    /** [receivedAtMicros] is the transport stamp of each frame; null leaves the frames unstamped. */
+    suspend fun sendJson(text: String, receivedAtMicros: Long? = null) {
         NoiseFraming.encode(wire, NoiseFraming.TYPE_JSON, text.encodeToByteArray()).forEach {
-            transport.serverSends(noise.encrypt(it))
+            transport.serverSends(noise.encrypt(it), receivedAtMicros)
         }
     }
 
@@ -138,7 +145,7 @@ internal class FakeNoiseServer(
     suspend fun sendAudio(type: Int, timestamp: Long, data: ByteArray, sendAhead: Long = 0) {
         val header = when (wire) {
             WireVersion.LEGACY_9 -> TIMESTAMP_BYTES
-            WireVersion.SPEC_1_0 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> TIMESTAMP_BYTES + SEND_AHEAD_BYTES
         }
         val body = ByteArray(header + data.size)
         for (i in 0 until TIMESTAMP_BYTES) body[i] = (timestamp shr (Byte.SIZE_BITS * (TIMESTAMP_BYTES - 1 - i))).toByte()
@@ -175,7 +182,7 @@ internal class FakeNoiseServer(
      * Returns the minted long-term PSK.
      */
     suspend fun receivePairFinalize(expectedPairingIndex: Int = 1): ByteArray {
-        if (wire == WireVersion.SPEC_1_0) {
+        if (wire.isSpec) {
             val init = parse(receiveJson())
             assertEquals("client/pair-init", init.getValue("type").jsonPrimitive.content)
             assertEquals(
@@ -240,20 +247,25 @@ internal class FakeNoiseServer(
         private set
 
     /** Establishment, hello, and a playback activation in one go. */
-    suspend fun bringUp() {
+    suspend fun bringUp(activities: String = """["playback"]""", activeRoles: String? = """["player@v1"]""") {
         establish()
         clientHello = completeHelloExchange()
-        activate()
+        activate(activities, activeRoles)
     }
 
     /**
      * Answers `client/time` probes instantly with a server clock shifted by
      * [serverClockOffsetMicros] (unless [silent]) and records every other client
-     * message. Runs until cancelled or the transport closes.
+     * message, source-role audio included. Runs until cancelled or the transport closes.
      */
     fun serve(scope: CoroutineScope): Job = scope.launch {
         while (true) {
-            val root = runCatching { parse(receiveJson()) }.getOrNull() ?: return@launch
+            val received = runCatching { receiveMessage() }.getOrNull() ?: return@launch
+            if (received.type != NoiseFraming.TYPE_JSON) {
+                if (received.type == TYPE_SOURCE_AUDIO) sourceChunks += sourceChunk(received.payload)
+                continue
+            }
+            val root = parse(received.payload.decodeToString())
             val type = root.getValue("type").jsonPrimitive.content
             if (type == "client/time") {
                 if (silent) continue
@@ -274,18 +286,20 @@ internal class FakeNoiseServer(
                         goodbyeReasons += root["payload"]?.jsonObject?.get("reason")?.jsonPrimitive?.contentOrNull
 
                     "client/state" -> clientStates += root.getValue("payload").jsonObject
+                    "client-stream/start" ->
+                        clientStreamStarts += root.getValue("payload").jsonObject.getValue("source").jsonObject
                 }
             }
         }
     }
 
     /** Sends a `stream/start` for [codec] at [SAMPLE_RATE] Hz stereo [BIT_DEPTH]-bit. */
-    suspend fun startStream(codec: String = "flac") {
+    suspend fun startStream(codec: String = "flac", sampleRate: Int = SAMPLE_RATE) {
         sendJson(
             message("stream/start") {
                 putJsonObject("player") {
                     put("codec", codec)
-                    put("sample_rate", SAMPLE_RATE)
+                    put("sample_rate", sampleRate)
                     put("channels", 2)
                     put("bit_depth", BIT_DEPTH)
                 }
@@ -298,6 +312,28 @@ internal class FakeNoiseServer(
     suspend fun clearStream() = sendJson(message("stream/clear") {})
 
     suspend fun unpair() = sendJson(message("server/unpair") {})
+
+    /** A `server/command` for the player role: `volume` with a level, or `mute` with a state. */
+    suspend fun playerCommand(command: String, volume: Int? = null, mute: Boolean? = null) =
+        sendJson(
+            message("server/command") {
+                putJsonObject("player") {
+                    put("command", command)
+                    volume?.let { put("volume", it) }
+                    mute?.let { put("mute", it) }
+                }
+            },
+        )
+
+    /** A `server/command` for the source role: `start` or `stop`. */
+    suspend fun sourceCommand(command: String) =
+        sendJson(message("server/command") { putJsonObject("source") { put("command", command) } })
+
+    private fun sourceChunk(body: ByteArray): Pair<Long, ByteArray> {
+        var timestamp = 0L
+        for (i in 0 until TIMESTAMP_BYTES) timestamp = (timestamp shl Byte.SIZE_BITS) or (body[i].toLong() and 0xFF)
+        return timestamp to body.copyOfRange(TIMESTAMP_BYTES, body.size)
+    }
 
     private fun message(type: String, payload: JsonObjectBuilder.() -> Unit): String = buildJsonObject {
         put("type", type)
@@ -317,6 +353,7 @@ internal class FakeNoiseServer(
         const val AWAIT_MILLIS = 5_000L
         const val TIMESTAMP_BYTES = 8
         const val SEND_AHEAD_BYTES = 4
+        const val TYPE_SOURCE_AUDIO = 12
         const val SAMPLE_RATE = 48_000
         const val BIT_DEPTH = 16
     }

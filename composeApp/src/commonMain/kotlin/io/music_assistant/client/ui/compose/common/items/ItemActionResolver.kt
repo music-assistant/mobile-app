@@ -53,8 +53,6 @@ fun resolveLongClickActions(
     canRemoveFromPlaylist: Boolean,
     progressSupported: Boolean,
     playMediaSupport: PlayMediaSupport,
-    defaultAction: ItemAction? = null,
-    customizationAllowed: Boolean = false,
 ): List<ItemAction> = buildList {
     // A live input never ends, so nothing queued behind it is reached: starting it is the only action.
     if (item is AudioSource) {
@@ -62,9 +60,8 @@ fun resolveLongClickActions(
         return@buildList
     }
     if (item.isPlayable) addPlaybackActions(item, clickContext, playMediaSupport)
-    // Provider sounds can be played from Browse, but have no library or per-kind tap settings.
+    // Provider sounds can be played from Browse, but have no library actions.
     if (item is SoundEffect) return@buildList
-    if (customizationAllowed) add(ItemAction.Customize)
     if (!canEditLibrary) return@buildList
     if (librarySupported) {
         add(if (item.isInLibrary) ItemAction.RemoveFromLibrary else ItemAction.AddToLibrary)
@@ -76,13 +73,6 @@ fun resolveLongClickActions(
         add(ItemAction.MarkUnplayed)
     } else if (progressSupported) {
         add(ItemAction.MarkPlayed)
-    }
-    // The action a click performs is hoisted to the top (and labeled "Default" by the menu).
-}.let { actions ->
-    if (defaultAction == null) {
-        actions
-    } else {
-        listOf(defaultAction) + actions.filterNot { it == defaultAction }
     }
 }
 
@@ -105,19 +95,16 @@ fun resolveSelectionActions(
 }
 
 /**
- * Item detail screen play-button split-button overflow — every applicable play action
- * except [default] (which the leading button performs).
+ * Item detail screen play-button split-button overflow — every applicable play action. The
+ * leading button plays with the default queue option of the server.
  */
 fun resolvePlayButtonActions(
     item: AppMediaItem,
-    default: ItemAction?,
     playMediaSupport: PlayMediaSupport,
-    customizationAllowed: Boolean = false,
 ): List<ItemAction> =
     buildList {
         if (item.isPlayable) addPlaybackActions(item, support = playMediaSupport)
-        if (customizationAllowed) add(ItemAction.Customize)
-    }.filterNot { it == default }
+    }
 
 /** The five queue options of `play_media`, in menu order. */
 private val QUEUE_ACTIONS = listOf(
@@ -127,9 +114,6 @@ private val QUEUE_ACTIONS = listOf(
     QueueOption.ADD,
     QueueOption.REPLACE_NEXT,
 ).map { ItemAction.Play(it) }
-
-/** The contexts whose list is a container that plays on from the long-pressed item. */
-private val FROM_HERE_CONTEXTS = setOf(ClickContext.ALBUM, ClickContext.PLAYLIST, ClickContext.PODCAST)
 
 /**
  * The playback block: the five queue options, then Play from here, Play shuffled, Play from
@@ -142,7 +126,7 @@ private fun MutableList<ItemAction>.addPlaybackActions(
 ) {
     addAll(QUEUE_ACTIONS)
 
-    if (context in FROM_HERE_CONTEXTS) add(ItemAction.PlayFromHere)
+    if (context != null) add(ItemAction.PlayFromHere)
     if (support.shuffle && item.canPlayShuffled) add(ItemAction.PlayShuffled)
     if (support.startFromBeginning && item is PodcastEpisode && item.hasProgress) {
         add(ItemAction.PlayFromBeginning)

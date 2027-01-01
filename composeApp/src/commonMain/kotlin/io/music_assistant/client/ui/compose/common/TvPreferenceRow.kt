@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +49,9 @@ import org.jetbrains.compose.resources.stringResource
 // This hardware can drop the first requestFocus, so retry like the settings screen does.
 private const val INPUT_FOCUS_RETRIES = 5
 private const val INPUT_FOCUS_RETRY_DELAY = 100L
+
+// The platform does not give focus back to the row once the window of the editor is gone.
+private const val EDITOR_CLOSE_FOCUS_DELAY = 150L
 
 /**
  * A settings row for Android TV: label + current value, D-pad focusable via [focusModifier], and
@@ -105,6 +110,58 @@ fun TvPreferenceRow(
                 )
             }
         }
+    }
+}
+
+/**
+ * A [TvPreferenceRow] with its own [TvTextEditorDialog]. It stands in for an inline text field on
+ * Android TV, where a focused field opens the keyboard and keeps the D-pad.
+ */
+@Composable
+fun TvTextPreference(
+    label: String,
+    value: String,
+    onSave: (String) -> Unit,
+    displayValue: String = value,
+    enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    validate: (String) -> Boolean = { true },
+) {
+    val focusRequester = remember { FocusRequester() }
+    var editing by remember { mutableStateOf(false) }
+    var restoreFocus by remember { mutableStateOf(false) }
+
+    LaunchedEffect(editing) {
+        if (!editing && restoreFocus) {
+            restoreFocus = false
+            delay(EDITOR_CLOSE_FOCUS_DELAY)
+            focusRequester.requestFocus()
+        }
+    }
+
+    TvPreferenceRow(
+        label = label,
+        value = displayValue,
+        onClick = { editing = true }.takeIf { enabled },
+        focusModifier = Modifier.focusRequester(focusRequester).tvFocusRing(),
+    )
+
+    if (editing) {
+        val close = {
+            restoreFocus = true
+            editing = false
+        }
+        TvTextEditorDialog(
+            title = label,
+            initialValue = value,
+            keyboardType = keyboardType,
+            validate = validate,
+            onConfirm = {
+                onSave(it)
+                close()
+            },
+            onDismiss = close,
+        )
     }
 }
 

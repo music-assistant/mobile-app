@@ -32,7 +32,7 @@ The car tabs come from *Settings → Car → Tabs* on the phone. A change shows 
 
 The root tabs come from *Settings → Car → Tabs* (`SettingsRepository.carTabsConfig`). Android Auto and CarPlay share this setting. Supported tabs: **Home, Artists, Albums, Playlists, Podcasts, Radio, Audiobooks, AI Radio**. The AI Radio tab shows only while `MainDataSource.aiRadioAvailable` is true. Tracks and Genres are not in the car, because long lists are not safe to scroll while you drive.
 
-**Home** has one browsable folder for each home row. `visibleHomeFolders` applies the same filter, order and `homeRowsConfig` as the app. Genre items are left out of the rows.
+**Home** has one browsable folder for each home row. `visibleHomeFolders` applies the same filter, order and `discover.rows` layout as the app. Genre items are left out of the rows.
 
 Android Auto shows a maximum of four root tabs. With more than four tabs on, the host shows the first three tabs and a "More" tab that holds the rest. This is host behavior, not a bug.
 
@@ -43,7 +43,11 @@ Each collection tab (Artists, Albums, Playlists, Podcasts, Audiobooks) exposes f
 - **New** — recently added (or recently *updated* for podcasts).
 - **By name** — alphabetical.
 
+Favorites and By name are sorted by name (`LETTERED_SUB_LISTS`, `AutoListLimits.kt`). When one of them has more than 100 items, it shows one folder for each first letter instead (`#` first, for digits, symbols and scripts without case such as CJK). The letter comes from the `sort_name` of the server without accents, so "Émile" is under E. The subtitle of a folder shows its first three names, for example "Beatles · Beck · Björk …".
+
 **Radio** is a flat list sorted by last played, with a single "Favorites" header at the top.
+
+A browse answer reaches the host as a one-way binder call, and a call over about 512 KB fails silently: the host never gets the list and shows its spinner forever. So every long car list (the sub-lists, Radio, an opened item and a letter folder) is cut to the rows that fit in 200 KB (`withinBinderBudget`, `AutoListLimits.kt`). A cut list logs `Car list cut to N of M loaded items`. Recent, New and Radio load no more pages when the rows fill the 200 KB. Recent and New keep their newest rows.
 
 An opened artist, album, playlist or podcast starts with its bulk-action rows (default **Play all**, **Add all to queue**). The user sets them in *Settings → Car → Item actions*. A plain tap on a playable item runs the per-kind car tap action (default **Play now**). Both come from `CarActionPrefs.kt`.
 

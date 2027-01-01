@@ -40,10 +40,19 @@ class RecommendationFoldersCompatTest {
         const val ITEM_LESS_ROWS_SCHEMA = 39
     }
 
-    private fun folderJson(itemId: String, provider: String, itemsJson: String?) = """
-        {"item_id":"$itemId","provider":"$provider","name":"Row $itemId",
-         "media_type":"folder","uri":null${itemsJson?.let { ""","items":$it""" } ?: ""}}
-    """.trimIndent()
+    private fun folderJson(
+        itemId: String,
+        provider: String,
+        itemsJson: String?,
+        subtitle: String? = null,
+    ): String {
+        val itemsPart = itemsJson?.let { ""","items":$it""" }.orEmpty()
+        val subtitlePart = subtitle?.let { ""","subtitle":"$it"""" }.orEmpty()
+        return """
+            {"item_id":"$itemId","provider":"$provider","name":"Row $itemId",
+             "media_type":"folder","uri":null$itemsPart$subtitlePart}
+        """.trimIndent()
+    }
 
     private fun trackJson(itemId: String) = """
         {"item_id":"$itemId","provider":"library","name":"Track $itemId",
@@ -122,6 +131,22 @@ class RecommendationFoldersCompatTest {
         assertEquals(listOf("item-of-row1"), folders[0].items?.map { it.itemId })
         assertEquals(listOf("item-of-row2"), folders[1].items?.map { it.itemId })
         assertTrue(folders[0].items?.single() is Track)
+    }
+
+    @Test
+    fun rowSubtitleIsKeptAndABlankOneIsDropped() = runTest {
+        val client = FakeClient(
+            rowsJson = """
+                [${folderJson("row1", "library", null, subtitle = "Based on your history")},
+                 ${folderJson("row2", "library", null, subtitle = " ")},
+                 ${folderJson("row3", "library", null)}]
+            """.trimIndent(),
+            itemsJsonFor = { _, itemId -> Result.success("[${trackJson("item-of-$itemId")}]") },
+        )
+
+        val folders = repository(client).fetchRecommendationFolders().getOrThrow()
+
+        assertEquals(listOf("Based on your history", null, null), folders.map { it.subtitle })
     }
 
     @Test

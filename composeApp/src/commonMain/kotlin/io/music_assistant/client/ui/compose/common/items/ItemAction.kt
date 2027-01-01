@@ -9,12 +9,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlaylistAddCircle
 import androidx.compose.material.icons.filled.PlaylistRemove
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import compose.icons.TablerIcons
 import compose.icons.tablericons.FolderMinus
@@ -28,11 +26,11 @@ import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.ui.compose.common.icons.AlbumIcon
 import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.icons.PlaylistIcon
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_library
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
 import musicassistantclient.composeapp.generated.resources.action_add_to_queue
-import musicassistantclient.composeapp.generated.resources.action_customize
 import musicassistantclient.composeapp.generated.resources.action_dislike
 import musicassistantclient.composeapp.generated.resources.action_favorite
 import musicassistantclient.composeapp.generated.resources.action_insert_next
@@ -78,8 +76,6 @@ sealed class ItemAction(val kind: Kind) {
 
     data object MarkPlayed : ItemAction(Kind.OTHER)
     data object MarkUnplayed : ItemAction(Kind.OTHER)
-
-    data object Customize : ItemAction(Kind.PLAYBACK)
 }
 
 /** The play request that this action asks for, or null for an action that does not play. */
@@ -124,7 +120,6 @@ fun ItemAction.title(context: ClickContext? = null): StringResource = when (this
     ItemAction.RemoveFromPlaylist -> Res.string.action_remove_from_playlist
     ItemAction.MarkPlayed -> Res.string.action_mark_played
     ItemAction.MarkUnplayed -> Res.string.action_mark_unplayed
-    ItemAction.Customize -> Res.string.action_customize
 }
 
 fun ItemAction.icon(context: ClickContext?): ImageVector = when (this) {
@@ -139,7 +134,7 @@ fun ItemAction.icon(context: ClickContext?): ImageVector = when (this) {
     is ItemAction.PlayFromHere -> when (context) {
         ClickContext.ALBUM -> AlbumIcon
         ClickContext.PLAYLIST -> PlaylistIcon
-        ClickContext.PODCAST -> Icons.Default.Podcasts
+        ClickContext.PODCAST -> PodcastIcon
         else -> Icons.AutoMirrored.Filled.PlaylistPlay
     }
 
@@ -157,5 +152,4 @@ fun ItemAction.icon(context: ClickContext?): ImageVector = when (this) {
     ItemAction.RemoveFromPlaylist -> Icons.Default.Delete
     ItemAction.MarkPlayed -> Icons.Default.Check
     ItemAction.MarkUnplayed -> Icons.Default.Replay
-    ItemAction.Customize -> Icons.Default.Tune
 }

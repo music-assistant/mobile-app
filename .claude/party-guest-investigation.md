@@ -91,7 +91,7 @@ can work. These items are not checked:
 
 ## 2. What the app has
 
-- A QR scanner (`QrScanDialog` in `SettingsScreen.kt`). It reads only the `remote_id`
+- A QR scanner (`QrScanDialog` in `ConnectScreen.kt`). It reads only the `remote_id`
   from an `app.music-assistant.io` URL.
 - Direct and WebRTC connections, and `loginWithToken` in `AuthenticationManager`.
 - A precedent for a command before sign-in: `auth/exchange` (PKCE) over remote access.

@@ -11,6 +11,11 @@ data class Player(
     val icon: String? = null,
     /** The player passes the user-facing visibility filters: enabled, not hidden. */
     val isListed: Boolean,
+    /**
+     * The player is enabled on the server. A hidden player is enabled and not listed: a group
+     * dialog shows it only while it is a member, so that it can leave the group.
+     */
+    val isEnabled: Boolean = true,
     /** The server can currently reach the device. It drops every command while this is false. */
     val isAvailable: Boolean,
     /** The player waits for an interactive setup step. No power command can help it. */
@@ -40,7 +45,47 @@ data class Player(
      * end-of-content mode, [sleepTimerExpiresAt] is an estimate, and null while paused.
      */
     val sleepTimerMode: SleepTimerMode? = null,
+    /** The id that the server names as the active source: a queue id, or the id of one of the [sources]. */
+    val activeSource: String? = null,
+    /** The sources of the player. The queue of the player is the entry with the player id. */
+    val sources: List<PlayerSource> = emptyList(),
+    /** The ids the player had before a merge. A user `player_filter` can still name one. */
+    val legacyIds: Set<String> = emptySet(),
 ) {
+    /**
+     * The source that plays in place of a queue, or null while a queue plays. Such a player has
+     * no queue to show, and its controls follow the flags of the source. A sync child names the
+     * queue of its leader, which is not in its own list, so it has no external source.
+     */
+    val externalSource: PlayerSource? = activeSource?.takeIf { it != id }?.let { active ->
+        sources.firstOrNull { it.id == active }
+            // A live input that the server does not list: it can only stop.
+            ?: active.takeIf { URI_MARK in it }?.let { PlayerSource(id = it, passive = true) }
+    }
+
+    /**
+     * The listed entry of the active source, or of the player's own queue if no source is
+     * active. Its flags tell whether the queue can pause; null when the server lists no such
+     * entry.
+     */
+    val activeSourceEntry: PlayerSource? get() = sources.firstOrNull { it.id == (activeSource ?: id) }
+
+    /** The key of the position of the external source in `PlayerPositionTracker`. Not a queue id. */
+    val sourcePositionKey: String get() = "source:$id"
+
+    /**
+     * The sources of the source menu, like the web frontend: the sources that the user can select
+     * and the active one, sorted by name. Empty if there is no choice, and for a sync child.
+     */
+    val sourceChoices: List<PlayerSource>
+        get() = sources
+            .filter { !it.passive || isActive(it) }
+            .takeIf { syncedTo == null && it.size > 1 }
+            ?.sortedBy { it.name.uppercase() }
+            .orEmpty()
+
+    fun isActive(source: PlayerSource): Boolean = source.id == (activeSource ?: id)
+
     /**
      * The player is there but asleep. Two server states look identical to the user — a
      * device that is switched off, and one the server cannot reach any more (a speaker that
@@ -56,8 +101,14 @@ data class Player(
      */
     val isSelectable: Boolean get() = isAvailable || needsSetup
 
+    /** False for a light, a screen, a controller or an audio input: it is no playback target. */
+    val playsAudio: Boolean get() = type.playsAudio
+
     val isGroup = type == PlayerType.GROUP
     val isGrouped = !isGroup && groupMembers?.isNotEmpty() == true
+
+    /** The id of the group player or the sync leader that this player plays along with, or null without one. */
+    val leaderId: String? get() = activeGroup ?: syncedTo
 
     /**
      * True when this player leads an ad-hoc sync group, so ungrouping it hands the
@@ -104,7 +155,7 @@ data class Player(
             icon = icon,
             volume = volumeLevel,
             volumeSliderAccessible = isVolumeSliderAccessible,
-            isMuted = currentMuteState.takeIf { canMute },
+            isMuted = volumeMuted.takeIf { canMute },
             isBound = other.groupMembers?.contains(id) == true,
             isManageable = other.staticGroupMembers?.contains(id) != true,
         )
@@ -117,5 +168,10 @@ data class Player(
             isPlaying = isPlaying,
             isGroup = isGroup,
         )
+    }
+
+    private companion object {
+        // A queue id is a player id. Only an input of the audio source framework is a uri.
+        const val URI_MARK = "://"
     }
 }

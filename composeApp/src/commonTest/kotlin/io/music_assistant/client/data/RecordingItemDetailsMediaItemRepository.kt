@@ -4,7 +4,6 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
-import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
@@ -12,12 +11,14 @@ import io.music_assistant.client.data.repository.SearchResultData
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
+/** Answers [item] for every item request and [subItems] for every list request; null is a failed load. */
 class RecordingItemDetailsMediaItemRepository(
-    private val radioStation: RadioStation,
+    private val item: AppMediaItem,
+    var subItems: List<AppMediaItem>? = emptyList(),
 ) : MediaItemRepository {
     val requests = mutableListOf<Request>()
 
-    private val _itemChanges = MutableSharedFlow<MediaItemChange>()
+    private val _itemChanges = MutableSharedFlow<MediaItemChange>(extraBufferCapacity = 16)
     override val itemChanges = _itemChanges.asSharedFlow()
 
     override suspend fun fetchMediaItems(
@@ -31,7 +32,7 @@ class RecordingItemDetailsMediaItemRepository(
         request: Request,
     ): List<AppMediaItem>? {
         requests += request
-        return emptyList()
+        return subItems
     }
 
     override suspend fun search(
@@ -45,7 +46,7 @@ class RecordingItemDetailsMediaItemRepository(
         request: Request,
     ): Result<AppMediaItem?> {
         requests += request
-        return Result.success(radioStation)
+        return Result.success(item)
     }
 
     override suspend fun fetchTrackLyrics(track: Track): Result<Lyrics?> =

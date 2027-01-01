@@ -14,6 +14,8 @@ import io.music_assistant.client.player.PlatformContext
 import io.music_assistant.client.player.local.AudioQueueSink
 import io.music_assistant.client.player.local.IosDecoderFactory
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.common.EasyQrScanner
+import io.music_assistant.client.ui.compose.common.QrScanner
 import io.music_assistant.client.utils.BackgroundUsageGuard
 import io.music_assistant.client.utils.FileSharer
 import io.music_assistant.client.utils.HttpClientFactory
@@ -35,8 +37,12 @@ fun iosModule() = module {
     single<DecoderFactory> { IosDecoderFactory() }
     single<MicrophoneCapture> { AudioEngineCapture() }
     single<FileSharer> { IosFileSharer() }
+    single<QrScanner> { EasyQrScanner() }
     single<BackgroundUsageGuard> { IosBackgroundUsageGuard() }
     single { KeychainClientIdentity() }
+    // No WatchLink is bound on iOS: the watchOS companion app and its WCSession delegate
+    // (WatchConnectivityLink) live in the watchOS PR. Until then SharedModule falls back to a
+    // no-op WatchLink, so the phone app never becomes the WCSession delegate on its own.
     single { IosMdnsBrowser() } bind MdnsBrowser::class
     single<HttpClientFactory> {
         IosHttpClientFactory(get<SettingsRepository>().clientCertificateAlias, get())

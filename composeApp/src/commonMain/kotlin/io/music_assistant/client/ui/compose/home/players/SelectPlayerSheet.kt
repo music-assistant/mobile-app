@@ -10,11 +10,18 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,7 +32,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterAltOff
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SpeakerGroup
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,8 +59,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,18 +80,20 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
+import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.client.byId
 import io.music_assistant.client.ui.MAX_DIALOG_HEIGHT
 import io.music_assistant.client.ui.alphaOn
-import io.music_assistant.client.ui.compose.common.OverflowMenuButton
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.boundedModalSheet
 import io.music_assistant.client.ui.compose.common.icons.NowPlayingIcon
+import io.music_assistant.client.ui.utils.OverflowMenuButton
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.SnapToHeightLayout
-import io.music_assistant.client.utils.isTelevisionDevice
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_more
@@ -86,6 +101,9 @@ import musicassistantclient.composeapp.generated.resources.player_unavailable
 import musicassistantclient.composeapp.generated.resources.players_group_settings
 import musicassistantclient.composeapp.generated.resources.players_hide_unavailable
 import musicassistantclient.composeapp.generated.resources.players_nothing
+import musicassistantclient.composeapp.generated.resources.players_show_all
+import musicassistantclient.composeapp.generated.resources.players_show_filtered
+import musicassistantclient.composeapp.generated.resources.players_show_grouped
 import musicassistantclient.composeapp.generated.resources.players_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -117,6 +135,8 @@ sealed interface PlayerSheetStart {
 fun SelectPlayerSheet(
     selectedPlayer: PlayerData,
     players: List<PlayerData>,
+    // Every player id in the saved order, with the players that [players] leaves out.
+    playerOrder: List<String> = players.map { it.player.id },
     onDismissRequest: () -> Unit = {},
     onMoveToPlayer: (String) -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
@@ -125,6 +145,13 @@ fun SelectPlayerSheet(
     onTransportAction: (PlayerData, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
     onToggleHideUnavailable: () -> Unit = {},
+    showGroupedPlayers: Boolean = false,
+    onToggleShowGroupedPlayers: () -> Unit = {},
+    // Null unless the user has a player filter and full access, so the list offers no option for it.
+    showFilteredPlayers: Boolean? = null,
+    onToggleShowFilteredPlayers: () -> Unit = {},
+    awayPlayersMode: AwayPlayersMode = AwayPlayersMode.INACTIVE,
+    onShowAllPlayersAway: (Boolean) -> Unit = {},
     playerDelays: Map<String, PlayerDelay> = emptyMap(),
     onLoadPlayerDelays: (Collection<String>) -> Unit = {},
     onAdjustPlayerDelay: (String, Int) -> Unit = { _, _ -> },
@@ -140,7 +167,9 @@ fun SelectPlayerSheet(
         modifier = Modifier.boundedModalSheet(),
         sheetState = sheetState,
         onDismissRequest = onDismissRequest,
-        dragHandle = { SheetHandle(onClose = onDismissRequest) },
+        // The lists draw behind the bottom inset and pad their end instead (sheetListPadding),
+        // so the last row does not stop above an empty band.
+        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top) },
     ) {
         SnapToHeightLayout(thresholdRatio = 0.6) {
             var showGroupSettings by remember { mutableStateOf((start as? PlayerSheetStart.Group)?.playerId) }
@@ -159,7 +188,9 @@ fun SelectPlayerSheet(
                 )
             } else {
                 PlayerLayout(
+                    sheetOpen = sheetState.currentValue == SheetValue.Expanded,
                     players = players,
+                    playerOrder = playerOrder,
                     selectedPlayer = selectedPlayer,
                     onDismissRequest = onDismissRequest,
                     onMoveToPlayer = onMoveToPlayer,
@@ -168,6 +199,12 @@ fun SelectPlayerSheet(
                     onTransportAction = onTransportAction,
                     hideUnavailable = hideUnavailable,
                     onToggleHideUnavailable = onToggleHideUnavailable,
+                    showGroupedPlayers = showGroupedPlayers,
+                    onToggleShowGroupedPlayers = onToggleShowGroupedPlayers,
+                    showFilteredPlayers = showFilteredPlayers,
+                    onToggleShowFilteredPlayers = onToggleShowFilteredPlayers,
+                    awayPlayersMode = awayPlayersMode,
+                    onShowAllPlayersAway = onShowAllPlayersAway,
                 )
             }
         }
@@ -176,7 +213,9 @@ fun SelectPlayerSheet(
 
 @Composable
 private fun PlayerLayout(
+    sheetOpen: Boolean,
     players: List<PlayerData>,
+    playerOrder: List<String>,
     selectedPlayer: PlayerData,
     onDismissRequest: () -> Unit,
     onMoveToPlayer: (String) -> Unit,
@@ -185,26 +224,46 @@ private fun PlayerLayout(
     onTransportAction: (PlayerData, PlayerAction) -> Unit,
     hideUnavailable: Boolean,
     onToggleHideUnavailable: () -> Unit,
+    showGroupedPlayers: Boolean,
+    onToggleShowGroupedPlayers: () -> Unit,
+    showFilteredPlayers: Boolean?,
+    onToggleShowFilteredPlayers: () -> Unit,
+    awayPlayersMode: AwayPlayersMode,
+    onShowAllPlayersAway: (Boolean) -> Unit,
 ) {
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                stringResource(Res.string.players_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-
+        SheetHeader(title = stringResource(Res.string.players_title), onClose = onDismissRequest) {
             OverflowMenuButton(
-                options = listOf(
+                options = listOfNotNull(
                     OverflowMenuOption(
                         title = stringResource(Res.string.players_hide_unavailable),
                         icon = Icons.Default.VisibilityOff,
                         trailingIcon = Icons.Default.Check.takeIf { hideUnavailable },
                         onClick = onToggleHideUnavailable,
                     ),
+                    OverflowMenuOption(
+                        title = stringResource(Res.string.players_show_grouped),
+                        icon = Icons.Default.SpeakerGroup,
+                        trailingIcon = Icons.Default.Check.takeIf { showGroupedPlayers },
+                        onClick = onToggleShowGroupedPlayers,
+                    ),
+                    showFilteredPlayers?.let { shown ->
+                        OverflowMenuOption(
+                            title = stringResource(Res.string.players_show_filtered),
+                            icon = Icons.Default.FilterAltOff,
+                            trailingIcon = Icons.Default.Check.takeIf { shown },
+                            onClick = onToggleShowFilteredPlayers,
+                        )
+                    },
+                    awayPlayersMode.takeIf { it != AwayPlayersMode.INACTIVE }?.let { mode ->
+                        val showsAll = mode == AwayPlayersMode.SHOW_ALL
+                        OverflowMenuOption(
+                            title = stringResource(Res.string.players_show_all),
+                            icon = Icons.Default.Visibility,
+                            trailingIcon = Icons.Default.Check.takeIf { showsAll },
+                            onClick = { onShowAllPlayersAway(!showsAll) },
+                        )
+                    },
                 ),
             ) { onClick ->
                 IconButton(onClick = onClick) {
@@ -228,8 +287,10 @@ private fun PlayerLayout(
             }
         }
 
-        Box(modifier = Modifier.padding(16.dp).nestedScroll(SheetStaysOnContentScroll)) {
+        Box(modifier = Modifier.sheetListPadding().nestedScroll(SheetStaysOnContentScroll)) {
             PlayerSelection(
+                sheetOpen = sheetOpen,
+                contentPadding = sheetListContentPadding(),
                 players = shownPlayers,
                 selectedPlayer = selectedPlayer,
                 onDismissRequest = onDismissRequest,
@@ -237,7 +298,7 @@ private fun PlayerLayout(
                 onReorder = { reordered, movedId ->
                     onReorder(
                         mergeReorderedPlayers(
-                            players.map { it.player.id },
+                            playerOrder,
                             reordered,
                             movedId,
                         ),
@@ -267,14 +328,11 @@ private fun GroupLayout(
     }
     LaunchedEffect(memberIds) { onLoadPlayerDelays(memberIds) }
     Column {
-        Text(
-            text = stringResource(Res.string.players_group_settings),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp),
-        )
+        SheetHeader(title = stringResource(Res.string.players_group_settings), onClose = onDismissRequest)
 
-        Box(modifier = Modifier.padding(16.dp).nestedScroll(SheetStaysOnContentScroll)) {
+        Box(modifier = Modifier.sheetListPadding().nestedScroll(SheetStaysOnContentScroll)) {
             GroupSettings(
+                contentPadding = sheetListContentPadding(),
                 player = player,
                 onDismiss = onDismissRequest,
                 playerAction = onPlayerAction,
@@ -287,13 +345,29 @@ private fun GroupLayout(
     }
 }
 
-/** The drag handle of the sheet, with the close button at its end. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The title row of the sheet: the title, the [actions], then the close button. The close button
+ * shares the row with the actions, so their touch targets sit side by side and never stack.
+ */
 @Composable
-private fun SheetHandle(onClose: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.Center))
-        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd)) {
+private fun SheetHeader(
+    title: String,
+    onClose: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        actions()
+        IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(Res.string.cd_close),
@@ -302,8 +376,23 @@ private fun SheetHandle(onClose: () -> Unit) {
     }
 }
 
+/** The list box of the sheet: no bottom padding, so the list scrolls to the sheet edge. */
+private fun Modifier.sheetListPadding() = padding(start = 16.dp, top = 16.dp, end = 16.dp)
+
+/** The list end padding: the bottom safe area, plus the gap the box no longer adds. */
+@Composable
+private fun sheetListContentPadding() = PaddingValues(
+    bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
+        16.dp,
+)
+
+private const val FIRST_ROW_FOCUS_RETRIES = 20
+private const val FIRST_ROW_FOCUS_RETRY_DELAY = 100L
+
 @Composable
 private fun PlayerSelection(
+    sheetOpen: Boolean,
+    contentPadding: PaddingValues,
     players: List<PlayerData>,
     selectedPlayer: PlayerData,
     onDismissRequest: () -> Unit,
@@ -319,6 +408,7 @@ private fun PlayerSelection(
     val listState = rememberLazyListState()
     // Used once, on dialog entry, to claim D-pad focus for the first player row.
     val firstRowRequester = remember { FocusRequester() }
+    var listFocused by remember { mutableStateOf(false) }
     val reorderableLazyListState =
         rememberReorderableLazyListState(listState) { from, to ->
             // The local player is pinned first (see MainDataSource.buildPlayerDataList):
@@ -330,12 +420,19 @@ private fun PlayerSelection(
             dragEndIndex = to.index
         }
 
-    // Claim keyboard/D-pad focus for the list as soon as the dialog opens, landing on its
-    // first focusable row. Without this, a TV remote's up/down has nothing in the dialog to
-    // move between and can end up adjusting whatever was focused behind it instead (e.g. the
-    // now-playing volume slider).
-    LaunchedEffect(Unit) {
-        firstRowRequester.requestFocus()
+    val isTv = isTelevisionDevice()
+    val inputModeManager = LocalInputModeManager.current
+    // Android TV: claim D-pad focus for the first row, because the remote has nothing to move between
+    // in the sheet otherwise and can adjust what was focused behind it, such as the volume slider.
+    // Wait until the sheet is open: a focus request during the slide-in never lets the sheet settle.
+    LaunchedEffect(sheetOpen) {
+        if (!isTv || !sheetOpen) return@LaunchedEffect
+        var attempt = 0
+        while (attempt++ < FIRST_ROW_FOCUS_RETRIES && !listFocused) {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            firstRowRequester.requestFocus()
+            delay(FIRST_ROW_FOCUS_RETRY_DELAY)
+        }
     }
 
     // Upstream emits frequently while a player is playing. Adopting them emits
@@ -358,14 +455,13 @@ private fun PlayerSelection(
     // advance focus programmatically — keeps them inside that group and lets the LazyColumn's own
     // focus handling scroll the focused row into view at the boundaries. TV-only: phone/iOS have no
     // D-pad, so this stays out of their focus/key-event path entirely.
-    val isTv = isTelevisionDevice()
     val focusManager = LocalFocusManager.current
     LazyColumn(
         modifier = Modifier
             .testTag("PlayersList")
-            .then(if (isTv) Modifier.focusGroup() else Modifier)
+            .onFocusChanged { listFocused = it.hasFocus }
+            .then(if (isTv) Modifier.focusGroup().heightIn(max = MAX_DIALOG_HEIGHT) else Modifier)
             .selectableGroup()
-            .heightIn(max = MAX_DIALOG_HEIGHT)
             .then(
                 if (isTv) {
                     Modifier.onPreviewKeyEvent { event ->
@@ -383,6 +479,7 @@ private fun PlayerSelection(
                 },
             ),
         state = listState,
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(
@@ -401,8 +498,8 @@ private fun PlayerSelection(
                 Color.Transparent
             }
 
-            val isFirstRow = internalPlayers.isNotEmpty() &&
-                item.player.id == internalPlayers.first().player.id
+            // A player that the app cannot act on has a disabled row, which takes no focus.
+            val isFirstRow = item.player.id == internalPlayers.firstOrNull { it.player.isSelectable }?.player?.id
 
             ReorderableItem(
                 state = reorderableLazyListState,
@@ -484,7 +581,7 @@ private fun PlayerSelection(
                         )
                     }
 
-                    item.mainTransport().takeIf { it.enabled }?.let { main ->
+                    item.mainTransport().takeIf { it.enabled && item.player.isSelectable }?.let { main ->
                         IconButton(onClick = { onTransportAction(item, main.action) }) {
                             Icon(
                                 imageVector = main.button.icon,
@@ -493,7 +590,7 @@ private fun PlayerSelection(
                         }
                     }
 
-                    if (item.offersGrouping) {
+                    if (item.offersGrouping && item.player.isSelectable) {
                         GroupButton(player = item, onClick = { onGroupRequest(item) })
                     }
 

@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
@@ -18,8 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -27,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -46,13 +51,10 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
-import androidx.navigation3.ui.defaultPopTransitionSpec
-import androidx.navigation3.ui.defaultTransitionSpec
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.music_assistant.client.api.DeepLinkBus
 import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.ErrorMessageBus
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.Artist
@@ -62,8 +64,10 @@ import io.music_assistant.client.data.model.client.items.MediaCollection
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.client.items.Podcast
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
+import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.input.UnroutedVolumeKey
 import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.input.VolumeKeyRefusal
 import io.music_assistant.client.nav.AdaptiveNavigationBarLayout
@@ -75,12 +79,11 @@ import io.music_assistant.client.nav.PlaybackItem
 import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.nav.Section
 import io.music_assistant.client.nav.createNavigationItem
-import io.music_assistant.client.ui.compose.common.ToastDuration
-import io.music_assistant.client.ui.compose.common.ToastHost
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
+import io.music_assistant.client.ui.compose.common.items.LocalProviderMenuActions
+import io.music_assistant.client.ui.compose.common.items.rememberProviderMenuActions
 import io.music_assistant.client.ui.compose.common.providers.providerIconFetcher
-import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.home.players.DspSettingsViewModel
 import io.music_assistant.client.ui.compose.home.players.PlayerSheetStart
@@ -112,16 +115,24 @@ import io.music_assistant.client.ui.compose.library.LibraryListViewModel
 import io.music_assistant.client.ui.compose.library.icon
 import io.music_assistant.client.ui.compose.library.stringResource
 import io.music_assistant.client.ui.compose.nav.ConditionalBackNavDisplay
+import io.music_assistant.client.ui.compose.nav.popTransitionSpec
+import io.music_assistant.client.ui.compose.nav.predictivePopTransitionSpec
+import io.music_assistant.client.ui.compose.nav.transitionSpec
 import io.music_assistant.client.ui.compose.party.PartyInviteSheet
 import io.music_assistant.client.ui.compose.party.PartyViewModel
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
+import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
 import io.music_assistant.client.ui.compose.search.SearchViewModel
+import io.music_assistant.client.ui.utils.ToastDuration
+import io.music_assistant.client.ui.utils.ToastHost
+import io.music_assistant.client.ui.utils.WindowClass
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import io.music_assistant.client.ui.utils.rememberToastState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
-import io.music_assistant.client.utils.isTelevisionDevice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
@@ -130,6 +141,9 @@ import kotlinx.serialization.modules.polymorphic
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.app_name
 import musicassistantclient.composeapp.generated.resources.cd_more
+import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
+import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
+import musicassistantclient.composeapp.generated.resources.deep_link_player_not_selected
 import musicassistantclient.composeapp.generated.resources.media_action_next
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_explore
@@ -140,8 +154,11 @@ import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.nav_system
 import musicassistantclient.composeapp.generated.resources.not_connected_retry
 import musicassistantclient.composeapp.generated.resources.players_remote_volume_hint
+import musicassistantclient.composeapp.generated.resources.settings_volume_keys_control_player
+import musicassistantclient.composeapp.generated.resources.volume_keys_in_call
 import musicassistantclient.composeapp.generated.resources.volume_keys_no_volume_control
 import musicassistantclient.composeapp.generated.resources.volume_keys_player_off
+import musicassistantclient.composeapp.generated.resources.volume_keys_setting_off
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -174,12 +191,14 @@ fun MainNavigationRoot(
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
     goToSettings: () -> Unit,
+    goToRoomCorrection: (RoomCorrectionDestination) -> Unit,
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
     val errorBus: ErrorMessageBus = koinInject()
     val deepLinkBus: DeepLinkBus = koinInject()
     val volumeButtonService: VolumeButtonService = koinInject()
+    val providerMenuActions = rememberProviderMenuActions(toastState)
 
     // Surface server-side RPC errors as toasts on top of whichever screen is active.
     // (Per-screen ToastHosts handle ActionsViewModel toasts.)
@@ -292,25 +311,37 @@ fun MainNavigationRoot(
     // instance that stays on screen applies and clears it.
     val connectionState by homeScreenViewModel.connectionState.collectAsStateWithLifecycle()
     val pendingDeepLink by deepLinkBus.pending.collectAsStateWithLifecycle()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // The wide layout shows the sidebar as a rail and has no drawer to open.
+    val isWide by rememberUpdatedState(WindowClass.isWide())
     LaunchedEffect(pendingDeepLink, connectionState) {
         val dest = pendingDeepLink ?: return@LaunchedEffect
         val authenticated = (connectionState as? SessionState.Connected)
             ?.dataConnectionState is DataConnectionState.Authenticated
         if (!authenticated) return@LaunchedEffect
+        // Selects in the ViewModel scope: consume() below restarts this effect, which would cancel
+        // the lookup. Play selects its player itself.
+        if (dest !is DeepLinkDestination.Play) homeScreenViewModel.selectDeepLinkPlayer(dest)
         when (dest) {
-            DeepLinkDestination.Home -> {
+            // A page link collapses the expanded player, which would otherwise cover the page.
+            is DeepLinkDestination.Home -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
             }
 
             is DeepLinkDestination.Library -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 0
                 multiBackStack.resetCurrentBackStack()
-                // /library/<category> → push the category list onto the Library tab.
+                // /library/<category> → push the category list; bare /library → show the sidebar,
+                // which holds the library categories.
                 dest.mediaType?.let { multiBackStack.add(MainNav.LibraryList(it)) }
+                    ?: run { if (!isWide) drawerState.open() }
             }
 
-            DeepLinkDestination.Search -> {
+            is DeepLinkDestination.Search -> {
+                playerExpanded = false
                 multiBackStack.currentBackStack = 1
                 multiBackStack.resetCurrentBackStack()
             }
@@ -318,16 +349,15 @@ fun MainNavigationRoot(
             is DeepLinkDestination.Players -> {
                 // Expand the now-playing layout over the current tab (the
                 // FloatingBar is global, so no tab switch needed). The pager
-                // renders its own empty state if no player is present. A named
-                // player is selected in the ViewModel scope: consume() below
-                // restarts this effect, which would cancel the lookup. Open the
-                // queue too: this path is also the "return to a playing app" entry
-                // (notification tap / TV now-playing card), where the queue
-                // alongside the transport is the useful landing.
+                // renders its own empty state if no player is present. On Android TV, open the queue
+                // too: this path is also the return to a playing app from the now-playing card.
                 playerExpanded = true
-                isQueueExpanded = true
-                dest.playerIdOrName?.let(homeScreenViewModel::selectPlayerByIdOrName)
+                if (isTv) isQueueExpanded = true
             }
+
+            // Plays without expanding: the link is often fired from automation, not by a viewer.
+            is DeepLinkDestination.Play -> homeScreenViewModel.playDeepLink(dest)
+            is DeepLinkDestination.RoomCorrection -> goToRoomCorrection(RoomCorrectionDestination.Link(dest.link))
         }
         deepLinkBus.consume(dest)
     }
@@ -340,18 +370,49 @@ fun MainNavigationRoot(
     val homeScreenState = remember { mutableStateOf<HomeScreenState?>(null) }
     val searchScreenState = remember { mutableStateOf<SearchScreenState?>(null) }
 
-    val remoteVolumeHint = stringResource(Res.string.players_remote_volume_hint)
+    // True until the search input handles its initial focus, once for each visit to the Search page. It is
+    // held here because a rotation can swap the navigation layout, which composes the screen again.
+    val searchOnTop = backStacks[multiBackStack.currentBackStack].lastOrNull() == MainNav.Search
+    val searchAutoFocus = rememberSaveable(searchOnTop) { mutableStateOf(true) }
+
     val viewingRemote = data?.selectedPlayer?.isLocal == false
-    val currentHint by rememberUpdatedState(remoteVolumeHint)
     val observingRemote by rememberUpdatedState(viewingRemote)
+    val viewedPlayerName by rememberUpdatedState(data?.selectedPlayer?.player?.name.orEmpty())
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner, volumeButtonService) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            volumeButtonService.buttonPresses.collect {
+            volumeButtonService.buttonPresses.collect { reason ->
                 if (observingRemote) {
-                    toastState.showToast(currentHint, ToastDuration.SHORT)
+                    val text = when (reason) {
+                        UnroutedVolumeKey.NOT_SUPPORTED -> getString(Res.string.players_remote_volume_hint)
+                        UnroutedVolumeKey.SETTING_OFF ->
+                            getString(
+                                Res.string.volume_keys_setting_off,
+                                viewedPlayerName,
+                                getString(Res.string.settings_volume_keys_control_player),
+                            )
+                        UnroutedVolumeKey.IN_CALL -> getString(Res.string.volume_keys_in_call)
+                    }
+                    // The setting hint is a long sentence.
+                    val duration = if (reason == UnroutedVolumeKey.SETTING_OFF) ToastDuration.LONG else ToastDuration.SHORT
+                    toastState.showToast(text, duration)
                 }
             }
+        }
+    }
+
+    LaunchedEffect(homeScreenViewModel) {
+        homeScreenViewModel.deepLinkPlayerFailures.collect { link ->
+            val text = link.playerIdOrName
+                ?.let {
+                    val message = when (link) {
+                        is DeepLinkDestination.Play -> Res.string.deep_link_player_not_found
+                        else -> Res.string.deep_link_player_not_selected
+                    }
+                    getString(message, it)
+                }
+                ?: getString(Res.string.deep_link_no_player_selected)
+            toastState.showToast(text, ToastDuration.LONG)
         }
     }
 
@@ -379,9 +440,10 @@ fun MainNavigationRoot(
         }
     }
 
-    // A root screen in edit mode hides the collapsed bar so it does not cover drag targets.
-    // An expanded player (for example from a deep link) always stays visible.
-    val rootScreenEditing = homeScreenState.value?.editMode == true
+    // A screen in edit mode hides the collapsed bar so it does not cover the switches and the
+    // drag targets. An expanded player (for example from a deep link) always stays visible.
+    var itemRowsEditing by remember { mutableStateOf(false) }
+    val screenEditing = homeScreenState.value?.editMode == true || itemRowsEditing
 
     var playerSheet by remember { mutableStateOf<PlayerSheetStart?>(null) }
     playersState.let {
@@ -392,10 +454,15 @@ fun MainNavigationRoot(
                     val leaderLeaveSupported by homeScreenViewModel.leaderLeaveSupported
                         .collectAsStateWithLifecycle()
                     val playerDelays by homeScreenViewModel.playerDelays.collectAsStateWithLifecycle()
+                    val showGroupedPlayers by homeScreenViewModel.showGroupedPlayers.collectAsStateWithLifecycle()
+                    val canShowFilteredPlayers by homeScreenViewModel.canShowFilteredPlayers.collectAsStateWithLifecycle()
+                    val showFilteredPlayers by homeScreenViewModel.showFilteredPlayers.collectAsStateWithLifecycle()
+                    val awayPlayersMode by homeScreenViewModel.awayPlayersMode.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
                         selectedPlayer = selectedPlayer,
-                        players = it.playerData,
+                        players = it.playerListData,
+                        playerOrder = it.allPlayerData.map { playerData -> playerData.playerId },
                         onDismissRequest = { playerSheet = null },
                         onMoveToPlayer = { id: String ->
                             it.playerData.find { playerData -> playerData.player.id == id }?.player?.let { player ->
@@ -407,6 +474,16 @@ fun MainNavigationRoot(
                         onTransportAction = homeScreenViewModel::playerAction,
                         hideUnavailable = rememberHideUnavailablePlayers(),
                         onToggleHideUnavailable = rememberToggleHideUnavailablePlayers(),
+                        showGroupedPlayers = showGroupedPlayers,
+                        onToggleShowGroupedPlayers = {
+                            homeScreenViewModel.setShowGroupedPlayers(!showGroupedPlayers)
+                        },
+                        showFilteredPlayers = showFilteredPlayers.takeIf { canShowFilteredPlayers },
+                        onToggleShowFilteredPlayers = {
+                            homeScreenViewModel.setShowFilteredPlayers(!showFilteredPlayers)
+                        },
+                        awayPlayersMode = awayPlayersMode,
+                        onShowAllPlayersAway = homeScreenViewModel::setShowAllPlayersAway,
                         playerDelays = playerDelays,
                         onLoadPlayerDelays = homeScreenViewModel::loadPlayerDelays,
                         onAdjustPlayerDelay = homeScreenViewModel::adjustPlayerDelay,
@@ -498,7 +575,7 @@ fun MainNavigationRoot(
                     label = stringResource(main.button.label),
                 ),
                 PlaybackItem(
-                    enabled = transport.playerEnabled && transport.buttonsEnabled && transport.skipForwardEnabled,
+                    enabled = transport.playerEnabled && transport.skipForwardEnabled,
                     onClick = { homeScreenViewModel.playerAction(player, PlayerAction.Next) },
                     icon = SkipForwardIcon,
                     label = stringResource(Res.string.media_action_next),
@@ -513,27 +590,31 @@ fun MainNavigationRoot(
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
             showNavigation = !playerExpanded,
+            drawerState = drawerState,
             menuLabel = stringResource(Res.string.nav_menu),
             moreLabel = stringResource(Res.string.cd_more),
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
-            bottomFocusRequester = floatingBarFocusRequester,
+            bottomFocusRequester = floatingBarFocusRequester.takeIf { isTv },
             selectedItemFocusRequester = selectedNavItemFocusRequester,
             onSelectedItemFocusChanged = { selectedNavItemFocused.value = it },
             content = { scaffoldContentPadding, drawerOpen ->
                 FloatingBarLayout(
-                    modifier = Modifier.padding(scaffoldContentPadding),
+                    // The bar layout pads past the system navigation bar, so the floating bar adds no inset there.
+                    modifier = Modifier
+                        .padding(scaffoldContentPadding)
+                        .consumeWindowInsets(scaffoldContentPadding),
                     floatingBar = {
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
                         // while the content padding follows the animated height.
                         AnimatedVisibility(
-                            visible = playerExpanded || !rootScreenEditing,
+                            visible = playerExpanded || !screenEditing,
                             enter = expandVertically(expandFrom = Alignment.Top),
                             exit = shrinkVertically(shrinkTowards = Alignment.Top),
                         ) {
                             FloatingBar(
                                 expanded = playerExpanded,
                                 onExpand = onExpandPlayer,
-                                upFocusRequester = selectedNavItemFocusRequester,
+                                upFocusRequester = selectedNavItemFocusRequester.takeIf { isTv },
                                 content = { expanded, contentPadding ->
                                     PlayersPager(
                                         playerPagerState = playerPagerState,
@@ -561,6 +642,9 @@ fun MainNavigationRoot(
                                         onSelectPlayer = { playerSheet = PlayerSheetStart.Players },
                                         onGroupPlayer = { playerSheet = PlayerSheetStart.Group(it) },
                                         entryFocusRequester = floatingBarFocusRequester,
+                                        onOpenRoomCorrection = { playerId, playerName ->
+                                            goToRoomCorrection(RoomCorrectionDestination.Player(playerId, playerName))
+                                        },
                                     )
                                 },
                             )
@@ -580,34 +664,39 @@ fun MainNavigationRoot(
                         providerViewModel,
                         homeScreenState,
                         searchScreenState,
+                        searchAutoFocus,
                         goToSettings,
-                        floatingBarFocusRequester,
+                        onEditingRowsChanged = { itemRowsEditing = it },
+                        floatingBarFocusRequester = floatingBarFocusRequester.takeIf { isTv },
                     )
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
-                    ConditionalBackNavDisplay(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                        entries = rememberDecoratedNavEntries(
-                            entryDecorators = listOf(
-                                rememberSaveableStateHolderNavEntryDecorator(),
-                                rememberViewModelStoreNavEntryDecorator(),
+                    CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
+                        ConditionalBackNavDisplay(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                            entries = rememberDecoratedNavEntries(
+                                entryDecorators = listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                ),
+                                entries = multiBackStack.toEntries(entryProvider),
                             ),
-                            entries = multiBackStack.toEntries(entryProvider),
-                        ),
-                        transitionSpec = tabAwareTransitionSpec(
-                            tabRootKeys,
-                            defaultTransitionSpec(),
-                        ),
-                        popTransitionSpec = tabAwareTransitionSpec(
-                            tabRootKeys,
-                            defaultPopTransitionSpec(),
-                        ),
-                        onBack = {
-                            multiBackStack.removeLastOrNull()
-                        },
-                        backEnabled = !playerExpanded && !drawerOpen,
-                    )
+                            transitionSpec = tabAwareTransitionSpec(
+                                tabRootKeys,
+                                transitionSpec(),
+                            ),
+                            popTransitionSpec = tabAwareTransitionSpec(
+                                tabRootKeys,
+                                popTransitionSpec(),
+                            ),
+                            predictivePopTransitionSpec = predictivePopTransitionSpec(),
+                            onBack = {
+                                multiBackStack.removeLastOrNull()
+                            },
+                            backEnabled = !playerExpanded && !drawerOpen,
+                        )
+                    }
                 }
             },
         )
@@ -715,7 +804,9 @@ private fun mainNavEntryProvider(
     providerViewModel: ProviderViewModel,
     homeScreenState: MutableState<HomeScreenState?>,
     searchScreenState: MutableState<SearchScreenState?>,
+    searchAutoFocus: MutableState<Boolean>,
     goToSettings: () -> Unit,
+    onEditingRowsChanged: (Boolean) -> Unit,
     floatingBarFocusRequester: FocusRequester? = null,
 ): (NavKey) -> NavEntry<NavKey> {
     // Hoisted here (outlives the per-NavEntry SearchViewModel) to carry an empty-quick-search
@@ -740,6 +831,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -796,6 +888,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -848,6 +941,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> multiBackStack.add(
                             MainNav.ItemDetails(
                                 itemId = item.itemId,
@@ -885,6 +979,7 @@ private fun mainNavEntryProvider(
                         is Genre,
                         is Track,
                         is PodcastEpisode,
+                        is RadioStation,
                             -> {
                             multiBackStack.add(
                                 MainNav.ItemDetails(
@@ -900,7 +995,6 @@ private fun mainNavEntryProvider(
                 },
                 onBack = { multiBackStack.removeLastOrNull() },
                 contentPadding = contentPadding,
-                clickContext = it.clickContext,
             )
         }
 
@@ -924,10 +1018,11 @@ private fun mainNavEntryProvider(
                         ),
                     )
                 },
-                onNavigateToList = { title, itemList, clickContext ->
-                    multiBackStack.add(MainNav.ItemList(title, itemList, clickContext))
+                onNavigateToList = { title, itemList ->
+                    multiBackStack.add(MainNav.ItemList(title, itemList))
                 },
                 contentPadding = contentPadding,
+                onEditingRowsChanged = onEditingRowsChanged,
             )
         }
 
@@ -952,6 +1047,8 @@ private fun mainNavEntryProvider(
                 actionsViewModel = actionsViewModel,
                 providerViewModel = providerViewModel,
                 state = screenState,
+                autoFocus = searchAutoFocus.value,
+                onAutoFocusHandled = { searchAutoFocus.value = false },
                 pendingSearch = pendingSearch,
                 onSearchConsumed = { pendingSearch = null },
             )
@@ -980,9 +1077,6 @@ private fun <S : ScreenState> rememberPublishedScreenState(
 private sealed interface MainNav : NavKey {
     @Serializable
     data object Landing : MainNav
-
-    @Serializable
-    data object Library : MainNav
 
     @Serializable
     data class LibraryList(val mediaType: MediaType) : MainNav
@@ -1023,7 +1117,6 @@ private sealed interface MainNav : NavKey {
     data class ItemList(
         val title: String,
         val itemList: io.music_assistant.client.ui.compose.item.ItemList,
-        val clickContext: ClickContext,
     ) : MainNav
 }
 
@@ -1035,7 +1128,6 @@ private fun rememberMainNavBackStack(bottom: MainNav) = rememberNavBackStack(
             serializersModule = SerializersModule {
                 polymorphic(NavKey::class) {
                     subclass(MainNav.Landing::class, MainNav.Landing.serializer())
-                    subclass(MainNav.Library::class, MainNav.Library.serializer())
                     subclass(MainNav.LibraryList::class, MainNav.LibraryList.serializer())
                     subclass(MainNav.AiRadio::class, MainNav.AiRadio.serializer())
                     subclass(MainNav.Browse::class, MainNav.Browse.serializer())

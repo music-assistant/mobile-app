@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +50,7 @@ fun FloatingBar(
     // individually-focusable leaf nodes, so a plain FocusProperties.up declared on one of them
     // wouldn't cover D-pad UP from whichever one currently holds focus. Intercepting the key here,
     // on the bar's own container, catches UP regardless of which inner control is focused — the
-    // same pattern SelectPlayerDialog uses for its own D-pad containment.
+    // same pattern SelectPlayerSheet uses for its own D-pad containment.
     upFocusRequester: FocusRequester? = null,
     content: @Composable (expanded: Boolean, contentPadding: PaddingValues) -> Unit,
 ) {
@@ -70,6 +72,16 @@ fun FloatingBar(
                     }
                 } else {
                     Modifier
+                },
+            )
+            // Collapsed, the bar sits above the system navigation bar, and the content scrolls behind
+            // it. A layout that pads the content for the bar already consumes the inset. Expanded,
+            // the bar keeps its background under the system bar and insets its content below.
+            .then(
+                if (expanded) {
+                    Modifier
+                } else {
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                 },
             )
             .padding(paddingValues)

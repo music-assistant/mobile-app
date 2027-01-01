@@ -86,7 +86,9 @@ class MediaItemFactory(
                 isPlayable = isPlayable == true,
                 artists = artists?.mapNotNull { create(it) as? Artist } ?: emptyList(),
                 album = album?.let { create(it) as? Album },
-                discNumber = discNumber,
+                // The server stores the single disc of a release as 0 or 1 and sorts both as disc 1.
+                discNumber = discNumber?.coerceAtLeast(1),
+                discSubtitle = discSubtitle,
                 trackNumber = trackNumber,
                 position = intPosition,
                 version = version,
@@ -119,6 +121,8 @@ class MediaItemFactory(
                 items = items?.let { createList(it) },
                 path = path,
                 isPlayable = isPlayable == true,
+                subtitle = subtitle?.takeIf { it.isNotBlank() },
+                enabledByDefault = enabledByDefault != false,
             )
 
             MediaType.COLLECTION -> {
@@ -132,6 +136,8 @@ class MediaItemFactory(
                     images = resolveImageInfo(image, metadata)
                         .ifEmpty { children.firstOrNull { it.images.isNotEmpty() }?.images.orEmpty() },
                     items = children,
+                    fullyPlayed = metadata?.fullyPlayed,
+                    inProgress = metadata?.inProgress,
                 )
             }
 

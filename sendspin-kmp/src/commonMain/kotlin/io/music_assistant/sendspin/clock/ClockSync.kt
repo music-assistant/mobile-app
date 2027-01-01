@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Server-time estimate shared between the session reader (replies), the probe
  * loop (bursts), and the audio thread (conversions). Replies of one burst are
- * collected and the one with the lowest `max_error` feeds the filter; the audio
- * thread reads an immutable snapshot without taking the lock.
+ * collected, and a valid burst feeds the filter with the one that has the lowest
+ * `max_error`; the audio thread reads an immutable snapshot without taking the lock.
  */
 internal class ClockSync(private val clock: MonotonicClock) {
     private val logger = Logger.withTag("Sendspin.ClockSync")
@@ -35,20 +36,21 @@ internal class ClockSync(private val clock: MonotonicClock) {
     @Volatile
     private var lastAcceptedMicros = 0L
 
-    /** A `server/time` reply; timestamped on arrival. */
-    fun onReply(payload: ServerTimePayload) {
-        val sample =
-            ClockSample(payload.clientTransmitted, payload.serverReceived, payload.serverTransmitted, clock.nowMicros())
+    /** A `server/time` reply. [receivedAtMicros] is its transport receive time; null takes the time now. */
+    fun onReply(payload: ServerTimePayload, receivedAtMicros: Long? = null) {
+        val t4 = receivedAtMicros ?: clock.nowMicros()
+        val sample = ClockSample(payload.clientTransmitted, payload.serverReceived, payload.serverTransmitted, t4)
         synchronized(lock) { burst += sample }
         _replies.update { it + 1 }
     }
 
     /**
-     * Closes the current burst; feeds its best sample. Returns the reply count.
-     * A reply the filter would discard (`max_error <= 0`) cannot be the best one.
+     * Closes the current burst. A [valid] burst (every probe answered in time) feeds its best
+     * sample; the spec lets only such a burst feed the filter. A reply the filter would discard
+     * (`max_error <= 0`) cannot be the best one. Returns the reply count, for the liveness watchdog.
      */
-    fun endBurst(): Int = synchronized(lock) {
-        val best = burst.filter { it.maxError > 0 }.minByOrNull { it.maxError }
+    fun endBurst(valid: Boolean): Int = synchronized(lock) {
+        val best = burst.filter { it.maxError > 0 }.minByOrNull { it.maxError }.takeIf { valid }
         val count = burst.size
         burst.clear()
         if (best != null) {
@@ -77,13 +79,15 @@ internal class ClockSync(private val clock: MonotonicClock) {
         }
     }
 
+    /** One accepted sample. The spec needs a filter count of at least 1 before the initial `client/state`. */
     val isSynced: Boolean get() = estimate != null
-
-    /** Two samples, offset and drift both estimated: enough to report `available` (as aiosendspin does). */
-    val isConverged: Boolean get() = (estimate?.samples ?: 0) >= CONVERGED_SAMPLES
 
     /** Converts a server timestamp to local time, or null before the first burst. */
     fun toLocalMicros(serverMicros: Long): Long? = estimate?.toLocalMicros(serverMicros)
+
+    /** Converts a local time to server time (the spec's `compute_server_time`), or null before the first burst. */
+    fun toServerMicros(localMicros: Long): Long? =
+        estimate?.let { localMicros + it.offsetAt(localMicros).roundToLong() }
 
     fun quality(nowMicros: Long = clock.nowMicros()): ClockQuality {
         val current = estimate ?: return ClockQuality.Lost
@@ -98,7 +102,6 @@ internal class ClockSync(private val clock: MonotonicClock) {
     fun snapshot(): ClockFilter.Estimate? = estimate
 
     private companion object {
-        const val CONVERGED_SAMPLES = 2
         const val DEGRADED_RTT_MICROS = 50_000L
         const val LOST_AFTER_MICROS = 60_000_000L
         const val STEP_LOG_MICROS = 5_000L

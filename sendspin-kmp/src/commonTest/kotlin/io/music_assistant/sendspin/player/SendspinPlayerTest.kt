@@ -7,21 +7,27 @@ import io.ktor.client.request.get
 import io.music_assistant.sendspin.SendspinPlayer
 import io.music_assistant.sendspin.api.AudioCodec
 import io.music_assistant.sendspin.api.AudioPhase
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.DeviceInfo
+import io.music_assistant.sendspin.api.EncoderFactory
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.FailureCause
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.PlayerEvent
 import io.music_assistant.sendspin.api.PlayerState
+import io.music_assistant.sendspin.api.SampleRateRange
 import io.music_assistant.sendspin.api.SendspinDeps
+import io.music_assistant.sendspin.api.SourceConfig
 import io.music_assistant.sendspin.api.StopCause
+import io.music_assistant.sendspin.api.VolumeControl
 import io.music_assistant.sendspin.api.WarningCode
 import io.music_assistant.sendspin.api.WireVersion
 import io.music_assistant.sendspin.fakes.FakeDecoderFactory
 import io.music_assistant.sendspin.fakes.FakeNoiseServer
 import io.music_assistant.sendspin.fakes.FakeSink
 import io.music_assistant.sendspin.fakes.FakeTransport
+import io.music_assistant.sendspin.fakes.FakeVolumeControl
 import io.music_assistant.sendspin.identity.FakeSendspinKeyStore
 import io.music_assistant.sendspin.identity.SendspinTrustStore
 import io.music_assistant.sendspin.noise.SendspinPsk
@@ -71,8 +77,14 @@ import io.music_assistant.sendspin.api.SendspinPlayer as SendspinPlayerApi
 internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion) {
     protected inner class Harness(
         val scope: TestScope,
+        /** The wire of this player; the class wire unless a test asks for another. */
+        val wire: WireVersion,
         private val unpairedAccess: Boolean,
         private val sharedPsk: ByteArray?,
+        source: SourceConfig?,
+        volume: VolumeControl?,
+        private val encoders: EncoderFactory?,
+        private val applicationRoles: List<String>,
         private val create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi,
     ) {
         val crypto = CryptographyKotlinNoiseCrypto()
@@ -81,7 +93,9 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         val sink = FakeSink { clock.nowMicros() }
         val transports = Channel<FakeTransport>(Channel.UNLIMITED)
         val handedOut = mutableListOf<FakeTransport>()
-        val endpoint = Endpoint.WebRtc(wire) {
+        val channelRequests = mutableListOf<ChannelRequest>()
+        val endpoint = Endpoint.WebRtc(wire) { request ->
+            channelRequests += request
             FakeTransport().also {
                 handedOut += it
                 transports.trySend(it)
@@ -94,6 +108,8 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
                 listOf(AudioCodec.FLAC),
                 bufferSeconds = 30,
                 userDelayMs = 0,
+                source = source,
+                volume = volume,
             ),
         )
         val online = MutableStateFlow(true)
@@ -120,6 +136,8 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
                 audioDispatcher = StandardTestDispatcher(scope.testScheduler),
                 deviceInfo = DeviceInfo(productName = "Test", manufacturer = "Tests", softwareVersion = "1.2.3"),
                 clock = clock,
+                encoders = encoders,
+                applicationRoles = applicationRoles,
             )
             player = create(config, deps, scope.backgroundScope)
             scope.backgroundScope.launch { player.events.collect { events.trySend(it) } }
@@ -135,11 +153,13 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
             psk: ByteArray = SendspinPsk.SENTINEL_PSK,
             serverClockOffsetMicros: Long = 0L,
             silent: Boolean = false,
+            activities: String = """["playback"]""",
+            activeRoles: String = """["player@v1"]""",
         ): FakeNoiseServer {
             val server = FakeNoiseServer(crypto, nextTransport(), serverStatic, psk = psk, wire = wire)
             server.serverClockOffsetMicros = serverClockOffsetMicros
             server.silent = silent
-            server.bringUp()
+            server.bringUp(activities, activeRoles)
             server.serve(scope.backgroundScope)
             // Let the first probe burst complete so the clock is synced before streaming.
             scope.advanceTimeBy(1_500)
@@ -171,7 +191,8 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
             var end = 0L
             handle.writes.forEachIndexed { index, bytes ->
                 val start = maxOf(end, handle.writeTimes[index])
-                if (bytes.isNotEmpty() && bytes[0] == marker) return start
+                // The last byte: the start of the audio ramps up from silence.
+                if (bytes.isNotEmpty() && bytes.last() == marker) return start
                 end = start + bytes.size / handle.format.bytesPerFrame * 1_000_000L / handle.format.sampleRate
             }
             error("no write with marker $marker")
@@ -179,15 +200,26 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
     }
 
     protected fun playerTest(
+        wire: WireVersion = this.wire,
         unpairedAccess: Boolean = true,
         sharedPsk: ByteArray? = null,
+        source: SourceConfig? = null,
+        volume: VolumeControl? = null,
+        encoders: EncoderFactory? = null,
+        applicationRoles: List<String> = emptyList(),
         create: Harness.(StateFlow<LocalPlayerConfig?>, SendspinDeps, CoroutineScope) -> SendspinPlayerApi =
             { config, deps, scope -> SendspinPlayer(config, deps, scope) },
         block: suspend TestScope.(Harness) -> Unit,
     ) = runTest {
-        val h = Harness(this, unpairedAccess, sharedPsk, create)
+        val h = Harness(this, wire, unpairedAccess, sharedPsk, source, volume, encoders, applicationRoles, create)
         h.start()
         block(h)
+    }
+
+    /** A player that offers a [FakeVolumeControl] at volume 40, unmuted. */
+    protected fun volumeTest(block: suspend TestScope.(Harness, FakeVolumeControl) -> Unit) {
+        val control = FakeVolumeControl()
+        playerTest(volume = control) { h -> block(h, control) }
     }
 
     private fun assertWithin(expected: Long, actual: Long, toleranceMicros: Long, what: String) =
@@ -273,7 +305,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         advanceTimeBy(1_000)
         runCurrent()
 
-        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it[0] != 0.toByte() }.map { it[0] }
+        val markers = h.sink.handles.single().writes.filter { it.isNotEmpty() && it.last() != 0.toByte() }.map { it.last() }
         assertEquals(listOf<Byte>(1, 2, 3, 4, 5), markers, "played in timestamp order")
         for (i in 0..4) {
             val expected = localStart + 300_000 + i * 100_000L
@@ -436,7 +468,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         assertIs<PlayerEvent.PlaybackStarted>(h.nextEvent())
         val handle = h.sink.handles.single()
         assertEquals(1, handle.flushes, "clear flushes the same sink")
-        assertEquals(2.toByte(), handle.writes.last()[0])
+        assertEquals(2.toByte(), handle.writes.last().last())
     }
 
     @Test
@@ -456,7 +488,7 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
     @Test
     fun fivePairingRequiredRejectionsEndInFailedUnauthorized() = playerTest(unpairedAccess = false) { h ->
         repeat(5) { i ->
-            val server = FakeNoiseServer(h.crypto, h.nextTransport(), h.serverStatic, wire = wire)
+            val server = FakeNoiseServer(h.crypto, h.nextTransport(), h.serverStatic, wire = h.wire)
             server.establish()
             server.completeHelloExchange()
             server.activate()
@@ -516,13 +548,13 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
 
     @Test
     fun aServerSilentOnClientTimeIsDroppedAfterThreeBursts() = playerTest { h ->
-        // A burst ends 1.5 s after its unanswered probe; bursts start 2 s apart while warming up.
-        h.connectServer(silent = true) // 1.5 s: the first burst went unanswered
+        // A silent burst lasts 2.2 s, longer than the warm-up cadence, so the bursts run back to back.
+        h.connectServer(silent = true) // 1.5 s: the first burst is still unanswered
         h.awaitConnected()
-        advanceTimeBy(2_000) // 3.5 s: two silent bursts
+        advanceTimeBy(2_500) // 4.0 s: the second silent burst runs
         runCurrent()
         assertIs<PlayerState.Connected>(h.player.state.value, "two silent bursts are tolerated")
-        advanceTimeBy(2_000) // 5.5 s: the third ends the attempt
+        advanceTimeBy(3_000) // 7.0 s: the third ended the attempt at 6.6 s
         runCurrent()
         assertIs<PlayerState.Reconnecting>(h.player.state.value)
         assertEquals(1, h.handedOut.size)
@@ -530,6 +562,64 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         h.connectServer()
         h.awaitConnected()
         assertEquals(2, h.handedOut.size, "reconnected once the server answers")
+    }
+
+    @Test
+    fun theChannelAfterAStallSaysHowLongTheLinkWasActive() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500) // the third silent burst ends the attempt
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.connectServer()
+        h.awaitConnected()
+        assertNull(h.channelRequests[0].stalledAfterMillis)
+        val stalledAfter = h.channelRequests[1].stalledAfterMillis ?: error("the stall is not reported")
+        assertTrue(stalledAfter in 1_000..10_000, "active for $stalledAfter ms")
+    }
+
+    @Test
+    fun aConfigRestartDuringAStallBackoffAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer(silent = true)
+        h.awaitConnected()
+        advanceTimeBy(5_500)
+        runCurrent()
+        assertIs<PlayerState.Reconnecting>(h.player.state.value)
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(ChannelRequest(), h.channelRequests.last(), "a new config is not a stall of the link")
+    }
+
+    @Test
+    fun aConfigRestartOfAWorkingLinkAsksForAChannelWithoutAStall() = playerTest { h ->
+        h.connectServer()
+        h.awaitConnected()
+        h.config.value = h.config.value?.copy(deviceName = "Renamed")
+        runCurrent()
+        h.connectServer()
+        h.awaitConnected()
+        assertEquals(listOf(ChannelRequest(), ChannelRequest()), h.channelRequests)
+    }
+
+    @Test
+    fun audioFromAServerSilentOnClientTimeKeepsTheConnection() = playerTest { h ->
+        val server = h.connectServer(silent = true)
+        h.awaitConnected()
+        server.startStream()
+        // On a slow link the replies wait behind the send-ahead burst, but the audio itself arrives.
+        repeat(10) {
+            server.sendAudio(4, currentTime * 1_000, h.pcm(10))
+            advanceTimeBy(1_000)
+            runCurrent()
+        }
+        assertIs<PlayerState.Connected>(h.player.state.value, "audio is life")
+        assertEquals(1, h.handedOut.size)
+
+        advanceTimeBy(10_000) // the burst under way, then three silent bursts back to back
+        runCurrent()
+        assertEquals(2, h.handedOut.size, "no frame at all ends the attempt, and the player reconnects")
     }
 
     @Test
@@ -570,6 +660,23 @@ internal abstract class SendspinPlayerScenarios(protected val wire: WireVersion)
         }
         assertEquals(listOf("flac24", "flac16", "flac24", "flac16", "pcm16"), formats)
         assertEquals(30 * 288_000, support.getValue("buffer_capacity").jsonPrimitive.content.toInt())
+    }
+
+    @Test
+    fun aSampleRateRangeChangeRestartsWithTheHighRatesAndABufferSizedFor192kHz() = playerTest { h ->
+        h.connectServer()
+        h.awaitConnected()
+        h.config.value = h.config.value?.copy(sampleRates = SampleRateRange.HIGH)
+        runCurrent()
+        val server = h.connectServer()
+        assertEquals(2, h.handedOut.size, "the new rates need a new hello")
+        val support = SendspinJson.parseToJsonElement(server.clientHello ?: "").jsonObject
+            .getValue("payload").jsonObject.getValue("player@v1_support").jsonObject
+        val rates = support.getValue("supported_formats").jsonArray.map {
+            it.jsonObject.getValue("sample_rate").jsonPrimitive.content.toInt()
+        }
+        assertEquals(listOf(48_000, 44_100, 88_200, 96_000, 176_400, 192_000, 48_000), rates)
+        assertEquals(30 * 768_000, support.getValue("buffer_capacity").jsonPrimitive.content.toInt())
     }
 
     @Test

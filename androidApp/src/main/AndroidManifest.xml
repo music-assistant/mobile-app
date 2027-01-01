@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <!-- ktor-client-webrtc declares this feature as implicitly required (no android:required
-         attribute); tools:node="replace" is needed so the manifest merger takes this app's
-         required="false" instead of the library's default. -->
-    <uses-feature android:name="android.hardware.camera" android:required="false" tools:node="replace"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- ktor-client-webrtc declares the camera as required. QR scanning is optional. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" tools:replace="android:required"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Android TV / Google TV: devices have no touchscreen and are not required to have one. -->
@@ -18,6 +17,8 @@
     <!-- Hold-to-talk announcements. Not required, so devices without a microphone still install the app. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Room correction vibrates when a spot is measured. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".MyApplication"
@@ -63,7 +64,7 @@
                     android:host="auth"
                     android:path="/callback" />
             </intent-filter>
-            <!-- In-app page deep links: musicassistant://app/home|library|search|players[?player=<id|name>] -->
+            <!-- In-app deep links: musicassistant://app/home|library|search|players[?player=<id|name|local>]|play?uri=<uri>[&player=<id|name|local>][&option=<queue option>]|room-correction?player_id=<id>|session_id=<id> -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -73,7 +74,7 @@
                     android:host="app" />
             </intent-filter>
             <!--
-                App Links: https://(www.)music-assistant.io/app/<page>. autoVerify
+                App Links: https://www.music-assistant.io/app/<page>. autoVerify
                 attempts Digital Asset Links verification against
                 /.well-known/assetlinks.json on the host. If that file can't be
                 hosted (domain not under our control) verification fails silently
@@ -85,6 +86,10 @@
                 stay with the browser. assetlinks.json can't express paths — it is
                 a host-level grant — so this manifest scoping is what keeps the app
                 from shadowing the rest of the site.
+
+                The www host only: the apex 301-redirects to www, and verification
+                does not follow a redirect. Before Android 12 one failed host
+                leaves every host of the filter unverified.
             -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -92,7 +97,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="www.music-assistant.io" />
-                <data android:host="music-assistant.io" />
                 <data android:path="/app" />
                 <data android:pathPrefix="/app/" />
             </intent-filter>
@@ -140,7 +144,12 @@
             android:name=".services.MainMediaPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
-        <provider
+        <service
+            android:name=".services.DeviceAudioShareService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection"
+            tools:targetApi="29" />
+        <provider 
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"

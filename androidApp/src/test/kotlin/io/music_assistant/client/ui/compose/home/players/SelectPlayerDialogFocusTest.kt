@@ -15,6 +15,7 @@ import org.koin.compose.KoinApplication
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.koinConfiguration
 import org.koin.dsl.module
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 /**
@@ -23,6 +24,7 @@ import kotlin.test.assertEquals
  * the dialog claimed keyboard/D-pad focus.
  */
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "television")
 class SelectPlayerDialogFocusTest {
     @get:Rule
     val composeTestRule = createComposeRule()

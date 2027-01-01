@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -49,12 +51,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -67,7 +71,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
@@ -79,9 +82,11 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.client.items.canBeFavorited
 import io.music_assistant.client.data.model.client.presentationChapter
+import io.music_assistant.client.data.model.client.progressChapters
 import io.music_assistant.client.data.model.client.qualityTier
 import io.music_assistant.client.data.model.client.toAbsoluteSeekSeconds
 import io.music_assistant.client.imageloader.rememberArtworkRequest
+import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
 import io.music_assistant.client.ui.compose.common.PlayerColors
@@ -97,6 +102,8 @@ import io.music_assistant.client.ui.compose.common.tvFocusRing
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.fadingEdges
+import io.music_assistant.client.ui.utils.formatDecimal
+import io.music_assistant.client.ui.utils.isTelevisionDevice
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
 import io.music_assistant.sendspin.api.PlayerState
@@ -104,31 +111,44 @@ import kotlinx.coroutines.flow.Flow
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
+import musicassistantclient.composeapp.generated.resources.add_bookmark
 import musicassistantclient.composeapp.generated.resources.cd_ambient_sound_on
+import musicassistantclient.composeapp.generated.resources.cd_chapter_progress
 import musicassistantclient.composeapp.generated.resources.cd_favorite
 import musicassistantclient.composeapp.generated.resources.cd_lyrics
 import musicassistantclient.composeapp.generated.resources.cd_playing
 import musicassistantclient.composeapp.generated.resources.cd_transcript
+import musicassistantclient.composeapp.generated.resources.chapter_progress
 import musicassistantclient.composeapp.generated.resources.player_needs_setup
 import musicassistantclient.composeapp.generated.resources.player_power_on
 import musicassistantclient.composeapp.generated.resources.player_powered_off
 import musicassistantclient.composeapp.generated.resources.player_standby
 import musicassistantclient.composeapp.generated.resources.players_nothing
 import musicassistantclient.composeapp.generated.resources.queue_cannot_play
+import musicassistantclient.composeapp.generated.resources.timeline_show_duration
+import musicassistantclient.composeapp.generated.resources.timeline_show_time_left
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import kotlin.time.DurationUnit
 
 private const val SEEK_STICK_EPSILON_SECONDS = 0.5f
 
-// Buffered-ahead band uses the slider's own control tint, one alpha, no health tint. Sits just
-// above the inactive track (0.4) so the buffered region reads a touch more opaque than "not yet
-// buffered" without introducing a second color.
-private const val BUFFER_TRACK_ALPHA = 0.45f
+// The timeline uses one hue, the control tint. The played part is opaque, the buffered part is
+// lighter, and the unbuffered rest is the lightest.
+private const val REST_TRACK_ALPHA = 0.4f
+private const val BUFFER_TRACK_ALPHA = 0.65f
+
+// The plain track draws the buffered band over the rest color. This alpha makes the two layers
+// blend to BUFFER_TRACK_ALPHA, so the band looks the same as on the waveform.
+private const val BUFFER_OVERLAY_ALPHA =
+    (BUFFER_TRACK_ALPHA - REST_TRACK_ALPHA) / (1f - REST_TRACK_ALPHA)
 
 @Composable
 fun CompactPlayerItem(
     modifier: Modifier,
     item: PlayerData,
+    // Replaces the type icon where the artwork has no image; the mark of a device audio share.
+    artworkIcon: ImageVector? = null,
     colors: PlayerColors,
     playerAction: (PlayerData, PlayerAction) -> Unit = { _, _ -> },
     onSelectPlayer: (() -> Unit)? = null,
@@ -172,42 +192,33 @@ fun CompactPlayerItem(
     val selectionShown = onSelectPlayer != null
     val poweredOff = item.player.isPoweredOff
     val controlsShown = !poweredOff && !transportOnBar
-    val controlsSequence = remember(controlsShown, showAdditionalControls, onGroup, onSelectPlayer) {
-        if (controlsShown) {
+    val controlsSequence = if (controlsShown) {
+        item.focusableControls(
             playerControlsSequence(
                 showAdditionalButtons = showAdditionalControls,
                 showSkip = onGroup == null || onSelectPlayer != null,
                 showSkipBack = onSelectPlayer != null,
-            )
-        } else {
-            emptyList()
-        }
+            ),
+            chapterProgressEnabled,
+        )
+    } else {
+        emptyList()
     }
     // When the player chip is shown, it folds grouping into its own trailing button instead of the
     // standalone one above (groupShown/selectionShown are mutually exclusive — see the comment
     // above) — same id ("group"), a different button.
     val chipGroupShown = selectionShown && onGroup != null && item.offersGrouping
     // The left-to-right entry point of this item's own controls, for an external caller that
-    // redirects D-pad focus here (see entryFocusRequester above). A disabled IconButton (e.g. the
-    // transport row with an empty queue — "Nothing playing") is not a focus target at all, so
-    // requesting focus on it is silently dropped: prefer the chip's trailing group button next —
-    // never gated by playback state — before falling back to the chip's own leading button, whose
-    // external focus attachment isn't reliable (see PlayerSelectionButton's groupEntryFocusRequester).
-    val firstControlEnabled = remember(controlsSequence, item, chapterProgressEnabled) {
-        when (controlsSequence.firstOrNull()) {
-            "play" -> item.mainTransport().enabled
-            null -> false
-            else -> item.transportState(chapterProgressEnabled)
-                .let { it.playerEnabled && it.buttonsEnabled }
-        }
-    }
+    // redirects D-pad focus here (see entryFocusRequester above). With no enabled transport button
+    // ("Nothing playing"), prefer the chip's trailing group button, which playback never disables, to
+    // the chip's own leading button, whose external focus attachment isn't reliable (see
+    // PlayerSelectionButton's groupEntryFocusRequester).
     val entryTarget = when {
         groupShown -> "group"
         poweredOff -> "powerOn"
-        controlsSequence.isNotEmpty() && firstControlEnabled -> controlsSequence.first()
+        controlsSequence.isNotEmpty() -> controlsSequence.first()
         chipGroupShown -> "group"
         selectionShown -> "playerSelect"
-        controlsSequence.isNotEmpty() -> controlsSequence.first()
         else -> null
     }
     val compactFocusLinks = remember(
@@ -282,7 +293,7 @@ fun CompactPlayerItem(
                     val placeholder = rememberPlaceholderPainter(
                         backgroundColor = colors.dominant,
                         iconColor = onPrimaryContainer,
-                        icon = TrackIcon,
+                        icon = artworkIcon ?: TrackIcon,
                     )
                     AsyncImage(
                         placeholder = placeholder,
@@ -295,7 +306,7 @@ fun CompactPlayerItem(
                     )
                 } else {
                     Icon(
-                        imageVector = AlbumIcon,
+                        imageVector = artworkIcon ?: AlbumIcon,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         tint = onPrimaryContainer.inactive(),
@@ -458,6 +469,8 @@ private fun trackNameAndContentDescription(title: String?): Pair<String, String>
 fun FullPlayerItem(
     modifier: Modifier,
     item: PlayerData,
+    // Replaces the type icon where the artwork has no image; the mark of a device audio share.
+    artworkIcon: ImageVector? = null,
     colors: PlayerColors,
     playerAction: (PlayerData, PlayerAction) -> Unit,
     // Null hides the heart: the user cannot edit the library.
@@ -469,6 +482,8 @@ fun FullPlayerItem(
     bufferedAheadSecFlow: Flow<Double>? = null,
     lyricsAvailable: Boolean = false,
     onLyricsClick: () -> Unit = {},
+    // Takes the lyrics slot while the item has no lyrics or transcript; null leaves it empty.
+    onAddBookmark: (() -> Unit)? = null,
     tvFocusFlow: TvFocusFlow? = null,
     // The quality pill and the speed pill only ask for their dialog; the dialogs themselves
     // live outside the pager so a page change cannot tear them down mid-gesture.
@@ -478,6 +493,10 @@ fun FullPlayerItem(
     onAmbientSoundClick: (() -> Unit)? = null,
     // Server preference gate for the chapter-relative timeline.
     chapterProgressEnabled: Boolean = true,
+    // Writes the server preference; the chapter pill offers it for an audiobook with chapters.
+    onChapterProgressChange: (Boolean) -> Unit = {},
+    timelineEndLabel: TimelineEndLabel = TimelineEndLabel.DURATION,
+    onTimelineEndLabelChange: (TimelineEndLabel) -> Unit = {},
     // The waveform bins of the current track; null draws the plain track.
     waveform: List<Float>? = null,
     navigateToItem: (AppMediaItem) -> Unit = {},
@@ -492,15 +511,39 @@ fun FullPlayerItem(
     // favorite/lyrics). The transport row declares its own left/right links inside PlayerControls
     // against the same flow; the slider and side buttons link vertically to the main play/pause.
     val playerTvFocusFlow = tvFocusFlow ?: rememberTvFocusFlow()
-    val playerFocusLinks = remember {
-        mapOf(
-            "slider" to TvFocusFlow.Links(up = "playerSelect", down = "play"),
+    val focusableControls = item.focusableControls(
+        playerControlsSequence(showAdditionalButtons = true, showSkip = true, showSkipBack = true),
+        chapterProgressEnabled,
+    )
+    val trailingTarget = when {
+        lyricsAvailable -> "lyrics"
+        onAddBookmark != null -> "bookmark"
+        else -> null
+    }
+    val playUpTarget = if (item.hasSeekableTimeline) "slider" else "playerSelect"
+    // A disabled play button takes no focus: leave DOWN to the geometric search then.
+    val playTarget = "play".takeIf { it in focusableControls }
+    val playerFocusLinks = remember(focusableControls, trailingTarget, playUpTarget) {
+        buildMap {
+            put("slider", TvFocusFlow.Links(up = "playerSelect", down = playTarget))
             // left/right self-links on the two true edges of this row: it sits inside a
             // HorizontalPager page, so an unset edge falls back to geometric search and can land
             // on the next/previous player's page instead of staying put.
-            "favorite" to TvFocusFlow.Links(left = "favorite", right = "shuffle", down = "play"),
-            "lyrics" to TvFocusFlow.Links(left = "repeat", right = "lyrics", down = "play"),
-        )
+            put(
+                "favorite",
+                TvFocusFlow.Links(
+                    left = "favorite",
+                    right = focusableControls.firstOrNull() ?: trailingTarget ?: "favorite",
+                    down = playTarget,
+                ),
+            )
+            trailingTarget?.let {
+                val left = focusableControls.lastOrNull() ?: "favorite"
+                put(it, TvFocusFlow.Links(left = left, right = it, down = playTarget))
+            }
+            // The power-on button, which stands in for the transport row of a player that is off.
+            put("play", TvFocusFlow.Links(up = "playerSelect", left = "play", right = "play"))
+        }
     }
     // Across a horizontal fold the artwork ends above the crease, which leaves the controls, pushed
     // down by SpaceBetween, on the lower half. Without a fold the position is not measured, so a drag
@@ -536,7 +579,7 @@ fun FullPlayerItem(
                     rememberPlaceholderPainter(
                         backgroundColor = colors.dominant,
                         iconColor = onPrimaryContainer,
-                        icon = currentMedia.defaultIcon,
+                        icon = artworkIcon ?: currentMedia.defaultIcon,
                     )
                 AsyncImage(
                     placeholder = placeholder,
@@ -548,7 +591,7 @@ fun FullPlayerItem(
                     modifier = Modifier.fillMaxSize(),
                 )
             } ?: Icon(
-                imageVector = currentMedia?.defaultIcon ?: AlbumIcon,
+                imageVector = artworkIcon ?: currentMedia?.defaultIcon ?: AlbumIcon,
                 contentDescription = null,
                 modifier = Modifier.size(120.dp),
                 tint = onPrimaryContainer,
@@ -559,7 +602,10 @@ fun FullPlayerItem(
         val poweredOff = item.player.isPoweredOff
         val (trackName, trackContentDescription) = item.player.dormantLabel()
             ?.let { it to it }
-            ?: trackNameAndContentDescription(currentMedia?.title)
+            // An input of the device, such as a TV input, can report no title: name the source.
+            ?: trackNameAndContentDescription(
+                currentMedia?.title ?: item.externalSource?.name?.takeIf { it.isNotBlank() },
+            )
 
         // Powered off: present the "no media" state — disabled slider, empty time labels.
         val duration = if (poweredOff) null else currentMedia?.duration?.takeIf { it > 0 }?.toFloat()
@@ -584,7 +630,7 @@ fun FullPlayerItem(
         val timelinePosition =
             currentChapter?.relativeSec(displayPosition.toDouble())?.toFloat() ?: displayPosition
         // A radio stream cannot seek, not even in a song whose length it reports.
-        val seekable = timelineDuration != null && currentMedia?.mediaType != MediaType.RADIO
+        val seekable = timelineDuration != null && item.canSeekContent
 
         val titleTrack = (item.queueInfo?.currentItem?.track as? Track)?.takeIf { !poweredOff }
         // The title does the overflow's "Go to track".
@@ -658,7 +704,7 @@ fun FullPlayerItem(
                     // RenderThread's native stack (SIGSEGV in HWUI prepareTree) — no-subtitle radios
                     // hit this. The empty Text still reserves one line; it just doesn't scroll.
                     // Chapter mode uses the active chapter name as the subtitle.
-                    val subtitle = currentChapter?.displayName ?: currentMedia?.subtitle
+                    val subtitle = currentChapter?.displayName ?: item.subtitleWithYear
                     Text(
                         modifier = Modifier.fillMaxWidth()
                             .then(onSubtitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
@@ -736,7 +782,7 @@ fun FullPlayerItem(
         val progressSliderColors = SliderDefaults.colors().copy(
             thumbColor = controlTint,
             activeTrackColor = controlTint,
-            inactiveTrackColor = controlTint.inactive(),
+            inactiveTrackColor = controlTint.copy(alpha = REST_TRACK_ALPHA),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
@@ -770,7 +816,8 @@ fun FullPlayerItem(
                         }
                     },
                 modifier = Modifier.fillMaxWidth()
-                    .height(26.dp)
+                    // Room for the enlarged thumb of a focused slider.
+                    .conditional(isTelevisionDevice() && shownWaveform == null) { height(26.dp) }
                     .tvFocus(playerTvFocusFlow, playerFocusLinks, "slider"),
                     thumb = {
                         sliderPosition.takeIf { seekable }?.let {
@@ -806,7 +853,7 @@ fun FullPlayerItem(
                             bufferedFraction = bufferedFraction,
                             playedColor = controlTint,
                             bufferedColor = controlTint.copy(alpha = BUFFER_TRACK_ALPHA),
-                            restColor = controlTint.inactive(),
+                            restColor = progressSliderColors.inactiveTrackColor,
                         )
                         return@track
                     }
@@ -825,8 +872,7 @@ fun FullPlayerItem(
                             modifier = Modifier.height(8.dp),
                         )
                         // Buffered-ahead highlight — the region between the real playhead and
-                        // the buffered point, at an alpha between the inactive (0.4) and active
-                        // (1.0) track. Local player with audio buffered ahead; shown while paused
+                        // the buffered point. Local player with audio buffered ahead; shown while paused
                         // too (pause keeps the buffer — only a genuine stop zeroes bufferedAhead).
                         if (item.isLocal &&
                             timelineDuration != null && timelineDuration > 0f && bufferedAheadSec > 0f
@@ -836,9 +882,7 @@ fun FullPlayerItem(
                             val bufferedFraction =
                                 ((timelinePosition + bufferedAheadSec) / timelineDuration)
                                     .coerceIn(0f, 1f)
-                            // Same hue as the slider itself, just a touch more opaque than the
-                            // inactive track — a subtle "already buffered" band, no health tint.
-                            val bufferedColor = controlTint.copy(alpha = BUFFER_TRACK_ALPHA)
+                            val bufferedColor = controlTint.copy(alpha = BUFFER_OVERLAY_ALPHA)
                             Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
                                 val startX = playheadFraction * size.width
                                 val endX = bufferedFraction * size.width
@@ -887,6 +931,11 @@ fun FullPlayerItem(
             val isSpokenContent = currentQueueItem?.track is Audiobook ||
                     currentQueueItem?.track is PodcastEpisode
             val showSpeed = isSpokenContent && playbackSpeed != null && !poweredOff
+            val showChapterToggle = !poweredOff && currentQueueItem?.track.progressChapters() != null
+            // A live stream has no end, so it has no time left either.
+            val timeLeft = timelineDuration
+                ?.takeIf { currentMedia != null && !poweredOff }
+                ?.let { (it - sliderPosition).coerceAtLeast(0f) }
             val onAmbientSound = onAmbientSoundClick
                 ?.takeIf { item.queueInfo?.overlay?.enabled == true && !poweredOff }
 
@@ -958,16 +1007,48 @@ fun FullPlayerItem(
                                 )
                             }
                         }
-                        onAmbientSound?.let { AmbientSoundPill(tint = colors.controlTint, onClick = it) }
+                        if (showChapterToggle) {
+                            ChapterProgressPill(
+                                enabled = chapterProgressEnabled,
+                                tint = colors.controlTint,
+                                onChange = onChapterProgressChange,
+                            )
+                        }
+                        onAmbientSound?.let {
+                            IconPill(
+                                icon = Icons.Default.Waves,
+                                contentDescription = stringResource(Res.string.cd_ambient_sound_on),
+                                background = colors.controlTint,
+                                action = Modifier.clickable(onClick = it),
+                            )
+                        }
                     }
                 },
                 end = {
+                    val showsTimeLeft = timelineEndLabel == TimelineEndLabel.REMAINING && timeLeft != null
+                    val nextLabel = when (timelineEndLabel) {
+                        TimelineEndLabel.DURATION -> TimelineEndLabel.REMAINING
+                        TimelineEndLabel.REMAINING -> TimelineEndLabel.DURATION
+                    }
                     Text(
-                        text = currentMedia.takeUnless { poweredOff }
-                            ?.let { timelineDuration?.formatDuration(DurationUnit.SECONDS) ?: "\u221E" }
-                            ?: "",
+                        text = when {
+                            showsTimeLeft -> "-${timeLeft.formatDuration(DurationUnit.SECONDS)}"
+                            else -> currentMedia.takeUnless { poweredOff }
+                                ?.let { timelineDuration?.formatDuration(DurationUnit.SECONDS) ?: "\u221E" }
+                                ?: ""
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable(
+                            enabled = timeLeft != null,
+                            onClickLabel = stringResource(
+                                when (nextLabel) {
+                                    TimelineEndLabel.REMAINING -> Res.string.timeline_show_time_left
+                                    TimelineEndLabel.DURATION -> Res.string.timeline_show_duration
+                                },
+                            ),
+                            onClick = { onTimelineEndLabelChange(nextLabel) },
+                        ),
                     )
                 },
             )
@@ -977,7 +1058,10 @@ fun FullPlayerItem(
         // sized to match the play/pause control.
         if (poweredOff) {
             IconButton(
-                modifier = Modifier.size(60.dp),
+                modifier = Modifier
+                    .tvFocus(playerTvFocusFlow, playerFocusLinks, "play")
+                    .tvFocusRing(shape = CircleShape)
+                    .size(60.dp),
                 onClick = { playerAction(item, PlayerAction.SetPower(true)) },
             ) {
                 Icon(
@@ -1035,11 +1119,12 @@ fun FullPlayerItem(
                 tint = controlTint,
                 tvFocusFlow = playerTvFocusFlow,
                 leftBoundaryTarget = "favorite".takeIf { favoriteShown },
-                rightBoundaryTarget = "lyrics".takeIf { lyricsAvailable },
+                rightBoundaryTarget = trailingTarget,
+                playUpTarget = playUpTarget,
                 chapterProgressEnabled = chapterProgressEnabled,
             )
-            // Mirrors the heart slot: lyrics button when available, else a spacer
-            // so the transport controls stay centered.
+            // Mirrors the heart slot: lyrics button when available, else "Add bookmark", else a
+            // spacer so the transport controls stay centered.
             if (lyricsAvailable) {
                 IconButton(
                     modifier = Modifier
@@ -1056,6 +1141,19 @@ fun FullPlayerItem(
                                 Res.string.cd_lyrics
                             },
                         ),
+                        tint = colors.controlTint,
+                    )
+                }
+            } else if (onAddBookmark != null) {
+                IconButton(
+                    modifier = Modifier
+                        .size(favoriteSlot)
+                        .tvFocus(playerTvFocusFlow, playerFocusLinks, "bookmark"),
+                    onClick = onAddBookmark,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.BookmarkAdd,
+                        contentDescription = stringResource(Res.string.add_bookmark),
                         tint = colors.controlTint,
                     )
                 }
@@ -1117,24 +1215,51 @@ private fun FullPlayerItemPoweredOffPreview() {
     }
 }
 
-/** Shows that an ambient sound plays with the queue. Opens the ambient sound dialog. */
+/** Switches the timeline between the current chapter and the whole audiobook. */
 @Composable
-private fun AmbientSoundPill(tint: Color, onClick: () -> Unit) {
+private fun ChapterProgressPill(enabled: Boolean, tint: Color, onChange: (Boolean) -> Unit) {
+    // Like the quality badge, the pill is filled when on and plain when off.
+    val background = if (enabled) tint else MaterialTheme.colorScheme.surfaceVariant
+    IconPill(
+        icon = vectorResource(Res.drawable.chapter_progress),
+        // The switch role reads the on and off state.
+        contentDescription = stringResource(Res.string.cd_chapter_progress),
+        background = background,
+        iconTint = if (enabled) background.contrastingContent() else MaterialTheme.colorScheme.onSurfaceVariant,
+        action = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+/** An icon badge beside the text badges of the timeline row, with the same height. */
+@Composable
+private fun IconPill(
+    icon: ImageVector,
+    contentDescription: String,
+    background: Color,
+    // The click or toggle; it goes inside the clip, so its ripple keeps the pill shape.
+    action: Modifier,
+    iconTint: Color = background.contrastingContent(),
+) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(tint)
-            .clickable(onClick = onClick)
+            .background(background)
+            .then(action)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.Waves,
-            contentDescription = stringResource(Res.string.cd_ambient_sound_on),
+            imageVector = icon,
+            contentDescription = contentDescription,
             // As tall as one line of the text badges, at every font scale.
             modifier = Modifier.size(
                 with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() },
             ),
-            tint = if (tint.luminance() > 0.5f) Color.Black else Color.White,
+            tint = iconTint,
         )
     }
 }
+
+private fun Color.contrastingContent(): Color =
+    if (luminance() > LIGHT_BACKGROUND_LUMINANCE) Color.Black else Color.White
+
+private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f

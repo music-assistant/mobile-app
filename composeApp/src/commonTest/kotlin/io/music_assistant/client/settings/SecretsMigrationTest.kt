@@ -1,6 +1,7 @@
 package io.music_assistant.client.settings
 
 import com.russhwolf.settings.MapSettings
+import com.russhwolf.settings.Settings
 import io.music_assistant.client.api.ConnectionInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,6 +104,19 @@ class SecretsMigrationTest {
 
         assertEquals("secret-token", repo.getTokenForServer(SERVER_ID))
         assertFalse(settings.hasKey("token_$SERVER_ID"))
+    }
+
+    @Test
+    fun aSecretThatTheSecretsStoreDropsStaysInTheGeneralStore() {
+        val settings = legacyStore()
+        val secrets = object : Settings by MapSettings() {
+            override fun putString(key: String, value: String) = Unit
+        }
+
+        SettingsRepository(settings, secrets)
+
+        assertEquals("nas.local", settings.getStringOrNull("host"), "The next start tries again")
+        assertFalse(settings.hasKey("port"), "A value that moved still leaves the general store")
     }
 
     @Test

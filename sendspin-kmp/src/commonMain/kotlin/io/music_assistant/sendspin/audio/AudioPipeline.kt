@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
@@ -26,6 +27,15 @@ internal sealed interface AudioEvent {
     data object FocusRegained : AudioEvent
     data class DecoderFailed(val codec: String) : AudioEvent
     data class UnsupportedFormat(val codec: String) : AudioEvent
+}
+
+/** Whether the app silences the output. */
+internal enum class Hold {
+    Off,
+    On,
+
+    /** Still silent, and [Off] as soon as the stream that plays now is over. */
+    UntilStreamEnds,
 }
 
 /**
@@ -46,6 +56,7 @@ internal class AudioPipeline(
 ) {
     internal data class StreamState(
         val phase: StreamPhase,
+        /** The format of the chunks that arrive now; each buffered chunk keeps its own. */
         val format: StreamStartPlayer?,
         /** Bumped on every fresh start: the scheduler rebuilds decoder and sink. */
         val generation: Int,
@@ -53,9 +64,21 @@ internal class AudioPipeline(
         val flushGeneration: Int,
         /** Local time of the last discontinuity; the scheduler reports its setup cost against it. */
         val changedAtMicros: Long = 0L,
+        val hold: Hold = Hold.Off,
+    ) {
         /** The app holds the output: the sink stays paused and audio is discarded. */
-        val held: Boolean = false,
-    )
+        val held: Boolean get() = hold != Hold.Off
+
+        /** Every change between silent and audible is a discontinuity, so it flushes. */
+        fun withHold(next: Hold): StreamState {
+            val hold = if (next == Hold.UntilStreamEnds && phase != StreamPhase.Playing) Hold.Off else next
+            val flushes = if (held == (hold != Hold.Off)) 0 else 1
+            return copy(hold = hold, flushGeneration = flushGeneration + flushes)
+        }
+
+        /** The stream that [Hold.UntilStreamEnds] waits for is over. */
+        fun streamOver(): StreamState = if (hold == Hold.UntilStreamEnds) withHold(Hold.Off) else this
+    }
 
     private val logger = Logger.withTag("Sendspin.AudioPipeline")
     internal val buffer = JitterBuffer(capacityBytes)
@@ -87,7 +110,8 @@ internal class AudioPipeline(
     fun onAudio(chunk: AudioChunk) {
         val state = stream.value
         if (state.phase != StreamPhase.Playing || state.held) return
-        if (buffer.offer(chunk) != JitterBuffer.Offer.Stale) wakeups.trySend(Unit)
+        val format = state.format ?: return
+        if (buffer.offer(chunk, format) != JitterBuffer.Offer.Stale) wakeups.trySend(Unit)
     }
 
     fun apply(action: StreamAction) {
@@ -98,18 +122,15 @@ internal class AudioPipeline(
                     "Stream resume: gen=${stream.value.generation} " +
                         "kept=${buffer.size} chunks / ${buffer.byteCount / BYTES_PER_KB} KB"
                 }
+                stream.update { it.streamOver() }
                 wakeups.trySend(Unit)
             }
-            StreamAction.Restart -> {
-                // Same format: the sink and the decoder survive, only the timeline restarts.
-                logDiscontinuity("restart")
-                buffer.clear(resetDedup = true)
-                stream.update { it.copy(flushGeneration = it.flushGeneration + 1, changedAtMicros = clock.nowMicros()) }
-                wakeups.trySend(Unit)
-            }
+            is StreamAction.Continue -> continueWith(action.format)
 
             StreamAction.End, StreamAction.Abort -> {
-                stream.update { it.copy(phase = StreamPhase.Ended, flushGeneration = it.flushGeneration + 1) }
+                stream.update {
+                    it.streamOver().copy(phase = StreamPhase.Ended, flushGeneration = it.flushGeneration + 1)
+                }
                 buffer.clear(resetDedup = false)
                 if (action == StreamAction.End) emit(AudioEvent.Ended)
                 wakeups.trySend(Unit)
@@ -123,8 +144,30 @@ internal class AudioPipeline(
                 wakeups.trySend(Unit)
             }
 
+            is StreamAction.ClearFrom -> {
+                // The timeline continues: no flush, no decoder reset, and no stop for the app.
+                val dropped = buffer.clearFrom(action.fromTimestampMicros)
+                logger.i { "Stream clear from ${action.fromTimestampMicros}: discarded=$dropped chunks" }
+                wakeups.trySend(Unit)
+            }
+
             StreamAction.Ignore -> Unit
         }
+    }
+
+    /** The scheduler switches decoder, and sink if needed, at the first chunk in [format]. */
+    private fun continueWith(format: StreamStartPlayer) {
+        val previous = stream.value.format
+        if (format == previous) return
+        if (!decoderStage.supports(format.codec)) {
+            // The spec forbids an unlisted format; the chunks that follow cannot be decoded.
+            logger.w { "Ignoring in-place switch to unsupported codec ${format.codec}" }
+            emit(AudioEvent.UnsupportedFormat(format.codec))
+            return
+        }
+        logger.i { "Stream continue: $previous -> $format kept=${buffer.size} chunks" }
+        stream.update { it.copy(format = format) }
+        wakeups.trySend(Unit)
     }
 
     /**
@@ -133,10 +176,12 @@ internal class AudioPipeline(
      * release the decoder state is stale. The lifecycle runs on while held, so a
      * release plays the next audio the server sends.
      */
-    fun hold(held: Boolean) {
-        if (stream.value.held == held) return
-        logger.i { "Output ${if (held) "held" else "released"}" }
-        stream.update { it.copy(held = held, flushGeneration = it.flushGeneration + 1) }
+    fun hold(hold: Hold) {
+        val before = stream.getAndUpdate { it.withHold(hold) }
+        val after = before.withHold(hold)
+        if (after.hold == before.hold) return
+        logger.i { "Output hold: ${before.hold} -> ${after.hold}" }
+        if (after.held == before.held) return
         buffer.clear(resetDedup = false)
         wakeups.trySend(Unit)
     }
@@ -152,7 +197,7 @@ internal class AudioPipeline(
         // front-loads the stream at ~25x realtime and those chunks are future audio.
         buffer.clear(resetDedup = true)
         stream.update {
-            it.copy(
+            it.streamOver().copy(
                 phase = StreamPhase.Playing,
                 format = format,
                 generation = it.generation + 1,
@@ -187,7 +232,7 @@ internal class AudioPipeline(
      */
     internal fun onSinkFailure(event: AudioEvent) {
         if (stream.value.phase != StreamPhase.Playing) return
-        stream.update { it.copy(phase = StreamPhase.Ended) }
+        stream.update { it.streamOver().copy(phase = StreamPhase.Ended) }
         buffer.clear(resetDedup = false)
         emit(event)
     }

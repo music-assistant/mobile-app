@@ -36,9 +36,9 @@ import org.junit.runner.RunWith
  * Chromecast with Google TV: focus lands on the centered "Exit App" button and Compose's
  * geometric focus search cannot move a remote's DOWN to the server address field below.
  *
- * Mounts the real production content composables ([DirectConnectionContent],
- * [WebRTCConnectionContent]) and the connection tabs with the same explicit `TvFocusFlow` links
- * that `SettingsScreen` uses, and drives real DPAD_DOWN/UP/LEFT key events via `UiDevice` (the
+ * Mounts the real production content composables ([DirectConnectionContentTv],
+ * [WebRTCConnectionContentTv]) and the connection tabs with the same explicit `TvFocusFlow` links
+ * that `ConnectScreen` uses, and drives real DPAD_DOWN/UP/LEFT key events via `UiDevice` (the
  * same mechanism as `adb shell input keyevent`, which previous Robolectric/`performKeyInput`
  * attempts could not reproduce). The production fix routes navigation through
  * `FocusProperties` links rather than trusting geometry, so this test asserts the framework's own
@@ -64,13 +64,14 @@ class SettingsConfigDpadNavigationTest {
     @Test
     fun dPadDownMovesThroughDirectFlowAndUpReturns() {
         val host = mutableStateOf("")
+        val basePath = mutableStateOf("")
         val port = mutableStateOf("")
         val isTls = mutableStateOf(false)
         val flowHolder = arrayOfNulls<TvFocusFlow>(1)
 
         composeTestRule.setContent {
             MaterialTheme {
-                // Same wiring as SettingsScreen: each focusable declares its directional links
+                // Same wiring as ConnectScreen: each focusable declares its directional links
                 // via FocusProperties and the framework's key dispatch honours them.
                 val flow = rememberTvFocusFlow()
                 flowHolder[0] = flow
@@ -105,19 +106,20 @@ class SettingsConfigDpadNavigationTest {
                                 .testTag("Config-TabWebRTC"),
                         ) { Text("WebRTC") }
                     }
-                    DirectConnectionContent(
+                    DirectConnectionContentTv(
                         configFlow = flow,
                         configLinks = directLinks,
                         ipAddress = host.value,
+                        basePath = basePath.value,
                         port = port.value,
                         isTls = isTls.value,
-                        hasToken = false,
+                        savedUser = null,
                         onIpAddressChange = { host.value = it },
+                        onBasePathChange = { basePath.value = it },
                         onPortChange = { port.value = it },
                         onTlsChange = { isTls.value = it },
                         onConnect = {},
                         enabled = true,
-                        onShowHistory = {},
                     )
                 }
             }
@@ -129,9 +131,11 @@ class SettingsConfigDpadNavigationTest {
 
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
-        // DOWN leaves the button via its explicit link and lands on the host row. On TV the host is
+        // DOWN leaves the button via its explicit link, crosses the tabs and lands on the host row. On TV the host is
         // a preference row: selecting it opens the full-window editor dialog, typing lands in its
         // field, and the keyboard's Done key (KEYCODE_ENTER) commits back to the row.
+        device.pressDPadDown()
+        composeTestRule.waitForFocus("Config-TabDirect")
         device.pressDPadDown()
         composeTestRule.waitForFocus("Config-Host")
         editRowValue(device, android.view.KeyEvent.KEYCODE_H)
@@ -140,7 +144,9 @@ class SettingsConfigDpadNavigationTest {
         }
         composeTestRule.waitForFocus("Config-Host")
 
-        // DOWN to the port row; same editor flow.
+        // DOWN past the base path row to the port row; same editor flow.
+        device.pressDPadDown()
+        composeTestRule.waitForFocus("Config-BasePath")
         device.pressDPadDown()
         composeTestRule.waitForFocus("Config-Port")
         editRowValue(device, android.view.KeyEvent.KEYCODE_1)
@@ -154,12 +160,8 @@ class SettingsConfigDpadNavigationTest {
         composeTestRule.waitForFocus("Config-Tls")
         device.pressDPadDown()
         composeTestRule.waitForFocus("Config-Connect")
-        device.pressDPadDown()
-        composeTestRule.waitForFocus("Config-History")
 
         // UP walks back up through the non-text targets.
-        device.pressDPadUp()
-        composeTestRule.waitForFocus("Config-Connect")
         device.pressDPadUp()
         composeTestRule.waitForFocus("Config-Tls")
 
@@ -168,12 +170,14 @@ class SettingsConfigDpadNavigationTest {
         device.pressDPadUp()
         composeTestRule.waitForFocus("Config-Port")
         device.pressDPadUp()
+        composeTestRule.waitForFocus("Config-BasePath")
+        device.pressDPadUp()
         composeTestRule.waitForFocus("Config-Host")
 
-        // UP from the first row lands on the right-hand tab (explicit link), and LEFT crosses to
-        // the left-hand tab. The final hop from the tab row back up to Exit App is geometric and
-        // deliberately not asserted here — that crossing is not what this test pins down.
+        // UP from the first row lands on its tab, and RIGHT and LEFT cross between the tabs.
         device.pressDPadUp()
+        composeTestRule.waitForFocus("Config-TabDirect")
+        device.pressDPadRight()
         composeTestRule.waitForFocus("Config-TabWebRTC")
         device.pressDPadLeft()
         composeTestRule.waitForFocus("Config-TabDirect")
@@ -219,15 +223,14 @@ class SettingsConfigDpadNavigationTest {
                                 .testTag("Config-TabWebRTC"),
                         ) { Text("WebRTC") }
                     }
-                    WebRTCConnectionContent(
+                    WebRTCConnectionContentTv(
                         configFlow = flow,
                         configLinks = webrtcLinks,
                         remoteId = remoteId.value,
                         onRemoteIdChange = { remoteId.value = it },
                         onConnect = {},
                         sessionState = SessionState.Disconnected.Initial,
-                        hasToken = false,
-                        onShowHistory = {},
+                        savedUser = null,
                     )
                 }
             }
@@ -240,6 +243,10 @@ class SettingsConfigDpadNavigationTest {
 
         // DOWN to the remote-ID row; selecting it opens the editor dialog and typing proves the
         // field is focused once the edit is committed with the keyboard's Done key.
+        device.pressDPadDown()
+        composeTestRule.waitForFocus("Config-TabDirect")
+        device.pressDPadRight()
+        composeTestRule.waitForFocus("Config-TabWebRTC")
         device.pressDPadDown()
         composeTestRule.waitForFocus("Config-RemoteId")
         editRowValue(device, android.view.KeyEvent.KEYCODE_A)
@@ -255,10 +262,8 @@ class SettingsConfigDpadNavigationTest {
 
         device.pressDPadDown()
         composeTestRule.waitForFocus("Config-Connect")
-        device.pressDPadDown()
-        composeTestRule.waitForFocus("Config-History")
         device.pressDPadUp()
-        composeTestRule.waitForFocus("Config-Connect")
+        composeTestRule.waitForFocus("Config-RemoteId")
     }
 
     private fun ComposeTestRule.waitForFocus(tag: String, timeoutMillis: Long = 3000) {
@@ -292,24 +297,15 @@ class SettingsConfigDpadNavigationTest {
     }
 
     companion object {
-        private val directLinks = mapOf(
-            "exitApp" to TvFocusFlow.Links(down = "host"),
-            "tabDirect" to TvFocusFlow.Links(right = "tabWebRTC", down = "host"),
-            "tabWebRTC" to TvFocusFlow.Links(left = "tabDirect", down = "host"),
-            "host" to TvFocusFlow.Links(up = "tabWebRTC", down = "port"),
-            "port" to TvFocusFlow.Links(up = "host", down = "tls"),
-            "tls" to TvFocusFlow.Links(up = "port", down = "connect"),
-            "connect" to TvFocusFlow.Links(up = "tls", down = "history", right = "history"),
-            "history" to TvFocusFlow.Links(up = "connect", left = "connect"),
-        )
+        private val directLinks = links(isDirect = true)
+        private val webrtcLinks = links(isDirect = false)
 
-        private val webrtcLinks = mapOf(
-            "exitApp" to TvFocusFlow.Links(down = "remoteId"),
-            "tabDirect" to TvFocusFlow.Links(right = "tabWebRTC", down = "remoteId"),
-            "tabWebRTC" to TvFocusFlow.Links(left = "tabDirect", down = "remoteId"),
-            "remoteId" to TvFocusFlow.Links(up = "tabWebRTC", down = "connect"),
-            "connect" to TvFocusFlow.Links(up = "remoteId", down = "history", right = "history"),
-            "history" to TvFocusFlow.Links(up = "connect", left = "connect"),
+        private fun links(isDirect: Boolean) = buildConfigLinks(
+            isDirect = isDirect,
+            hasKnownServers = false,
+            hasDiscoveredServers = false,
+            canConnect = true,
+            canScanQr = true,
         )
 
         private const val VALID_REMOTE_ID = "PGSVXKGZJCFA6MOH4UPBH5Q9HY"

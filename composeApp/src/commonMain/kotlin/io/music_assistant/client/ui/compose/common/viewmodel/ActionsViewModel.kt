@@ -7,10 +7,16 @@ import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.api.fetchAllPages
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.create
+import io.music_assistant.client.data.markPlayed
+import io.music_assistant.client.data.markUnplayed
+import io.music_assistant.client.data.model.client.NewPlaylist
 import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.MarkableItem
+import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Playlist
 import io.music_assistant.client.data.model.server.supportsFavoriteCurrentlyPlaying
 import io.music_assistant.client.data.play.PlayDispatcher
@@ -18,6 +24,7 @@ import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
+import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.ProgressActions
@@ -51,6 +58,7 @@ class ActionsViewModel(
     private val dataSource: MainDataSource,
     private val mediaItemRepository: MediaItemRepository,
     private val playDispatcher: PlayDispatcher,
+    private val providerRepository: ProviderRepository,
 ) : ViewModel(), PlaylistActions, LibraryActions, ProgressActions {
     private val _toasts = MutableSharedFlow<String>()
     val toasts = _toasts.asSharedFlow()
@@ -99,12 +107,15 @@ class ActionsViewModel(
             ?.filter { it.isEditable && !it.isDynamic }
             ?: emptyList()
 
-    override suspend fun createPlaylist(name: String): Playlist? =
+    override fun getPlaylistTargets(): List<PlaylistTarget> =
+        PlaylistTarget.from(providerRepository.providers.value.dataOrNull.orEmpty())
+
+    override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? =
         createPlaylistAwaitingConfirmation(
-            name = name,
+            name = playlist.name,
             itemChanges = mediaItemRepository.itemChanges,
             timeoutMs = CREATE_CONFIRM_TIMEOUT_MS,
-            sendCreate = { apiClient.sendRequest(Request.Playlist.create(name)) },
+            sendCreate = { apiClient.sendRequest(Request.Playlist.create(playlist)) },
             onError = { _toasts.emit(getString(Res.string.toast_error_create_playlist)) },
         )
 
@@ -133,21 +144,24 @@ class ActionsViewModel(
     }
 
     /**
-     * [positions] are the items' `PlayableItem.position` exactly as the server emitted them for this
-     * playlist (providers number from 1 and delete `items[position - 1]`), so the displayed order
-     * or an active filter never affects which item is removed. The server removes them in one
-     * request, from the highest position down.
+     * The server gets the `PlayableItem.position` and the uri of each of the [items] exactly as it
+     * emitted them for this playlist (providers number from 1 and delete `items[position - 1]`), so
+     * the displayed order or an active filter never affects which item is removed. The server
+     * removes them in one request, from the highest position down.
      */
     fun removeFromPlaylist(
         playlistId: String,
-        positions: List<Int>,
+        items: List<PlayableItem>,
         onSuccess: () -> Unit,
     ) {
+        val listed = items.filter { it.position != null }
         viewModelScope.launch {
             apiClient.sendRequest(
                 Request.Playlist.removeTracks(
                     playlistId = playlistId,
-                    positions = positions,
+                    positions = listed.mapNotNull { it.position },
+                    // the server refuses a list that does not have a uri for each position
+                    uris = listed.mapNotNull { it.uri }.takeIf { it.size == listed.size },
                 ),
             ).onSuccess {
                 onSuccess()

@@ -47,6 +47,11 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+            // Emit full ObjC/Swift declarations for the :client layer's types
+            // (QueueOption, RepeatMode, ServerAiRadioStation, server DTOs, …) that
+            // the CarPlay/Now Playing Swift code consumes. Without export(), the
+            // header only forward-declares them and Swift can't name them.
+            export(project(":client"))
             binaryOption("bundleId", "io.music_assistant.client.composeapp")
             // Trades a touch of release-link optimization for ~28% faster
             // linkReleaseFrameworkIosArm64 and a smaller binary. Experimental
@@ -97,8 +102,14 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":shared-icons"))
             implementation(project(":sendspin-kmp"))
+            // api, not implementation: composeApp re-exposes the client layer (server DTOs,
+            // ServiceClient, sort types) to the app shells (:androidApp Android Auto, iOS).
+            api(project(":client"))
             implementation(project(":nav"))
             implementation(project(":ui-utils"))
+            implementation(project(":room-correction"))
+            implementation(project(":watch-contract"))
+            implementation(project(":settings-ui"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -145,7 +156,6 @@ kotlin {
             // See plans/let-s-investigate-possible-migration-sequential-pike.md.
             implementation(libs.ktor.client.webrtc)
 
-            implementation(libs.easyqrscan)
             // QR encoder only (a bit matrix); the party invite draws it with a Canvas.
             implementation(libs.qrose.encoder.matrix)
 
@@ -163,6 +173,9 @@ kotlin {
 
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            // Camera QR scanner (`EasyQrScanner`). Android binds it in the `play` flavor of
+            // :androidApp only, because its Android side needs ML Kit and Play services.
+            implementation(libs.easyqrscan)
 
             // Noise primitives backend (CryptoKit: X25519, ChaCha20-Poly1305).
             implementation(libs.cryptography.provider.cryptokit)

@@ -4,19 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.connection.ServerSwitcher
 import io.music_assistant.client.discovery.DiscoveredServer
 import io.music_assistant.client.discovery.MdnsBrowser
 import io.music_assistant.client.discovery.musicAssistantServers
-import io.music_assistant.client.logging.InMemoryLogWriter
-import io.music_assistant.client.logging.LogSharer
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.ConnectionType
+import io.music_assistant.client.settings.CurrentServer
+import io.music_assistant.client.settings.KnownServer
+import io.music_assistant.client.settings.KnownUser
 import io.music_assistant.client.settings.SettingsRepository
-import io.music_assistant.client.utils.AppVersion
-import io.music_assistant.client.utils.FileSharer
+import io.music_assistant.client.settings.knownServers
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
 import io.music_assistant.client.utils.LocalNetworkPermissionGate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,34 +28,24 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 // Grants/denials resolve immediately; users reading the prompt and mDNS-blocked
 // networks are the contenders to actually hit this
 private const val CONNECT_PROBE_TIMEOUT_MS = 15_000L
-private const val LOG_MIME_TYPE = "text/plain"
 private const val DISCOVERY_STOP_TIMEOUT_MS = 5_000L
 
 class SettingsViewModel(
     private val apiClient: ServiceClient,
     private val settings: SettingsRepository,
-    private val logSharer: LogSharer,
-    private val fileSharer: FileSharer,
     private val localNetworkPermissionGate: LocalNetworkPermissionGate,
     mdnsBrowser: MdnsBrowser,
-    val appVersion: AppVersion,
+    private val serverSwitcher: ServerSwitcher,
 ) : ViewModel() {
     val savedConnectionInfo = settings.connectionInfo
     val sessionState = apiClient.sessionState
     val localNetworkOnboardingResources: LocalNetworkOnboardingResources? =
         localNetworkPermissionGate.onboardingResources
-
-    private val _hasCrashLog = MutableStateFlow(logSharer.hasCrashLog())
-    val hasCrashLog: StateFlow<Boolean> = _hasCrashLog
-
-    private val _isPreparingShare = MutableStateFlow(false)
-    val isPreparingShare: StateFlow<Boolean> = _isPreparingShare
 
     // Local Network preflight: true when the last probe reported the permission denied.
     private val _localNetworkBlocked = MutableStateFlow(false)
@@ -70,41 +60,6 @@ class SettingsViewModel(
     // True while a connect attempt (probe + connect) is in flight; gates the Connect button.
     private val _connectAttemptInFlight = MutableStateFlow(false)
     val connectAttemptInFlight: StateFlow<Boolean> = _connectAttemptInFlight
-
-    fun shareLogs(chooserTitle: String) {
-        if (_isPreparingShare.value) return
-        viewModelScope.launch {
-            _isPreparingShare.value = true
-            try {
-                val path = withContext(Dispatchers.Default) {
-                    logSharer.prepareLogShareFile(InMemoryLogWriter.getLogText())
-                }
-                fileSharer.share(path, LOG_MIME_TYPE, chooserTitle)
-            } finally {
-                _isPreparingShare.value = false
-            }
-        }
-    }
-
-    fun shareCrashLog(chooserTitle: String) {
-        if (_isPreparingShare.value) return
-        viewModelScope.launch {
-            _isPreparingShare.value = true
-            try {
-                val path = withContext(Dispatchers.Default) {
-                    logSharer.prepareCrashLogShareFile()
-                }
-                if (path != null) fileSharer.share(path, LOG_MIME_TYPE, chooserTitle)
-            } finally {
-                _isPreparingShare.value = false
-            }
-        }
-    }
-
-    fun deleteCrashLog() {
-        logSharer.deleteCrashLog()
-        _hasCrashLog.value = false
-    }
 
     fun attemptConnection(host: String, port: String, isTls: Boolean, basePath: String) {
         // Single-flight: a second tap (or the auto-retry) cancels any in-flight probe
@@ -191,14 +146,6 @@ class SettingsViewModel(
         }
     }
 
-    fun logout() {
-        viewModelScope.launch {
-            // Logout on server and clear token locally
-            // MainDataSource will handle Sendspin lifecycle based on session state
-            apiClient.logout()
-        }
-    }
-
     // Misc settings
     val allowLandscapeOnAllDevices = settings.allowLandscapeOnAllDevices
 
@@ -226,26 +173,55 @@ class SettingsViewModel(
 
     val connectionHistory = settings.connectionHistory
 
-    fun hasCredentialsForDirect(host: String, port: Int, isTls: Boolean, basePath: String): Boolean =
-        settings.hasCredentialsForAddress(
-            ConnectionHistoryEntry(
-                type = ConnectionType.DIRECT,
-                host = host,
-                port = port,
-                isTls = isTls,
-                basePath = ConnectionInfo.normalizeBasePath(basePath),
-            ).serverIdentifier,
-        )
+    /** The name of the user that a direct connection to this address signs in as, or null. */
+    fun savedUserForDirect(host: String, port: Int, isTls: Boolean, basePath: String): String? =
+        settings.savedUserName(directIdentifier(host, port, isTls, basePath))
 
-    fun hasCredentialsForWebRTC(remoteId: String): Boolean =
-        settings.hasCredentialsForAddress(
+    /** A saved sign-in for the address proves that a direct connection to it worked before. */
+    private fun hasCredentialsForDirect(host: String, port: Int, isTls: Boolean, basePath: String): Boolean =
+        settings.hasCredentialsForAddress(directIdentifier(host, port, isTls, basePath))
+
+    private fun directIdentifier(host: String, port: Int, isTls: Boolean, basePath: String): String =
+        ConnectionHistoryEntry(
+            type = ConnectionType.DIRECT,
+            host = host,
+            port = port,
+            isTls = isTls,
+            basePath = ConnectionInfo.normalizeBasePath(basePath),
+        ).serverIdentifier
+
+    /** The name of the user that a Remote Access connection to [remoteId] signs in as, or null. */
+    fun savedUserForWebRTC(remoteId: String): String? =
+        settings.savedUserName(
             ConnectionHistoryEntry(type = ConnectionType.WEBRTC, remoteId = remoteId).serverIdentifier,
         )
 
-    fun removeFromHistory(entry: ConnectionHistoryEntry) {
-        settings.removeHistoryEntry(entry.historyKey)
-        entry.serverId?.let { settings.setTokenForServer(it, null) }
+    /** The servers the app signed in to, most recent first. Follows the token writes too. */
+    val knownServers: StateFlow<List<KnownServer>> =
+        combine(settings.connectionHistory, settings.knownUsers, settings.tokenRevision) { history, users, _ ->
+            knownServers(history, users) { serverId, userId -> settings.getToken(serverId, userId) != null }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+
+    fun connectTo(route: ConnectionHistoryEntry, user: KnownUser?) {
+        attemptJob?.cancel()
+        attemptJob = null
+        serverSwitcher.switchTo(route, user?.userId)
     }
+
+    /**
+     * Connects over another [route] of the [current] server: as its signed-in user, or to the
+     * login form while nobody is signed in.
+     */
+    fun switchRoute(current: CurrentServer, route: ConnectionHistoryEntry) {
+        attemptJob?.cancel()
+        attemptJob = null
+        current.signedInUser?.let { serverSwitcher.switchTo(route, it.userId.ifEmpty { null }) }
+            ?: serverSwitcher.switchRoute(route)
+    }
+
+    fun forgetUser(server: KnownServer, user: KnownUser) = settings.forgetUser(server.serverId, user.userId)
+
+    fun forgetServer(server: KnownServer) = settings.forgetServer(server.serverId)
 
     // Local Network onboarding
     val localNetworkOnboardingShown = settings.localNetworkOnboardingShown

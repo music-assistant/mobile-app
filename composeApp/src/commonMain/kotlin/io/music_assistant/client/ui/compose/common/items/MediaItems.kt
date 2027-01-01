@@ -34,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -146,17 +149,21 @@ internal fun MediaArtwork(item: AppMediaItem) = MediaArtwork(
     imageUrl = item.image(ImageType.THUMB)?.url,
     contentDescription = item.displayName,
     icon = item.defaultIcon,
+    muted = item.isExternalItem,
 )
 
 /**
  * The square artwork of every media item but an artist, which [ArtistImage] draws as a circle:
  * the image, or a placeholder with the type [icon]. A grid tile puts [GridBadges] over it.
+ * [muted] artwork is gray and translucent, like the web shows an external item (a release that
+ * is in no music provider): the labels around it stay readable.
  */
 @Composable
 internal fun MediaArtwork(
     imageUrl: String?,
     contentDescription: String,
     icon: ImageVector,
+    muted: Boolean = false,
 ) {
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -179,9 +186,14 @@ internal fun MediaArtwork(
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
+            alpha = if (muted) MUTED_ARTWORK_ALPHA else DefaultAlpha,
+            colorFilter = if (muted) GRAYSCALE else null,
         )
     }
 }
+
+private const val MUTED_ARTWORK_ALPHA = 0.55f
+private val GRAYSCALE = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Album media item.
@@ -422,7 +434,7 @@ private val GRID_BADGE_SIZE = 16.dp
 private val GRID_BADGE_PADDING = 2.dp
 
 /** The size of a badge in the badge line of a row. */
-internal val ROW_BADGE_SIZE = 14.dp
+internal val ROW_BADGE_SIZE = 12.dp
 
 /**
  * The icon of a media type on a primary chip. The chip of an item that plays on tap is filled,
@@ -532,6 +544,7 @@ private fun RowBadges(
     fullyPlayed: Boolean? = null,
     resumePositionMs: Long? = null,
     typeIcon: ImageVector? = item.defaultIcon,
+    inProgress: Boolean? = null,
 ) {
     val badge = Modifier.size(ROW_BADGE_SIZE)
     Row(
@@ -543,7 +556,7 @@ private fun RowBadges(
         if (item.isExplicit) {
             ExplicitBadge(badge)
         }
-        ProgressBadge(fullyPlayed, resumePositionMs, badge)
+        ProgressBadge(fullyPlayed, resumePositionMs, badge, inProgress)
     }
 }
 
@@ -554,17 +567,24 @@ fun BoxScope.ProgressBadge(
     resumePositionMs: Long?,
     badgeSize: Dp = GRID_BADGE_SIZE,
     badgePadding: Dp = GRID_BADGE_PADDING,
+    inProgress: Boolean? = null,
 ) {
     ProgressBadge(
         fullyPlayed = fullyPlayed,
         resumePositionMs = resumePositionMs,
         modifier = Modifier.align(Alignment.BottomStart).padding(badgePadding).size(badgeSize),
+        inProgress = inProgress,
     )
 }
 
 /** A check for a fully played item, a clock for an item with a resume point, nothing otherwise. */
 @Composable
-private fun ProgressBadge(fullyPlayed: Boolean?, resumePositionMs: Long?, modifier: Modifier) {
+private fun ProgressBadge(
+    fullyPlayed: Boolean?,
+    resumePositionMs: Long?,
+    modifier: Modifier,
+    inProgress: Boolean? = null,
+) {
     when {
         fullyPlayed == true -> {
             Icon(
@@ -580,7 +600,7 @@ private fun ProgressBadge(fullyPlayed: Boolean?, resumePositionMs: Long?, modifi
             )
         }
 
-        resumePositionMs != null && resumePositionMs > 0 -> {
+        inProgress == true || (resumePositionMs != null && resumePositionMs > 0) -> {
             Icon(
                 modifier = modifier
                     .background(
@@ -606,11 +626,9 @@ internal fun TrackRowItem(
     onClick: (Track) -> Unit,
     onLongClick: (Track) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -722,11 +740,9 @@ internal fun PodcastEpisodeRowItem(
     onClick: (PodcastEpisode) -> Unit,
     onLongClick: (PodcastEpisode) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -744,11 +760,9 @@ internal fun <T> LiveStreamRowItem(
     onClick: (T) -> Unit,
     onLongClick: (T) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
-    titleMaxLines: Int = 2,
 ) where T : AppMediaItem, T : PlayableItem {
     RowItem(
         modifier = modifier,
-        titleMaxLines = titleMaxLines,
         name = item.displayName,
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
@@ -868,7 +882,7 @@ internal fun AudiobookRowItem(
     )
 }
 
-/** A series: the cover of its first book and the type badge; it has no provider, favorite or progress. */
+/** A series: the cover of its first book, the type badge and the server's played state. */
 @Composable
 internal fun MediaCollectionGridItem(
     modifier: Modifier = Modifier,
@@ -885,6 +899,11 @@ internal fun MediaCollectionGridItem(
         Box {
             MediaArtwork(item)
             GridTypeBadge(item)
+            ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = null,
+                inProgress = item.inProgress,
+            )
         }
         Spacer(Modifier.height(4.dp))
         MediaItemLabels(
@@ -907,7 +926,14 @@ internal fun MediaCollectionRowItem(
         subtitle = item.localizedSubtitle(),
         description = contentDescription(item),
         prefixContent = { MediaArtwork(item) },
-        badges = { RowBadges(item, providerIconFetcher = null) },
+        badges = {
+            RowBadges(
+                item = item,
+                providerIconFetcher = null,
+                fullyPlayed = item.fullyPlayed,
+                inProgress = item.inProgress,
+            )
+        },
         onClick = { onClick(item) },
         onLongClick = { onLongClick(item) },
     )
@@ -929,7 +955,6 @@ private const val SUBTITLE_ALPHA = 0.6f
 internal fun MediaItemLabels(
     title: String,
     subtitle: String?,
-    titleMaxLines: Int = 1,
     reserveSubtitleLine: Boolean = true,
     textAlign: TextAlign = TextAlign.Unspecified,
 ) {
@@ -939,7 +964,7 @@ internal fun MediaItemLabels(
         style = mediaItemTitleStyle(),
         fontWeight = MEDIA_TITLE_WEIGHT,
         textAlign = textAlign,
-        maxLines = titleMaxLines,
+        maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
 
@@ -988,7 +1013,6 @@ internal fun RowItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     enabled: Boolean = true,
-    titleMaxLines: Int = 2,
     suffixContent: @Composable (RowScope.() -> Unit)? = null,
     badges: @Composable (() -> Unit)? = null,
 ) {
@@ -1015,12 +1039,11 @@ internal fun RowItem(
             modifier = Modifier
                 .weight(1f)
                 .then(if (describesWholeRow) Modifier else describe),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             MediaItemLabels(
                 title = name,
                 subtitle = subtitle,
-                titleMaxLines = titleMaxLines,
                 reserveSubtitleLine = false,
             )
             badges?.invoke()

@@ -1,6 +1,7 @@
 package io.music_assistant.client.data.model.client
 
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.data.model.server.PlayerState
 
 data class QueueInfo(
     val id: String,
@@ -19,6 +20,8 @@ data class QueueInfo(
      */
     val elapsedTimeLastUpdated: Double?,
     val currentItem: QueueTrack?,
+    /** Playback state of the queue on the server, null when unknown. */
+    val playbackState: PlayerState? = null,
     /**
      * Legacy `radio_source`. Servers from 2.10 on always serialize this as an empty list
      * (radio mode became `sources` + `is_dynamic`), so it is NOT a usable signal — do not
@@ -32,6 +35,8 @@ data class QueueInfo(
     val crossfadeEnabled: Boolean? = null,
     /** Server-derived: the active source is a dynamic/smart playlist (rule-generated). */
     val isDynamicPlaylist: Boolean = false,
+    /** The items (seeds) that a dynamic queue (an endless mix) plays from. */
+    val sources: List<AppMediaItem> = emptyList(),
     val playbackSpeed: Double? = null,
     /** Ambient sound overlay, or null when the server does not support the feature. */
     val overlay: QueueOverlay? = null,
@@ -45,6 +50,14 @@ data class QueueInfo(
      */
     val ended: Boolean = false,
 )
+
+/**
+ * Whether the position of this queue moves on [player]. Both must play, like the web frontend
+ * reads the queue state: a player that plays an announcement over a paused queue reads playing.
+ * An unknown queue state follows the player.
+ */
+fun QueueInfo.advancesOn(player: Player): Boolean =
+    player.isPlaying && playbackState?.let { it == PlayerState.PLAYING } != false
 
 /** Id of the item that plays now. Null when nothing is current, also after the queue [QueueInfo.ended]. */
 val QueueInfo.activeItemId: String?

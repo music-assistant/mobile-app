@@ -1,9 +1,7 @@
 package io.music_assistant.client.ui.compose.auth
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -25,12 +22,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
@@ -41,29 +38,29 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import co.touchlab.kermit.Logger
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.data.model.server.AuthProvider
-import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.ui.compose.common.TvFocusFlow
 import io.music_assistant.client.ui.compose.common.TvTextInputGuard
+import io.music_assistant.client.ui.compose.common.rememberTvFocusFlow
 import io.music_assistant.client.ui.compose.common.tvFocus
 import io.music_assistant.client.ui.compose.common.tvFocusRing
 import io.music_assistant.client.ui.compose.common.tvSelectToEdit
-import io.music_assistant.client.utils.isTelevisionDevice
+import io.music_assistant.client.ui.utils.isTelevisionDevice
+import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_authenticating
 import musicassistantclient.composeapp.generated.resources.auth_authorize_ha
 import musicassistantclient.composeapp.generated.resources.auth_hide_password
 import musicassistantclient.composeapp.generated.resources.auth_hide_token
 import musicassistantclient.composeapp.generated.resources.auth_loading_providers
-import musicassistantclient.composeapp.generated.resources.auth_logged_in_as
 import musicassistantclient.composeapp.generated.resources.auth_login
-import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.auth_password
 import musicassistantclient.composeapp.generated.resources.auth_retry_providers
 import musicassistantclient.composeapp.generated.resources.auth_show_password
 import musicassistantclient.composeapp.generated.resources.auth_show_token
+import musicassistantclient.composeapp.generated.resources.auth_sign_in_with
+import musicassistantclient.composeapp.generated.resources.auth_sign_in_with_password_or_token
 import musicassistantclient.composeapp.generated.resources.auth_token
 import musicassistantclient.composeapp.generated.resources.auth_token_hint
 import musicassistantclient.composeapp.generated.resources.auth_use_password
@@ -76,149 +73,139 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AuthenticationPanel(
     viewModel: AuthenticationViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
-    user: User?,
-    authFlow: TvFocusFlow? = null,
-    authLinks: Map<String, TvFocusFlow.Links> = emptyMap(),
 ) {
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
-    // Shown while the error is the current state. A retry of the provider load, a new
-    // login attempt and a reconnect all replace it.
-    val loginError = (authState as? AuthState.Error)?.message
+    // Shown while the error is the current state. A new login attempt replaces it. A retry of
+    // the provider load and a reconnect replace it too, unless a browser sign-in was refused.
+    val loginError = (authState as? AuthState.Error)?.message?.string()
+    val (tabs, others) = providers.partition { it.type == "builtin" || it.type == "homeassistant" }
+
     var selectedTab by remember(key1 = providers) { mutableIntStateOf(0) }
+    var useToken by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        user?.let { u ->
-            if (isTelevisionDevice()) {
-                // TV: no scrolling, so condense the logged-in status to a single row and leave
-                // vertical space for the local-player form below.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.auth_logged_in_as, u.description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
-                    OutlinedButton(
-                        modifier = Modifier.tvFocus(authFlow, authLinks, "logout"),
-                        onClick = { viewModel.logout() },
-                    ) {
-                        Text(stringResource(Res.string.auth_logout))
-                    }
-                }
-            } else {
-                Text(
-                    text = stringResource(Res.string.auth_logged_in_as, u.description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-
-                OutlinedButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { viewModel.logout() },
-                ) {
-                    Text(stringResource(Res.string.auth_logout))
+    val tvFlow = rememberTvFocusFlow().takeIf { isTelevisionDevice() }
+    val tvLinks = buildAuthLinks(tabs.map { it.type }, tabs.getOrNull(selectedTab)?.type, useToken)
+    LaunchedEffect(tvFlow, tabs.isNotEmpty()) {
+        if (tabs.isNotEmpty()) {
+            tvFlow?.let { flow ->
+                flow.focusedTarget = null
+                repeat(AUTH_FOCUS_RETRIES) {
+                    // The user already moved on: leave the focus where it is.
+                    if (flow.focusedTarget !in listOf(null, tabs.first().type)) return@let
+                    flow.requestFocus(tabs.first().type)
+                    delay(AUTH_FOCUS_RETRY_DELAY)
                 }
             }
-        } ?: run {
-            // Show provider selection and auth UI
-            if (providers.isNotEmpty()) {
-                // Provider tabs
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTab,
-                ) {
-                    providers.forEachIndexed { index, provider ->
-                        when (provider.type) {
-                            "builtin" -> Tab(
-                                selected = index == selectedTab,
-                                onClick = { selectedTab = index },
-                                modifier = Modifier
-                                    .tvFocus(authFlow, authLinks, "loginTab")
-                                    .tvFocusRing(),
-                                text = {
-                                    Text("Music Assistant")
-                                },
-                            )
+        }
+    }
 
-                            "homeassistant" -> Tab(
-                                selected = index == selectedTab,
-                                onClick = { selectedTab = index },
-                                modifier = Modifier.tvFocusRing(),
-                                text = {
-                                    Text("Home Assistant")
-                                },
-                            )
-
-                            else -> Unit
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Show provider-specific UI
-                providers.getOrNull(selectedTab)?.let { provider ->
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (tabs.isNotEmpty()) {
+            // Provider tabs
+            PrimaryTabRow(
+                selectedTabIndex = selectedTab,
+            ) {
+                tabs.forEachIndexed { index, provider ->
                     when (provider.type) {
-                        "builtin" -> BuiltinAuthForm(
-                            viewModel,
-                            provider,
-                            authFlow,
-                            authLinks,
-                            loginError = loginError,
+                        "builtin" -> Tab(
+                            selected = index == selectedTab,
+                            onClick = { selectedTab = index },
+                            modifier = Modifier.tvFocus(tvFlow, tvLinks, provider.type).tvFocusRing(),
+                            text = {
+                                Text("Music Assistant")
+                            },
                         )
-                        "homeassistant" -> Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { viewModel.login(provider) },
-                            enabled = authState !is AuthState.Loading,
-                        ) {
-                            Text(stringResource(Res.string.auth_authorize_ha))
-                        }
+
+                        "homeassistant" -> Tab(
+                            selected = index == selectedTab,
+                            onClick = { selectedTab = index },
+                            modifier = Modifier.tvFocus(tvFlow, tvLinks, provider.type).tvFocusRing(),
+                            text = {
+                                Text("Home Assistant")
+                            },
+                        )
 
                         else -> Unit
                     }
                 }
-            } else {
-                // No providers loaded yet - show loading or retry
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    text = stringResource(Res.string.auth_loading_providers),
-                    textAlign = TextAlign.Center,
-                )
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { viewModel.loadProviders() },
-                ) {
-                    Text(stringResource(Res.string.auth_retry_providers))
-                }
             }
 
-            // Show loading state
-            if (authState is AuthState.Loading) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.auth_authenticating),
-                    textAlign = TextAlign.Center,
-                )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Show provider-specific UI
+            tabs.getOrNull(selectedTab)?.let { provider ->
+                when (provider.type) {
+                    "builtin" -> BuiltinAuthForm(
+                        viewModel,
+                        provider,
+                        useToken = useToken,
+                        onUseTokenChange = { useToken = it },
+                        authFlow = tvFlow,
+                        authLinks = tvLinks,
+                    )
+                    "homeassistant" -> Button(
+                        modifier = Modifier.tvFocus(tvFlow, tvLinks, "authorize").fillMaxWidth(),
+                        onClick = { viewModel.login(provider) },
+                        enabled = authState !is AuthState.Loading,
+                    ) {
+                        Text(stringResource(Res.string.auth_authorize_ha))
+                    }
+
+                    else -> Unit
+                }
             }
         }
 
-        // The builtin form renders its own login error between the password field and the Login
-        // button; other providers (and phone layouts) fall back to this spot. On the non-scrolling
-        // TV layout the bottom edge of the card clips anything rendered last in this Column, so the
-        // builtin error must stay up in the form where it is visible.
-        if (loginError != null && providers.getOrNull(selectedTab)?.type != "builtin") {
-            Logger.e("Error $loginError")
+        others.filter { it.requiresRedirect }.forEach { provider ->
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                onClick = { viewModel.login(provider) },
+                enabled = authState !is AuthState.Loading,
+            ) {
+                Text(stringResource(Res.string.auth_sign_in_with, provider.name ?: provider.id))
+            }
+        }
+
+        if (providers.hidesPasswordForm()) {
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = viewModel::showPasswordForm,
+            ) {
+                Text(stringResource(Res.string.auth_sign_in_with_password_or_token))
+            }
+        }
+
+        if (providers.isEmpty()) {
+            // No providers loaded yet - show loading or retry
+            Text(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                text = stringResource(Res.string.auth_loading_providers),
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { viewModel.loadProviders() },
+            ) {
+                Text(stringResource(Res.string.auth_retry_providers))
+            }
+        }
+
+        // Show loading state
+        if (authState is AuthState.Loading) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                text = loginError,
-                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.auth_authenticating),
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        loginError?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = it,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
             )
@@ -226,19 +213,51 @@ fun AuthenticationPanel(
     }
 }
 
+private const val AUTH_FOCUS_RETRIES = 5
+private const val AUTH_FOCUS_RETRY_DELAY = 250L
+
+/** Android TV: the D-pad links between the provider tabs and the form of the selected one. */
+private fun buildAuthLinks(
+    tabs: List<String>,
+    selectedTab: String?,
+    useToken: Boolean,
+): Map<String, TvFocusFlow.Links> = buildMap {
+    val firstField = when {
+        selectedTab != "builtin" -> "authorize"
+        useToken -> "token"
+        else -> "username"
+    }
+    tabs.forEachIndexed { index, tab ->
+        put(
+            tab,
+            TvFocusFlow.Links(
+                left = tabs.getOrNull(index - 1),
+                right = tabs.getOrNull(index + 1),
+                down = firstField,
+            ),
+        )
+    }
+    put("authorize", TvFocusFlow.Links(up = selectedTab))
+    put("token", TvFocusFlow.Links(up = selectedTab, down = "useToken"))
+    put("username", TvFocusFlow.Links(up = selectedTab, down = "password"))
+    put("password", TvFocusFlow.Links(up = "username", down = "useToken"))
+    put("useToken", TvFocusFlow.Links(up = if (useToken) "token" else "password"))
+    put("login", TvFocusFlow.Links(up = "useToken"))
+}
+
 /** The Music Assistant provider signs in with a username and a password, or with a long-lived token. */
 @Composable
 private fun BuiltinAuthForm(
     viewModel: AuthenticationViewModel,
     provider: AuthProvider,
+    useToken: Boolean,
+    onUseTokenChange: (Boolean) -> Unit,
     authFlow: TvFocusFlow?,
     authLinks: Map<String, TvFocusFlow.Links>,
-    loginError: String?,
 ) {
     val username by viewModel.username.collectAsStateWithLifecycle()
     val password by viewModel.password.collectAsStateWithLifecycle()
     val token by viewModel.token.collectAsStateWithLifecycle()
-    var useToken by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val canLogin = if (useToken) token.isNotBlank() else username.isNotEmpty() && password.isNotEmpty()
     val login = {
@@ -318,28 +337,13 @@ private fun BuiltinAuthForm(
                 modifier = Modifier
                     .tvFocus(authFlow, authLinks, "useToken")
                     .fillMaxWidth(),
-                onClick = { useToken = !useToken },
+                onClick = { onUseTokenChange(!useToken) },
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
                     stringResource(
                         if (useToken) Res.string.auth_use_password else Res.string.auth_use_token,
                     ),
-                )
-            }
-
-            // Inline, above the button: the non-scrolling TV layout clips anything appended after
-            // the form, so a login failure rendered below the button would be invisible.
-            loginError?.let {
-                Logger.e("Error $it")
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    text = it,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
                 )
             }
 

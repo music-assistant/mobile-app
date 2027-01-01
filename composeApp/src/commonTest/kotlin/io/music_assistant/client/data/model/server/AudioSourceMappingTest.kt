@@ -111,8 +111,11 @@ class AudioSourceMappingTest {
             canAddToPlaylist = false,
             canRemoveFromPlaylist = false,
             progressSupported = false,
-            playMediaSupport = PlayMediaSupport(shuffle = true, startFromBeginning = true),
-            customizationAllowed = true,
+            playMediaSupport = PlayMediaSupport(
+                shuffle = true,
+                startFromBeginning = true,
+                startPosition = true,
+            ),
         )
 
         assertEquals(listOf<ItemAction>(ItemAction.Play(QueueOption.REPLACE)), actions)

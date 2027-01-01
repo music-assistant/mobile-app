@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -17,13 +18,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.ArtistType
-import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.LibraryFilters
+import io.music_assistant.client.data.model.client.MAX_M3U_FILE_BYTES
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
@@ -33,17 +35,19 @@ import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.SelectOption
-import io.music_assistant.client.ui.compose.common.ToastHost
 import io.music_assistant.client.ui.compose.common.items.ItemSortChip
-import io.music_assistant.client.ui.compose.common.rememberPlaylistFilePicker
-import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.item.ViewModeToggle
 import io.music_assistant.client.ui.compose.item.ViewModeViewModel
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.nav.TwoRowTopAppBar
 import io.music_assistant.client.ui.compose.search.SearchInput
+import io.music_assistant.client.ui.utils.TextFileKind
+import io.music_assistant.client.ui.utils.ToastHost
+import io.music_assistant.client.ui.utils.rememberTextFilePicker
+import io.music_assistant.client.ui.utils.rememberToastState
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_add_by_url
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.library_quick_search
@@ -87,8 +91,26 @@ fun LibraryListScreen(
     val audiobookArtistTypes by libraryListViewModel.audiobookArtistTypes.collectAsStateWithLifecycle()
     val viewMode by viewModeViewModel.viewModeFor(state.mediaType).collectAsStateWithLifecycle()
     val importSources by libraryListViewModel.importSources.collectAsStateWithLifecycle()
-    val pickPlaylistFile = rememberPlaylistFilePicker(libraryListViewModel::onPlaylistFilePicked)
+    val pickPlaylistFile = rememberTextFilePicker(
+        TextFileKind.PLAYLIST,
+        MAX_M3U_FILE_BYTES,
+        libraryListViewModel::onPlaylistFilePicked,
+    )
     val canEditPlaylists = state.mediaType == MediaType.PLAYLIST && LocalGrantedScopes.current.canEditLibrary
+    val canAddByUrl = (state.mediaType == MediaType.RADIO || state.mediaType == MediaType.TRACK) &&
+        LocalGrantedScopes.current.canEditLibrary
+    var showAddByUrlDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (canAddByUrl && showAddByUrlDialog) {
+        AddByUrlDialog(
+            mediaType = state.mediaType,
+            onDismiss = { showAddByUrlDialog = false },
+            onAdd = { url, name ->
+                showAddByUrlDialog = false
+                libraryListViewModel.addByUrl(url, name)
+            },
+        )
+    }
 
     state.importDraft?.let { draft ->
         ImportPlaylistDialog(
@@ -120,6 +142,7 @@ fun LibraryListScreen(
                 genreOptions = genreOptions,
                 audiobookArtistTypes = audiobookArtistTypes,
                 onLoadFilterOptions = libraryListViewModel::loadFilterOptions,
+                onAddByUrl = { showAddByUrlDialog = true }.takeIf { canAddByUrl },
             )
         },
     ) {
@@ -144,7 +167,6 @@ fun LibraryListScreen(
                     null
                 }
             },
-            clickContext = ClickContext.LIBRARY,
         )
 
         ToastHost(
@@ -177,6 +199,7 @@ private fun LibraryListTopBar(
     genreOptions: DataState<List<SelectOption<Int>>>,
     audiobookArtistTypes: List<ArtistType>,
     onLoadFilterOptions: () -> Unit,
+    onAddByUrl: (() -> Unit)? = null,
 ) {
     var showSearch by remember { mutableStateOf(searchQuery.isNotEmpty()) }
     Column {
@@ -229,6 +252,11 @@ private fun LibraryListTopBar(
             },
             actions = {
                 if (!showSearch) {
+                    onAddByUrl?.let {
+                        IconButton(onClick = it) {
+                            Icon(Icons.Default.Add, stringResource(Res.string.cd_add_by_url))
+                        }
+                    }
                     LibraryFilterAction(
                         mediaType = mediaType,
                         filters = filters,

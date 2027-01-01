@@ -37,8 +37,10 @@ class QueueFactory(
             elapsedTime = elapsedTime,
             elapsedTimeLastUpdated = elapsedTimeLastUpdated,
             currentItem = currentItem?.let(::createTrack),
+            playbackState = state,
             radioSource = radioSource?.let { mediaItemFactory.createList(it) } ?: emptyList(),
             isDynamicPlaylist = isDynamic,
+            sources = sources?.let { mediaItemFactory.createList(it) }.orEmpty(),
             playbackSpeed = playbackSpeed,
             playActionInProgress = extraAttributes?.playActionInProgress == true,
             overlay = overlayEnabled?.let {
@@ -57,6 +59,10 @@ class QueueFactory(
 
     fun createTrack(server: ServerQueueItem): QueueTrack? = with(server) {
         val streamImage = streamDetails?.streamMetadata?.imageUrl?.let(::liveStreamImage)
+        // Local copies: ServerQueueItem is in :client, so its nullable properties cannot be
+        // smart-cast across the module boundary — a local val can.
+        val mediaItem = mediaItem
+        val name = name
 
         // Try to use the actual media_item if available
         if (mediaItem != null) {
@@ -71,6 +77,7 @@ class QueueFactory(
                     streamItemId = streamDetails?.itemId,
                     audioProcessingChain = streamDetails?.audioProcessingChain,
                     origin = origin?.container?.let(mediaItemFactory::create),
+                    addedByAutoplay = addedByAutoplay,
                 )
             } else {
                 Logger.w(
@@ -109,6 +116,7 @@ class QueueFactory(
                     isPlayable = false,
                     format = null,
                     provider = null,
+                    addedByAutoplay = addedByAutoplay,
                 )
             }
         }

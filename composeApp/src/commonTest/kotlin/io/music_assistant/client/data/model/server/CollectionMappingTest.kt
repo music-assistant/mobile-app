@@ -20,16 +20,31 @@ import kotlin.test.assertTrue
 class CollectionMappingTest {
     private val factory = MediaItemFactory(StubServiceClient())
 
+    @Test
+    fun `audiobook memberships retain numeric string and missing sequences`() {
+        val dto = myJson.decodeFromString<ServerMediaItem>(
+            """
+            {"item_id":"1","provider":"library","name":"One","media_type":"audiobook",
+             "metadata":{"collections":[{"title":"Saga","sequence":3.2},{"title":"Arc","sequence":"II"},{"title":"World"}]}}
+            """.trimIndent(),
+        )
+        val book = assertIs<Audiobook>(factory.create(dto))
+        val memberships = assertNotNull(book.source.metadata?.collections)
+        assertEquals(listOf("Saga", "Arc", "World"), memberships.map { it.title })
+        assertEquals(listOf("3.2", "II", null), memberships.map { it.sequence?.content })
+    }
+
     private fun book(id: String, image: Boolean) = buildString {
         append("""{"item_id":"$id","provider":"library","name":"Book $id","media_type":"audiobook"""")
         if (image) append(""","image":{"type":"thumb","path":"/img/$id.jpg","provider":"library"}""")
         append("}")
     }
 
-    private fun collection(vararg books: String) = factory.create(
+    private fun collection(vararg books: String, metadata: String? = null) = factory.create(
         myJson.decodeFromString<ServerMediaItem>(
             """{"item_id":"audiobook___The Expanse","provider":"library","name":"The Expanse",""" +
                 """"media_type":"collection","uri":"library://collection/audiobook___The Expanse",""" +
+                (metadata?.let { """"metadata":$it,""" } ?: "") +
                 """"provider_mappings":[],"items":[${books.joinToString(",")}]}""",
         ),
     )
@@ -58,5 +73,25 @@ class CollectionMappingTest {
 
         assertTrue(series.items.isEmpty())
         assertTrue(series.images.isEmpty())
+    }
+
+    @Test
+    fun `a collection maps the server's played state`() {
+        val series = assertIs<MediaCollection>(
+            collection(metadata = """{"fully_played":false,"in_progress":true}"""),
+        )
+
+        assertEquals(false, series.fullyPlayed)
+        assertEquals(true, series.inProgress)
+    }
+
+    @Test
+    fun `a collection maps as fully played when all its books are finished`() {
+        val series = assertIs<MediaCollection>(
+            collection(metadata = """{"fully_played":true,"in_progress":false}"""),
+        )
+
+        assertEquals(true, series.fullyPlayed)
+        assertEquals(false, series.inProgress)
     }
 }

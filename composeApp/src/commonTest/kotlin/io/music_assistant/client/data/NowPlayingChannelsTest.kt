@@ -10,6 +10,7 @@ import io.music_assistant.client.data.model.client.PlayerMedia
 import io.music_assistant.client.data.model.client.PlayerType
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.data.model.client.items.Album
@@ -22,6 +23,7 @@ import io.music_assistant.client.data.model.client.testAudiobook
 import io.music_assistant.client.data.model.client.testPodcastEpisode
 import io.music_assistant.client.data.model.client.testRadio
 import io.music_assistant.client.data.model.client.testTrack
+import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.ui.compose.common.DataState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -530,6 +532,20 @@ class NowPlayingTransportDedupTest {
         assertEquals(0.0, transport?.rate)
         assertTrue(transport?.isPlaying == true)
     }
+
+    @Test
+    fun aPausedQueueHoldsThePositionWhileThePlayerPlays() {
+        // An announcement over paused music: the player reads playing, its queue stays paused.
+        fun rate(state: PlayerState?) = buildNowPlayingTransport(
+            playerData(testTrack(), queueInfo(queueId = "queue-1").copy(playbackState = state)),
+            PlayerPositionTracker(),
+            anchorMs = 10_000L,
+        )?.rate
+
+        assertEquals(0.0, rate(PlayerState.PAUSED))
+        assertEquals(1.0, rate(PlayerState.PLAYING))
+        assertEquals(1.0, rate(null), "an unknown queue state follows the player")
+    }
 }
 
 class NowPlayingModesChannelTest {
@@ -729,7 +745,7 @@ private fun playerData(
     queue = DataState.Data(
         Queue(
             queueInfo.copy(currentItem = queueInfo.currentItem?.copy(track = item)),
-            DataState.NoData(),
+            QueueItems.none(queueInfo.itemCount),
         ),
     ),
     parentBind = null,

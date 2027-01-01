@@ -38,7 +38,11 @@ import kotlin.test.assertTrue
 class AudioPipelineTest {
     private val flac = StreamStartPlayer("flac", 48_000, 2, 16)
     private val ramp8k = StreamStartPlayer("flac", 8_000, 2, 16)
+    private val flacNextHeader = flac.copy(codecHeader = "AAAA")
     private val bytesPerFrame = 4
+
+    /** The 10 ms ramp at the start of a [ramp8k] stream. */
+    private val fadeInFrames8k = 80
 
     private inner class Harness(val scope: TestScope, synced: Boolean = true) {
         val clock = MonotonicClock { scope.currentTime * 1_000 }
@@ -50,7 +54,7 @@ class AudioPipelineTest {
         fun ClockSync.sync() {
             val now = clock.nowMicros()
             onReply(ServerTimePayload(now, now + 1, now - 1))
-            endBurst()
+            endBurst(valid = true)
         }
         val pipeline = AudioPipeline(sink, decoders, clockSync, clock, capacityBytes = 10_000_000)
         val events = Channel<AudioEvent>(Channel.UNLIMITED)
@@ -182,7 +186,7 @@ class AudioPipelineTest {
         assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
         val writes = h.handle.writes.size
 
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         runCurrent()
         assertTrue(h.handle.paused, "the sink stops without a server message")
         assertEquals(1, h.handle.flushes)
@@ -194,7 +198,7 @@ class AudioPipelineTest {
         assertEquals(writes, h.handle.writes.size, "audio that arrives while held is never played")
         assertTrue(h.pipeline.buffer.isEmpty)
 
-        h.pipeline.hold(false)
+        h.pipeline.hold(Hold.Off)
         runCurrent()
         assertFalse(h.handle.paused)
         h.feed(currentTime + 100)
@@ -207,7 +211,7 @@ class AudioPipelineTest {
 
     @Test
     fun aStreamStartWhileHeldOpensNothingUntilRelease() = pipelineTest { h ->
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         h.pipeline.apply(StreamAction.StartFresh(flac)) // a reconnect while the local pause is in flight
         runCurrent()
         h.feed(0, 10)
@@ -215,12 +219,66 @@ class AudioPipelineTest {
         assertTrue(h.sink.handles.isEmpty(), "no sink while held")
         assertEquals(StreamPhase.Playing, h.pipeline.phase, "the lifecycle still follows the server")
 
-        h.pipeline.hold(false)
+        h.pipeline.hold(Hold.Off)
         runCurrent()
         assertEquals(1, h.sink.handles.size)
         h.feed(0)
         runCurrent()
         assertEquals(1, h.handle.writes.size)
+    }
+
+    @Test
+    fun aConfirmedPauseStaysSilentUntilItsStreamEnds() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(0, 1_000)
+        runCurrent()
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
+        val writes = h.handle.writes.size
+        h.pipeline.hold(Hold.On)
+        h.pipeline.hold(Hold.UntilStreamEnds)
+
+        // The server takes its audio back and sends it again, faded out.
+        h.pipeline.apply(StreamAction.ClearFrom(0))
+        h.feed(currentTime + 100, currentTime + 200)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(writes, h.handle.writes.size, "the fade-out is not heard")
+        assertTrue(h.events.isEmpty, "no start is reported")
+
+        h.pipeline.apply(StreamAction.End)
+        assertFalse(h.pipeline.stream.value.held)
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(currentTime)
+        runCurrent()
+        assertEquals(AudioEvent.Ended, h.events.tryReceive().getOrNull())
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull(), "the next stream plays")
+    }
+
+    @Test
+    fun aConfirmedPauseWithoutAStreamReleasesAtOnce() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        h.pipeline.hold(Hold.On)
+        h.pipeline.apply(StreamAction.End)
+        assertTrue(h.pipeline.stream.value.held, "the end alone does not confirm the pause")
+
+        h.pipeline.hold(Hold.UntilStreamEnds)
+
+        assertFalse(h.pipeline.stream.value.held)
+    }
+
+    @Test
+    fun aStreamOnANewConnectionReleasesAConfirmedPause() = pipelineTest { h ->
+        listOf(StreamAction.StartFresh(flac), StreamAction.ResumeKeepBuffer).forEach { start ->
+            h.pipeline.apply(StreamAction.StartFresh(flac))
+            h.pipeline.hold(Hold.On)
+            h.pipeline.hold(Hold.UntilStreamEnds)
+
+            h.pipeline.apply(start)
+
+            assertFalse(h.pipeline.stream.value.held, "$start")
+        }
     }
 
     @Test
@@ -294,13 +352,15 @@ class AudioPipelineTest {
         val leads = List(1) { 0 } + List(20) { 35 } + List(40) { -35 } + List(5) { 0 } + List(30) { 35 }
         val input = feedRamp(h, leads)
         val pcm = h.handle.writes.reduce(ByteArray::plus)
-        assertFalse(pcm.contentEquals(input), "the corrector never ran")
+        // The fade-in changes the start of the output with or without a correction.
+        val afterFadeIn = fadeInFrames8k * bytesPerFrame
+        assertFalse(pcm.drop(afterFadeIn) == input.drop(afterFadeIn), "the corrector never ran")
         val left = (0 until pcm.size / bytesPerFrame).map { f ->
             (pcm[f * bytesPerFrame].toInt() and 0xFF) or (pcm[f * bytesPerFrame + 1].toInt() shl 8)
         }
         // A resample at most 0.2% off keeps every step in 3..5; a lost or a stale frame does not.
-        left.zipWithNext { a, b -> b - a }.forEachIndexed { f, step ->
-            assertTrue(step in 3..5, "frame ${f + 1}: step $step (a lost or a stale frame)")
+        left.drop(fadeInFrames8k).zipWithNext { a, b -> b - a }.forEachIndexed { f, step ->
+            assertTrue(step in 3..5, "frame ${fadeInFrames8k + f + 1}: step $step (a lost or a stale frame)")
         }
     }
 
@@ -311,7 +371,10 @@ class AudioPipelineTest {
         // One reading is off by 10 ms either way (a coarse playback head); the average stays at zero.
         val leads = listOf(0) + List(40) { if (it % 2 == 0) 10 else -10 }
         val input = feedRamp(h, leads)
-        assertContentEquals(input, h.handle.writes.reduce(ByteArray::plus))
+        val output = h.handle.writes.reduce(ByteArray::plus)
+        val afterFadeIn = fadeInFrames8k * bytesPerFrame
+        assertEquals(input.size, output.size)
+        assertContentEquals(input.drop(afterFadeIn), output.drop(afterFadeIn))
     }
 
     @Test
@@ -326,7 +389,7 @@ class AudioPipelineTest {
         advanceTimeBy(51)
         runCurrent()
         assertEquals(1, h.handle.writes.size)
-        assertTrue(h.handle.writes[0].none { it == 0.toByte() }, "no silence inserted in open loop")
+        assertEquals(h.chunk(50).length, h.handle.writes[0].size, "no silence inserted in open loop")
         // The next chunk in sequence arrives 250 ms after it was due (an audio-thread stall).
         advanceTimeBy(250)
         h.feed(60)
@@ -393,6 +456,28 @@ class AudioPipelineTest {
     }
 
     @Test
+    fun audioRampsUpAfterEachDiscontinuityOnly() = pipelineTest { h ->
+        fun raw(dueMillis: Long) = h.chunk(dueMillis).body.copyOf()
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(0, 10)
+        runCurrent()
+        assertContentEquals(ByteArray(bytesPerFrame), h.handle.writes[0].copyOf(bytesPerFrame), "the start is silent")
+        assertContentEquals(raw(10), h.handle.writes[1], "continuous audio is untouched")
+
+        h.pipeline.apply(StreamAction.Clear) // a seek
+        runCurrent()
+        // Due in 100 ms: the ramp must follow the silence that aligns the first chunk.
+        h.feed(100, 110)
+        runCurrent()
+        val (silence, first, second) = h.handle.writes.drop(2)
+        assertTrue(silence.all { it == 0.toByte() })
+        assertContentEquals(ByteArray(bytesPerFrame), first.copyOf(bytesPerFrame), "the seek target starts silent")
+        assertFalse(first.contentEquals(raw(100)))
+        assertContentEquals(raw(110), second)
+    }
+
+    @Test
     fun userDelayShiftsTheTarget() = pipelineTest { h ->
         h.sink.reportPosition = false
         h.pipeline.userDelayMicros = 100_000
@@ -446,6 +531,24 @@ class AudioPipelineTest {
     }
 
     @Test
+    fun aThrowingDecoderEndsTheStreamAndTheNextOnePlays() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.decoders.throwing = true
+        repeat(5) { h.feed(it * 10L) }
+        runCurrent()
+        assertEquals(AudioEvent.DecoderFailed("flac"), h.events.tryReceive().getOrNull())
+        assertEquals(StreamPhase.Ended, h.pipeline.phase)
+
+        h.decoders.throwing = false
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(100)
+        runCurrent()
+        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
+    }
+
+    @Test
     fun sinkFocusLossEndsTheStream() = pipelineTest { h ->
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
@@ -459,39 +562,89 @@ class AudioPipelineTest {
     }
 
     @Test
-    fun aSameFormatStartWhilePlayingKeepsTheSinkAndTheDecoder() = pipelineTest { h ->
-        // MA sends stream/clear plus a same-format stream/start on every track change.
+    fun aSameFormatStartWhilePlayingKeepsEveryBufferedChunk() = pipelineTest { h ->
+        // An in-place stream/start continues the timeline: nothing buffered may be lost.
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
-        h.feed(0)
+        h.feed(500, 510, 520)
         runCurrent()
-        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull())
         val action = StreamLifecycle.onStart(h.pipeline.phase, h.pipeline.stream.value.format, flac, false)
-        assertEquals(StreamAction.Restart, action)
+        assertEquals(StreamAction.Continue(flac), action)
         h.pipeline.apply(action)
+        h.feed(530)
+        advanceTimeBy(1_000)
         runCurrent()
-        assertEquals(1, h.sink.handles.size, "no device rebuild on a skip")
+        assertEquals(1, h.sink.handles.size)
         assertEquals(1, h.decoders.created.size)
-        assertEquals(1, h.decoders.created.single().resets, "the codec drops the discarded timeline")
-        assertEquals(1, h.handle.flushes)
-        assertTrue(h.pipeline.buffer.isEmpty)
-        h.feed(0) // the de-dup memory is reset with the timeline
-        runCurrent()
-        assertEquals(AudioEvent.Started, h.events.tryReceive().getOrNull(), "a fresh start for the app")
-        assertEquals(2, h.handle.writes.size)
+        assertEquals(4, h.decoders.created.single().decodes, "every chunk is played")
+        assertEquals(0, h.handle.flushes)
+        assertEquals(listOf<AudioEvent>(AudioEvent.Started), h.drainEvents())
     }
 
     @Test
-    fun aFormatChangeWhilePlayingStillRebuilds() = pipelineTest { h ->
+    fun aHeaderChangeSwitchesTheDecoderAtTheBoundaryAndKeepsTheSink() = pipelineTest { h ->
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
-        val opus = StreamStartPlayer("pcm", 44_100, 2, 16)
-        val action = StreamLifecycle.onStart(h.pipeline.phase, h.pipeline.stream.value.format, opus, false)
-        assertEquals(StreamAction.StartFresh(opus), action)
-        h.pipeline.apply(action)
+        h.feed(500, 510)
+        h.pipeline.apply(StreamAction.Continue(flacNextHeader))
+        h.feed(520, 530)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(1, h.sink.handles.size, "decoded PCM in the same format needs no new sink")
+        assertEquals(listOf(2, 2), h.decoders.created.map { it.decodes }, "each chunk in the decoder of its format")
+        assertTrue(h.decoders.created.first().released)
+        assertEquals(listOf<AudioEvent>(AudioEvent.Started), h.drainEvents())
+    }
+
+    @Test
+    fun aRateChangeRebuildsTheSinkOnlyAfterTheOldAudioWasHeard() = pipelineTest { h ->
+        val pcm44 = StreamStartPlayer("pcm", 44_100, 2, 16)
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(500, 510)
+        h.pipeline.apply(StreamAction.Continue(pcm44))
+        h.feed(520, 530)
+        advanceTimeBy(519)
+        runCurrent()
+        assertEquals(1, h.sink.handles.size, "the old audio still plays")
+        assertEquals(2, h.decoders.created.first().decodes, "both old chunks went into the old sink")
+        advanceTimeBy(100)
         runCurrent()
         assertEquals(2, h.sink.handles.size)
-        assertEquals(2, h.decoders.created.size)
+        assertTrue(h.sink.handles.first().closed)
+        assertEquals(44_100, h.handle.format.sampleRate)
+        assertEquals(listOf(2, 2), h.decoders.created.map { it.decodes })
+        assertEquals(listOf<AudioEvent>(AudioEvent.Started), h.drainEvents(), "the track change is no new start")
+    }
+
+    @Test
+    fun clearFromKeepsTheAudioBeforeTheCutAndPlaysTheReplacement() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(500, 510, 520, 530)
+        runCurrent()
+        h.pipeline.apply(StreamLifecycle.onClear(h.pipeline.phase, 520_000))
+        assertEquals(2, h.pipeline.buffer.size)
+        h.feed(520)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(3, h.decoders.created.single().decodes)
+        assertEquals(0, h.handle.flushes, "playback continues through the cut")
+        assertEquals(listOf<AudioEvent>(AudioEvent.Started), h.drainEvents(), "no stop for the app")
+    }
+
+    @Test
+    fun aChunkResentAfterACutDecodesInTheLatestFormat() = pipelineTest { h ->
+        h.pipeline.apply(StreamAction.StartFresh(flac))
+        runCurrent()
+        h.feed(500, 510)
+        h.pipeline.apply(StreamAction.Continue(flacNextHeader))
+        h.feed(520)
+        h.pipeline.apply(StreamAction.ClearFrom(510_000))
+        h.feed(510) // before the old boundary, but sent after the newer stream/start
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf(1, 1), h.decoders.created.map { it.decodes })
     }
 
     @Test
@@ -538,7 +691,7 @@ class AudioPipelineTest {
         val interrupted = h.handle
         interrupted.emit(SinkEvent.FocusLost)
         runCurrent()
-        h.pipeline.hold(true)
+        h.pipeline.hold(Hold.On)
         h.pipeline.apply(StreamAction.StartFresh(flac))
         runCurrent()
         interrupted.emit(SinkEvent.FocusRegained)

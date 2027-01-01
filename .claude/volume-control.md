@@ -1,69 +1,128 @@
 # Volume Control
 
-**Last reviewed:** 2026-04-28
+By default the app does not sync the device volume with the server. The hardware volume keys change the
+device volume, with one exception: the opt-in volume key routing on Android (see below). The opt-in server
+volume control (see below) lets the server set the device volume.
 
-## Design intent (mobile)
+## Built-in player (local Sendspin player)
 
-The mobile app does **not** attempt bidirectional system-volume sync between the device and the Music Assistant server. We rely on the OS-native audio paths instead:
+- By default the Sendspin player advertises no player commands (`LocalPlayerConfig.volume` is null). So the
+  server sends no volume or mute command to the device.
+- `LocalPlayerAdapter` builds the synthetic local player entry with `canSetVolume = false` and no volume level.
+  The server entry replaces it, so the app shows a volume slider for the local player only while the server
+  reports that the player can set its volume (with the server volume control on).
+- Without the server volume control, the device volume is the only volume control. The user changes it with
+  the hardware keys.
 
-- The user's hardware volume buttons control the device's system audio output directly (OS-level), as on any other audio app.
-- The server can push a volume value to the player at the audio-path layer (app-level mixer gain), and the app applies it.
-- These two paths are orthogonal; final output ≈ OS gain × app gain.
+## Server volume control (Android, opt-in)
 
-Rationale: continuous device→server volume reporting on mobile (especially with hardware-button changes) introduces debounce/echo bugs that aren't worth solving for a phone-as-player experience where users expect the hardware buttons to "just work" against the OS.
+The setting "Volume control from the server" (`SendspinPlayerSettings.serverVolume`, key
+`sendspin_server_volume`) is off by default, because the local player is private by default. It is in the
+advanced local player settings, saved with the draft, so a save restarts the audio link. The settings screen
+shows it only where `supportsServerVolume` is true (Android).
 
-## Built-in player (this device acting as a Music Assistant player)
+- With the setting on, `LocalPlayerAdapter` puts the Koin `VolumeControl` (`AudioManagerVolumeControl`, bound
+  in `AndroidModule` only) in `LocalPlayerConfig.volume`. The module then offers the `volume` and `mute`
+  commands and reports the level in `client/state` (see "Volume control" in `sendspin-kmp/README.md`).
+- `AudioManagerVolumeControl` sets `STREAM_MUSIC` with no UI flag, so no system panel shows. It listens to the
+  volume and mute broadcasts, so a hardware key change reaches the server. A volume set while the server has
+  muted the stream applies on the unmute, because the spec keeps the mute through a volume change.
+- Android mutes `STREAM_MUSIC` on step 0 (`AudioService` couples the two), and any higher step unmutes it.
+  `getLastAudibleStreamVolume`, which would tell that from a real mute, is a `@SystemApi`. So only the server
+  mute (`serverMuted`) reports `muted=true`. Step 0, and a mute made on the device, report volume 0, and a later
+  volume applies at once. The server mute ends when the stream is seen unmuted, for example after a volume key.
+  Robolectric does not model the coupling, so the tests use `FakeMediaStream` behind the internal `MediaStream`.
+- The server then lists the player with volume control, so Home Assistant and the web frontend can set it. The
+  in-app slider of the local player sends `players/cmd/volume_set` like for any player, and the server sends the
+  command back to the device.
+- The volume key routing stays off for the local player: the keys change the device volume, which is the same
+  volume.
+- `AudioTrackSink` (Android) changes the track gain for audio focus only: `DUCK_GAIN` (0.2) on a duck,
+  0 on a focus loss, and 1 on a focus gain.
+- `PlatformAudioPlayer.setVolume` and `setMuted` exist on iOS (`NativeAudioController`), but no Kotlin
+  code calls them.
 
-| Path | Implementation |
-|---|---|
-| Server → device gain | Server sends `{"type":"server/command","payload":{"player":{"command":"volume","volume":<0-100>}}}` → `SendspinClient.handleServerCommand()` calls `mediaPlayerController.setVolume(n)` |
-| Android audio-path gain | `MediaPlayerController.android.kt` `setVolume()` → `AudioTrack.setVolume(n/100f)` |
-| iOS audio-path gain | `MediaPlayerController.ios.kt` `setVolume()` → `NativeAudioController.setVolume()` → `AudioQueueSetParameter(queue, kAudioQueueParam_Volume, n/100)` |
-| Server → device mute | Same protocol (`"command":"mute","mute":<bool>`); each platform applies via the same audio-path API (mute = gain 0) |
-| Device → server | **Not wired.** No platform observes hardware-volume changes; nothing gets reported back. |
-| In-app volume slider | **None, by design.** Hardware buttons are the user-facing control. |
+## Other players
 
-There is also a `MediaPlayerController.getCurrentSystemVolume(): Int` `expect` declaration. It is currently called once at construction and once on each `connectWithTransport()` in `SendspinClient`, but the value is only used for a startup log line — it does not flow into the protocol or into any reader. (Flagged as candidate for a future dead-code cleanup pass; not a behavioural concern.)
+- `Player.isVolumeSliderAccessible` gates the slider:
+  `(isGroup || canSetVolume) && currentVolume != null && !isPoweredOff`.
+- The sliders are in the player card of `PlayersPager` and in the group sheet (`GroupSettings`).
+- A slider sends `PlayerAction.VolumeSet`, or `GroupVolumeSet` for a group. The step buttons send
+  `VolumeUp`, `VolumeDown`, `GroupVolumeUp` or `GroupVolumeDown`. The commands go to the server on the MA
+  connection, through `MainDataSource`.
 
-## Other players (this device controlling a different player on the network)
+## Media session (Android)
 
-The MA player model exposes `canSetVolume`, `volumeLevel`, `groupVolume`, etc. on each `Player`. The mobile app **does** show an in-app slider for those:
-
-- `PlayersPager.kt:344-391` — pager-card slider on the Now Playing carousel
-- `SelectPlayerDialog.kt:509-544` — slider in the player-picker dialog
-
-Visibility gate: `Player.isVolumeSliderAccessible = (isGroup || canSetVolume) && currentVolume != null`. When the slider moves, the app sends `PlayerAction.VolumeSet(value)` (or `GroupVolumeSet(value)` for groups) over the main MA connection — that path is unrelated to the Sendspin built-in-player path described above.
+- `SharedMediaSessionManager` calls `setPlaybackToLocal(AudioManager.STREAM_MUSIC)`. The session has no
+  remote volume provider. So the volume keys and the system volume panel change the device volume.
 
 ## Hardware volume keys for the selected remote player (Android, opt-in)
 
-The setting "Volume buttons control the selected player" (`SettingsRepository.volumeKeysControlSelectedPlayer`) is off by default. The settings screen shows it only where `supportsVolumeKeyRouting` is true, and that is Android only. iOS does not let an app change the function of the volume buttons (App Review guideline 2.5.9).
+The setting "Volume buttons control the selected player" (`SettingsRepository.volumeKeysControlSelectedPlayer`)
+is off by default. The settings screen shows it only where `supportsVolumeKeyRouting` is true, and that is
+Android only. iOS does not let an app change the function of the volume buttons (App Review guideline 2.5.9).
 
-Rule: with the setting on and a remote player selected, the volume keys change the volume of that player while the app is on screen. They never change the device volume in this case. All other cases keep the device volume.
+Rule: with the setting on and a remote player selected, the volume keys change the volume of that player while
+the app is on screen. They never change the device volume in this case. All other cases keep the device volume.
 
-- `MainActivity.onKeyDown` and `onKeyUp` get the volume keys only while the activity has window focus. So the home screen, the lock screen, a switched-off screen and other apps keep the device volume. The app does not track the lifecycle for this.
-- `VolumeButtonService.onVolumeKey` takes a key if the setting is on and the selected player is not the local player. If the player cannot act on the key, the service sends no step and emits a `VolumeKeyRefusal`, once for each press and not for its repeats. `MainNavRoot` shows the reason as a toast: no connection to the server, the player is off, or the player has no volume control.
-- While the setting is off, the device volume changes, and the "Volume buttons only work for the local player" toast shows for a remote player.
-- If the activity takes the `ACTION_DOWN` of a key, it also takes the repeats and the `ACTION_UP` of that key. The activity does not take the keys during a call or VoIP (`AudioManager.mode` is not `MODE_NORMAL`).
-- The command is the same command as the taps beside the slider: `volume_up` or `volume_down`, or `group_volume_up` or `group_volume_down` if `PlayerData.usesGroupVolume` is true. The server applies its own volume step.
-- A held key sends one step for each server round trip. One step is in flight, and only the latest press waits (a conflated channel). A press in the other direction replaces the waiting step.
-- The media session does not change. It stays `setPlaybackToLocal(STREAM_MUSIC)`, because the session exists only while a playback service holds it, and it follows `nowPlayingPlayer` and the car isolation, not the selected player.
-- The system volume panel does not show. `RemoteVolumeOverlay` shows the player name and its volume from the player state, and it hides 1.5 s after the last press. It does not show while the player is expanded, because the expanded player shows the name and the volume.
+- `MainActivity.onKeyDown` and `onKeyUp` get the volume keys only while the activity has window focus. So the
+  home screen, the lock screen, a switched-off screen and other apps keep the device volume. The app does not
+  track the lifecycle for this.
+- `VolumeButtonService.onVolumeKey` takes a key if the setting is on, the selected player is not the local
+  player, and no call holds the audio (`inCall`, from `MainActivity`). `RemoteVolumeTarget` (`MainDataSource`)
+  gives the selected player and sends the step. The same function decides why it does not take a key.
+- If the player cannot act on the key, the service sends no step and emits a `VolumeKeyRefusal`, once for each
+  press and not for its repeats. `MainNavRoot` shows the reason as a toast: no connection to the server, the
+  player is off, or the player has no volume control.
+- If the activity takes the `ACTION_DOWN` of a key, it also takes the repeats and the `ACTION_UP` of that key.
+  The service does not take the keys during a call or VoIP (`MainActivity` passes `inCall` when
+  `AudioManager.mode` is not `MODE_NORMAL`).
+- The command is the same command as the step buttons beside the slider: `volume_up` or `volume_down`, or
+  `group_volume_up` or `group_volume_down` if `PlayerData.usesGroupVolume` is true. The server applies its own
+  volume step.
+- A held key sends one step for each server round trip. One step is in flight, and only the latest press waits
+  (a conflated channel). A press in the other direction replaces the waiting step.
+- The shown level runs ahead of the reported one. The player reports its new level only after the server reached
+  it, so `VolumeButtonService.pendingVolumes` holds the level that the sent steps go to, by player id, and
+  `HomeScreenViewModel` puts it in the players state (`withPendingVolumes`). The slider and `RemoteVolumeOverlay`
+  show it.
+  - The send loop advances it right before each step leaves, not on each press, so it never counts a press that
+    the channel replaced. It steps like the server: with the configured `volume_step` when the user may read
+    core config (`config/core/get`, scope `config.core.read`, held in `MainDataSource.volumeStep`), otherwise
+    with the server's default steps (`nextVolume`: 1, 2 or 3 by range). Only a user whose role may not read
+    core config (`guest`) sees a level that the server corrects once the player reports its own.
+  - `volume_step` is read when the session authenticates and again on the `foregroundEvents` collector in
+    `MainDataSource.init` (next to `updateUserPreferences`): the user can change it in the server settings
+    while the app is connected, and a stale step shows a level that the server then corrects. A failed read
+    keeps the last known step. The seamless-reconnect branch (`StaleReason.RECONNECTING`) re-reads it too:
+    a background session that lost its socket never sees the foreground event, because the state is still
+    `Disconnected.Backgrounded` when that event arrives.
+  - It expires `PENDING_VOLUME_MS` (2 s) after the server answers the last step, like the server's
+    `VOLUME_TARGET_EXPIRY`, so a slow round trip can't expire it while the step is in flight. An expiry removes
+    only the level of its own step. A step the server didn't take removes the level at once:
+    `sendRemotePlayerAction` returns false for no answer and for an `error_code` answer.
+- The media session does not change. It stays local, because the session exists only while a playback service
+  holds it. It follows `nowPlayingPlayer` and the car isolation, not the selected player.
+- The system volume panel does not show. `RemoteVolumeOverlay` shows the player name and its volume from the
+  player state. It hides 1.5 s after the last press (`REMOTE_VOLUME_OVERLAY_MS`). It does not show while the
+  player is expanded, because the expanded player shows the name and the volume.
 
-## Platform parity
+## Hint for a remote player
 
-Both platforms behave the same way today:
+If a volume key changes the device volume while the shown player is remote, `MainNavRoot` shows a toast with the
+reason. `VolumeButtonService.buttonPresses` emits an `UnroutedVolumeKey` for each such press (on Android, once for
+each press and not for its repeats).
 
-| Path | Android | iOS |
-|---|---|---|
-| Server-pushed volume → audio output | ✅ via `AudioTrack.setVolume` | ✅ via `AudioQueueSetParameter` |
-| Hardware buttons → OS system volume | ✅ (handled by OS) | ✅ (handled by OS) |
-| Hardware buttons → server reporting | ❌ not wired | ❌ not wired |
-| `getCurrentSystemVolume()` returns real value | ✅ reads `AudioManager.STREAM_MUSIC` | ⚠️ stubbed to `100` (inconsequential — only feeds a log line) |
-| In-app slider for built-in player | ❌ by design | ❌ by design |
-| In-app slider for other players on network | ✅ | ✅ (confirmed working on TestFlight 2026-04-28) |
-
-Effectively at parity. The iOS `getCurrentSystemVolume()` stub is a cosmetic gap, not a functional one.
-
-## Historical note
-
-A previous version of this document described a `MediaSessionHelper` + `ContentObserver` design for Android with continuous bidirectional sync. That code is not present in the current Sendspin-based codebase — it appears to have described an earlier ExoPlayer-era integration that was replaced. The bidirectional-sync intent was deliberately not carried forward.
+- Android: `VolumeButtonService.onVolumeKey` returns false for a key it does not take, and gives the reason:
+  - `IN_CALL`: a call or VoIP holds the audio mode. Toast `volume_keys_in_call`.
+  - `SETTING_OFF`: "Volume buttons control the selected player" is off. Toast `volume_keys_setting_off` (long),
+    which names the shown player and the setting (`settings_volume_keys_control_player`).
+  - No remote player in the key path (the local player or none): no reason and no toast. The user isn't looking
+    at a remote player, or the UI is a moment ahead of `MainDataSource`.
+  - Each such press logs `Volume key left to the device: <reason>, selected=<id> local=<bool>`, at info level
+    when a remote player is selected and at debug level otherwise.
+- iOS: `SystemVolumeButtonObserver` (`iosApp/iosApp/iOSApp.swift`) observes `AVAudioSession.outputVolume`
+  while the app is active, and calls `KmpHelper.onPlatformVolumeButtonPressed`. That emits `NOT_SUPPORTED`, and
+  the toast stays "Volume buttons only work for the local player" (`players_remote_volume_hint`), because iOS
+  can't route the keys. The observation needs an active audio session. If the local player does not own the
+  session, the observer activates it with `.mixWithOthers`, so it does not stop the audio of another app.

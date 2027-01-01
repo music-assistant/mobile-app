@@ -23,12 +23,16 @@ import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.support.get
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.home.players.PlayerBadgesRow
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_repeat_locked
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
 import org.jetbrains.compose.resources.StringResource
@@ -50,55 +54,8 @@ class PlayerBadgesRowTest {
 
     private val toggledWith = mutableListOf<Boolean>()
     private val crossfadeToggledWith = mutableListOf<Boolean>()
-
-    private fun playerWith(
-        autoPlayEnabled: Boolean?,
-        isDynamicPlaylist: Boolean = false,
-        emptyQueue: Boolean = false,
-        sleepTimer: Boolean = false,
-        crossfadeEnabled: Boolean? = null,
-        repeatMode: RepeatMode = RepeatMode.OFF,
-    ): PlayerData {
-        val base = PlayerDataFixtures.playerData()
-        val queue = (base.queue as DataState.Data<Queue>).data
-        val info = queue.info.copy(
-            autoPlayEnabled = autoPlayEnabled,
-            repeatMode = repeatMode,
-            crossfadeEnabled = crossfadeEnabled,
-            isDynamicPlaylist = isDynamicPlaylist,
-            currentItem = if (emptyQueue) null else AppMediaItemFixtures.track().toQueueTrack(),
-        )
-        return base.copy(
-            player = base.player.copy(
-                sleepTimerExpiresAt = if (sleepTimer) {
-                    System.currentTimeMillis() / 1000.0 + 900
-                } else {
-                    null
-                },
-            ),
-            queue = DataState.Data(queue.copy(info = info)),
-        )
-    }
-
-    private fun show(
-        player: PlayerData,
-        sleepTimerSupported: Boolean = true,
-        repeatLocksAutoplay: Boolean = true,
-    ) {
-        composeTestRule.setContent {
-            PlayerBadgesRow(
-                player = player,
-                tint = Color.Red,
-                onSleepTimerClick = {}.takeIf { sleepTimerSupported },
-                repeatLocksAutoplay = repeatLocksAutoplay,
-                onToggleAutoplay = { toggledWith += it },
-                onToggleCrossfade = { crossfadeToggledWith += it },
-            )
-        }
-    }
-
-    private fun node(resource: StringResource) =
-        composeTestRule.onNodeWithContentDescription(resource.get())
+    private val keepScreenOnToggledWith = mutableListOf<Boolean>()
+    private var lastToast: DisplayString? = null
 
     // --- autoplay ---------------------------------------------------------------
 
@@ -139,16 +96,6 @@ class PlayerBadgesRowTest {
         assertEquals(listOf(true), toggledWith)
     }
 
-    // The lock reads as off even if the server still reports autoplay on.
-    private fun assertRepeatLocksAutoplay(mode: RepeatMode) {
-        show(playerWith(autoPlayEnabled = true, repeatMode = mode))
-        node(Res.string.cd_autoplay_repeat_locked)
-            .assertIsDisplayed()
-            .assertHasNoClickAction()
-            .performClick()
-        assertEquals(emptyList(), toggledWith)
-    }
-
     @Test
     fun `autoplay is off and disabled while repeat all is on`() = assertRepeatLocksAutoplay(RepeatMode.ALL)
 
@@ -160,6 +107,37 @@ class PlayerBadgesRowTest {
         show(playerWith(autoPlayEnabled = false, emptyQueue = true))
         node(Res.string.cd_autoplay_off).assertIsDisplayed().assertHasNoClickAction().performClick()
         assertEquals(emptyList(), toggledWith)
+    }
+
+    @Test
+    fun `autoplay on toast is shown when toggling on`() {
+        show(playerWith(autoPlayEnabled = false))
+        node(Res.string.cd_autoplay_off).performClick()
+        assertEquals(Res.string.cd_autoplay_on.toDisplayString(), lastToast)
+    }
+
+    @Test
+    fun `autoplay off toast is shown when toggling off`() {
+        show(playerWith(autoPlayEnabled = true))
+        node(Res.string.cd_autoplay_on).performClick()
+        assertEquals(Res.string.cd_autoplay_off.toDisplayString(), lastToast)
+    }
+
+    // --- keep screen on ---------------------------------------------------------
+
+    @Test
+    fun `keep screen on badge is off and reports off when tapped`() {
+        show(playerWith(autoPlayEnabled = true))
+        node(Res.string.cd_keep_screen_on_enable).assertIsDisplayed().assertHasClickAction().performClick()
+        // Carries the CURRENT state; the pager decides whether a warning comes first.
+        assertEquals(listOf(false), keepScreenOnToggledWith)
+    }
+
+    @Test
+    fun `keep screen on badge is on and reports on when tapped`() {
+        show(playerWith(autoPlayEnabled = true), keepScreenOn = true)
+        node(Res.string.cd_keep_screen_on_disable).assertIsDisplayed().assertHasClickAction().performClick()
+        assertEquals(listOf(true), keepScreenOnToggledWith)
     }
 
     // --- crossfade --------------------------------------------------------------
@@ -207,6 +185,20 @@ class PlayerBadgesRowTest {
         assertEquals(emptyList(), crossfadeToggledWith)
     }
 
+    @Test
+    fun `crossfade on toast is shown when toggling on`() {
+        show(playerWith(crossfadeEnabled = false))
+        node(Res.string.cd_crossfade_off).performClick()
+        assertEquals(Res.string.cd_crossfade_on.toDisplayString(), lastToast)
+    }
+
+    @Test
+    fun `crossfade off toast is shown when toggling off`() {
+        show(playerWith(crossfadeEnabled = true))
+        node(Res.string.cd_crossfade_on).performClick()
+        assertEquals(Res.string.cd_crossfade_off.toDisplayString(), lastToast)
+    }
+
     // --- sleep timer ------------------------------------------------------------
 
     @Test
@@ -242,7 +234,10 @@ class PlayerBadgesRowTest {
                     repeatLocksAutoplay = true,
                     onToggleAutoplay = {},
                     onToggleCrossfade = {},
+                    keepScreenOn = false,
+                    onToggleKeepScreenOn = {},
                     modifier = Modifier.testTag("empty"),
+                    showToast =  {},
                 )
                 PlayerBadgesRow(
                     player = playerWith(
@@ -255,7 +250,10 @@ class PlayerBadgesRowTest {
                     repeatLocksAutoplay = true,
                     onToggleAutoplay = {},
                     onToggleCrossfade = {},
+                    keepScreenOn = true,
+                    onToggleKeepScreenOn = {},
                     modifier = Modifier.testTag("populated"),
+                    showToast = {},
                 )
             }
         }
@@ -264,5 +262,68 @@ class PlayerBadgesRowTest {
             composeTestRule.onNodeWithTag("populated").getUnclippedBoundsInRoot().height
 
         assertEquals(populated, empty, "badge row must not change height with its content")
+    }
+
+    private fun playerWith(
+        autoPlayEnabled: Boolean? = false,
+        isDynamicPlaylist: Boolean = false,
+        emptyQueue: Boolean = false,
+        sleepTimer: Boolean = false,
+        crossfadeEnabled: Boolean? = null,
+        repeatMode: RepeatMode = RepeatMode.OFF,
+    ): PlayerData {
+        val base = PlayerDataFixtures.playerData()
+        val queue = (base.queue as DataState.Data<Queue>).data
+        val info = queue.info.copy(
+            autoPlayEnabled = autoPlayEnabled,
+            repeatMode = repeatMode,
+            crossfadeEnabled = crossfadeEnabled,
+            isDynamicPlaylist = isDynamicPlaylist,
+            currentItem = if (emptyQueue) null else AppMediaItemFixtures.track().toQueueTrack(),
+        )
+        return base.copy(
+            player = base.player.copy(
+                sleepTimerExpiresAt = if (sleepTimer) {
+                    System.currentTimeMillis() / 1000.0 + 900
+                } else {
+                    null
+                },
+            ),
+            queue = DataState.Data(queue.copy(info = info)),
+        )
+    }
+
+    private fun show(
+        player: PlayerData,
+        sleepTimerSupported: Boolean = true,
+        repeatLocksAutoplay: Boolean = true,
+        keepScreenOn: Boolean = false,
+    ) {
+        composeTestRule.setContent {
+            PlayerBadgesRow(
+                player = player,
+                tint = Color.Red,
+                onSleepTimerClick = {}.takeIf { sleepTimerSupported },
+                repeatLocksAutoplay = repeatLocksAutoplay,
+                onToggleAutoplay = { toggledWith += it },
+                onToggleCrossfade = { crossfadeToggledWith += it },
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = { keepScreenOnToggledWith += it },
+                showToast = { lastToast = it },
+            )
+        }
+    }
+
+    private fun node(resource: StringResource) =
+        composeTestRule.onNodeWithContentDescription(resource.get())
+
+    // The lock reads as off even if the server still reports autoplay on.
+    private fun assertRepeatLocksAutoplay(mode: RepeatMode) {
+        show(playerWith(autoPlayEnabled = true, repeatMode = mode))
+        node(Res.string.cd_autoplay_repeat_locked)
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
+            .performClick()
+        assertEquals(emptyList(), toggledWith)
     }
 }

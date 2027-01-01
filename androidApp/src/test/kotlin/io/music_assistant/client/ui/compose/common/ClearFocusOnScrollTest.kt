@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.ui.utils.clearFocusOnScroll
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

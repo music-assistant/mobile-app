@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
+  <string name="accent_color_blue">Modrá</string>
+  <string name="accent_color_default">Predvolená</string>
+  <string name="accent_color_orange">Oranžová</string>
+  <string name="accent_color_red">Červená</string>
   <string name="action_add_all_to_queue">Pridať všetko do poradia</string>
   <string name="action_add_to_library">Pridať do knižnice</string>
   <string name="action_add_to_playlist">Pridať do zoznamu skladieb</string>
@@ -12,6 +16,7 @@
   <string name="action_go_to_artist">Prejsť na interpreta</string>
   <string name="action_insert_next">Pridať ako ďalšie</string>
   <string name="action_insert_next_and_play">Pridať ako ďalšie a prehrať</string>
+  <string name="action_lyrics">Texty piesní</string>
   <string name="action_mark_played">Označiť ako prehrané</string>
   <string name="action_mark_unplayed">Označiť ako neprehrané</string>
   <string name="action_ok">OK</string>
@@ -26,6 +31,7 @@
   <string name="action_remove">Odstrániť</string>
   <string name="action_remove_from_library">Odstrániť z knižnice</string>
   <string name="action_remove_from_playlist">Odstrániť zo zoznamu skladieb</string>
+  <string name="action_share_item">Zdieľať</string>
   <string name="action_similar_artists">Podobní interpreti</string>
   <string name="action_start_endless_mix">Spustiť nekonečný mix</string>
   <string name="action_start_radio">Spustiť rádio</string>
@@ -52,6 +58,7 @@
   <string name="all_podcasts">Všetky podcasty</string>
   <string name="all_radio">Všetky rozhlasové stanice</string>
   <string name="all_tracks">Všetky skladby</string>
+  <string name="ambient_sound_volume">Relatívna hlasitosť: %1$d %</string>
   <string name="announcement_chime">Najprv prehrať zvučku</string>
   <string name="announcement_custom_volume">Vlastná hlasitosť</string>
   <string name="announcement_failed">Oznámenie zlyhalo</string>
@@ -66,9 +73,16 @@
   <string name="announcement_tab_type">Písať</string>
   <string name="announcement_title">Prehrať oznámenie</string>
   <string name="announcement_volume">Hlasitosť: %1$d</string>
+  <string name="artist_section_albums">Albumy</string>
   <string name="artist_section_all">Diskografia</string>
+  <string name="artist_section_all_audiobooks">Všetky audioknihy</string>
+  <string name="artist_section_discography">DIskografia</string>
   <string name="artist_section_in_library">V knižnici</string>
+  <string name="artist_section_singles_eps">Single a EP</string>
   <string name="artist_section_top">Top skladby</string>
+  <string name="artist_source_all">Všetko</string>
+  <string name="artist_source_library">Knižnica</string>
+  <string name="artist_type_authors">Autori</string>
   <string name="auth_authenticating">Overuje sa…</string>
   <string name="auth_authorize_ha">Autorizovať cez Home Assistant</string>
   <string name="auth_hide_password">Skryť heslo</string>
@@ -141,9 +155,11 @@
   <string name="clickctx_artist">Interpret</string>
   <string name="clickctx_browse">Prehliadať</string>
   <string name="clickctx_detail">Tlačidlo prehrávania</string>
+  <string name="clickctx_discover">Objaviť</string>
   <string name="clickctx_home">Domov</string>
   <string name="clickctx_library">Knižnica</string>
   <string name="clickctx_playlist">Zoznam skladieb</string>
+  <string name="clickctx_podcast">Podcast</string>
   <string name="clickctx_search">Hľadať</string>
   <string name="codec_flac">FLAC (bezstratový, stredná šírka pásma)</string>
   <string name="codec_opus">Opus (komprimovaný, najnižšia šírka pásma)</string>
@@ -155,26 +171,41 @@
   <string name="common_create">Vytvoriť</string>
   <string name="common_delete">Vymazať</string>
   <string name="common_done">Hotovo</string>
+  <string name="common_save">Uložiť</string>
   <string name="connection_lost">Odpojené – obnovuje sa pripojenie…</string>
   <string name="default_click_dialog_save">Uložiť</string>
   <string name="default_click_dialog_title">Predvolená akcia po kliknutí</string>
+  <string name="device_audio_intro_continue">Pokračovať</string>
   <string name="dialog_remove_from_library_message">Odstrániť „%1$s“ z vašej knižnice?</string>
   <string name="dialog_remove_from_library_title">Odstrániť z knižnice?</string>
   <string name="dialog_remove_from_playlist_message">Odstrániť „%1$s“ z tohto zoznamu skladieb?</string>
   <string name="dialog_remove_from_playlist_title">Odstrániť zo zoznamu skladieb?</string>
+  <plurals name="dialog_remove_items_from_playlist_message">
+    <item quantity="one">Odstrániť %1$d položku z tohto zoznamu skladieb?</item>
+    <item quantity="few">Odstrániť %1$d položky z tohto zoznamu skladieb?</item>
+    <item quantity="many">Odstrániť %1$d položiek z tohto zoznamu skladieb?</item>
+    <item quantity="other">Odstrániť %1$d položiek z tohto zoznamu skladieb?</item>
+  </plurals>
+  <string name="discover_shortcuts">Skratky</string>
   <string name="dsp_enable">Zapnúť DSP</string>
   <string name="dsp_error">Konfiguráciu DSP sa nepodarilo načítať</string>
   <string name="dsp_presets">Predvoľby</string>
   <string name="dsp_title">Nastavenia DSP</string>
+  <string name="episode_number">E%1$d</string>
+  <string name="episode_number_season">S%1$d E%2$d</string>
   <string name="filter_album_artists_only">Iba interpreti albumov</string>
   <string name="filter_album_types">Typy albumov</string>
+  <string name="filter_audiobooks_show">Zobraziť</string>
   <string name="filter_favorites">Obľúbené</string>
   <string name="filter_genres">Žánre</string>
   <string name="filter_none_selected">Ľubovoľné</string>
   <string name="filter_providers">Poskytovatelia hudby</string>
-  <string name="filter_selected_count">Vybraté: %1$d</string>
+  <string name="filter_selected_count">%1$d vybratá</string>
   <string name="filter_sheet_title">Filtre</string>
   <string name="find_in_list_label">Hľadať v zozname…</string>
+  <string name="genre_content_type_music">Hudba</string>
+  <string name="genre_filter_content_type">Typ obsahu</string>
+  <string name="genre_filter_content_type_all">Všetko</string>
   <string name="genre_filter_empty_all">Všetky</string>
   <string name="genre_filter_empty_default">Predvolené</string>
   <string name="genre_filter_empty_non_empty">Iba neprázdne</string>
@@ -184,8 +215,13 @@
   <string name="home_edit_rows">Upraviť riadky</string>
   <string name="home_save_rows">Uložiť riadky</string>
   <string name="home_shortcuts">Skratky</string>
+  <string name="item_duration_hours">%1$d h</string>
+  <string name="item_duration_hours_minutes">%1$d h %2$d min</string>
+  <string name="item_duration_minutes">%1$d min</string>
   <string name="item_error">Chyba pri načítavaní položky</string>
   <string name="item_no_data">Nie sú dostupné žiadne údaje</string>
+  <string name="item_section_biography">Biografia</string>
+  <string name="item_section_description">Popis</string>
   <string name="item_subtitle_genre">Žáner</string>
   <string name="item_subtitle_playlist">Zoznam skladieb</string>
   <string name="item_subtitle_playlist_dynamic">Dynamický zoznam skladieb</string>
@@ -193,6 +229,13 @@
   <string name="item_subtitle_radio">Rádio</string>
   <string name="item_subtitle_sound_effect">AI moderátor</string>
   <string name="item_subtitle_unknown">Neznáme</string>
+  <string name="item_tab_versions">Verzie</string>
+  <plurals name="item_track_count">
+    <item quantity="one">%1$d skladba</item>
+    <item quantity="few">%1$d skladby</item>
+    <item quantity="many">%1$d skladieb</item>
+    <item quantity="other">%1$d skladieb</item>
+  </plurals>
   <string name="kind_album">Albumy</string>
   <string name="kind_artist">Interpreti</string>
   <string name="kind_audiobook">Audioknihy</string>
@@ -235,8 +278,12 @@
   <string name="media_unknown_track">Neznáma skladba</string>
   <string name="menu_default_label">Predvolené</string>
   <string name="nav_browse">Prehliadať</string>
+  <string name="nav_discover">Objaviť</string>
+  <string name="nav_explore">Preskúmať</string>
   <string name="nav_home">Domov</string>
   <string name="nav_library">Knižnica</string>
+  <string name="nav_menu">Ponuka</string>
+  <string name="nav_party">Párty</string>
   <string name="nav_search">Hľadať</string>
   <string name="nav_settings">Nastavenia</string>
   <string name="not_connected_retry">Nepripojené – skúste to znova po obnovení pripojenia</string>
@@ -252,6 +299,7 @@
   <string name="player_sleep_timer">Časovač vypnutia</string>
   <string name="player_standby">Prehrávač je v pohotovostnom režime. Ťuknutím ho prebudíte.</string>
   <string name="player_unavailable">Nedostupný</string>
+  <string name="players_delay_step">%1$d ms</string>
   <string name="players_dsp_settings">Nastavenia DSP</string>
   <string name="players_group_settings">Nastavenia skupiny</string>
   <string name="players_group_volume">Hlasitosť skupiny %1$s</string>
@@ -267,7 +315,14 @@
   <string name="playlist_create_title">Vytvoriť nový zoznam skladieb</string>
   <string name="playlist_name_label">Názov zoznamu skladieb</string>
   <string name="playlist_no_editable">Nie sú dostupné žiadne upraviteľné zoznamy skladieb</string>
+  <plurals name="playlist_sharing_selected">
+    <item quantity="one">Zdieľaný s %1$d používateľom</item>
+    <item quantity="few">Zdieľaný s %1$d používateľmi</item>
+    <item quantity="many">Zdieľaný s %1$d používateľmi</item>
+    <item quantity="other">Zdieľaný s %1$d používateľmi</item>
+  </plurals>
   <string name="quality_dialog_input">Vstup</string>
+  <string name="quality_dialog_open_origin">Otvoriť %1$s</string>
   <string name="quality_dialog_output">Výstup</string>
   <string name="quality_dialog_title">Zvukový reťazec</string>
   <string name="queue_autoplay_disable">Vypnúť automatické prehrávanie</string>
@@ -299,8 +354,16 @@
   <string name="search_in_library_only">Iba v knižnici</string>
   <string name="search_no_results">Nenašli sa žiadne výsledky</string>
   <string name="search_query_label">Hľadať…</string>
+  <string name="search_recent">Nedávne hľadania</string>
+  <string name="search_source_library">Knižnica</string>
   <string name="search_start">Začnite hľadať…</string>
   <string name="search_title">Globálne vyhľadávanie</string>
+  <plurals name="selection_count">
+    <item quantity="one">%1$d vybratá</item>
+    <item quantity="few">%1$d vybraté</item>
+    <item quantity="many">%1$d vybratých</item>
+    <item quantity="other">%1$d vybratých</item>
+  </plurals>
   <string name="sendspin_encryption_required_unavailable">Vyžaduje sa šifrované pripojenie, ale tento server ho nepodporuje. Aktualizujte Music Assistant alebo túto požiadavku vypnite.</string>
   <string name="sendspin_failed_server_rejected">Server odmietol toto zariadenie ako prehrávač. Skontrolujte log servera Music Assistant.</string>
   <string name="sendspin_failed_setup">Toto zariadenie nedokáže spustiť lokálny prehrávač. Pošlite log aplikácie vývojárom.</string>
@@ -309,11 +372,14 @@
   <string name="server_id_mismatch_error">ID servera sa zmenilo. Vyžaduje sa opätovné overenie.</string>
   <string name="settings_about_description">Music Assistant je bezplatný hudobný server s otvoreným zdrojovým kódom, ktorý si prevádzkujete sami. Nižšie sa pripojte k svojmu serveru a prehliadajte knižnicu a ovládajte prehrávanie v celej domácnosti.</string>
   <string name="settings_about_learn_more">Viac informácií na music-assistant.io →</string>
+  <string name="settings_accent_color">Kontrastná farba</string>
   <string name="settings_allow_landscape">Povoliť zobrazenie na šírku na všetkých zariadeniach</string>
   <string name="settings_allow_landscape_hint">Experimentálne: niektoré obrazovky môžu na šírku vyzerať nesprávne. Používate na vlastné riziko.</string>
   <string name="settings_app_documentation">Dokumentácia aplikácie →</string>
   <string name="settings_app_version_info">Verzia %1$s, zostavenie %2$s</string>
+  <string name="settings_buffer_seconds_value">%1$d s</string>
   <string name="settings_buffer_size">Veľkosť vyrovnávacej pamäte</string>
+  <string name="settings_buffer_size_value">%1$d MB</string>
   <string name="settings_car">Auto (Android Auto / CarPlay)</string>
   <string name="settings_car_bulk_for">Akcie: %1$s</string>
   <string name="settings_car_dsp">Predvoľby DSP</string>
@@ -362,6 +428,7 @@
   <string name="settings_local_network_onboarding_title_ios">Prístup k lokálnej sieti</string>
   <string name="settings_local_player_disabled">Lokálny prehrávač (protokol Sendspin)</string>
   <string name="settings_local_player_enabled">Lokálny prehrávač je zapnutý</string>
+  <string name="settings_logs">Záznamy</string>
   <string name="settings_misc">Rôzne</string>
   <string name="settings_no_saved_connections">Zatiaľ žiadne uložené pripojenia</string>
   <string name="settings_path">Cesta</string>
@@ -386,6 +453,7 @@
   <string name="settings_webrtc_description">Pripojte sa odkiaľkoľvek bez presmerovania portov</string>
   <string name="settings_webrtc_disclaimer">Pripojenie cez WebRTC môže byť pomalšie a menej spoľahlivé než priame pripojenie alebo pripojenie k serveru cez proxy.</string>
   <string name="settings_webrtc_info">WebRTC používa cloudovú signalizáciu s koncovým šifrovaním. Funguje cez väčšinu firewallov a NAT.</string>
+  <string name="share_music_assistant_link">Music Assistant</string>
   <string name="sleep_timer_clear">Zrušiť časovač</string>
   <string name="sleep_timer_hour">1 hodina</string>
   <string name="sleep_timer_hours">%1$d hod.</string>

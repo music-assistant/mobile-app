@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -28,20 +27,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.client.AutoplayState
 import io.music_assistant.client.data.model.client.PlayerData
-import io.music_assistant.client.data.model.client.RepeatMode
+import io.music_assistant.client.data.model.client.autoplayState
 import io.music_assistant.client.data.model.client.sleepTimerEndMode
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.icons.CrossfadeIcon
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_on
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_repeat_locked
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_off
 import musicassistantclient.composeapp.generated.resources.cd_crossfade_on
-import musicassistantclient.composeapp.generated.resources.player_autoplay
-import musicassistantclient.composeapp.generated.resources.player_crossfade
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
+import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
+import musicassistantclient.composeapp.generated.resources.night_sight_auto
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Fixed so badges appearing and disappearing never reflow the player below. */
@@ -61,10 +65,13 @@ private val BADGE_PILL_SHAPE = CircleShape
 private const val BADGE_PILL_ALPHA = 0.2f
 
 /**
- * Centered row of player status badges: sleep timer, autoplay, then crossfade.
+ * Centered row of player status badges: sleep timer, autoplay, crossfade, then keep screen on.
  *
  * Always emitted, never conditionally skipped — the row holds [BADGE_ROW_HEIGHT] even
  * with nothing to show, so a badge switching on does not shift the artwork below it.
+ *
+ * [keepScreenOn] is a state of the device, not of the player: the pager owns it, so every
+ * page shows the same badge.
  */
 @Composable
 fun PlayerBadgesRow(
@@ -74,7 +81,10 @@ fun PlayerBadgesRow(
     repeatLocksAutoplay: Boolean,
     onToggleAutoplay: (current: Boolean) -> Unit,
     onToggleCrossfade: (current: Boolean) -> Unit,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    showToast: (DisplayString) -> Unit,
 ) {
     Row(
         modifier = modifier
@@ -100,26 +110,27 @@ fun PlayerBadgesRow(
         val queueInfo = player.queueInfo
         // Null means the server has no autoplay support at all — nothing to show. Any other
         // state shows the badge, on or off, enabled or not.
-        val autoplayEnabled = queueInfo?.autoPlayEnabled
-        if (autoplayEnabled != null) {
+        queueInfo?.autoplayState(repeatLocksAutoplay)?.let { state ->
             // A dynamic queue auto-fills from its source, so autoplay is forced on and the
             // command is a no-op. `currentItem` (not the lazily-loaded `items` list the
             // overflow menu gates on) is what tells an empty queue from a loaded one — the
             // list is NoData until the user opens the queue, which would leave the badge
             // stuck disabled.
-            // From server 2.11, repeat ONE or ALL masks autoplay: the server rejects enabling it
-            // and reports it off. An older server keeps the two independent.
-            val isDynamic = queueInfo.isDynamicPlaylist
-            val repeatLocked = repeatLocksAutoplay &&
-                (queueInfo.repeatMode == RepeatMode.ONE || queueInfo.repeatMode == RepeatMode.ALL)
             val hasSomethingToPlay = queueInfo.currentItem != null
-            val on = isDynamic || (autoplayEnabled && !repeatLocked)
+            val on = state == AutoplayState.ENDLESS_MIX || state == AutoplayState.ON
             AutoplayBadge(
                 tint = tint,
                 on = on,
-                repeatLocked = repeatLocked && !isDynamic,
-                onClick = { onToggleAutoplay(on) }
-                    .takeIf { !isDynamic && !repeatLocked && hasSomethingToPlay },
+                repeatLocked = state == AutoplayState.REPEAT_LOCKED,
+                onClick = {
+                    onToggleAutoplay(on)
+                    if (on) {
+                        showToast(Res.string.cd_autoplay_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_autoplay_on.toDisplayString())
+                    }
+                }
+                    .takeIf { (state == AutoplayState.ON || state == AutoplayState.OFF) && hasSomethingToPlay },
             )
         }
 
@@ -133,9 +144,40 @@ fun PlayerBadgesRow(
                 on = crossfadeEnabled,
                 onClick = {
                     onToggleCrossfade(crossfadeEnabled)
+                    if (crossfadeEnabled) {
+                        showToast(Res.string.cd_crossfade_off.toDisplayString())
+                    } else {
+                        showToast(Res.string.cd_crossfade_on.toDisplayString())
+                    }
                 }.takeIf { queueInfo.currentItem != null },
             )
         }
+
+        KeepScreenOnBadge(
+            tint = tint,
+            on = keepScreenOn,
+            onClick = { onToggleKeepScreenOn(keepScreenOn) },
+        )
+    }
+}
+
+@Composable
+private fun KeepScreenOnBadge(tint: Color, on: Boolean, onClick: () -> Unit) {
+    BadgePill(
+        // The description names the action, like the toggle it replaced, so the strings stay.
+        contentDescription = stringResource(
+            if (on) Res.string.cd_keep_screen_on_disable else Res.string.cd_keep_screen_on_enable,
+        ),
+        tint = tint,
+        on = on,
+        onClick = onClick,
+    ) {
+        // Colors come from the pill via LocalContentColor.
+        Icon(
+            painter = painterResource(Res.drawable.night_sight_auto),
+            contentDescription = null,
+            modifier = Modifier.size(BADGE_ICON_SIZE),
+        )
     }
 }
 
@@ -154,10 +196,6 @@ private fun CrossfadeBadge(tint: Color, on: Boolean, onClick: (() -> Unit)?) {
             imageVector = CrossfadeIcon,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_crossfade),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
@@ -182,10 +220,6 @@ private fun AutoplayBadge(tint: Color, on: Boolean, repeatLocked: Boolean, onCli
             imageVector = Icons.Default.AllInclusive,
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
-        )
-        Text(
-            text = stringResource(Res.string.player_autoplay),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }

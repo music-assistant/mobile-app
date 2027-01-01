@@ -31,7 +31,7 @@ if [ ! -x "$JDK_DIR/Contents/Home/bin/java" ]; then
     *) JDK_ARCH=x64 ;;
   esac
   mkdir -p "$JDK_DIR"
-  curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/mac/$JDK_ARCH/jdk/hotspot/normal/eclipse" \
+  curl -fsSL "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12%2B8/OpenJDK21U-jdk_${JDK_ARCH}_mac_hotspot_21.0.12_8.tar.gz" \
     | tar -xz -C "$JDK_DIR" --strip-components 1
 fi
 "$JDK_DIR/Contents/Home/bin/java" -version

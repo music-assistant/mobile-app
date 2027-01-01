@@ -40,8 +40,6 @@ class MainActivity : ComponentActivity() {
     private val routedVolumeKeys = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        resolveOrientationLock(resources.configuration)?.let { requestedOrientation = it }
-
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
@@ -50,11 +48,7 @@ class MainActivity : ComponentActivity() {
         // triggers a configuration change the activity already handles itself.
         settings.allowLandscapeOnAllDevices.asLiveData()
             .observe(this) { allowLandscape ->
-                requestedOrientation = if (!allowLandscape && isCompactDevice()) {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
+                requestedOrientation = resolveOrientation(resources.configuration, allowLandscape)
             }
 
         // Provide OAuthHandler to AuthenticationManager
@@ -87,15 +81,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // TVs are landscape hardware regardless of smallestScreenWidthDp (this Google TV emulator's
-    // 1920x1080 @ 320dpi display is 540dp smallest-width, under COMPACT_DEVICE_WIDTH) -- without
-    // this guard the portrait lock below fights resolveOrientationLock's TV landscape lock and
-    // wins (it re-applies on every allowLandscapeOnAllDevices emission, after onCreate's initial
-    // lock), letterboxing the whole app into a portrait sliver on the TV screen. Verified live.
-    private fun isCompactDevice() =
-        !resources.configuration.isTelevision() &&
-            resources.configuration.smallestScreenWidthDp <= COMPACT_DEVICE_WIDTH
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // singleTask reuses this instance, so this path is now live (it was dead
@@ -113,20 +98,20 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val up = volumeKeyDirection(keyCode) ?: return super.onKeyDown(keyCode, event)
         val repeat = (event?.repeatCount ?: 0) > 0
+        val inCall = audioManager.mode != AudioManager.MODE_NORMAL
         return when {
             repeat && keyCode in routedVolumeKeys -> {
-                volumeButtonService.onVolumeKey(up, isRepeat = true)
+                volumeButtonService.onVolumeKey(up, isRepeat = true, inCall = inCall)
                 true
             }
 
-            audioManager.mode == AudioManager.MODE_NORMAL && volumeButtonService.onVolumeKey(up, repeat) -> {
+            volumeButtonService.onVolumeKey(up, repeat, inCall) -> {
                 routedVolumeKeys += keyCode
                 true
             }
 
             else -> {
                 routedVolumeKeys -= keyCode
-                if (!repeat) volumeButtonService.onPlatformVolumeButtonPressed()
                 super.onKeyDown(keyCode, event)
             }
         }
@@ -150,13 +135,14 @@ class MainActivity : ComponentActivity() {
     /**
      * Single dispatch point for incoming deep-link URIs. The OAuth callback is
      * peeled off explicitly; everything else (musicassistant://app/<page> and
-     * the https App Link https://music-assistant.io/app/<page>) is forwarded to
+     * the https App Link https://www.music-assistant.io/app/<page>) is forwarded to
      * [DeepLinkBus], which self-filters and ignores anything it doesn't
      * recognize. Only URIs matching a manifest intent-filter ever reach here.
      */
     private fun handleIncomingUri(intent: Intent?) {
         val data = intent?.data ?: return
-        Logger.withTag("MainActivity").d("Deep link received: $data")
+        Logger.withTag("MainActivity")
+            .d("Deep link received: ${data.toString().substringBefore('?').substringBefore('#')}")
 
         // musicassistant://auth/callback?code=...
         if (authManager.handleOAuthCallbackUrl(data.toString())) return
@@ -169,16 +155,15 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * TVs are always landscape and never rotate, so that takes priority over the phone-width
- * check. Compact (phone-width) devices are locked to portrait. Larger/tablet configurations
- * are left as the platform default (free rotation) — hence the nullable return.
+ * A TV is always landscape, also when its width in dp is that of a phone. A compact device is locked
+ * to portrait, unless the user opted out. Every other device rotates freely.
  */
-internal fun resolveOrientationLock(configuration: Configuration): Int? = when {
+internal fun resolveOrientation(configuration: Configuration, allowLandscape: Boolean): Int = when {
     configuration.isTelevision() -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    configuration.smallestScreenWidthDp <= MainActivity.COMPACT_DEVICE_WIDTH ->
+    !allowLandscape && configuration.smallestScreenWidthDp <= MainActivity.COMPACT_DEVICE_WIDTH ->
         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
-    else -> null
+    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 }
 
 internal fun Configuration.isTelevision(): Boolean =

@@ -41,8 +41,6 @@ class AudioEngineCapture : MicrophoneCapture {
         // Without the grant the input node has no format, and the tap would raise an ObjC exception.
         check(session.recordPermission == AVAudioSessionRecordPermissionGranted) { "No microphone permission" }
         val saved = Triple(session.category, session.mode, session.categoryOptions)
-        val engine = AVAudioEngine()
-        val input = engine.inputNode
         try {
             attempt {
                 session.setCategory(
@@ -53,6 +51,15 @@ class AudioEngineCapture : MicrophoneCapture {
                 )
             }
             attempt { session.setActive(true, it) }
+        } catch (e: Exception) {
+            restore(session, saved)
+            throw e
+        }
+        // The input node takes its format from the session when it is first read, and keeps it.
+        // Under the playback category that format is 0 Hz and 0 channels, so the engine comes after.
+        val engine = AVAudioEngine()
+        val input = engine.inputNode
+        try {
             val format = input.outputFormatForBus(0u)
             val sampleRate = format.sampleRate.toInt()
             check(sampleRate > 0 && format.channelCount > 0u) { "Microphone has no input format" }

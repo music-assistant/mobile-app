@@ -5,20 +5,26 @@
 ## 📚 Table of Contents
 
 **Onboarding**
-- [First time setup](app-settings.md)
+- [First time setup](connecting.md)
   - [Connect to Server — Direct Connection](connection-to-server-direct.md)
   - [Connect to Server — WebRTC](connection-to-server-webrtc.md) (Experimental)
 - [Local Sendspin Player](local-sendspin-player-settings.md)
 
 **Using the App**
-- [The Home Tab](home.md)
-- [The Library Tab](library.md)
-- [The Global Search Tab](global-search.md)
+- [Navigation](navigation.md)
+- [Discover](home.md)
+- [Library](library.md)
+- [Search](global-search.md)
 - [The Item Details View](item-details.md)
 - [The Players Pager](players-pager.md)
 - [Managing Playlists](playlists.md)
+- [AI Radio](ai-radio.md)
+- [Party](party.md)
+- [Room Correction](room-correction.md) (Experimental)
 - [Android Auto](android-auto.md)
 - [Apple CarPlay](carplay.md)
+- [Deep Links](deep-links.md)
+- [Apple Shortcuts](shortcuts.md)
 
 ## 🔗 Quick Links
 

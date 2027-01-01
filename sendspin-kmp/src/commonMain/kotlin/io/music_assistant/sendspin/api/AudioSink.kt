@@ -32,6 +32,10 @@ public interface SinkHandle : AutoCloseable {
      */
     public fun write(pcm: ByteArray, offset: Int, length: Int): Int
 
+    /**
+     * Stops the output. A [flush] follows, so a sink that fades out finishes the fade before it
+     * returns. This may block for some tens of milliseconds.
+     */
     public fun pause()
 
     public fun resume()

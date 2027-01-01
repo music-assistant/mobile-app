@@ -100,7 +100,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Feature | Web 2.10 | Web 2.11 | Phone | AA | CP | Class | Note |
 |---|---|---|---|---|---|---|---|
 | Recommendation rows | yes | yes | yes | yes | yes | Parity | `music/recommendations` and `recommendations/items` |
-| Row reorder and hide | yes | yes | yes | n/a | n/a | Parity | AA uses the same `homeRowsConfig` |
+| Row reorder and hide | yes | yes | yes | n/a | n/a | Parity | Synced with the web in `discover.rows`; AA uses the same layout |
 | Shortcuts row | yes | yes | yes | no | no | Parity | Reads `sidebar.shortcuts`, resolves with `item_by_uri` |
 | Add or remove a shortcut | yes | yes | no | no | no | Missing | Write `sidebar.shortcuts` with `auth/user/update` |
 | In progress and recently played rows | yes | yes | part | part | part | Adjust-partial | Web adds the rows itself. App shows them only if the server sends them as recommendations |
@@ -126,7 +126,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Multi-select and bulk actions | yes | yes | no | n/a | n/a | Missing | |
 | Empty state with "show results on provider" | part | yes | no | n/a | n/a | Missing | |
 | Retry after a load failure | no | yes | part | n/a | n/a | Adjust-partial | App shows an error state. Check that it offers retry |
-| Add a radio or a track by URL | yes | yes | no | n/a | n/a | Missing | `builtin/add_radio`, `builtin/add_track` |
+| Add a radio or a track by URL | yes | yes | yes | n/a | n/a | Parity | Issue #1200. A "+" action in the Radio and Tracks lists opens a dialog with the URL and the name. The app sends `builtin/add_radio` or `builtin/add_track`. The name is mandatory, because the server stores it and it overrides the stream name on each sync. The web resolves the stream with `music/radios/get` on `builtin` and adds the item with `music/library/add_item`. Needs `library.write` |
 | Create playlist | yes | yes | yes | n/a | n/a | Parity | |
 | Import and export playlist | yes | yes | yes | n/a | n/a | Parity | Issue #1208. M3U file. The 2.11 `match_policy` is gated on `SERVER_2_11_SCHEMA` |
 | Smart playlist create | yes | yes | no | n/a | n/a | Missing | `smart_playlists/*` |
@@ -171,9 +171,9 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Audiobook page with chapters | yes | yes | yes | n/a | buttons | Parity | Tap a chapter to play from it |
 | Collection (series) page | yes | yes | yes | flat | flat | Parity | |
 | Radio page | yes | yes | yes | n/a | n/a | Parity | `radio_versions`; finite stations expose `radio_tracks` |
-| Genre page | yes | yes | yes | no | no | Parity | Artists and Albums tabs from `genres/overview` |
+| Genre page | yes | yes | yes | no | no | Parity | One tab for each `genres/overview` row with items, 25 items each |
 | Descriptions, biography, publisher, narrators | yes | yes | no | no | no | Adjust-partial | The DTO parses the fields. No screen renders them |
-| User-customizable detail rows | no | yes | no | n/a | n/a | Missing | Low value on a phone |
+| User-customizable detail rows | no | yes | artist page | n/a | n/a | Adjust-partial | Issues #1563 and #1564. The artist page reads and saves `artist.rows`, `artist.discographyTypes` and `artist.rowSources`, and has an edit mode with "Reset to default". The other detail pages have no rows |
 | Find in list | no | no | yes | n/a | n/a | Parity | App extra |
 
 ### 4.6 Item actions
@@ -195,7 +195,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Update metadata, edit builtin items | yes | yes | no | no | no | Out of scope | Needs `library.manage` |
 | Export, migrate, share playlist | export | all three | no | no | no | Missing | See 4.10 |
 | Go to artist and album | yes | yes | yes | no | no | Parity | |
-| Default click and enqueue customization | server config | same | local matrix | yes | yes | Parity | Storage differs. App stores it in settings |
+| Default click and enqueue customization | server config | click per user, rest server config | same | yes | yes | Parity | Open or play on a tap is a user preference that the web app shares; the phone reads it on every server. Android Auto and CarPlay keep their own local actions |
 | Show info | yes | yes | part | no | no | Adjust-partial | App has no info sheet for tracks and radios |
 
 ### 4.7 Player and now playing
@@ -224,6 +224,7 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 | Select source, select sound mode | yes | yes | no | no | no | Decided | `architecture.md` excludes native inputs |
 | AI DJ host | yes | yes | yes | no | no | Parity | App needs schema 88 |
 | DSP enable and preset | settings | settings | yes | presets | presets | Parity | |
+| Room correction | no | no | yes | n/a | n/a | Parity | App extra, `room_correction/*`. The phone records the room, which the web cannot |
 | Player select and order | yes | yes | yes | switch action | n/a | Parity | |
 | Cast to dashboard | yes | yes | no | n/a | n/a | Missing | `dashboard/*`, scope `users.invite` |
 | Dynamic colors | no | no | yes | n/a | n/a | Parity | App extra |
@@ -313,14 +314,14 @@ Columns: Web 2.10, Web 2.11, Phone, AA (Android Auto), CP (CarPlay).
 
 | Feature | Web 2.10 | Web 2.11 | Phone | AA | CP | Class | Note |
 |---|---|---|---|---|---|---|---|
-| Theme | yes | yes | yes | n/a | n/a | Parity | |
+| Theme | yes | yes | yes | n/a | n/a | Parity | App: System, Light or Dark, stored on the device |
 | Language | explicit | explicit | follows the device | n/a | n/a | Parity | App sends the locale on `auth` |
 | Menu customization | yes | yes | yes | yes | yes | Parity | App: library tiles and car tabs |
 | Audiobook chapter progress preference | yes | yes | yes | n/a | n/a | Parity | |
 | Volume slider mode and haptics | yes | yes | no | n/a | n/a | Missing | Low value |
 | Expert mode, onboarding, guided tour | no | yes | no | n/a | n/a | Out of scope | Web-only UX |
 | Local player, car, mTLS, saved connections | n/a | n/a | yes | yes | yes | Parity | App extras |
-| Player and DSP settings pages | yes | yes | no | n/a | n/a | Out of scope | Dead web deep links exist in `app/ui/compose/home/HomeScreenViewModel.kt` |
+| Player and DSP settings pages | yes | yes | no | n/a | n/a | Out of scope | Dead web deep links exist in `app/ui/compose/home/HomeScreenViewModel.kt`. Room correction is in 4.7 |
 
 ### 4.16 Live updates
 
@@ -634,7 +635,7 @@ the app:
 | Playlist import and export | `import_playlist`, `export_playlist` | Medium | Done (issue #1208). Export through the share sheet, import through the platform file picker |
 | Smart playlists | `smart_playlists/*` | Hard | A rule editor is heavy on a phone. Low value. Defer |
 | Refresh item, find on music services | `music/refresh_item` | Easy | Long-press action. Scope `library.write` on 2.11, `library.manage` on 2.10 |
-| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | A text dialog in the Radio and Tracks lists |
+| Add radio or track by URL | `builtin/add_radio`, `builtin/add_track` | Easy | Done (issue #1200). A dialog in the Radio and Tracks lists. The name is mandatory |
 | Multi-select and bulk actions | existing commands | Medium | Partly done (issue #1209). Tracks and podcast episodes on the album, artist, playlist, podcast and episode pages: the queue options, add to playlist, and remove from an editable playlist. Not done: the library lists, other item types and bulk mark played |
 | Search source picker and recent searches | `music/search` with `providers`, preferences `search.sources` and `search.recent` | Easy | Chips above the result list. Keep limits at 40 or lower |
 | Per-row provider filter on home | preference `discover.hiddenProviders.<row>` | Easy | Edit mode already exists |
@@ -668,7 +669,7 @@ the app:
 Admin features that the web has and the app does not need:
 
 - provider setup and configuration, member self-service sources
-- player configuration, the DSP editor, group player creation, queue settings pages
+- player configuration, the DSP editor (except room correction, see 4.7), group player creation, queue settings pages
 - core settings, storage (network shares and local folders)
 - user and role administration
 - metadata tools, genre management

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -79,28 +80,30 @@ import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.INACTIVE_ALPHA
 import io.music_assistant.client.ui.compose.common.LocalDislikeSupported
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
-import io.music_assistant.client.ui.compose.common.OverflowMenuButton
-import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.PlayerColors
 import io.music_assistant.client.ui.compose.common.RemoveFromLibraryConfirmationDialog
+import io.music_assistant.client.ui.compose.common.copyPlayLinkMenuOption
 import io.music_assistant.client.ui.compose.common.dynamicColorsMenuOption
 import io.music_assistant.client.ui.compose.common.items.AddToPlaylistDialog
 import io.music_assistant.client.ui.compose.common.items.Badges
 import io.music_assistant.client.ui.compose.common.items.ItemAction
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
-import io.music_assistant.client.ui.compose.common.items.LocalClickActionConfig
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
 import io.music_assistant.client.ui.compose.common.items.ProgressBadge
 import io.music_assistant.client.ui.compose.common.items.localizedSubtitle
 import io.music_assistant.client.ui.compose.common.items.navigationOptions
 import io.music_assistant.client.ui.compose.common.items.rememberArtistNavigation
+import io.music_assistant.client.ui.compose.common.items.rememberShareLinkLauncher
 import io.music_assistant.client.ui.compose.common.items.resolveDetailOverflowActions
+import io.music_assistant.client.ui.compose.common.items.shareLinkMenuOption
 import io.music_assistant.client.ui.compose.common.items.toOverflowOption
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
 import io.music_assistant.client.ui.compose.search.SearchInput
 import io.music_assistant.client.ui.contentColorByLuminance
 import io.music_assistant.client.ui.inactive
+import io.music_assistant.client.ui.utils.OverflowMenuButton
+import io.music_assistant.client.ui.utils.OverflowMenuOption
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.ui.utils.fadingEdges
 import musicassistantclient.composeapp.generated.resources.Res
@@ -118,6 +121,7 @@ import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_refreshing_item
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.find_in_list_label
+import musicassistantclient.composeapp.generated.resources.home_edit_rows
 import musicassistantclient.composeapp.generated.resources.item_narrated_by
 import musicassistantclient.composeapp.generated.resources.refresh
 import org.jetbrains.compose.resources.stringResource
@@ -141,6 +145,7 @@ fun ItemHeader(
     playableSummary: PlayableSummary? = null,
     ownerLine: PlaylistOwnerLine? = null,
     providerDetails: (String) -> ProviderDetails? = { null },
+    series: List<MediaCollection> = emptyList(),
     description: ItemDescription? = null,
     onOpenDescription: () -> Unit = {},
 ) {
@@ -190,6 +195,9 @@ fun ItemHeader(
                 textAlign = textAlign,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            if (item is Audiobook) {
+                AudiobookSeries(item, series, colors.controlTint, navigateToItem)
+            }
             description?.let {
                 ItemDescriptionBlock(
                     description = it,
@@ -237,6 +245,8 @@ internal fun ItemTopBar(
     playlistActions: PlaylistActions?,
     navigateToItem: (AppMediaItem) -> Unit,
     onSimilarArtistsClick: () -> Unit,
+    // The artist page only: starts the edit mode of its rows, from a button left of the menu.
+    onEditRowsClick: (() -> Unit)? = null,
     onLyricsClick: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshAction: RefreshItemAction? = null,
@@ -312,6 +322,13 @@ internal fun ItemTopBar(
                     if (searchEnabled) {
                         IconButton(onClick = { onQueryChanged("") }) {
                             Icon(Icons.Default.Search, stringResource(Res.string.cd_find_in_list))
+                        }
+                    }
+
+                    // Apart from the menu, like on Discover: the layout applies to every artist page.
+                    onEditRowsClick?.let { editRows ->
+                        IconButton(onClick = editRows) {
+                            Icon(Icons.Default.Edit, stringResource(Res.string.home_edit_rows))
                         }
                     }
 
@@ -403,6 +420,10 @@ private fun ItemOverflow(
         },
     )
 
+    val copyPlayLink = listOfNotNull(item.mediaUri?.takeIf { item.isPlayable }?.let { copyPlayLinkMenuOption(it) })
+
+    val shareLink = rememberShareLinkLauncher()?.let { shareLinkMenuOption(item, it) }
+
     val canonical = resolveDetailOverflowActions(
         item = item,
         canEditLibrary = LocalGrantedScopes.current.canEditLibrary,
@@ -410,7 +431,7 @@ private fun ItemOverflow(
         librarySupported = libraryActions != null && item !is Genre && item !is MediaCollection,
         canAddToPlaylist = playlistActions != null && item !is MediaCollection,
     ).map { action ->
-        action.toOverflowOption(LocalClickActionConfig.current.context) {
+        action.toOverflowOption {
             when (it) {
                 ItemAction.AddToLibrary -> libraryActions?.onLibraryClick(item)
                 ItemAction.RemoveFromLibrary -> showRemoveConfirmation = true
@@ -424,7 +445,7 @@ private fun ItemOverflow(
     }
     OverflowMenuButton(
         options = canonical + item.navigationOptions(navigateToItem, containerItem = item) + similarArtists +
-            lyrics + refresh + export + dynamicColorsMenuOption(),
+            lyrics + refresh + export + listOfNotNull(shareLink) + copyPlayLink + dynamicColorsMenuOption(),
     ) { onClick ->
         IconButton(onClick = onClick) {
             Icon(
@@ -603,13 +624,20 @@ private fun Image(
             badgeSize = 24.dp,
             badgePadding = 8.dp,
         )
-        (item as? PodcastEpisode)?.let {
-            ProgressBadge(
-                fullyPlayed = it.fullyPlayed,
-                resumePositionMs = it.resumePositionMs,
+        when (item) {
+            is PodcastEpisode -> ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = item.resumePositionMs,
                 badgeSize = 24.dp,
                 badgePadding = 8.dp,
             )
+            is Audiobook -> ProgressBadge(
+                fullyPlayed = item.fullyPlayed,
+                resumePositionMs = item.resumePositionMs,
+                badgeSize = 24.dp,
+                badgePadding = 8.dp,
+            )
+            else -> Unit
         }
     }
 }

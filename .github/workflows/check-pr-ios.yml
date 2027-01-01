@@ -26,7 +26,11 @@ concurrency:
 
 jobs:
   compile:
-    runs-on: macos-26
+    runs-on: xcode-27
+    # The App Store needs the iOS 27 SDK from April 2027. The xcode-27 image has more than one
+    # Xcode, so pin one: a change of the image default must not change the SDK of a build.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     # A normal run takes 11-15 minutes. Without a limit, a hung test holds the
     # macOS runner for the 6-hour default.
     timeout-minutes: 45
@@ -42,12 +46,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      # Use the Temurin 21 of the runner image. setup-java looks for it under "aarch64", but the
+      # image has it under "arm64", so setup-java asks the Adoptium API on each run.
       - name: Set up JDK 21
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_21_arm64:?no JDK 21 on this image}" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_arm64/bin" >> "$GITHUB_PATH"
 
       - name: Restore simulator build caches
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
@@ -104,11 +109,13 @@ jobs:
 
       - name: Run native XCTest suite
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}
+        # The step normally takes 6-16 minutes. A hung simulator must not use up the job limit.
+        timeout-minutes: 25
         run: ./scripts/test-ios.sh
 
       # Simulator destination + signing disabled gives us a compile-only pass:
       # Kotlin framework compilation runs via the Xcode build phase script, and
-      # Swift compiles against the real iOS 26 SDK. No provisioning profile or
+      # Swift compiles against the iOS SDK of the pinned Xcode. No provisioning profile or
       # distribution cert required.
       - name: Build (no signing, simulator target)
         if: ${{ !startsWith(github.head_ref, 'chore/bump-ios-build-') && !startsWith(github.head_ref, 'chore/bump-sendspin-v') }}

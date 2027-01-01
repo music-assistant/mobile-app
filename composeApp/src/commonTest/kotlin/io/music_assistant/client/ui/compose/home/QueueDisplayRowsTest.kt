@@ -3,6 +3,7 @@ package io.music_assistant.client.ui.compose.home
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
+import io.music_assistant.client.data.model.client.QueueItems
 import io.music_assistant.client.data.model.client.QueueTrack
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,12 +12,15 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the pure, non-Compose core of the inline-audiobook-chapters feature:
- * row flattening, active-chapter selection, and visual->queue index mapping.
- * These are the bug-prone parts, so they are tested directly rather than
- * through Compose.
+ * row flattening and active-chapter selection. These are the bug-prone parts,
+ * so they are tested directly rather than through Compose.
  */
 class QueueDisplayRowsTest {
     private val chapterNames = listOf("Ch 1", "Ch 2", "Ch 3")
+
+    /** The rows of a fully loaded queue. */
+    private fun List<QueueTrack>.buildDisplayRows(currentItemId: String?): List<QueueDisplayRow> =
+        QueueItems.of(this).buildDisplayRows(indices, currentItemId)
 
     /** Wraps a [PlayableItem][io.music_assistant.client.data.model.client.items.PlayableItem]
      * fixture as a queue track with a deterministic id. */
@@ -123,21 +127,15 @@ class QueueDisplayRowsTest {
         assertEquals(chapters.last(), chapters.activeChapter(pastEnd))
     }
 
-    // --- queueIndexAt -----------------------------------------------------
+    // --- loaded rows only -------------------------------------------------
 
     @Test
-    fun queueIndexAtMapsQueueRowsAndRejectsChapterRows() {
-        val items = listOf(songTrack("s0"), audiobookTrack("b1"), songTrack("s2"))
-        val rows = items.buildDisplayRows(currentItemId = items[1].id)
+    fun anIndexThatIsNotLoadedGivesNoRowAndTheOthersKeepTheirQueueIndex() {
+        val items = QueueItems(itemCount = 4).withPage(2, listOf(songTrack("s2"), songTrack("s3")))
 
-        rows.forEachIndexed { visualIndex, row ->
-            when (row) {
-                is QueueDisplayRow.QueueItem ->
-                    assertEquals(row.queueIndex, rows.queueIndexAt(visualIndex))
-                is QueueDisplayRow.ChapterItem ->
-                    assertNull(rows.queueIndexAt(visualIndex))
-            }
-        }
+        val rows = items.buildDisplayRows(0..3, currentItemId = "s2")
+
+        assertEquals(listOf(2, 3), rows.map { (it as QueueDisplayRow.QueueItem).queueIndex })
     }
 
     // --- upNext -----------------------------------------------------------
@@ -169,7 +167,13 @@ class QueueDisplayRowsTest {
         val rows = listOf(songTrack("s0"), songTrack("s1")).buildDisplayRows(currentItemId = null)
 
         assertEquals(rows, rows.upNext(currentItemId = null, limit = 10))
-        assertEquals(rows, rows.upNext(currentItemId = "gone", limit = 10))
+    }
+
+    @Test
+    fun upNextIsEmptyWhileTheCurrentItemIsNotLoaded() {
+        val rows = listOf(songTrack("s0"), songTrack("s1")).buildDisplayRows(currentItemId = null)
+
+        assertTrue(rows.upNext(currentItemId = "not loaded", limit = 10).isEmpty())
     }
 
     @Test

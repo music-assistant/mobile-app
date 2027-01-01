@@ -9,15 +9,20 @@ import io.music_assistant.client.data.RecordingItemDetailsMediaItemRepository
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.testRadio
+import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.repository.BookmarkRepository
 import io.music_assistant.client.data.repository.ItemRefresher
+import io.music_assistant.client.data.repository.LibrarySortRepository
+import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.PlaylistTransfer
 import io.music_assistant.client.data.repository.ProviderRepository
-import io.music_assistant.client.data.repository.TranscriptRepository
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.compose.TestViewModels
 import io.music_assistant.client.utils.RecordingFileSharer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,8 +36,11 @@ import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailsViewModelRadioTracksTest {
+    private val viewModels = TestViewModels()
+
     @AfterTest
     fun tearDown() {
+        viewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -52,12 +60,18 @@ class ItemDetailsViewModelRadioTracksTest {
             providerRepository = ProviderRepository(apiClient, backgroundScope),
             itemRefresher = ItemRefresher(repository, backgroundScope),
             authCoordinator = FakeItemDetailsAuthCoordinator(),
-            transcriptRepository = TranscriptRepository(repository, apiClient, backgroundScope),
+            lyricsRepository = LyricsRepository(repository, apiClient, backgroundScope),
             playlistTransfer = PlaylistTransfer(apiClient, RecordingFileSharer()),
+            librarySortRepository = LibrarySortRepository(apiClient),
+            bookmarkRepository = BookmarkRepository(
+                apiClient,
+                ProviderRepository(apiClient, backgroundScope),
+                MutableStateFlow(GrantedScopes.NONE),
+            ),
             itemId = station.itemId,
             mediaType = MediaType.RADIO,
             providerId = station.provider,
-        )
+        ).also { viewModels.add(it) }
     }
 
     private fun radioTrackRequests(

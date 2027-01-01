@@ -17,11 +17,10 @@ import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.webrtc.DataChannelInbound
 import io.music_assistant.client.webrtc.DataChannelReceiveSource
-import io.music_assistant.client.webrtc.DataChannelState
 import io.music_assistant.client.webrtc.DataChannelWrapper
-import io.music_assistant.client.webrtc.WebRTCDiagnostics
 import io.music_assistant.client.webrtc.WebRTCHttpProxy
 import io.music_assistant.client.webrtc.model.RemoteId
+import io.music_assistant.sendspin.api.ChannelRequest
 import io.music_assistant.sendspin.api.Endpoint
 import io.music_assistant.sendspin.api.WireVersion
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,7 +88,7 @@ class LocalPlayerEndpointsTest {
         listOf(
             null to WireVersion.LEGACY_9,
             SERVER_2_11_SCHEMA - 1 to WireVersion.LEGACY_9,
-            SERVER_2_11_SCHEMA to WireVersion.SPEC_1_0,
+            SERVER_2_11_SCHEMA to WireVersion.SPEC_1_0_RC2,
         ).forEach { (schema, wire) ->
             client.sessionState.value = direct(
                 ConnectionData(serverInfo = SERVER_INFO.copy(schemaVersion = schema), user = USER, token = "tok"),
@@ -128,7 +127,7 @@ class LocalPlayerEndpointsTest {
         client.sessionState.value = webRtc(SERVER_2_11_SCHEMA)
         runCurrent()
         val spec = assertIs<Endpoint.WebRtc>(endpoints.endpoint.value)
-        assertEquals(WireVersion.SPEC_1_0, spec.wire)
+        assertEquals(WireVersion.SPEC_1_0_RC2, spec.wire)
         assertNotSame(legacy, spec)
 
         client.sessionState.value = webRtc(SERVER_2_11_SCHEMA)
@@ -150,7 +149,7 @@ class LocalPlayerEndpointsTest {
         client.sessionState.value = webRtc(ConnectionData(serverInfo = spec, user = USER))
         runCurrent()
         val first = assertIs<Endpoint.WebRtc>(endpoints.endpoint.value)
-        assertEquals(WireVersion.SPEC_1_0, first.wire)
+        assertEquals(WireVersion.SPEC_1_0_RC2, first.wire)
 
         // A new peer connection clears the server info and the authorization.
         listOf(
@@ -173,7 +172,7 @@ class LocalPlayerEndpointsTest {
     private suspend fun spendNegotiatedChannel(endpoints: LocalPlayerEndpoints): Endpoint.WebRtc {
         val endpoint = assertIs<Endpoint.WebRtc>(endpoints.endpoint.value)
         client.webrtcSendspinChannel = openChannel()
-        endpoint.openChannel()
+        endpoint.openChannel(ChannelRequest())
         return endpoint
     }
 
@@ -185,7 +184,7 @@ class LocalPlayerEndpointsTest {
         val endpoint = spendNegotiatedChannel(endpoints)
         client.reopened = openChannel()
 
-        endpoint.openChannel()
+        endpoint.openChannel(ChannelRequest())
         assertEquals(listOf("sendspin"), client.openedLabels)
         assertEquals(0, client.renegotiations)
     }
@@ -198,7 +197,7 @@ class LocalPlayerEndpointsTest {
         val endpoint = spendNegotiatedChannel(endpoints)
         client.reopened = openChannel()
 
-        endpoint.openChannel()
+        endpoint.openChannel(ChannelRequest())
         assertEquals(emptyList(), client.openedLabels, "an unrouted label would drop the session")
         assertEquals(1, client.renegotiations)
     }
@@ -210,9 +209,121 @@ class LocalPlayerEndpointsTest {
         runCurrent()
         val endpoint = spendNegotiatedChannel(endpoints)
 
-        endpoint.openChannel()
+        endpoint.openChannel(ChannelRequest())
         assertEquals(listOf("sendspin"), client.openedLabels)
         assertEquals(1, client.renegotiations)
+    }
+
+    @Test
+    fun aReopenedChannelThatNeverConnectedRebuildsThePeer() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        client.reopened = openChannel()
+        endpoint.openChannel(ChannelRequest())
+
+        client.reopened = openChannel()
+        endpoint.openChannel(ChannelRequest())
+        assertEquals(listOf("sendspin"), client.openedLabels, "a connected peer can still stall every channel")
+        assertEquals(1, client.renegotiations)
+    }
+
+    @Test
+    fun aRestartAfterAConnectedReopenReopensAgain() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        // A codec change, a buffer change or a device audio share restarts the connection each time.
+        repeat(3) {
+            client.reopened = openChannel()
+            endpoint.openChannel(ChannelRequest())
+            endpoints.onPlayerConnected()
+        }
+        assertEquals(3, client.openedLabels.size)
+        assertEquals(0, client.renegotiations, "a routine restart must not interrupt the MA session")
+    }
+
+    @Test
+    fun aPeerRebuildWaitsForThePlayerToConnectAgain() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        repeat(4) {
+            client.reopened = openChannel()
+            endpoint.openChannel(ChannelRequest())
+        }
+        // Reopen, rebuild, then the rebuilt peer's channel is spent and only reopens follow.
+        assertEquals(3, client.openedLabels.size)
+        assertEquals(1, client.renegotiations, "a server that never connects must not drop the session in a loop")
+
+        endpoints.onPlayerConnected()
+        client.reopened = openChannel()
+        endpoint.openChannel(ChannelRequest())
+        assertEquals(1, client.renegotiations, "the channel the player connected on reopens")
+        endpoint.openChannel(ChannelRequest())
+        assertEquals(2, client.renegotiations)
+    }
+
+    @Test
+    fun aStallOnASettledLinkRebuildsThePeerWithoutAReopen() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        client.reopened = openChannel()
+
+        endpoint.openChannel(ChannelRequest(stalledAfterMillis = 240_000))
+        assertEquals(emptyList(), client.openedLabels, "a reopen on a settled stalled peer finds the same stuck path")
+        assertEquals(1, client.renegotiations)
+    }
+
+    @Test
+    fun aStallOnAYoungLinkReopensOnThePeer() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        client.reopened = openChannel()
+
+        endpoint.openChannel(ChannelRequest(stalledAfterMillis = 28_000))
+        assertEquals(listOf("sendspin"), client.openedLabels, "ICE can still settle on a young peer")
+        assertEquals(0, client.renegotiations)
+    }
+
+    @Test
+    fun aStallUsesTheChannelOfAPeerThatTheSessionAlreadyRebuilt() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        client.webrtcSendspinChannel = openChannel() // the session reconnected on its own
+
+        endpoint.openChannel(ChannelRequest(stalledAfterMillis = 240_000))
+        assertEquals(emptyList(), client.openedLabels)
+        assertEquals(0, client.renegotiations, "the new peer is already there")
+    }
+
+    @Test
+    fun aStallRebuildSpendsTheBudgetUntilThePlayerConnects() = runTest {
+        val endpoints = LocalPlayerEndpoints(client, settings, backgroundScope)
+        client.sessionState.value = webRtcAt(SERVER_2_11_SCHEMA)
+        runCurrent()
+        val endpoint = spendNegotiatedChannel(endpoints)
+        endpoints.onPlayerConnected()
+        endpoint.openChannel(ChannelRequest(stalledAfterMillis = 240_000)) // rebuild 1, new channel used
+        repeat(2) {
+            client.reopened = openChannel()
+            endpoint.openChannel(ChannelRequest()) // the rebuilt peer never connects
+        }
+        assertEquals(1, client.renegotiations, "no second rebuild without a connection in between")
+        assertEquals(2, client.openedLabels.size)
     }
 
     @Test
@@ -293,15 +404,10 @@ class LocalPlayerEndpointsTest {
 }
 
 /** An open channel with nothing to deliver. */
-private fun openChannel() = DataChannelWrapper(
-    dataChannel = null,
-    connectionEvents = null,
+private fun openChannel() = DataChannelWrapper.forTesting(
     receiveSource = object : DataChannelReceiveSource {
         override suspend fun receive(): DataChannelInbound = awaitCancellation()
     },
-    initialState = DataChannelState.Open,
-    label = "sendspin",
-    diagnostics = WebRTCDiagnostics(),
 )
 
 /**

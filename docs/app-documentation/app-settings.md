@@ -1,30 +1,26 @@
 # Settings
 
-After installing and opening the Music Assistant Mobile App, you'll be greeted with the settings screen. In here you can setup the app.
+## Theme
 
-## Connection Method
+The **Theme** section sets the light or the dark look of the app. **System** follows the theme of your device. **Light** and **Dark** keep one look at all times. The choice applies to this device only.
 
-The app supports two ways to connect to your Music Assistant server:
+## Accent Color
 
-- **[Direct](connection-to-server-direct.md)** — Connect directly to your server over LAN (default) or via a manually setup remote connection.
-- **[WebRTC](connection-to-server-webrtc.md)** — Connect using WebRTC, for easy remote connections without advanced setup.
+The **Accent color** section sets the main color of the app. Tap a color to select it. **Default** keeps the standard colors of the app. **Wallpaper** uses the colors of your wallpaper. **Wallpaper** shows only on Android 12 or later.
 
-> **Tip:** Tap the list icon (☰) next to the Connect button to manage or switch between saved connection configurations.
+## Tap & play
+
+**Tap & play** sets what a tap on an item in a list does, for each item type: artists, albums, playlists, genres, tracks, radio stations and podcast episodes. Select **Open it** to open the [item details page](item-details.md) of the item, or **Play it** to play the item. Tracks, radio stations and podcast episodes play until you choose otherwise. The other types open.
+
+Your choices are saved for your user, so the web app and your other devices use them too. **Tap & play** shows only if your user may play music.
 
 ## Misc
 
 | Option | Description |
 |---|---|
-| **Share logs** | Export and share the app's diagnostic logs. Useful for troubleshooting connection issues or reporting bugs. |
-
-## Additional Options
-
-The top-right toolbar provides quick access to:
-
-- **Light mode** — Use app in light theme.
-- **Auto** — Auto select theme based on device settings.
-- **Dark mode** — Use app in dark theme.
-
-To close the app entirely, tap **EXIT APP** at the top of the screen.
+| **Allow landscape on all devices** | Lets the app use landscape on all devices. This option is experimental, so some screens can look wrong in landscape. |
+| **Volume buttons control the selected player** | Android only. While the app is open and a different player than this device is selected, the volume buttons change the volume of that player. |
+| **Share logs** | Shares the diagnostic logs of the app. Use the logs to find a connection problem or to report a bug. |
+| **Share crash logs** | Shows only after a crash of the app. Shares the crash logs. Tap the **delete icon** next to it to delete the crash logs. |
 
 ![Screenshot of the settings screen](screenshots/app-settings/app-settings.jpeg)

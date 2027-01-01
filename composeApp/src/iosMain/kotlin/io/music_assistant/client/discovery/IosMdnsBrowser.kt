@@ -6,8 +6,11 @@ import kotlinx.coroutines.flow.callbackFlow
 
 /** One browse session, implemented in Swift with `NWBrowser` (`MassServiceBrowser.swift`). */
 interface NativeServiceBrowser {
-    /** [onChange] gets the TXT record of each service that is currently found. */
-    fun start(serviceType: String, onChange: (List<Map<String, String>>) -> Unit)
+    /**
+     * [onChange] gets the TXT record of each service that is currently found, first when the browse
+     * runs. [onFailure] ends the session.
+     */
+    fun start(serviceType: String, onChange: (List<Map<String, String>>) -> Unit, onFailure: (String) -> Unit)
     fun cancel()
 }
 
@@ -27,7 +30,11 @@ class IosMdnsBrowser : MdnsBrowser {
             close()
             return@callbackFlow
         }
-        browser.start(serviceType) { records -> trySend(records.map { MdnsService(txt = it) }) }
+        browser.start(
+            serviceType = serviceType,
+            onChange = { records -> trySend(records.map { MdnsService(txt = it) }) },
+            onFailure = { close(IllegalStateException("Discovery failed: $it")) },
+        )
         awaitClose { browser.cancel() }
     }
 }

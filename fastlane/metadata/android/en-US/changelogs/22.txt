@@ -1,0 +1,9 @@
+First release on F-Droid. This version has no Google Play services, so it has no QR code scanner.
+
+• Bookmarks for audiobooks and podcast episodes
+• Progress and resume state for audiobooks and podcasts
+• Artist pages with the rows of the web app
+• Autoplay tracks in their own section of the queue
+• Known servers: sign in again with one tap
+• The Discover layout syncs with the server
+• Provider actions in the long-press menu

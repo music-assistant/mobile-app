@@ -1,5 +1,8 @@
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.data.model.client.IdProvider
+import io.music_assistant.client.data.model.client.RowsConfig
+import io.music_assistant.client.data.model.client.arrangeRows
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
@@ -11,51 +14,30 @@ import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
-import io.music_assistant.client.settings.SettingsRepository.HomeRowPref
+import io.music_assistant.client.settings.SettingsRepository.LocalHomeRow
 import io.music_assistant.client.ui.compose.common.items.lazyListKey
 
 // Public rather than internal: `AutoLibrary` lives in the `androidApp` module and mirrors the
 // home rows through these rules.
 
-/** A row that can be reconciled against stored [HomeRowPref]s by stable id. */
-interface IdProvider {
-    val id: String
-}
-
 /**
- * Reconciles the live server rows against the stored [config] into an
- * ordered, enabled-flagged working list.
- *
- * Rules:
- * - A row's enabled state is taken from [config] by [IdProvider.id]; rows new
- *   to the client (absent from config) default to enabled (visible).
- * - Enabled rows come first, then disabled rows — the enabled block stays
- *   contiguous at the top so the reorderable drag constraint (index < enabledCount)
- *   holds.
- * - Within each group, rows are ordered by their index in [config]; rows absent
- *   from config keep server order and sort after the known ones (stable sort).
- * - Stored ids no longer present on the server are ignored.
+ * [local], the home layout that this client kept before the server stored it, as [RowsConfig]
+ * for the [folders] of the server. A local id is a folder `itemId`, so it applies to every folder
+ * with that id; an id that matches no folder is kept as it is (the `shortcuts` row). A local
+ * save holds every row it showed, so a shown row that the server marks default-off goes to
+ * `shown`: the user keeps seeing what they saw.
  */
-fun <T : IdProvider> reconcileHomeRows(
-    rows: List<T>,
-    config: List<HomeRowPref>,
-    onTop: String? = null,
-): List<Pair<T, Boolean>> {
-    val enabledById = config.associate { it.id to it.enabled }
-    val orderById = config.withIndex().associate { (index, pref) -> pref.id to index }
-    val sortedRows = rows
-        .map { row -> row to (enabledById[row.id] ?: true) }
-        .sortedWith(
-            compareByDescending<Pair<T, Boolean>> { it.second }
-                .thenBy { orderById[it.first.id] ?: Int.MAX_VALUE },
-        )
-
-    return if (onTop != null && config.any { it.id == onTop }) {
-        sortedRows
-    } else {
-        sortedRows.filter { it.first.id == onTop } +
-                sortedRows.filter { it.first.id != onTop }
-    }
+fun migratedDiscoverRows(local: List<LocalHomeRow>, folders: List<RecommendationFolder>): RowsConfig {
+    val foldersById = folders.groupBy { it.itemId }
+    val rows = local.flatMap { pref ->
+        foldersById[pref.id]?.map { Triple(it.discoverRowId, pref.enabled, it.enabledByDefault) }
+            ?: listOf(Triple(pref.id, pref.enabled, true))
+    }.distinctBy { it.first }
+    return RowsConfig(
+        hidden = rows.filter { !it.second }.map { it.first },
+        shown = rows.filter { it.second && !it.third }.map { it.first },
+        order = rows.map { it.first },
+    )
 }
 
 /** Types a home row renders; anything else in a row (sound effects, nested folders) is skipped. */
@@ -72,19 +54,20 @@ fun AppMediaItem.isHomeRowItem(): Boolean =
 
 /**
  * The resolved recommendation [folders] the home page shows, in the user's order: rows with
- * something to render, deduped, reconciled against [config], enabled only.
+ * something to render, deduped, arranged by [layout], visible only.
  */
 fun visibleHomeFolders(
     folders: List<RecommendationFolder>,
-    config: List<HomeRowPref>,
-): List<RecommendationFolder> = reconcileHomeRows(
+    layout: RowsConfig,
+): List<RecommendationFolder> = arrangeRows(
     rows = folders
         .filter { folder -> folder.items.orEmpty().any { it.isHomeRowItem() } }
         .distinctBy { it.lazyListKey() }
         .map(::FolderRow),
-    config = config,
-).mapNotNull { (row, enabled) -> row.folder.takeIf { enabled } }
+    layout = layout,
+).mapNotNull { (row, visible) -> row.folder.takeIf { visible } }
 
 private class FolderRow(val folder: RecommendationFolder) : IdProvider {
-    override val id: String get() = folder.itemId
+    override val id: String get() = folder.discoverRowId
+    override val enabledByDefault: Boolean get() = folder.enabledByDefault
 }

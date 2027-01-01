@@ -19,7 +19,6 @@ import kotlinx.coroutines.delay
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer
 import musicassistantclient.composeapp.generated.resources.cd_sleep_timer_off
-import musicassistantclient.composeapp.generated.resources.player_sleep_timer
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -83,9 +82,12 @@ fun SleepTimerBadge(
             contentDescription = null,
             modifier = Modifier.size(BADGE_ICON_SIZE),
         )
-        Text(
-            text = remaining?.formatDuration() ?: endLabel ?: stringResource(Res.string.player_sleep_timer),
-            style = MaterialTheme.typography.labelSmall,
-        )
+        val text = remaining?.formatDuration() ?: endLabel
+        if (text != null) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }

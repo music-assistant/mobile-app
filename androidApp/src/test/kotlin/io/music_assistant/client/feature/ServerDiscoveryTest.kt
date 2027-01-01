@@ -53,7 +53,8 @@ class ServerDiscoveryTest {
         composeTestRule.onNodeWithText("Living room server").performClick()
 
         composeTestRule.onNodeWithText("Authentication").assertIsDisplayed()
-        composeTestRule.onNodeWithText("192.168.1.20:8095").assertIsDisplayed()
+        // The server sends no name, so the card of the current server has the address as its title.
+        composeTestRule.onNodeWithText("ws://192.168.1.20:8095").assertIsDisplayed()
     }
 
     @Test

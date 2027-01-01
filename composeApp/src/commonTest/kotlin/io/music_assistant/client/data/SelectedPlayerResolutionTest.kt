@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 /**
  * Unit tests for [MainDataSource.resolveSelectedPlayerId].
  *
- * The resolver is a pure function over (visible players, user choice). It
+ * The resolver is a pure function over (visible players, user choice, its leader). It
  * must never require a write-back into the persisted user setting to reach
  * the right answer — these tests pin that property down.
  */
@@ -34,6 +34,38 @@ class SelectedPlayerResolutionTest {
     }
 
     @Test
+    fun `falls back to the leader when the user choice plays in its group`() {
+        // The chosen player is grouped and has no page. Its group has to stay selected, so
+        // the next play does not start on the first player.
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("sendspin-local", "office", "kitchen"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("kitchen", result)
+    }
+
+    @Test
+    fun `visible user choice wins over its leader`() {
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("kitchen", "bathroom"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("bathroom", result)
+    }
+
+    @Test
+    fun `falls back to first visible when the leader is not visible either`() {
+        val result = resolveSelectedPlayerId(
+            visiblePlayerIds = listOf("sendspin-local", "office"),
+            userChoice = "bathroom",
+            userChoiceLeader = "kitchen",
+        )
+        assertEquals("sendspin-local", result)
+    }
+
+    @Test
     fun `falls back to first visible when no user choice`() {
         // Fresh-install case before the user has tapped a player. The
         // resolver returns this fallback on the fly; no write to the
@@ -49,7 +81,7 @@ class SelectedPlayerResolutionTest {
     @Test
     fun `returns null when list is empty even if user choice is set`() {
         // Invariant: never return a player ID that isn't in the visible list.
-        // The persisted choice is held in `SettingsRepository.lastSelectedPlayerId`
+        // The persisted choice is held in `SettingsRepository.getLastSelectedPlayerId`
         // and re-emerges on the next resolver run when the list re-populates;
         // there's no need to leak it through `_selectedPlayerId` while we have
         // nothing to act on.

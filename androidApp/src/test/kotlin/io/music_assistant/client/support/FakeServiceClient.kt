@@ -4,14 +4,18 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Answer
 import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.api.Request
+import io.music_assistant.client.api.SERVER_PAGE_SIZE
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.server.AudioDspDetails
 import io.music_assistant.client.data.model.server.AudioFidelity
 import io.music_assistant.client.data.model.server.AudioFormat
 import io.music_assistant.client.data.model.server.AudioOutputDetails
 import io.music_assistant.client.data.model.server.AudioProcessingChain
 import io.music_assistant.client.data.model.server.AuthProvider
+import io.music_assistant.client.data.model.server.ConfigActionResult
 import io.music_assistant.client.data.model.server.EventType
+import io.music_assistant.client.data.model.server.MIN_SERVER_SCHEMA_VERSION
 import io.music_assistant.client.data.model.server.PlayerState
 import io.music_assistant.client.data.model.server.SERVER_2_11_SCHEMA
 import io.music_assistant.client.data.model.server.Scope
@@ -22,14 +26,23 @@ import io.music_assistant.client.data.model.server.ServerPartyConfig
 import io.music_assistant.client.data.model.server.ServerPlayer
 import io.music_assistant.client.data.model.server.ServerPlayerMedia
 import io.music_assistant.client.data.model.server.ServerProviderInstance
+import io.music_assistant.client.data.model.server.ServerProviderManifest
 import io.music_assistant.client.data.model.server.ServerQueue
 import io.music_assistant.client.data.model.server.ServerQueueItem
+import io.music_assistant.client.data.model.server.ServerShareItem
+import io.music_assistant.client.data.model.server.ServerSortOption
 import io.music_assistant.client.data.model.server.StreamDetails
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.events.Event
 import io.music_assistant.client.data.model.server.events.PlayerUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueItemsUpdatedEvent
 import io.music_assistant.client.data.model.server.events.QueueUpdatedEvent
+import io.music_assistant.client.data.model.server.events.RoomCorrectionSessionUpdatedEvent
+import io.music_assistant.client.data.model.server.roomcorrection.Design
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionProfile
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSession
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionSetting
+import io.music_assistant.client.data.model.server.roomcorrection.RoomCorrectionState
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
@@ -38,11 +51,11 @@ import io.music_assistant.client.utils.myJson
 import io.music_assistant.client.utils.update
 import io.music_assistant.client.webrtc.DataChannelWrapper
 import io.music_assistant.client.webrtc.model.RemoteId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -52,9 +65,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicBoolean
 
 class FakeServiceClient : ServiceClient {
@@ -66,30 +81,68 @@ class FakeServiceClient : ServiceClient {
     private val players = mutableListOf<ServerPlayer>()
     private val playerAudioFormats = mutableMapOf<String, AudioFormat>()
     private val playerAudioFidelities = mutableMapOf<String, AudioFidelity>()
+    private val playerDspStates = mutableMapOf<String, String>()
     private val queues = mutableListOf<ServerQueue>()
     private val queueItems = mutableMapOf<String, List<ServerQueueItem>>()
+
+    /** The `offset` of every `player_queues/items` request, in order. */
+    val queueItemOffsets = mutableListOf<Int>()
     private val mediaItemStore = FakeMediaItemStore()
 
     // The server keeps one object per user, and an update replaces it whole.
     var preferences = JsonObject(emptyMap())
         private set
     private val providers = mutableListOf<ServerProviderInstance>()
+    private val providerManifests = mutableListOf<ServerProviderManifest>()
+
+    /** The provider menu actions the app asked the server to run. */
+    val providerMenuActionRequests = mutableListOf<Request>()
+    var providerMenuActionResult: ConfigActionResult? = ConfigActionResult(message = "Action completed")
+    var failProviderMenuAction = false
 
     /** The Party plugin: the join link that guest access hands out, and the settings that a save changes. */
     var partyUrl: String? = null
     var partyName: String? = null
     var partyGuestAccess = true
 
+    /** The saved room corrections, null for a server that does not know the commands. */
+    var roomCorrections: List<RoomCorrectionProfile>? = emptyList()
+    var roomCorrection = RoomCorrectionSetting(playerId = "")
+
+    /** The measurement that is still open on the server, which the app offers to continue. */
+    var openRoomCorrectionSession: RoomCorrectionSession? = null
+
+    /** The queries searched so far. */
+    val searchQueries = mutableListOf<String>()
+
+    /** The result an adjusted room correction opens with, which a design change updates. */
+    var roomCorrectionResult = RoomCorrectionSession.CorrectionResult()
+
     /** Scopes that the test user gets on top of the default role scopes. */
     val extraScopes = mutableSetOf<String>()
 
+    /** Values that `config/core/get_value` answers by key; another key gets the default of the request. */
+    val coreSettings = mutableMapOf<String, String>()
+
+    /** What `music/sort_options` answers by listing (server 2.11); another listing gets no options. */
+    val sortOptions = mutableMapOf<String, List<ServerSortOption>>()
+
     val username = "user"
     val password = "password"
-    val accessToken = "token"
+    var accessToken = "token"
     var serverId = "serverId"
+    var serverName: String? = null
 
-    // 63 (server 2.10.0) and higher turn on the search source picker.
-    var schemaVersion = 39
+    // The oldest supported server (2.10.0). A lower value shows the "server too old" dialog.
+    var schemaVersion = MIN_SERVER_SCHEMA_VERSION
+
+    /**
+     * Allows setting a gate for [authorize] calls to complete
+     */
+    var authorizeGate: CompletableDeferred<Unit>? = null
+
+    var generatedShareLink: String? = null
+    val shareRequests = mutableListOf<Request>()
 
     private val _sessionState: MutableStateFlow<SessionState> =
         MutableStateFlow(SessionState.Disconnected.Initial)
@@ -106,6 +159,16 @@ class FakeServiceClient : ServiceClient {
         }
 
         return when (request.command) {
+            APICommands.SHARE_ITEM -> {
+                shareRequests.add(request)
+                Result.success(answer(request, ServerShareItem("Example track")))
+            }
+
+            APICommands.SHARE_GENERATE -> {
+                shareRequests.add(request)
+                Result.success(answer(request, generatedShareLink))
+            }
+
             APICommands.PROVIDERS -> {
                 Result.success(
                     answer(
@@ -113,6 +176,17 @@ class FakeServiceClient : ServiceClient {
                         result = providers,
                     ),
                 )
+            }
+
+            APICommands.PROVIDERS_MANIFESTS -> Result.success(answer(request, providerManifests))
+
+            APICommands.PROVIDERS_INVOKE_MENU_ACTION -> {
+                providerMenuActionRequests.add(request)
+                if (failProviderMenuAction) {
+                    Result.failure(IllegalStateException("refused menu action"))
+                } else {
+                    Result.success(answer(request, providerMenuActionResult))
+                }
             }
 
             APICommands.AUTH_ME -> {
@@ -154,6 +228,10 @@ class FakeServiceClient : ServiceClient {
                         ),
                     ),
                 )
+            }
+
+            APICommands.CONFIG_CORE_GET_VALUE -> {
+                Result.success(answer(request, coreSettings[request.getArg("key")] ?: request.getArg("default")))
             }
 
             APICommands.MUSIC_REFRESH_ITEM -> {
@@ -213,6 +291,7 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.MUSIC_SEARCH -> {
+                searchQueries += request.getArg("search_query")
                 val mediaTypes =
                     (request.args!!["media_types"] as JsonArray).map { (it as JsonPrimitive).content }
                 val libraryOnly = request.getArgOrNull("library_only") == "true" ||
@@ -255,6 +334,10 @@ class FakeServiceClient : ServiceClient {
                         result = findItem(request).enrichLibraryItem(),
                     ),
                 )
+            }
+
+            APICommands.MUSIC_SORT_OPTIONS -> {
+                Result.success(answer(request, sortOptions[request.getArg("listing")].orEmpty()))
             }
 
             APICommands.MUSIC_ALBUMS_ALBUM_TRACKS -> {
@@ -492,12 +575,16 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.PLAYER_QUEUES_ITEMS -> {
-                val queueId = (request.args!!["queue_id"] as JsonPrimitive).content
+                val queueId = request.getArg("queue_id")
+                // One page, like the server: `offset` and `limit` slice the list.
+                val offset = request.getArgOrNull("offset")?.toInt() ?: 0
+                val limit = request.getArgOrNull("limit")?.toInt() ?: SERVER_PAGE_SIZE
+                queueItemOffsets += offset
 
                 Result.success(
                     answer(
                         request = request,
-                        result = queueItems[queueId],
+                        result = queueItems[queueId]?.drop(offset)?.take(limit),
                     ),
                 )
             }
@@ -519,6 +606,15 @@ class FakeServiceClient : ServiceClient {
                 val playerId = (request.args!!["player_id"] as JsonPrimitive).content
                 updatePlayer({ it.playerId == playerId }) {
                     it.copy(state = PlayerState.PAUSED)
+                }
+
+                Result.success(Answer(JsonObject(emptyMap())))
+            }
+
+            APICommands.playersCmd("stop") -> {
+                val playerId = request.getArg("player_id")
+                updatePlayer({ it.playerId == playerId }) {
+                    it.copy(state = PlayerState.IDLE)
                 }
 
                 Result.success(Answer(JsonObject(emptyMap())))
@@ -648,11 +744,97 @@ class FakeServiceClient : ServiceClient {
                 )
             }
 
+            APICommands.ROOM_CORRECTION_PROFILES_LIST ->
+                Result.success(roomCorrections?.let { answer(request, it) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_GET ->
+                Result.success(roomCorrections?.let { answer(request, roomCorrection) } ?: unknownCommand(request))
+
+            APICommands.ROOM_CORRECTION_SET -> {
+                roomCorrection = RoomCorrectionSetting(
+                    playerId = request.getArg("player_id"),
+                    enabled = request.getArg("enabled") == "true",
+                    profileId = request.getArgOrNull("profile_id") ?: roomCorrection.profileId,
+                )
+                Result.success(answer(request, roomCorrection))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_LIST ->
+                Result.success(answer(request, listOfNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_GET ->
+                Result.success(answer(request, checkNotNull(openRoomCorrectionSession)))
+
+            APICommands.ROOM_CORRECTION_SESSION_MEASURE_AGAIN, APICommands.ROOM_CORRECTION_SESSION_FINISH -> {
+                val open = checkNotNull(openRoomCorrectionSession)
+                val session = if (request.command == APICommands.ROOM_CORRECTION_SESSION_FINISH) {
+                    open.copy(
+                        state = RoomCorrectionState.COMPUTING,
+                        progress = RoomCorrectionSession.Progress(stage = "analyzing"),
+                    )
+                } else {
+                    open.copy(nextSpot = request.getArg("index").toInt(), issues = emptyList())
+                }
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_PREVIEW -> {
+                val session = checkNotNull(openRoomCorrectionSession)
+                    .copy(preview = request.getArgOrNull("variant"))
+                openRoomCorrectionSession = session
+                emitEvent(
+                    RoomCorrectionSessionUpdatedEvent(
+                        EventType.ROOM_CORRECTION_SESSION_UPDATED,
+                        session.sessionId,
+                        session,
+                    ),
+                )
+                Result.success(answer(request, session))
+            }
+
+            APICommands.ROOM_CORRECTION_SESSION_START -> Result.success(
+                answer(
+                    request,
+                    RoomCorrectionSession(
+                        sessionId = "session",
+                        playerId = request.getArg("player_id"),
+                        mode = request.getArg("mode"),
+                        state = RoomCorrectionState.WAITING_FOR_MIC,
+                        canSetVolume = true,
+                    ),
+                ),
+            )
+
+            APICommands.ROOM_CORRECTION_PROFILES_EDIT ->
+                Result.success(answer(request, adjustSession()))
+
+            APICommands.ROOM_CORRECTION_SESSION_DESIGN -> {
+                val design = myJson.decodeFromJsonElement<Design>(request.args!!)
+                roomCorrectionResult = roomCorrectionResult.copy(design = design)
+                Result.success(answer(request, adjustSession()))
+            }
+
             else -> {
                 Result.failure(UnsupportedOperationException())
             }
         }
     }
+
+    private fun adjustSession() = RoomCorrectionSession(
+        sessionId = "session",
+        playerId = roomCorrection.playerId,
+        state = RoomCorrectionState.RESULT,
+        result = roomCorrectionResult,
+        profileId = roomCorrections?.firstOrNull()?.profileId,
+    ).also { openRoomCorrectionSession = it }
 
     private suspend fun play(queueId: String, tracks: List<ServerMediaItem>) {
         updateQueue(
@@ -667,6 +849,7 @@ class FakeServiceClient : ServiceClient {
                         uri = track.uri,
                         mediaType = track.mediaType,
                         title = track.name,
+                        duration = track.duration,
                         sourceId = queueId,
                     )
                 },
@@ -689,6 +872,8 @@ class FakeServiceClient : ServiceClient {
             inputFidelity = AudioFidelity(quality = AudioFidelity.QUALITY_HI_RES),
             outputs = listOf(
                 AudioOutputDetails(
+                    playerIds = listOf(player.playerId),
+                    dsp = playerDspStates[player.playerId]?.let(::AudioDspDetails),
                     fidelity = playerAudioFidelities[player.playerId],
                     format = playerAudioFormats[player.playerId],
                 ),
@@ -704,8 +889,12 @@ class FakeServiceClient : ServiceClient {
                 ),
         ) ?: firstItem
 
-        queues[queueIndex] =
-            queues[queueIndex].copy(currentItem = currentItem)
+        // The server names the length and the current index; the client pages the items by index.
+        queues[queueIndex] = queues[queueIndex].copy(
+            currentItem = currentItem,
+            currentIndex = 0.takeIf { items.isNotEmpty() },
+            items = items.size,
+        )
         queueItems[queueId] = items
 
         val queue = queues[queueIndex]
@@ -750,7 +939,7 @@ class FakeServiceClient : ServiceClient {
 
     override suspend fun login(username: String, password: String) {
         if (username == this.username && password == this.password) {
-            authorize(accessToken, true)
+            authorize(accessToken, false)
         } else {
             failAuth("Invalid username or password")
         }
@@ -761,6 +950,9 @@ class FakeServiceClient : ServiceClient {
             failAuth("Invalid or expired token")
             return
         }
+
+        authorizeGate?.await()
+
         _sessionState.update {
             when (it) {
                 is SessionState.Connected.Direct -> {
@@ -769,8 +961,9 @@ class FakeServiceClient : ServiceClient {
                         it.connectionData.copy(
                             authProcessState = AuthProcessState.NotStarted,
                             user = User("-1", username, username, "user"),
-                            wasAutoLogin = true,
+                            wasAutoLogin = isAutoLogin,
                             token = token,
+                            needsServerReauth = false,
                         ),
                     )
                 }
@@ -821,6 +1014,9 @@ class FakeServiceClient : ServiceClient {
     }
 
     private val _events = MutableSharedFlow<Event<out Any>>()
+
+    /** How many collectors listen to [events]. The app stops one while the session waits for its sign-in. */
+    val eventListeners: Int get() = _events.subscriptionCount.value
     override val events: Flow<Event<out Any>> = _events
     override val webrtcSendspinChannel: DataChannelWrapper
         get() = TODO("Not yet implemented")
@@ -831,7 +1027,13 @@ class FakeServiceClient : ServiceClient {
     override fun onAppBackground() {
     }
 
-    override val foregroundEvents: Flow<Unit> = emptyFlow()
+    private val _foregroundEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val foregroundEvents: Flow<Unit> = _foregroundEvents
+
+    /** The app comes back from the background, as `SessionMachine` reports it. */
+    fun returnToForeground() {
+        _foregroundEvents.tryEmit(Unit)
+    }
 
     override fun disconnectByUser() {
         _sessionState.update {
@@ -842,15 +1044,7 @@ class FakeServiceClient : ServiceClient {
     override fun connect(connection: ConnectionInfo) {
         connectionError.let {
             if (it == null) {
-                val connectionData = ConnectionData(
-                    serverInfo = ServerInfo(
-                        serverId = serverId,
-                        serverVersion = "fake",
-                        schemaVersion = schemaVersion,
-                        baseUrl = "http://homeassistant.example",
-                    ),
-                )
-                _sessionState.value = SessionState.Connected.Direct(connection, connectionData)
+                _sessionState.value = SessionState.Connected.Direct(connection, ConnectionData(serverInfo()))
             } else {
                 _sessionState.value = SessionState.Disconnected.Error(it)
             }
@@ -906,7 +1100,8 @@ class FakeServiceClient : ServiceClient {
 
     fun addPlayers(vararg players: ServerPlayer) {
         players.forEach { player ->
-            player.activeSource?.let {
+            // A sync child names the queue of its leader, so the queue can exist already.
+            player.activeSource?.takeIf { id -> queues.none { it.queueId == id } }?.let {
                 this.queues.add(ServerQueue(queueId = it, available = true))
             }
         }
@@ -941,6 +1136,10 @@ class FakeServiceClient : ServiceClient {
 
     fun addProvider(provider: ServerProviderInstance) {
         providers.add(provider)
+    }
+
+    fun addProviderManifest(manifest: ServerProviderManifest) {
+        providerManifests.add(manifest)
     }
 
     fun getState(playerId: String): PlayerState? {
@@ -1032,9 +1231,32 @@ class FakeServiceClient : ServiceClient {
         play(requireNotNull(player.activeSource), listOf(track))
     }
 
+    /** Tells the app that the player with the id of [player] is now [player], for example when it is switched off. */
+    fun changeOnServer(player: ServerPlayer) = runBlocking {
+        updatePlayer({ it.playerId == player.playerId }) { player }
+    }
+
+    /** Appends [track] to the queue of [player] from another client (`enqueue: add`). */
+    fun enqueueOnServer(player: ServerPlayer, track: ServerMediaItem) = runBlocking {
+        val queueId = requireNotNull(player.activeSource)
+        updateQueue(
+            queueId,
+            queueItems[queueId].orEmpty() + ServerQueueItem(uniqueIdGenerator.nextInt().toString(), track),
+        )
+    }
+
     fun setRequestErrors(requestError: Boolean) {
         requestErrors.set(requestError)
     }
+
+    /** What the server answers in `server/hello`, so a reconnect names the server of now. */
+    private fun serverInfo() = ServerInfo(
+        serverId = serverId,
+        serverVersion = "fake",
+        schemaVersion = schemaVersion,
+        baseUrl = "http://homeassistant.example",
+        name = serverName,
+    )
 
     fun setReconnecting(reconnecting: Boolean) {
         if (reconnecting) {
@@ -1057,7 +1279,11 @@ class FakeServiceClient : ServiceClient {
                     is SessionState.Reconnecting.Direct -> {
                         SessionState.Connected.Direct(
                             connectionInfo = it.connectionInfo,
-                            connectionData = it.connectionData,
+                            connectionData = it.connectionData.copy(
+                                serverInfo = serverInfo(),
+                                needsServerReauth = true,
+                                authProcessState = AuthProcessState.NotStarted,
+                            ),
                         )
                     }
 
@@ -1111,6 +1337,10 @@ class FakeServiceClient : ServiceClient {
         playerAudioFormats[player.playerId] = audioFormat
     }
 
+    fun setPlayerDspState(player: ServerPlayer, state: String) {
+        playerDspStates[player.playerId] = state
+    }
+
     fun setPlayerQuality(player: ServerPlayer, quality: String) {
         playerAudioFidelities[player.playerId] = AudioFidelity(quality = quality)
     }
@@ -1134,6 +1364,15 @@ private fun answer(request: Request, result: JsonElement): Answer {
         ),
     )
 }
+
+/** What a server answers to a command it does not have. */
+private fun unknownCommand(request: Request): Answer = Answer(
+    buildJsonObject {
+        put("message_id", request.messageId)
+        put("error_code", 12)
+        put("details", "Invalid command: ${request.command}")
+    },
+)
 
 private inline fun <reified T> answer(request: Request, result: T): Answer {
     return answer(request, myJson.encodeToJsonElement(result))

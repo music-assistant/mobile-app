@@ -84,4 +84,33 @@ class ServerQueueAutoplayTest {
         // Null is the feature gate: no autoplay support, so no badge and no menu item.
         assertNull(autoPlayEnabled("""{"queue_id": "q1"}"""))
     }
+
+    @Test
+    fun theAutoplayMarkOfAQueueItemIsReadAndDefaultsToTheUsersItem() {
+        val marked = queueFactory.createTrack(
+            myJson.decodeFromString<ServerQueueItem>(
+                """{"queue_item_id": "i1", "name": "A", "duration": 10, "added_by_autoplay": true}""",
+            ),
+        )
+        val unmarked = queueFactory.createTrack(
+            myJson.decodeFromString<ServerQueueItem>("""{"queue_item_id": "i2", "name": "B", "duration": 10}"""),
+        )
+
+        assertEquals(true, marked?.addedByAutoplay)
+        assertEquals(false, unmarked?.addedByAutoplay)
+    }
+
+    @Test
+    fun theSourcesOfAnEndlessMixAreRead() {
+        val info = queueFactory.create(
+            decode(
+                """{"queue_id": "q1", "is_dynamic": true, "sources": [""" +
+                    """{"item_id": "7", "provider": "library", "name": "Seed", "media_type": "playlist",""" +
+                    """ "uri": "library://playlist/7"}]}""",
+            ),
+        )
+
+        assertEquals(listOf("Seed"), info.sources.map { it.name })
+        assertEquals(emptyList(), queueFactory.create(decode("""{"queue_id": "q1"}""")).sources)
+    }
 }

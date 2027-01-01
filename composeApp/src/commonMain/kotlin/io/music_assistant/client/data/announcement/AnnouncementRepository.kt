@@ -5,6 +5,7 @@ import io.ktor.client.HttpClient
 import io.music_assistant.client.api.ErrorMessageBus
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.server.ServerPlayerConfig
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.authenticatedToken
@@ -76,9 +77,10 @@ class AnnouncementRepository(
         }
         .stateIn(scope, SharingStarted.Eagerly, AnnouncementAvailability())
 
-    /** The player's chime setting; null when the server does not say. */
-    suspend fun chimeSetting(playerId: String): Boolean? =
-        apiClient.sendRequest(Request.Player.announcementChime(playerId)).resultAs<Boolean>()
+    /** The player's announcement settings; null when the server does not say. */
+    suspend fun playerConfig(playerId: String): PlayerAnnouncementConfig? =
+        apiClient.sendRequest(Request.Player.config(playerId)).resultAs<ServerPlayerConfig>()
+            ?.toAnnouncementConfig(apiClient.sessionState.value.authenticatedSchema())
 
     fun type(playerId: String, message: String, options: AnnouncementOptions) {
         scope.launch {
@@ -91,15 +93,16 @@ class AnnouncementRepository(
     /**
      * Starts recording at once. The link opens once the first frame gives the sample rate, and
      * catches up from the buffer. A recording released before any audio sends nothing.
+     * [micGainDb] boosts the microphone before the audio leaves the phone.
      */
-    fun speak(playerId: String, options: AnnouncementOptions): LiveRecording {
+    fun speak(playerId: String, options: AnnouncementOptions, micGainDb: Int): LiveRecording {
         val recording = LiveRecording()
         scope.launch {
             val outcome = try {
                 coroutineScope {
                     val frames = Channel<ByteArray>(Channel.UNLIMITED)
                     val sampleRate = CompletableDeferred<Int?>()
-                    val capture = launch { record(recording, frames, sampleRate) }
+                    val capture = launch { record(recording, micGainDb, frames, sampleRate) }
                     try {
                         sampleRate.await()?.let { stream(playerId, options, it, frames) }
                     } finally {
@@ -126,6 +129,7 @@ class AnnouncementRepository(
      */
     private suspend fun record(
         recording: LiveRecording,
+        micGainDb: Int,
         frames: Channel<ByteArray>,
         sampleRate: CompletableDeferred<Int?>,
     ) {
@@ -136,7 +140,7 @@ class AnnouncementRepository(
                 .collect {
                     capturedMillis += it.durationMillis
                     sampleRate.complete(it.sampleRate)
-                    frames.send(it.bytes)
+                    frames.send(applyMicGain(it.bytes, micGainDb))
                 }
             frames.close()
             sampleRate.complete(null)

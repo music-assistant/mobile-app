@@ -3,6 +3,9 @@ package io.music_assistant.client.carplay
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.Chapter
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
+import io.music_assistant.client.data.model.client.QueueItems
+import io.music_assistant.client.data.model.client.QueueTrack
+import io.music_assistant.client.ui.compose.home.QueueDisplayRow
 import io.music_assistant.client.ui.compose.home.buildDisplayRows
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,6 +14,10 @@ import kotlin.test.assertNull
 
 class CarPlayQueueRowTest {
     private val song = with(PlayerDataFixtures) { AppMediaItemFixtures.track(name = "Song").toQueueTrack(id = "s0") }
+
+    /** The rows of a fully loaded queue. */
+    private fun List<QueueTrack>.buildDisplayRows(currentItemId: String?): List<QueueDisplayRow> =
+        QueueItems.of(this).buildDisplayRows(indices, currentItemId)
 
     @Test
     fun onlyTheCurrentQueueItemIsMarkedCurrent() {

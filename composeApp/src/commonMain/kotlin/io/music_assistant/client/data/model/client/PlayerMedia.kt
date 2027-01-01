@@ -1,8 +1,7 @@
 package io.music_assistant.client.data.model.client
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Podcasts
 import io.music_assistant.client.ui.compose.common.icons.BookAudioIcon
+import io.music_assistant.client.ui.compose.common.icons.PodcastIcon
 import io.music_assistant.client.ui.compose.common.icons.RadioIcon
 import io.music_assistant.client.ui.compose.common.icons.TrackIcon
 
@@ -18,13 +17,15 @@ data class PlayerMedia(
     val uri: String?,
     // Where a radio stream is in the song it plays, when the stream knows.
     val songTiming: SongTiming? = null,
+    // Where the player is in the media, when the server reports it. Any media type.
+    val timing: SongTiming? = null,
 ) {
     val subtitle = listOfNotNull(artist, album)
         .takeIf { it.isNotEmpty() }?.joinToString(" • ")
 
     val defaultIcon = when (mediaType) {
         MediaType.AUDIOBOOK -> BookAudioIcon
-        MediaType.PODCAST_EPISODE -> Icons.Default.Podcasts
+        MediaType.PODCAST_EPISODE -> PodcastIcon
         MediaType.RADIO -> RadioIcon
         else -> TrackIcon
     }

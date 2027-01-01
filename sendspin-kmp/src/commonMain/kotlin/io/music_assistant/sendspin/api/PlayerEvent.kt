@@ -37,4 +37,24 @@ public sealed interface WarningCode {
     public data object ClockUnstable : WarningCode
     public data class DecoderFailed(val codec: AudioCodec) : WarningCode
     public data class UnsupportedFormat(val codec: String) : WarningCode
+
+    /**
+     * The server started a stream that spec 1.0.0-rc3 makes the client refuse, so the client closed
+     * the connection and connects again. A server that keeps this format repeats it on every attempt.
+     */
+    public data class StreamFormatRejected(
+        val codec: String,
+        val sampleRate: Int,
+        val channels: Int,
+        val bitDepth: Int,
+        val reason: FormatRejection,
+    ) : WarningCode
+}
+
+public enum class FormatRejection {
+    /** The format is not in the `supported_formats` of the client. */
+    NotListed,
+
+    /** The FLAC `codec_header` is not `fLaC` and one STREAMINFO block that agrees with the format. */
+    InvalidCodecHeader,
 }

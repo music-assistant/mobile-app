@@ -1,0 +1,70 @@
+package io.music_assistant.sendspin.api
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * An audio input of the device, for the `source@v1` role. The player collects
+ * [frames] only while the server wants the source to stream.
+ */
+public interface AudioCapture {
+    public val format: CaptureFormat
+
+    /**
+     * Cold: a collection is one recording, and cancelling it frees the input.
+     * A failure of the input ends the flow, with or without an exception.
+     */
+    public fun frames(): Flow<CapturedAudio>
+}
+
+/** Interleaved little-endian signed PCM. */
+public data class CaptureFormat(
+    val sampleRate: Int,
+    val channels: Int,
+    val bitDepth: Int,
+) {
+    val bytesPerFrame: Int get() = channels * bitDepth / Byte.SIZE_BITS
+}
+
+/** Whole frames of PCM. [captureTimeMicros] is when the first sample reached the input, on [SendspinDeps.clock]. */
+public class CapturedAudio(
+    public val pcm: ByteArray,
+    public val captureTimeMicros: Long,
+)
+
+/**
+ * What the player offers as a source. A change of [capture] restarts the connection, because
+ * the roles travel in `client/hello`. The revision of the role follows the [WireVersion] of the
+ * endpoint: [WireVersion.SPEC_1_0] has the rc1 shape, [WireVersion.SPEC_1_0_RC2] the current one.
+ */
+public data class SourceConfig(val capture: AudioCapture)
+
+public enum class SourceStatus {
+    /** No source is offered, or the server has not answered yet. */
+    Off,
+
+    /** The server activated the connection without the source role, on a paired session. */
+    Refused,
+
+    /**
+     * The server activated the connection on an unpaired session. Such a session never gets the
+     * source role: the device must be paired with the server first.
+     */
+    Unpaired,
+
+    /** The server accepted the source. It streams when the server asks. */
+    Ready,
+
+    Streaming,
+}
+
+/**
+ * Whether the input has audio, as the source last reported it to the server in the `signal`
+ * field of its `client/state`, under both dialects. On [Absent] the server may stop the source,
+ * and start it again on [Present]. Every connection starts [Present].
+ */
+public enum class SourceSignal {
+    Present,
+
+    /** The input stayed silent for about 5 seconds of a stream. */
+    Absent,
+}

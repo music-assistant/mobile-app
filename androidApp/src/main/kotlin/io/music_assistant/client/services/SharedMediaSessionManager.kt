@@ -41,7 +41,7 @@ import io.music_assistant.client.data.model.client.toAbsoluteSeekSeconds
 import io.music_assistant.client.data.withPresentationChapter
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.home.QueueDisplayRow
-import io.music_assistant.client.ui.compose.home.buildDisplayRows
+import io.music_assistant.client.ui.compose.home.systemQueueRows
 import io.music_assistant.client.utils.formatDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,9 +103,6 @@ internal fun sessionTransportActions(data: MediaNotificationData): Long {
     if (data.repeatMode != null) actions = actions or PlaybackStateCompat.ACTION_SET_REPEAT_MODE
     return actions
 }
-
-// The API 33+ media card shows the first two custom actions; the pre-33 notification mirrors it.
-private const val NOTIFICATION_CUSTOM_ACTION_SLOTS = 2
 
 // Give Sendspin time to start without briefly blocking and rebuilding the car session.
 internal const val SESSION_BLOCK_DEBOUNCE_MS = 1500L
@@ -179,8 +176,7 @@ class SharedMediaSessionManager(
     // Below API 33 SystemUI draws only the notification's own title, text and actions
     // (it does not read them from the session), so the content carries them and changes
     // on track and play/pause changes. [trackKey] stops the StateFlow from conflating
-    // consecutive tracks that share artwork and metadata. [customActions] are the session
-    // custom actions that API 33+ shows on the card, so both surfaces offer the same ones.
+    // consecutive tracks that share artwork and metadata.
     data class NotificationContent(
         val trackKey: Long?,
         val bitmap: Bitmap?,
@@ -188,6 +184,7 @@ class SharedMediaSessionManager(
         val artist: String,
         val isPlaying: Boolean,
         val customActions: List<NotificationCustomAction>,
+        val layout: NotificationLayout,
     )
 
     // Plain values, not PlaybackStateCompat.CustomAction: that class has identity equality,
@@ -365,14 +362,15 @@ class SharedMediaSessionManager(
                     // multiPlayer only gates the "(on <player>)" artist suffix, and
                     // playerName is already null for the local player — so always pass
                     // true to keep the remote-player suffix even for a single player.
+                    val actions = notificationActions(data)
                     _notificationContent.value = NotificationContent(
                         trackKey = data.longItemId,
                         bitmap = bitmap,
                         title = titleMetadata(data),
                         artist = artistMetadata(data, multiPlayer = true),
                         isPlaying = data.isPlaying,
-                        customActions = sessionActions(data)
-                            .take(NOTIFICATION_CUSTOM_ACTION_SLOTS)
+                        layout = notificationLayout(actions),
+                        customActions = actions
                             .map { action ->
                                 customAction(action, data).let {
                                     NotificationCustomAction(it.action, it.name.toString(), it.icon)
@@ -388,12 +386,11 @@ class SharedMediaSessionManager(
         // Queue (separate session property). Dedup on the stable id list: setQueue is an
         // expensive IPC write AA hosts react to, so unrelated emissions (volume, etc.)
         // must not churn it.
-        // Rows mirror the in-app queue: chapter rows follow the current audiobook.
+        // Rows mirror the in-app queue: chapter rows follow the current audiobook. Only the
+        // window around the current item is loaded, so the host gets that window, not the queue.
         scope.launch {
             sourcePlayerData()
-                .map { (player, _) ->
-                    player.queueItems.orEmpty().buildDisplayRows(player.queueInfo?.currentItem?.id)
-                }
+                .map { (player, _) -> player.systemQueueRows() }
                 .distinctUntilChanged { old, new -> old.map { it.key } == new.map { it.key } }
                 .collect { rows -> updateQueue(rows.toSessionQueue()) }
         }
@@ -526,9 +523,7 @@ class SharedMediaSessionManager(
 
             override fun onSkipToQueueItem(id: Long) {
                 val playerData = currentPlayer() ?: return
-                val row = playerData.queueItems.orEmpty()
-                    .buildDisplayRows(playerData.queueInfo?.currentItem?.id)
-                    .find { it.sessionId == id } ?: return
+                val row = playerData.systemQueueRows().find { it.sessionId == id } ?: return
                 dataSource.selectQueueRow(playerData, row)
             }
 
@@ -657,6 +652,10 @@ class SharedMediaSessionManager(
         multiPlayer: Boolean = false,
     ) {
         val session = mediaSession ?: return
+        if (!data.hasNowPlaying) {
+            writeIdleToSession(session)
+            return
+        }
         val state = if (data.isPlaying) {
             PlaybackStateCompat.STATE_PLAYING
         } else {
@@ -721,10 +720,15 @@ class SharedMediaSessionManager(
     @Synchronized
     private fun writeBlockToSession() {
         val session = mediaSession ?: return
-        session.setPlaybackState(idlePlaybackState())
-        session.setMetadata(MediaMetadataCompat.Builder().build())
+        writeIdleToSession(session)
         session.setQueue(emptyList())
         session.isActive = false
+    }
+
+    // Stays active: voice "play X" and the car browse tree still route through the session.
+    private fun writeIdleToSession(session: MediaSessionCompat) {
+        session.setPlaybackState(idlePlaybackState())
+        session.setMetadata(MediaMetadataCompat.Builder().build())
     }
 
     /** Reactivate the session and restore the last known playback data. */

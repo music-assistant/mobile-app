@@ -8,6 +8,7 @@ import io.music_assistant.client.data.model.client.SortConfig
 import io.music_assistant.client.data.model.client.SortField
 import io.music_assistant.client.data.model.client.SortOffer
 import io.music_assistant.client.data.model.client.SortOption
+import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.server.ListSort
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.ServerSortOption
@@ -32,7 +33,8 @@ data class LibrarySortMenu(
 }
 
 /**
- * The sort choices of the library lists, for every surface that sorts one.
+ * The sort choices of the library lists, for every surface that sorts one, and of the album and
+ * playlist track listings.
  *
  * From server 2.11 (`sortWireFor`), `music/sort_options` gives the fields of each list, the
  * default first. The answer is a fixed table of the server version, so it is loaded once per
@@ -48,7 +50,7 @@ class LibrarySortRepository(private val apiClient: ServiceClient) {
         val serverInfo = (apiClient.sessionState.value as? HasConnectionData)?.serverInfo
         val wire = sortWireFor(serverInfo?.schemaVersion)
         val appDefault = SortConfig.defaultFor(mediaType)
-        return serverOffers(mediaType, serverInfo, wire)
+        return libraryListingOf(mediaType)?.let { serverOffers(it, serverInfo, wire) }
             ?.let { offers ->
                 // The app default wins while the server offers it, so a list keeps its order
                 // across server versions (podcasts: newest first). Else the server default applies.
@@ -63,10 +65,24 @@ class LibrarySortRepository(private val apiClient: ServiceClient) {
             )
     }
 
-    private suspend fun serverOffers(mediaType: MediaType, serverInfo: ServerInfo?, wire: SortWire): List<SortOffer>? {
+    /**
+     * The server sort of the tracks of an album or a playlist. From server 2.11 the listing sorts on
+     * the server, and `play_media` takes the same fields (schema 95), so the page shows the order that
+     * the queue plays. Null on an older server, after a failed load and for every other context: the
+     * page then keeps the fixed [SortConfig] order and sends no sort.
+     */
+    suspend fun trackListingMenu(context: SubItemContext): LibrarySortMenu? {
+        val listing = trackListingOf(context) ?: return null
+        val serverInfo = (apiClient.sessionState.value as? HasConnectionData)?.serverInfo
+        val wire = sortWireFor(serverInfo?.schemaVersion)
+        val offers = serverOffers(listing, serverInfo, wire) ?: return null
+        val default = offers.first().let { SortOption(it.field, it.defaultDescending) }
+        return LibrarySortMenu(offers, default, wire)
+    }
+
+    private suspend fun serverOffers(listing: String, serverInfo: ServerInfo?, wire: SortWire): List<SortOffer>? {
         if (wire != SortWire.SORT_FIELD) return null
         val info = serverInfo ?: return null
-        val listing = libraryListingOf(mediaType) ?: return null
         val key = CacheKey(info.serverId, info.schemaVersion, listing)
         mutex.withLock { cache[key] }?.let { return it }
         // A failure is not cached, so the next list load asks again.
@@ -91,6 +107,12 @@ class LibrarySortRepository(private val apiClient: ServiceClient) {
         MediaType.AUDIOBOOK -> "library_audiobooks"
         MediaType.PODCAST -> "library_podcasts"
         MediaType.GENRE -> "library_genres"
+        else -> null
+    }
+
+    private fun trackListingOf(context: SubItemContext): String? = when (context) {
+        SubItemContext.ALBUM_TRACKS -> "album_tracks"
+        SubItemContext.PLAYLIST_ITEMS -> "playlist_tracks"
         else -> null
     }
 

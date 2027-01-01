@@ -22,6 +22,14 @@ public interface SendspinPlayer {
     public fun hold(held: Boolean)
 
     /**
+     * Releases the hold when the stream that plays now is over, or at once if none plays. Call
+     * it when the server confirms the pause: a server that fades a pause out reports it first,
+     * and streams the fade after that. The end of the stream, or a stream on a new connection,
+     * releases the hold. `hold(false)` releases it earlier. Without a hold, no effect.
+     */
+    public fun releaseHoldAtStreamEnd()
+
+    /**
      * Asks for a connection check now, for example when the app returns to the
      * foreground after a long sleep. A waiting reconnect starts at once with the
      * shortest backoff. A connected player probes the server at once, and a link
@@ -54,7 +62,25 @@ public class SendspinDeps(
     /** Reported as `device_info` in `client/hello`. */
     public val deviceInfo: DeviceInfo,
     public val clock: MonotonicClock = SystemMonotonicClock,
-)
+    /** Encoders for the source role. Without a factory, or without a FLAC encoder, the source sends PCM. */
+    public val encoders: EncoderFactory? = null,
+    /**
+     * Application-specific role ids, such as `_myapp_display@v1`, advertised in `client/hello`
+     * after the library's own roles. The library sends no support object and no message for
+     * them. Each id starts with `_` and carries an explicit version after `@`.
+     */
+    public val applicationRoles: List<String> = emptyList(),
+) {
+    init {
+        applicationRoles.forEach { id ->
+            require(APPLICATION_ROLE.matches(id)) { "application role must look like _name@version: $id" }
+        }
+    }
+
+    private companion object {
+        val APPLICATION_ROLE = Regex("_[^@\\s]+@[^@\\s]+")
+    }
+}
 
 /**
  * Local monotonic time in microseconds. Injected so tests can drive it. A production clock

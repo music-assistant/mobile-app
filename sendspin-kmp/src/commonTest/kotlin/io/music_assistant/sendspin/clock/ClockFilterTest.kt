@@ -237,7 +237,7 @@ class ClockFilterTest {
                 sync.onReply(ServerTimePayload(clientTransmitted = t1, serverReceived = t2, serverTransmitted = t3))
                 localNow += 100_000L
             }
-            assertEquals(ClockProbe.PROBES_PER_BURST, sync.endBurst())
+            assertEquals(ClockProbe.PROBES_PER_BURST, sync.endBurst(valid = true))
             localNow += 10_000_000L
             if (burstIndex >= 10) {
                 val local = assertNotNull(sync.toLocalMicros(localNow + trueOffset))
@@ -259,7 +259,7 @@ class ClockFilterTest {
         val t1 = localNow
         localNow += 5_000L
         sync.onReply(ServerTimePayload(t1, t1 + 2_500L + trueOffset, t1 + 3_500L + trueOffset))
-        sync.endBurst()
+        sync.endBurst(valid = true)
         assertEquals(io.music_assistant.sendspin.api.ClockQuality.Good, sync.quality())
         localNow += 61_000_000L
         assertEquals(io.music_assistant.sendspin.api.ClockQuality.Lost, sync.quality())

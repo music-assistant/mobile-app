@@ -9,7 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.support.get
-import io.music_assistant.client.ui.compose.common.OverflowMenu
+import io.music_assistant.client.ui.utils.OverflowMenu
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_choose_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_album

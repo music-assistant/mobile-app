@@ -101,19 +101,20 @@ fun PlayerControls(
     val smallButtonSize = (mainButtonSize.value * 0.6).dp
     // Explicit D-pad links for the transport row (Android TV): geometric focus search between
     // sibling IconButtons skips nodes, so the row is wired left-right through the focus graph.
-    // Links are built from the buttons actually rendered (which vary with showSkip/showSkipBack/
-    // showAdditionalButtons), so a missing button never leaves a dead directional link. The
-    // play/pause main button links up to the seek slider (declared by the hosting screen).
+    // Links are built from the buttons that are rendered and enabled: a disabled button is no focus
+    // target, so a link to it would be dead. The play/pause main button links up to the seek slider
+    // (declared by the hosting screen).
+    val sequence = playerData.focusableControls(
+        playerControlsSequence(showAdditionalButtons, showSkip, showSkipBack),
+        chapterProgressEnabled,
+    )
     val focusLinks = remember(
         tvFocusFlow,
-        showAdditionalButtons,
-        showSkip,
-        showSkipBack,
+        sequence,
         playUpTarget,
         leftBoundaryTarget,
         rightBoundaryTarget,
     ) {
-        val sequence = playerControlsSequence(showAdditionalButtons, showSkip, showSkipBack)
         buildMap {
             for (i in sequence.indices) {
                 val left = if (i > 0) sequence[i - 1] else leftBoundaryTarget ?: sequence[i]
@@ -129,9 +130,7 @@ fun PlayerControls(
             }
         }
     }
-    val firstControlId = remember(showAdditionalButtons, showSkip, showSkipBack) {
-        playerControlsSequence(showAdditionalButtons, showSkip, showSkipBack).firstOrNull()
-    }
+    val firstControlId = sequence.firstOrNull()
     fun Modifier.entryFocusIfFirst(id: String): Modifier =
         if (entryFocusRequester != null && id == firstControlId) {
             focusRequester(entryFocusRequester)
@@ -189,7 +188,7 @@ fun PlayerControls(
                 icon = SkipBackIcon,
                 tint = tint,
                 size = smallButtonSize,
-                enabled = playerEnabled && buttonsEnabled,
+                enabled = playerEnabled && transport.skipBackEnabled,
                 modifier = Modifier.tvFocus(tvFocusFlow, focusLinks, "prev").entryFocusIfFirst("prev"),
             ) { playerAction(playerData, PlayerAction.Previous) }
         }
@@ -240,7 +239,7 @@ fun PlayerControls(
                 icon = SkipForwardIcon,
                 tint = tint,
                 size = smallButtonSize,
-                enabled = playerEnabled && buttonsEnabled && skipForwardEnabled,
+                enabled = playerEnabled && skipForwardEnabled,
                 modifier = Modifier.tvFocus(tvFocusFlow, focusLinks, "next").entryFocusIfFirst("next"),
             ) { playerAction(playerData, PlayerAction.Next) }
         }
@@ -298,6 +297,34 @@ internal fun playerControlsSequence(
     add("play")
     if (showSkip) add("next")
     if (showAdditionalButtons) add("repeat")
+}
+
+/** Whether the seek slider of the expanded player is enabled, so that it can hold D-pad focus. */
+internal val PlayerData.hasSeekableTimeline: Boolean
+    get() = canSeekContent && !player.isPoweredOff && player.currentMedia?.duration?.let { it > 0 } == true
+
+/** The [controls] that are enabled now. A disabled button cannot hold D-pad focus. */
+internal fun PlayerData.focusableControls(
+    controls: List<String>,
+    chapterProgressEnabled: Boolean,
+): List<String> {
+    val transport = transportState(chapterProgressEnabled)
+    val queue = queueInfo
+    val track = queue?.currentItem?.track
+    val seeksInPlace = track.isLongFormSpokenContent
+    val hasOrder = queue != null && !queue.isDynamicPlaylist && track !is AudioSource
+    return controls.filter { control ->
+        when (control) {
+            "play" -> mainTransport().enabled
+            "prev" -> transport.playerEnabled && transport.skipBackEnabled
+            "next" -> transport.playerEnabled && transport.skipForwardEnabled
+            "shuffle" -> transport.playerEnabled && transport.buttonsEnabled && (seeksInPlace || hasOrder)
+            else -> {
+                transport.playerEnabled && transport.buttonsEnabled &&
+                    (seeksInPlace || (hasOrder && queue?.repeatMode != null))
+            }
+        }
+    }
 }
 
 @Composable
@@ -364,12 +391,27 @@ internal class TransportState(
     val buttonsEnabled: Boolean,
     // Like the web app, Stop stays available while playing even if the item is not playable.
     val showStop: Boolean,
+    val skipBackEnabled: Boolean,
     val skipForwardEnabled: Boolean,
 )
 
 internal fun PlayerData.transportState(chapterProgressEnabled: Boolean): TransportState {
+    val playerEnabled = player.canPlay && !player.isAnnouncing
+    val showStop = player.isPlaying && !canPauseContent
+    // A source in place of the queue has no queue item: its own flags tell what it accepts.
+    externalSource?.let { source ->
+        return TransportState(
+            playerEnabled = playerEnabled,
+            // The server selects a stopped source again on Play, also one that cannot pause.
+            buttonsEnabled = source.canPlayPause || (!source.passive && !player.isPlaying),
+            showStop = showStop,
+            skipBackEnabled = source.canNextPrevious,
+            skipForwardEnabled = source.canNextPrevious,
+        )
+    }
     val queue = queueInfo
-    val itemsCount = queueItems?.size ?: 0
+    // The length of the queue on the server: only a few pages of its rows are loaded.
+    val itemsCount = queue?.itemCount ?: 0
     // Next is a chapter jump when navigation applies (PlayerRequestFactory), so it stays
     // enabled while a chapter starts after the (event-driven, close-enough) position.
     val elapsedSec = queue?.elapsedTime ?: 0.0
@@ -382,11 +424,13 @@ internal fun PlayerData.transportState(chapterProgressEnabled: Boolean): Transpo
         (queue?.currentItem?.track as? Audiobook)?.let { it.fullyPlayed == false } == true -> true
         else -> false
     }
+    val buttonsEnabled = queue?.currentItem?.isPlayable == true
     return TransportState(
-        playerEnabled = player.canPlay && !player.isAnnouncing,
-        buttonsEnabled = queue?.currentItem?.isPlayable == true,
-        showStop = player.isPlaying && !canPauseContent,
-        skipForwardEnabled = skipForwardEnabled,
+        playerEnabled = playerEnabled,
+        buttonsEnabled = buttonsEnabled,
+        showStop = showStop,
+        skipBackEnabled = buttonsEnabled,
+        skipForwardEnabled = buttonsEnabled && skipForwardEnabled,
     )
 }
 

@@ -84,6 +84,7 @@ internal abstract class NoiseSessionTestHarness(protected val wire: WireVersion)
             ),
             crypto = crypto,
             trustStore = trustStore,
+            clock = { SESSION_CLOCK_MICROS },
         )
         val events = Channel<Event>(Channel.UNLIMITED)
         val handler = object : SessionHandler {
@@ -129,7 +130,7 @@ internal abstract class NoiseSessionTestHarness(protected val wire: WireVersion)
      */
     protected suspend fun helloAfterRehandshake(server: FakeNoiseServer, f: Fixture): String? = when (wire) {
         WireVersion.LEGACY_9 -> server.completeHelloExchange().also { assertIs<Event.Ready>(f.nextEvent()) }
-        WireVersion.SPEC_1_0 -> null
+        WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> null
     }
 
     /** Sentinel session, then re-handshake to the Pairing PSK and a pairing activation. */
@@ -149,5 +150,8 @@ internal abstract class NoiseSessionTestHarness(protected val wire: WireVersion)
     protected companion object {
         const val AWAIT_MILLIS = 5_000L
         const val PAIRING_CATEGORY = "pr"
+
+        /** The session clock: the receive time of a frame that the transport did not stamp. */
+        const val SESSION_CLOCK_MICROS = 7_000_000L
     }
 }

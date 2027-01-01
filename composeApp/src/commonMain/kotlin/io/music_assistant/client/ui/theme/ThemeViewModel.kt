@@ -7,7 +7,7 @@ class ThemeViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     val theme = settingsRepository.theme
-    fun switchTheme(theme: ThemeSetting) = settingsRepository.switchTheme(theme)
+    fun setTheme(theme: ThemeSetting) = settingsRepository.setTheme(theme)
     val accentColor = settingsRepository.accentColor
     fun setAccentColor(accent: AccentColor) = settingsRepository.setAccentColor(accent)
 }

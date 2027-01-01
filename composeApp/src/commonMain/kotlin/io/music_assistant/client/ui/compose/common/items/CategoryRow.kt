@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -56,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import io.music_assistant.client.data.model.client.NewPlaylist
+import io.music_assistant.client.data.model.client.PlaylistTarget
 import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Artist
@@ -69,12 +72,13 @@ import io.music_assistant.client.data.model.client.items.RadioStation
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
-import io.music_assistant.client.ui.compose.common.DisplayString
 import io.music_assistant.client.ui.compose.common.providers.ProviderIconFetcher
-import io.music_assistant.client.ui.compose.common.toDisplayString
 import io.music_assistant.client.ui.compose.grid.GridItem
 import io.music_assistant.client.ui.compose.grid.gridItemMinSize
 import io.music_assistant.client.ui.compose.item.ItemList
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.menuHeightBound
+import io.music_assistant.client.ui.utils.toDisplayString
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_view_all
 import musicassistantclient.composeapp.generated.resources.cd_view_all
@@ -96,10 +100,12 @@ fun <T, U> CategoryRow(
     providerIconFetcher: ProviderIconFetcher,
     bottomFocusRequester: FocusRequester? = null,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
+    headerActions: @Composable () -> Unit = {},
 ) {
     if (data is DataState.Data) {
         CategoryRow(
             itemCategory = itemCategoryProvider(data.data),
+            headerActions = headerActions,
             onNavigateClick = onNavigateClick,
             containerItem = containerItem,
             onNavigateToList = onNavigateToList,
@@ -153,15 +159,20 @@ fun <T> CategoryRow(
     providerIconFetcher: ProviderIconFetcher,
     bottomFocusRequester: FocusRequester? = null,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
+    // Shown before the filter, for a row-specific control.
+    headerActions: @Composable () -> Unit = {},
 ) {
-    if (itemCategory.items.isEmpty() && itemCategory.filter == null) {
+    if (itemCategory.items.isEmpty() && itemCategory.filter == null && itemCategory.emptyText == null) {
         return
     }
 
     val title = itemCategory.title.string()
     CategoryRow(
         title = title,
+        subtitle = itemCategory.subtitle?.string(),
+        emptyText = itemCategory.emptyText?.string(),
         actions = {
+            headerActions()
             if (itemCategory.filter != null) {
                 FilterSelector(
                     label = itemCategory.filter.label.string(),
@@ -198,6 +209,9 @@ fun <T> CategoryRow(
 @Composable
 fun CategoryRow(
     title: String,
+    subtitle: String? = null,
+    // Shown in place of the items when there are none.
+    emptyText: String? = null,
     actions: @Composable () -> Unit = {},
     onNavigateClick: (AppMediaItem) -> Unit,
     containerItem: AppMediaItem? = null,
@@ -279,7 +293,6 @@ fun CategoryRow(
             is Track -> TrackWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
                 navigateToItem = onNavigateClick,
                 containerItem = containerItem,
                 onPlayOption = onPlayClick,
@@ -292,7 +305,6 @@ fun CategoryRow(
             is PodcastEpisode -> PodcastEpisodeWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
                 navigateToItem = onNavigateClick,
                 containerItem = containerItem,
                 onPlayOption = onPlayClick,
@@ -324,7 +336,7 @@ fun CategoryRow(
             is RadioStation -> RadioWithMenu(
                 item = item,
                 viewMode = viewMode,
-                titleMaxLines = 1,
+                navigateToItem = onNavigateClick,
                 onPlayOption = onPlayClick,
                 playlistActions = playlistActions,
                 libraryActions = libraryActions,
@@ -352,11 +364,38 @@ fun CategoryRow(
         RowWithTitle(
             modifier = modifier,
             title = {
-                Text(title)
+                Column {
+                    // A title above a subtitle keeps one line, so the subtitled rows keep one header height.
+                    Text(
+                        text = title,
+                        maxLines = if (subtitle == null) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    subtitle?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             },
             actions = actions,
-            bottomFocusRequester = bottomFocusRequester,
+            // In a stacked row, DOWN from an upper item goes to the item below it.
+            bottomFocusRequester = bottomFocusRequester.takeIf { stackedPairs == null },
         ) {
+            emptyText?.takeIf { mediaItems.isEmpty() }?.let { text ->
+                item(contentType = "Empty") {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                }
+            }
             stackedPairs?.let { pairs ->
                 itemsIndexed(
                     items = pairs,
@@ -371,7 +410,12 @@ fun CategoryRow(
                         val cardColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         pair.forEachIndexed { pairIndex, item ->
                             // The card shape matches the ripple shape of RowItem.
-                            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(cardColor)) {
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardColor)
+                                    .downTo(bottomFocusRequester.takeIf { pairIndex == pair.lastIndex }),
+                            ) {
                                 tile(
                                     item,
                                     ViewMode.LIST,
@@ -404,6 +448,16 @@ fun CategoryRow(
     }
 }
 
+/**
+ * Android TV: sends D-pad DOWN to [requester]. The preview phase catches the key for every focused
+ * descendant, where a FocusProperties.down on a container covers the container itself only.
+ */
+private fun Modifier.downTo(requester: FocusRequester?): Modifier = requester?.let {
+    onPreviewKeyEvent { event ->
+        event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && it.requestFocus()
+    }
+} ?: this
+
 @Composable
 private fun RowWithTitle(
     modifier: Modifier = Modifier,
@@ -415,16 +469,20 @@ private fun RowWithTitle(
     Column(modifier) {
         Row(
             modifier = Modifier
-                .height(56.dp)
+                // The header grows past 56 dp for a subtitle at a large font scale, instead of a clip.
+                .heightIn(min = 56.dp)
                 .fillMaxWidth()
-                .padding(start = 16.dp),
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProvideTextStyle(
-                value = MaterialTheme.typography.titleMedium,
-            ) {
-                title()
+            // The title yields to the actions, so a long title or subtitle ends in an ellipsis.
+            Box(Modifier.weight(1f, fill = false)) {
+                ProvideTextStyle(
+                    value = MaterialTheme.typography.titleMedium,
+                ) {
+                    title()
+                }
             }
 
             Row {
@@ -434,22 +492,7 @@ private fun RowWithTitle(
 
         val rowListState = rememberLazyListState()
         LazyRow(
-            modifier = if (bottomFocusRequester != null) {
-                // Android TV: this is a single horizontal row, so DOWN never has an in-row
-                // meaning — safe to unconditionally redirect it. onPreviewKeyEvent intercepts
-                // the key regardless of which card inside currently holds focus; a plain
-                // FocusProperties.down on this container would only apply if the container
-                // itself were focused, not a focused descendant card.
-                Modifier.onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
-                        bottomFocusRequester.requestFocus()
-                    } else {
-                        false
-                    }
-                }
-            } else {
-                Modifier
-            },
+            modifier = Modifier.downTo(bottomFocusRequester),
             state = rowListState,
             contentPadding = PaddingValues(horizontal = ROW_PADDING),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -463,8 +506,12 @@ data class ItemCategory<T>(
     val id: String,
     val title: DisplayString,
     val items: List<AppMediaItem>,
+    // An optional line under the title, from the server (recommendation rows).
+    val subtitle: DisplayString? = null,
     val list: ItemList? = null,
     val filter: Filter<T>? = null,
+    // Keeps the row on screen without items, with this text in place of them.
+    val emptyText: DisplayString? = null,
     val lazyListKey: String = id,
     val tag: String? = null,
 ) {
@@ -541,6 +588,7 @@ private fun <T> FilterSelector(
         )
 
         DropdownMenu(
+            modifier = Modifier.menuHeightBound(),
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -579,7 +627,9 @@ fun PreviewCategoryRowEmpty() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },
@@ -619,7 +669,9 @@ fun PreviewCategoryLoading() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },
@@ -659,7 +711,9 @@ fun PreviewCategoryNoData() {
                 TODO("Not yet implemented")
             }
 
-            override suspend fun createPlaylist(name: String): Playlist? {
+            override fun getPlaylistTargets(): List<PlaylistTarget> = emptyList()
+
+            override suspend fun createPlaylist(playlist: NewPlaylist): Playlist? {
                 TODO("Not yet implemented")
             }
         },

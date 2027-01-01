@@ -22,38 +22,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.music_assistant.client.data.model.client.items.Album
 import io.music_assistant.client.data.model.client.items.AppMediaItem
-import io.music_assistant.client.data.model.client.items.Artist
-import io.music_assistant.client.data.model.client.items.AudioSource
-import io.music_assistant.client.data.model.client.items.Audiobook
-import io.music_assistant.client.data.model.client.items.Genre
-import io.music_assistant.client.data.model.client.items.MediaCollection
-import io.music_assistant.client.data.model.client.items.Playlist
-import io.music_assistant.client.data.model.client.items.Podcast
-import io.music_assistant.client.data.model.client.items.PodcastEpisode
-import io.music_assistant.client.data.model.client.items.RadioStation
-import io.music_assistant.client.data.model.client.items.RecommendationFolder
-import io.music_assistant.client.data.model.client.items.SoundEffect
-import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.items.AlbumSubtitle
-import io.music_assistant.client.ui.compose.common.items.AlbumWithMenu
-import io.music_assistant.client.ui.compose.common.items.ArtistWithMenu
-import io.music_assistant.client.ui.compose.common.items.AudiobookWithMenu
-import io.music_assistant.client.ui.compose.common.items.FolderWithMenu
-import io.music_assistant.client.ui.compose.common.items.GenreWithMenu
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
-import io.music_assistant.client.ui.compose.common.items.LiveStreamWithMenu
-import io.music_assistant.client.ui.compose.common.items.MediaCollectionWithMenu
+import io.music_assistant.client.ui.compose.common.items.MediaItemWithMenu
 import io.music_assistant.client.ui.compose.common.items.PlayHandler
 import io.music_assistant.client.ui.compose.common.items.PlaylistActions
-import io.music_assistant.client.ui.compose.common.items.PlaylistWithMenu
-import io.music_assistant.client.ui.compose.common.items.PodcastEpisodeWithMenu
-import io.music_assistant.client.ui.compose.common.items.PodcastWithMenu
 import io.music_assistant.client.ui.compose.common.items.ProgressActions
-import io.music_assistant.client.ui.compose.common.items.RadioWithMenu
-import io.music_assistant.client.ui.compose.common.items.TrackWithMenu
 import io.music_assistant.client.ui.compose.common.items.lazyListOccurrenceKeys
 import io.music_assistant.client.ui.compose.grid.gridItemMinSize
 
@@ -116,128 +92,16 @@ fun AdaptiveMediaGrid(
                 null
             },
         ) { _, item ->
-            when (item) {
-                is Artist -> ArtistWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is Album -> AlbumWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    navigateToItem = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    playlistActions = playlistActions,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                    subtitle = albumSubtitle,
-                )
-
-                is Playlist -> PlaylistWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is Podcast -> PodcastWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is Track -> TrackWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    navigateToItem = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    playlistActions = playlistActions,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is PodcastEpisode -> PodcastEpisodeWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    navigateToItem = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    playlistActions = playlistActions,
-                    libraryActions = libraryActions,
-                    progressActions = progressActions,
-                    providerIconFetcher = null,
-                )
-
-                is Audiobook -> AudiobookWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    playlistActions = playlistActions,
-                    libraryActions = libraryActions,
-                    progressActions = progressActions,
-                    providerIconFetcher = null,
-                )
-
-                is Genre -> GenreWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is RadioStation -> RadioWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onPlayOption = onPlayClick,
-                    playlistActions = playlistActions,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is MediaCollection -> MediaCollectionWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                )
-
-                is RecommendationFolder -> FolderWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onNavigateClick = onNavigateClick,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                )
-
-                is AudioSource -> LiveStreamWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-
-                is SoundEffect -> LiveStreamWithMenu(
-                    item = item,
-                    viewMode = viewMode,
-                    onPlayOption = onPlayClick,
-                    libraryActions = libraryActions,
-                    providerIconFetcher = null,
-                )
-            }
+            MediaItemWithMenu(
+                item = item,
+                viewMode = viewMode,
+                onNavigateClick = onNavigateClick,
+                onPlayClick = onPlayClick,
+                playlistActions = playlistActions,
+                libraryActions = libraryActions,
+                progressActions = progressActions,
+                albumSubtitle = albumSubtitle,
+            )
         }
 
         // Loading indicator at the bottom

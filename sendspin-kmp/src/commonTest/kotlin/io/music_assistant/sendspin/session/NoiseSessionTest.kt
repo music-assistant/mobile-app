@@ -220,6 +220,11 @@ internal abstract class NoiseSessionScenarios(wire: WireVersion) : NoiseSessionT
         server.activate(activities = """["pairing"]""", activeRoles = "[]", pairing = """{"method":"static_pin"}""")
         val abort = SendspinJson.parseToJsonElement(server.receiveJson()).jsonObject
         assertEquals("pair/abort", abort.getValue("type").jsonPrimitive.content)
+        // The rejected activation counts too.
+        assertEquals(
+            "2".takeIf { wire.isSpec },
+            abort.getValue("payload").jsonObject["pairing_index"]?.jsonPrimitive?.content,
+        )
         assertFalse(f.transport.closed)
 
         server.sendJson("""{"type":"server/pair-finalize","payload":{}}""")
@@ -250,7 +255,7 @@ internal abstract class NoiseSessionScenarios(wire: WireVersion) : NoiseSessionT
                 assertEquals(TrustLevel.USER, assertIs<Event.Ready>(f.nextEvent()).info.trustLevel)
             }
 
-            WireVersion.SPEC_1_0 -> {
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> {
                 server.activate()
                 assertIs<Event.Activated>(f.nextEvent())
             }
@@ -472,11 +477,32 @@ internal class SpecNoiseSessionTest : NoiseSessionScenarios(WireVersion.SPEC_1_0
     }
 
     @Test
+    fun aGroupIdInAnotherFormatIsNotAProtocolErrorOnRc1() = sessionTest { f ->
+        val server = activated(f)
+        server.sendJson(groupUpdate(UUID_GROUP_ID))
+        assertIs<ServerMessage.GroupUpdate>(f.nextMessage())
+    }
+
+    @Test
     fun aPayloadThatDoesNotFitTheModelIsNotAProtocolError() = sessionTest { f ->
         val server = activated(f)
         server.sendJson("""{"type":"server/time","payload":{}}""")
         server.sendJson("""{"type":"stream/end","payload":{}}""")
         assertIs<ServerMessage.StreamEnd>(f.nextMessage())
+    }
+
+    @Test
+    fun aTimeReplyCarriesTheReceiveTimeOfTheTransport() = sessionTest { f ->
+        val server = activated(f)
+        server.sendJson(TIME_REPLY, receivedAtMicros = 1_234L)
+        assertEquals(1_234L, assertIs<ServerMessage.Time>(f.nextMessage()).receivedAtMicros)
+    }
+
+    @Test
+    fun aTimeReplyWithoutATransportStampGetsTheSessionClock() = sessionTest { f ->
+        val server = activated(f)
+        server.sendJson(TIME_REPLY)
+        assertEquals(SESSION_CLOCK_MICROS, assertIs<ServerMessage.Time>(f.nextMessage()).receivedAtMicros)
     }
 
     @Test
@@ -583,3 +609,47 @@ internal class SpecNoiseSessionTest : NoiseSessionScenarios(WireVersion.SPEC_1_0
         assertIsNot<UnsupportedCoreVersionException>(failure)
     }
 }
+
+private const val TIME_REPLY =
+    """{"type":"server/time","payload":{"client_transmitted":1,"server_received":2,"server_transmitted":3}}"""
+
+/** Spec 1.0.0-rc2: a value outside a fixed range of the spec closes the connection. */
+internal class Rc2NoiseSessionTest : NoiseSessionScenarios(WireVersion.SPEC_1_0_RC2) {
+    @Test
+    fun aGroupIdThatIsNot43Base64urlCharactersClosesTheConnection() = sessionTest { f ->
+        val server = activated(f)
+        server.sendJson(groupUpdate("a".repeat(43)))
+        assertIs<ServerMessage.GroupUpdate>(f.nextMessage())
+
+        server.sendJson(groupUpdate(UUID_GROUP_ID))
+        assertIs<NoiseFraming.ProtocolException>(f.awaitFailure())
+        assertTrue(f.transport.closed)
+    }
+
+    @Test
+    fun aServerHelloWithMoreThanEightLanguagesClosesTheConnection() = sessionTest { f ->
+        val server = FakeServer(f, SendspinPsk.SENTINEL_PSK)
+        server.establish()
+        val languages = ('a'..'i').joinToString(",") { "\"$it\"" }
+        server.sendJson("""{"type":"server/hello","payload":{"name":"Enc Server","languages":[$languages]}}""")
+        assertIs<NoiseFraming.ProtocolException>(f.awaitFailure())
+    }
+
+    @Test
+    fun anActiveRoleThatTheClientDidNotListClosesWithUnauthorized() = sessionTest { f ->
+        val server = FakeServer(f, SendspinPsk.SENTINEL_PSK)
+        server.establish()
+        server.completeHelloExchange()
+        assertIs<Event.Ready>(f.nextEvent())
+
+        server.activate(activities = """["playback"]""", activeRoles = """["player@v1","metadata@v1"]""")
+        assertEquals("unauthorized", goodbyeReason(server.receiveJson()))
+        assertEquals("unauthorized", assertIs<SessionRejected>(f.awaitFailure()).reason)
+    }
+}
+
+/** The group id format of aiosendspin 10.x, which spec 1.0.0-rc2 forbids. */
+private const val UUID_GROUP_ID = "4f2c1b8e-0a8e-4c1e-9d2a-3b5c6d7e8f90"
+
+private fun groupUpdate(groupId: String) =
+    """{"type":"group/update","payload":{"playback_state":"stopped","group_id":"$groupId","group_name":"Kitchen"}}"""

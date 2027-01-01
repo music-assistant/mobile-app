@@ -2,6 +2,7 @@ package io.music_assistant.sendspin.session
 
 import co.touchlab.kermit.Logger
 import io.music_assistant.sendspin.api.Frame
+import io.music_assistant.sendspin.api.MonotonicClock
 import io.music_assistant.sendspin.api.SendspinTransport
 import io.music_assistant.sendspin.api.WireVersion
 import io.music_assistant.sendspin.identity.SendspinTrustStore
@@ -34,8 +35,8 @@ import io.music_assistant.sendspin.wire.PairAbortPayload
 import io.music_assistant.sendspin.wire.ServerActivatePayload
 import io.music_assistant.sendspin.wire.ServerMessage
 import io.music_assistant.sendspin.wire.UnpairedAccess
-import io.music_assistant.sendspin.wire.VersionedRole
 import io.music_assistant.sendspin.wire.WireCodec
+import io.music_assistant.sendspin.wire.outOfRange
 import io.music_assistant.sendspin.wire.pairMethods
 import io.music_assistant.sendspin.wire.truncateUtf8
 import kotlinx.coroutines.CancellationException
@@ -64,6 +65,8 @@ internal class NoiseSession(
     private val config: SessionConfig,
     private val crypto: NoiseCrypto,
     private val trustStore: SendspinTrustStore,
+    /** Stamps a binary frame that the transport delivers without a receive time. */
+    private val clock: MonotonicClock,
 ) {
     private val logger = Logger.withTag("Sendspin.NoiseSession")
 
@@ -86,7 +89,7 @@ internal class NoiseSession(
      * `management/set-pairing-config` stored applies to the 9.x wire only.
      */
     private val pairingPskOffered: Boolean
-        get() = config.wire == WireVersion.SPEC_1_0 || trustStore.pairingPskEnabled
+        get() = config.wire.isSpec || trustStore.pairingPskEnabled
 
     private val gate = MutableStateFlow(Gate.CLOSED)
 
@@ -101,22 +104,26 @@ internal class NoiseSession(
     private var activities: Set<String> = emptySet()
     private var persistedRoles: List<String> = emptyList()
 
-    /** Pairing activations since the last Noise handshake; `client/pair-init` reports it. */
+    /** Pairing activations since the last Noise handshake; `client/pair-init` and `pair/abort` report it. */
     private var pairingActivations = 0
 
     /**
      * Application send. Suspends until the session is activated; quiesces
      * through pairing and re-handshakes. Throws once the session is over.
      */
-    suspend fun send(json: String) {
-        val payload = json.encodeToByteArray()
+    suspend fun send(json: String) = sendGated(NoiseFraming.TYPE_JSON, json.encodeToByteArray())
+
+    /** Application send of a binary message of [type], gated like [send]. */
+    suspend fun sendBinary(type: Int, payload: ByteArray) = sendGated(type, payload)
+
+    private suspend fun sendGated(type: Int, payload: ByteArray) {
         while (true) {
             gate.first { it != Gate.CLOSED }
             // Re-check under the mutex: the reader closes the gate and swaps keys
             // while holding it, so a woken sender cannot encrypt under stale keys.
             sendMutex.withLock {
                 when (gate.value) {
-                    Gate.OPEN -> return sendFrameLocked(NoiseFraming.TYPE_JSON, payload)
+                    Gate.OPEN -> return sendFrameLocked(type, payload)
                     Gate.FAILED -> error("session closed")
                     Gate.CLOSED -> Unit // Raced a gate transition; wait again.
                 }
@@ -152,7 +159,8 @@ internal class NoiseSession(
             for (frame in transport.inbound) {
                 when (frame) {
                     is Frame.Text -> throw HandshakeFailedException("text frame in transport mode")
-                    is Frame.Binary -> handleCiphertext(frame.bytes, this, handler)
+                    is Frame.Binary ->
+                        handleCiphertext(frame.bytes, frame.receivedAtMicros ?: clock.nowMicros(), this, handler)
                 }
             }
         } catch (e: CancellationException) {
@@ -190,11 +198,24 @@ internal class NoiseSession(
 
     // --- Inbound ---
 
-    private suspend fun handleCiphertext(bytes: ByteArray, scope: CoroutineScope, handler: SessionHandler) {
+    /**
+     * [receivedAtMicros] belongs to this frame. A fragmented message completes on its final
+     * fragment, so its receive time is the time of that fragment, as the spec defines it.
+     */
+    private suspend fun handleCiphertext(
+        bytes: ByteArray,
+        receivedAtMicros: Long,
+        scope: CoroutineScope,
+        handler: SessionHandler,
+    ) {
         val secure = channel ?: throw NoiseException("ciphertext before secure channel")
         val message = secure.decoder.decode(secure.noise.decrypt(bytes)) ?: return
         when {
-            message.type == NoiseFraming.TYPE_JSON -> route(parseJson(message.payload), scope, handler)
+            message.type == NoiseFraming.TYPE_JSON -> {
+                val parsed = parseJson(message.payload)
+                val stamped = (parsed as? ServerMessage.Time)?.copy(receivedAtMicros = receivedAtMicros) ?: parsed
+                route(stamped, scope, handler)
+            }
 
             NoiseFraming.isPlayerAudioType(message.type) ->
                 when (val parsed = BinaryFrames.parse(config.wire, message.type, message.payload)) {
@@ -224,6 +245,11 @@ internal class NoiseSession(
                 handler.onMessage(message)
             }
 
+            is ServerMessage.GroupUpdate -> {
+                checkRange { message.payload.outOfRange() }
+                handler.onMessage(message)
+            }
+
             else -> handler.onMessage(message)
         }
     }
@@ -232,7 +258,7 @@ internal class NoiseSession(
 
     /** Spec 1.0.0-rc1: an ID 0 body must be a UTF-8 JSON object with a `type` string and a `payload` object. */
     private fun parseJson(payload: ByteArray): ServerMessage {
-        val strict = config.wire == WireVersion.SPEC_1_0
+        val strict = config.wire.isSpec
         val text = try {
             payload.decodeToString(throwOnInvalidSequence = strict)
         } catch (e: CharacterCodingException) {
@@ -244,9 +270,17 @@ internal class NoiseSession(
     /** Spec 1.0.0-rc1 closes the connection on a protocol error; the 9.x wire stays lenient. */
     private fun protocolError(reason: String) {
         when (config.wire) {
-            WireVersion.SPEC_1_0 -> throw NoiseFraming.ProtocolException(reason)
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> throw NoiseFraming.ProtocolException(reason)
             WireVersion.LEGACY_9 -> logger.w { "Ignoring protocol error: $reason" }
         }
+    }
+
+    /**
+     * Spec 1.0.0-rc2: a value outside a fixed range or length limit is a protocol error. An rc1
+     * server (aiosendspin 10.x) sends group ids in another format, so only the rc2 wire checks.
+     */
+    private fun checkRange(reason: () -> String?) {
+        if (config.wire == WireVersion.SPEC_1_0_RC2) reason()?.let(::protocolError)
     }
 
     private fun endPairingAttempt(action: () -> Unit) {
@@ -277,7 +311,7 @@ internal class NoiseSession(
         activities = emptySet()
         when (config.wire) {
             WireVersion.LEGACY_9 -> persistedRoles = emptyList()
-            WireVersion.SPEC_1_0 -> Unit
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> Unit
         }
         pairingActivations = 0
         pairingTimeout?.cancel()
@@ -306,6 +340,7 @@ internal class NoiseSession(
         val secure = requireChannel()
         val hello = awaitEstablishmentJson("server/hello") as? ServerMessage.Hello
             ?: throw HandshakeFailedException("expected server/hello")
+        checkRange(hello::outOfRange)
         val trustLevel = TrustLevel.of(secure.matched.category)
         sendJsonUngated(WireCodec.encode(EncryptedClientHelloMessage(payload = clientHello(trustLevel))))
         handler.onReady(
@@ -321,13 +356,14 @@ internal class NoiseSession(
         name = config.deviceName.truncateUtf8(MAX_HELLO_TEXT_BYTES),
         deviceInfo = config.deviceInfo?.capped(),
         trustLevel = trustLevel.wire.takeIf { config.wire == WireVersion.LEGACY_9 },
-        supportedRoles = listOf(VersionedRole.PLAYER_V1),
+        supportedRoles = config.roles,
         playerV1Support = config.playerSupport?.let { support ->
             when (config.wire) {
                 WireVersion.LEGACY_9 -> support
-                WireVersion.SPEC_1_0 -> support.copy(supportedCommands = null)
+                WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> support.copy(supportedCommands = null)
             }
         },
+        sourceV1Support = config.sourceSupport,
         supportedPairMethods = pairMethods(
             config.wire,
             listOfNotNull(ActivationPolicy.PAIR_METHOD_PSK.takeIf { pairingPskOffered }),
@@ -364,7 +400,7 @@ internal class NoiseSession(
         // Spec 1.0.0-rc1 re-sends neither hello; the server's next message is server/activate.
         when (config.wire) {
             WireVersion.LEGACY_9 -> helloExchange(handler)
-            WireVersion.SPEC_1_0 -> Unit
+            WireVersion.SPEC_1_0, WireVersion.SPEC_1_0_RC2 -> Unit
         }
     }
 
@@ -385,6 +421,7 @@ internal class NoiseSession(
                 category = secure.matched.category,
                 activities = payload.activities.toSet(),
                 explicitRoles = payload.activeRoles,
+                listedRoles = config.roles.map { it.identifier },
                 persistedRoles = persistedRoles,
                 pairingMethod = payload.pairing?.method,
                 unpairedAccessEnabled = trustStore.unpairedAccessEnabled,
@@ -395,7 +432,8 @@ internal class NoiseSession(
             is ActivationPolicy.Decision.Reject -> reject(decision.goodbyeReason)
             ActivationPolicy.Decision.AbortPairing -> {
                 logger.w { "Rejecting pairing activation: unsupported method" }
-                sendJsonUngated(WireCodec.encode(PairAbortMessage(payload = PairAbortPayload("method_not_supported"))))
+                val abort = PairAbortPayload("method_not_supported", pairingActivations.takeIf { config.wire.isSpec })
+                sendJsonUngated(WireCodec.encode(PairAbortMessage(payload = abort)))
             }
 
             is ActivationPolicy.Decision.Admit -> {

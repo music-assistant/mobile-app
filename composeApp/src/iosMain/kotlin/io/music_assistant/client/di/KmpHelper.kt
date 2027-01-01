@@ -55,7 +55,7 @@ import io.music_assistant.client.settings.carBulkActions
 import io.music_assistant.client.settings.carTapAction
 import io.music_assistant.client.settings.planCarItemDispatch
 import io.music_assistant.client.settings.toCarDispatch
-import io.music_assistant.client.ui.compose.home.buildDisplayRows
+import io.music_assistant.client.ui.compose.home.systemQueueRows
 import io.music_assistant.client.ui.compose.home.upNext
 import io.music_assistant.client.ui.compose.home.visibleHomeFolders
 import io.music_assistant.client.ui.compose.library.reconcileCarTabs
@@ -327,8 +327,8 @@ object KmpHelper : KoinComponent {
             mainDataSource.localPlayer
                 .map { data ->
                     val currentId = data?.queueInfo?.currentItem?.id
-                    data?.queueItems.orEmpty()
-                        .buildDisplayRows(currentId)
+                    // Only the window around the current item is loaded (`QueueWindow.system`).
+                    data?.systemQueueRows().orEmpty()
                         .upNext(currentId, limit)
                         .mapNotNull { it.toCarPlayQueueRow(currentId) }
                 }
@@ -345,10 +345,7 @@ object KmpHelper : KoinComponent {
      */
     fun playCarPlayQueueRow(key: String): Boolean {
         val data = mainDataSource.localPlayer.value ?: return false
-        val row = data.queueItems.orEmpty()
-            .buildDisplayRows(data.queueInfo?.currentItem?.id)
-            .find { it.key == key }
-            ?: return false
+        val row = data.systemQueueRows().find { it.key == key } ?: return false
         mainDataSource.selectQueueRow(data, row)
         return true
     }
@@ -415,7 +412,7 @@ object KmpHelper : KoinComponent {
     ) {
         launchFetch("recommendationFolders", completion) {
             mediaItemRepository.fetchRecommendationFolders().getOrNull()
-                ?.let { visibleHomeFolders(it, settingsRepository.homeRowsConfig.value) }
+                ?.let { visibleHomeFolders(it, mainDataSource.userPreferences.discoverRows.value) }
                 ?: emptyList()
         }
     }
@@ -704,8 +701,8 @@ object KmpHelper : KoinComponent {
      * From server 2.11 ([MainDataSource.dislikeSupported]) a dislike is recorded as one;
      * an older server has no dislike, so there it removes an existing favorite. Writes
      * go through [MainDataSource.setFavorite], so the now-playing heart follows at once.
-     * A like and a dislike need a URI ([AppMediaItem.mediaUri]); removal works by
-     * id+mediaType.
+     * A like and a dislike need a URI ([AppMediaItem.mediaUri]); removing a favorite
+     * on an older server does not.
      *
      * Returns `true` synchronously when the request was dispatched, `false` when
      * the user's role lacks `library.write` or we couldn't form a valid request

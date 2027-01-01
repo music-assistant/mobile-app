@@ -4,13 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.APICommands
+import io.music_assistant.client.api.DeepLinkDestination
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.AwayPlayers
+import io.music_assistant.client.data.AwayPlayersMode
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.model.client.Bookmark
+import io.music_assistant.client.data.model.client.BookmarkTarget
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
+import io.music_assistant.client.data.model.client.PlayerListOptions
+import io.music_assistant.client.data.model.client.QueueWindow
+import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.WaveformKey
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -18,29 +26,39 @@ import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.client.listable
+import io.music_assistant.client.data.model.client.pageable
+import io.music_assistant.client.data.model.client.withRowsEdit
 import io.music_assistant.client.data.model.server.ServerUser
 import io.music_assistant.client.data.model.server.SleepTimerMode
 import io.music_assistant.client.data.model.server.events.PlaylogUpdatedEvent
 import io.music_assistant.client.data.model.server.supportsAutoplayRepeatLock
 import io.music_assistant.client.data.model.server.supportsLeaderLeave
+import io.music_assistant.client.data.model.server.supportsRoomCorrection
 import io.music_assistant.client.data.model.server.supportsSleepTimer
 import io.music_assistant.client.data.model.server.supportsSleepTimerModes
 import io.music_assistant.client.data.model.server.supportsWaveform
 import io.music_assistant.client.data.play.PlayDispatcher
+import io.music_assistant.client.data.play.PlayLinkRunner
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
+import io.music_assistant.client.data.repository.BookmarkRepository
+import io.music_assistant.client.data.repository.LyricsRepository
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.data.repository.SendspinDelayRepository
-import io.music_assistant.client.data.repository.TranscriptRepository
 import io.music_assistant.client.data.repository.WaveformRepository
 import io.music_assistant.client.data.repository.favoriteAfter
 import io.music_assistant.client.data.repository.fetchRecommendationRowItems
 import io.music_assistant.client.data.repository.fetchRecommendationRows
+import io.music_assistant.client.input.PendingVolume
+import io.music_assistant.client.input.VolumeButtonService
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
+import io.music_assistant.client.ui.compose.home.players.PlayerDialogRequest
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.HasConnectionData
@@ -53,7 +71,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,17 +82,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
 
 val HomeScreenViewModel.PlayersState.Data.selectedPlayer: PlayerData?
@@ -84,14 +104,6 @@ val HomeScreenViewModel.PlayersState.Data.selectedPlayer: PlayerData?
 internal fun List<PlayerData>.indexOfPlayer(id: String?): Int? =
     id?.let { indexOfFirst { it.playerId == id }.takeIf { it >= 0 } }
 
-// Deep-link player lookup, as the web frontend does it: selectable players only, case-insensitive.
-// An id match wins over a name match because names are not unique.
-internal fun List<Player>.findByIdOrName(query: String): Player? =
-    filter { it.isSelectable }.let { candidates ->
-        candidates.find { it.id.equals(query, ignoreCase = true) }
-            ?: candidates.find { it.name.equals(query, ignoreCase = true) }
-    }
-
 @OptIn(FlowPreview::class)
 class HomeScreenViewModel(
     private val apiClient: ServiceClient,
@@ -99,13 +111,22 @@ class HomeScreenViewModel(
     private val settings: SettingsRepository,
     private val mediaItemRepository: MediaItemRepository,
     private val playDispatcher: PlayDispatcher,
-    private val transcriptRepository: TranscriptRepository,
+    private val lyricsRepository: LyricsRepository,
     private val sendspinDelays: SendspinDelayRepository,
     private val waveformRepository: WaveformRepository,
+    private val volumeButtonService: VolumeButtonService,
+    private val bookmarkRepository: BookmarkRepository,
+    private val playLinkRunner: PlayLinkRunner,
+    private val awayPlayers: AwayPlayers,
 ) : ViewModel() {
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
+    private var localHomeRowsMigration: Job? = null
     private var deepLinkPlayerJob: Job? = null
+    private val _deepLinkPlayerFailures = Channel<DeepLinkDestination>(Channel.BUFFERED)
+
+    /** A deep link whose player did not show up in time; nothing was selected or played. */
+    val deepLinkPlayerFailures: Flow<DeepLinkDestination> = _deepLinkPlayerFailures.receiveAsFlow()
 
     // Local (Sendspin) player identity — the group sheet shows it with the phone icon.
     val localPlayerId: String
@@ -121,19 +142,84 @@ class HomeScreenViewModel(
     /** Live elapsed-time flow for the slider. Ticks at 500 ms only while playing + subscribed. */
     fun observePosition(queueId: String) = dataSource.positionTracker.observe(queueId)
 
-    /** Loads the transcript of [episode] once, for the lyrics sheet. See [TranscriptRepository]. */
-    fun loadTranscript(episode: PodcastEpisode) = transcriptRepository.load(episode)
+    /** The user can add a bookmark to the item that plays. See [BookmarkRepository]. */
+    val canAddBookmark: StateFlow<Boolean> =
+        bookmarkRepository.canAdd.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun bookmarks(target: BookmarkTarget): Flow<List<Bookmark>> = bookmarkRepository.observe(target)
+
+    /** The position under [positionKey] in whole seconds, like the web; null while unknown. */
+    fun bookmarkStart(positionKey: String): Double? =
+        dataSource.positionTracker.effectiveSec(positionKey)?.let(::floor)
+
+    fun addBookmark(request: PlayerDialogRequest.AddBookmark, name: String) {
+        viewModelScope.launch {
+            bookmarkRepository.set(request.mediaType, request.providerInstance, request.itemId, request.start, name)
+        }
+    }
+
+    fun renameBookmark(bookmark: Bookmark, name: String) {
+        viewModelScope.launch {
+            bookmarkRepository.set(bookmark.mediaType, bookmark.providerInstance, bookmark.itemId, bookmark.start, name)
+        }
+    }
+
+    fun deleteBookmark(bookmark: Bookmark) {
+        viewModelScope.launch { bookmarkRepository.remove(bookmark) }
+    }
+
+    /** Loads the transcript of [episode] once, for the lyrics sheet. See [LyricsRepository]. */
+    fun loadTranscript(episode: PodcastEpisode) = lyricsRepository.load(episode)
 
     /** The transcript of [episode], as [loadTranscript] loads it. */
-    fun transcript(episode: PodcastEpisode): StateFlow<DataState<Lyrics>> = transcriptRepository.transcript(episode)
+    fun transcript(episode: PodcastEpisode): StateFlow<DataState<Lyrics>> = lyricsRepository.transcript(episode)
+
+    /** Loads missing lyrics once per track, independently of player updates and recomposition. */
+    fun loadTrackLyrics(track: Track) = lyricsRepository.load(track)
+
+    /** Embedded lyrics, or the server result shared by the player button and lyrics panel. */
+    fun trackLyrics(track: Track): StateFlow<DataState<Lyrics>> = lyricsRepository.lyrics(track)
 
     /**
      * Server-synced `audiobook_chapter_progress` gate for the chapter-relative timeline.
-     * The web frontend owns the toggle; this client refreshes it on connect.
+     * The web frontend shares it; this client reads it on connect and on each foreground.
      */
     val chapterProgressEnabled: StateFlow<Boolean> =
         dataSource.userPreferences.chapterProgressEnabled
             .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setChapterProgress(enabled: Boolean) {
+        viewModelScope.launch { dataSource.userPreferences.setChapterProgress(enabled) }
+    }
+
+    /**
+     * Server-synced `playerSelect.showGroupedPlayers`: whether a player that is grouped with another
+     * player has a page and a row in the player list. The web frontend shares it.
+     */
+    val showGroupedPlayers: StateFlow<Boolean> get() = dataSource.userPreferences.showGroupedPlayers
+
+    fun setShowGroupedPlayers(show: Boolean) {
+        viewModelScope.launch { dataSource.userPreferences.setShowGroupedPlayers(show) }
+    }
+
+    /**
+     * The player list offers to show the players outside the `player_filter` of the user: the user
+     * has a filter and full access. The server leaves those players out for any other user.
+     */
+    val canShowFilteredPlayers: StateFlow<Boolean> =
+        combine(dataSource.userPreferences.playerFilter, dataSource.grantedScopes) { filter, scopes ->
+            filter.isNotEmpty() && scopes.hasFullAccess
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Local toggle: list the players outside the `player_filter` of the user. */
+    val showFilteredPlayers: StateFlow<Boolean> get() = settings.showFilteredPlayers
+
+    fun setShowFilteredPlayers(show: Boolean) = settings.setShowFilteredPlayers(show)
+
+    /** Away from home, the player list offers to show every player. See [AwayPlayers]. */
+    val awayPlayersMode: StateFlow<AwayPlayersMode> get() = awayPlayers.mode
+
+    fun setShowAllPlayersAway(show: Boolean) = awayPlayers.setShowAll(show)
 
     /**
      * Seconds of audio buffered ahead of the local playhead, sampled to ~2 Hz so the buffered
@@ -143,6 +229,11 @@ class HomeScreenViewModel(
 
     /** User toggle: whether the expanded player draws the track waveform on the seek bar. */
     val showWaveform = settings.showWaveform
+
+    /** User toggle: whether the timeline end label shows the duration or the time left. */
+    val timelineEndLabel = settings.timelineEndLabel
+
+    fun setTimelineEndLabel(label: TimelineEndLabel) = settings.setTimelineEndLabel(label)
 
     /** Whether the server has `audio_analysis/wave_form`; the toggle stays hidden without it. */
     val waveformSupported: StateFlow<Boolean> =
@@ -192,6 +283,11 @@ class HomeScreenViewModel(
             .map { supportsLeaderLeave((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
+    val roomCorrectionSupported: StateFlow<Boolean> =
+        apiClient.sessionState
+            .map { supportsRoomCorrection((it as? HasConnectionData)?.serverInfo?.schemaVersion) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
     private val dismissedUnsupportedInstall = MutableStateFlow<String?>(null)
 
     /**
@@ -216,7 +312,7 @@ class HomeScreenViewModel(
         State(
             shortcuts = DataState.Loading(),
             recommendations = DataState.Loading(),
-            homeRowsConfig = settings.homeRowsConfig.value,
+            discoverRows = dataSource.userPreferences.discoverRows.value,
         ),
     )
     val state = _state.asStateFlow()
@@ -313,8 +409,8 @@ class HomeScreenViewModel(
         }
 
         viewModelScope.launch {
-            settings.homeRowsConfig.collect { config ->
-                _state.update { it.copy(homeRowsConfig = config) }
+            dataSource.userPreferences.discoverRows.collect { layout ->
+                _state.update { it.copy(discoverRows = layout) }
             }
         }
 
@@ -363,6 +459,7 @@ class HomeScreenViewModel(
             return
         }
 
+        migrateLocalHomeRows(folders)
         // Show every row as a loading placeholder, then fetch each row's items
         // as its own job.
         setRecommendationRows(folders.map { RecommendationRowState(it, DataState.Loading()) })
@@ -500,9 +597,11 @@ class HomeScreenViewModel(
             dataSource.playersData,
             dataSource.selectedPlayerId,
             dataSource.sendspinState,
-        ) { playerData, selectedId, sendspinState ->
-            Triple(playerData, selectedId, sendspinState)
-        }.collect { (playerData, selectedId, sendspinState) ->
+            volumeButtonService.pendingVolumes,
+            dataSource.playerListOptions,
+        ) { playerData, selectedId, sendspinState, pendingVolumes, options ->
+            PlayersInputs(playerData.withPendingVolumes(pendingVolumes), selectedId, sendspinState, options)
+        }.collect { input ->
             // Update when in Loading or Data state
             // This allows transitioning from Loading to Data and updating existing Data
             // Don't update terminal states (Disconnected, NoAuth, NoServer)
@@ -510,17 +609,18 @@ class HomeScreenViewModel(
             if (currentState is PlayersState.Loading || currentState is PlayersState.Data) {
                 // The pager shows only players the app can act on; the player list shows all.
                 fun dataOf(all: List<PlayerData>): PlayersState.Data {
-                    val pageable = all.filter { it.player.isSelectable }
+                    val pageable = all.pageable(input.listOptions)
                     return PlayersState.Data(
                         playerData = pageable,
-                        selectedPlayerIndex = pageable.indexOfPlayer(selectedId),
+                        selectedPlayerIndex = pageable.indexOfPlayer(input.selectedId),
                         localPlayerId = dataSource.localPlayer.value?.playerId,
-                        sendspinState = sendspinState,
+                        sendspinState = input.sendspinState,
                         allPlayerData = all,
+                        playerListData = all.listable(input.listOptions),
                     )
                 }
                 _playersState.update {
-                    when (playerData) {
+                    when (val playerData = input.players) {
                         is DataState.Data -> dataOf(playerData.data)
                         // Show stale data as normal data
                         is DataState.Stale -> dataOf(playerData.data)
@@ -537,25 +637,41 @@ class HomeScreenViewModel(
     fun selectPlayer(player: Player) = dataSource.selectPlayer(player)
 
     /**
-     * Selects the player that a deep link names by id or name. Waits for the player list
-     * (cold launch) for a bounded time; no match in that time keeps the current selection.
+     * Selects the player that a page [link] names. Waits for the player list (cold launch) for a
+     * bounded time; no match in that time keeps the current selection. A link without a player
+     * still ends the lookup of an earlier link.
      */
-    fun selectPlayerByIdOrName(query: String) {
+    fun selectDeepLinkPlayer(link: DeepLinkDestination) {
         deepLinkPlayerJob?.cancel()
+        val query = link.playerIdOrName ?: return
         deepLinkPlayerJob = viewModelScope.launch {
-            withTimeoutOrNull(DEEP_LINK_PLAYER_TIMEOUT) {
-                dataSource.playersData
-                    .mapNotNull { state -> state.dataOrNull?.map { it.player }?.findByIdOrName(query) }
-                    .first()
-            }?.let(dataSource::selectPlayer)
-                ?: Logger.withTag("HomeScreenVM").w { "Deep link: no selectable player '$query'" }
+            playLinkRunner.awaitTarget(query)?.player?.let(dataSource::selectPlayer)
+                ?: run {
+                    Logger.withTag("HomeScreenVM").w { "Deep link: no selectable player '$query'" }
+                    _deepLinkPlayerFailures.trySend(link)
+                }
         }
     }
+
+    /**
+     * Plays a deep-linked media uri on the player it names, and selects that player. Waits for the
+     * player list (cold launch) like [selectDeepLinkPlayer]; no match in that time plays nothing.
+     */
+    fun playDeepLink(link: DeepLinkDestination.Play) {
+        deepLinkPlayerJob?.cancel()
+        deepLinkPlayerJob = viewModelScope.launch {
+            playLinkRunner.play(link) ?: _deepLinkPlayerFailures.trySend(link)
+        }
+    }
+
     fun playerAction(playerId: String, action: PlayerAction) =
         dataSource.playerAction(playerId, action)
 
     fun playerAction(data: PlayerData, action: PlayerAction) = dataSource.playerAction(data, action)
     fun queueAction(action: QueueAction) = dataSource.queueAction(action)
+
+    /** The queue list [owner] shows the rows of [window]; null when it shows nothing. */
+    fun onQueueViewport(owner: Any, window: QueueWindow?) = dataSource.setQueueWindow(owner, window)
     fun setSleepTimer(playerId: String, seconds: Int) =
         dataSource.setSleepTimer(playerId, seconds)
 
@@ -567,20 +683,41 @@ class HomeScreenViewModel(
     fun onPlayersSortChanged(newSort: List<String>) = dataSource.onPlayersSortChanged(newSort)
 
     /**
-     * Persists the edited working list. Prefs for folders not currently present
-     * on the server (e.g. temporarily item-less, so absent from the working list)
-     * are carried over so their visibility/order isn't lost.
+     * Saves the edit of the home page to `discover.rows`: [edited] holds the row ids in the
+     * edited order with their visibility. The page shows the result at once; a failed save puts
+     * the server layout back, because a failed read or write can leave the preferences as they
+     * were and then `UserPreferences.discoverRows` emits nothing. See [withRowsEdit].
      */
-    fun saveHomeRows(working: List<SettingsRepository.HomeRowPref>) {
-        val presentIds = working.mapTo(mutableSetOf()) { it.id }
-        val carriedOver = settings.homeRowsConfig.value.filterNot { it.id in presentIds }
-        settings.setHomeRowsConfig(working + carriedOver)
+    fun saveHomeRows(edited: List<Pair<String, Boolean>>) {
+        val rows = _state.value.let { homeRowCandidates(it.recommendations, it.shortcuts) }
+        _state.update { it.copy(discoverRows = it.discoverRows.withRowsEdit(rows, edited)) }
+        viewModelScope.launch {
+            val saved = dataSource.userPreferences.editRowsConfig(RowsConfig.DISCOVER_KEY) { current ->
+                (current ?: RowsConfig()).withRowsEdit(rows, edited)
+            }
+            if (!saved) _state.update { it.copy(discoverRows = dataSource.userPreferences.discoverRows.value) }
+        }
+    }
+
+    /**
+     * Moves the home layout of an older app version to `discover.rows`, once, if the server has
+     * none. A layout on the server wins. The local layout goes when the server holds one.
+     */
+    private fun migrateLocalHomeRows(folders: List<RecommendationFolder>) {
+        val local = settings.localHomeRows().takeIf { it.isNotEmpty() } ?: return
+        if (localHomeRowsMigration?.isActive == true) return
+        localHomeRowsMigration = viewModelScope.launch {
+            val settled = dataSource.userPreferences.editRowsConfig(RowsConfig.DISCOVER_KEY) { current ->
+                migratedDiscoverRows(local, folders).takeIf { current == null }
+            }
+            if (settled) settings.clearLocalHomeRows()
+        }
     }
 
     data class State(
         val shortcuts: DataState<List<Shortcut>>,
         val recommendations: DataState<List<RecommendationRowState>>,
-        val homeRowsConfig: List<SettingsRepository.HomeRowPref> = emptyList(),
+        val discoverRows: RowsConfig = RowsConfig(),
     )
 
     sealed class PlayersState {
@@ -596,12 +733,21 @@ class HomeScreenViewModel(
             val sendspinState: PlayerState? = null,
             /** Every listed player, including those left out of [playerData]. */
             val allPlayerData: List<PlayerData> = playerData,
+            /** The rows of the player list: [playerData] and the players that the app cannot act on. */
+            val playerListData: List<PlayerData> = playerData,
         ) : PlayersState()
     }
 
+    /** Combined inputs of a [PlayersState] rebuild. */
+    private data class PlayersInputs(
+        val players: DataState<List<PlayerData>>,
+        val selectedId: String?,
+        val sendspinState: PlayerState?,
+        val listOptions: PlayerListOptions,
+    )
+
     private companion object {
         private const val BUFFER_REAL_INTERVAL = 500L
-        private val DEEP_LINK_PLAYER_TIMEOUT = 10.seconds
         private val PLAYLOG_REFRESH_DELAY = 1.5.seconds
     }
 }
@@ -621,3 +767,25 @@ data class RecommendationRowState(
 
 private fun RecommendationFolder.isSameRow(other: RecommendationFolder): Boolean =
     itemId == other.itemId && provider == other.provider
+
+/** The players with the level that the volume keys are stepping each one to, while it shows. */
+internal fun DataState<List<PlayerData>>.withPendingVolumes(
+    pending: Map<String, PendingVolume>,
+): DataState<List<PlayerData>> {
+    if (pending.isEmpty()) return this
+    fun List<PlayerData>.applied() = map { data ->
+        val level = pending[data.playerId]?.level ?: return@map data
+        val player = data.player
+        val stepped = if (player.groupMembers?.isNotEmpty() == true) {
+            player.copy(groupVolume = level)
+        } else {
+            player.copy(volumeLevel = level)
+        }
+        data.copy(player = stepped)
+    }
+    return when (this) {
+        is DataState.Data -> DataState.Data(data.applied())
+        is DataState.Stale -> copy(data = data.applied())
+        else -> this
+    }
+}

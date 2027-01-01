@@ -66,4 +66,26 @@ class ArtistSectionOptionsTest {
             artist.topTracksOptions(listOf(provider("lastfm-1", "metadata"))),
         )
     }
+
+    @Test
+    fun `visible provider groups keep the instances the user sees that offer the feature`() {
+        val sameInstance = ProviderMapping("t2", "tidal", "tidal-1")
+        val artist = AppMediaItemFixtures.artist(providerMappings = listOf(tidal, sameInstance, filesystem))
+        val visible = listOf(provider("tidal-1", "music"), provider("spotify-1", "music"))
+
+        assertEquals(listOf(listOf(tidal, sameInstance)), artist.visibleProviderGroups(visible))
+        assertEquals(emptyList(), artist.visibleProviderGroups(visible, ARTIST_ALBUMS_FEATURE))
+        assertEquals(emptyList(), artist.visibleProviderGroups(emptyList()))
+    }
+
+    @Test
+    fun `the artist's own tracks are newest first by album year`() {
+        val old = AppMediaItemFixtures.track(name = "old", album = AppMediaItemFixtures.album(year = 2001))
+        val new = AppMediaItemFixtures.track(name = "new", album = AppMediaItemFixtures.album(year = 2024))
+        val unknown = AppMediaItemFixtures.track(name = "unknown")
+
+        val sorted = listOf(old, unknown, new).newestFirstByAlbumYear()
+
+        assertEquals(listOf("new", "old", "unknown"), sorted.map { it.name })
+    }
 }

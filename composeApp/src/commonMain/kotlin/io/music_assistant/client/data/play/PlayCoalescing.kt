@@ -16,14 +16,15 @@ internal fun coalesce(
     request: PlayRequest,
 ): List<PlayRequest> {
     val base = waiting.takeUnless {
-        request.option.startsPlayback && it.lastOrNull()?.option?.startsPlayback == true
+        request.startsPlayback && it.lastOrNull()?.startsPlayback == true
     } ?: waiting.dropLast(1)
     val predecessor = base.lastOrNull() ?: inProgress
     return if (request == predecessor) base else base + request
 }
 
-private val QueueOption.startsPlayback: Boolean
-    get() = when (this) {
-        QueueOption.PLAY, QueueOption.REPLACE -> true
+private val PlayRequest.startsPlayback: Boolean
+    get() = when (option) {
+        // The server's default queue option is play or replace, so it starts playback too.
+        null, QueueOption.PLAY, QueueOption.REPLACE -> true
         QueueOption.NEXT, QueueOption.ADD, QueueOption.REPLACE_NEXT -> false
     }

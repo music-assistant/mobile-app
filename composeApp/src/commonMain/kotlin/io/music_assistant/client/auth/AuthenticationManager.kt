@@ -7,33 +7,53 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.server.AuthProvider
 import io.music_assistant.client.data.model.server.LoginResponse
 import io.music_assistant.client.data.model.server.OauthUrl
+import io.music_assistant.client.data.model.server.SignInOptions
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.supportsAppSignIn
+import io.music_assistant.client.data.model.server.supportsDirectAppSignIn
+import io.music_assistant.client.data.model.server.supportsSignInPolicy
 import io.music_assistant.client.settings.ConnectionHistoryEntry
+import io.music_assistant.client.settings.KnownUser
+import io.music_assistant.client.settings.PendingSignIn
+import io.music_assistant.client.settings.SavedLogin
 import io.music_assistant.client.settings.SettingsRepository
+import io.music_assistant.client.ui.utils.DisplayString
+import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SavedToken
 import io.music_assistant.client.utils.SessionState
+import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.utils.mainDispatcher
 import io.music_assistant.client.utils.resultAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.auth_error_other_server
+import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_expired
+import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_failed
 
 sealed class AuthState {
     data object Idle : AuthState()
     data object Loading : AuthState()
     data class ProvidersLoaded(val providers: List<AuthProvider>) : AuthState()
     data class Authenticated(val user: User) : AuthState()
-    data class Error(val message: String) : AuthState()
+    data class Error(val message: DisplayString) : AuthState() {
+        constructor(message: String) : this(message.toDisplayString())
+    }
 }
+
+/** The username and password form, as `auth/providers` lists it. */
+internal val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
 
 private val log = Logger.withTag("Session.AuthMgr")
 
@@ -65,58 +85,70 @@ class AuthenticationManager(
      */
     private var pendingOAuthGrant: OAuthGrant? = null
 
+    /**
+     * True once [pendingOAuthGrant] went into an attempt. A grant that arrives while another
+     * attempt runs is not spent yet when that attempt ends, so the end spends it.
+     */
+    private var oauthGrantAttempted = false
+
     /** Guards against the two entry points spending [pendingOAuthGrant] twice. */
     private var spendingOAuthGrant = false
 
     /** Fails the flow if [pendingOAuthGrant] is never spent. */
     private var pendingOAuthWatchdog: Job? = null
 
-    /** The sign-in that returns to the app, waiting for its authorization code. */
-    private var pendingAppSignIn: AppSignIn? = null
-
-    // Flag to prevent auto-login during intentional logout - using StateFlow for proper synchronization
-    private val _isLoggingOut = MutableStateFlow(false)
-    private val isLoggingOut: Boolean
-        get() = _isLoggingOut.value
+    /**
+     * Why the last browser sign-in was refused, until the user signs in or leaves the server. A
+     * return to the app reconnects and loads the providers again, and that must not hide it.
+     */
+    private var signInRefusal: AuthState.Error? = null
 
     /**
      * Snapshot at construction: will the cold-launch auto-connect produce a silent auto-login?
-     * True iff the most-recent saved server has a saved token.
+     * True iff the most-recent saved server has a saved token and no logout blocks it.
      */
     val willAutoLoginOnLaunch: Boolean =
-        settings.connectionHistory.value.firstOrNull()
-            ?.serverId?.let { settings.getTokenForServer(it) } != null
+        !settings.autoLoginBlocked &&
+            settings.connectionHistory.value.firstOrNull()
+                ?.serverId?.let { settings.savedLogin(it) } != null
+
+    /**
+     * The saved sign-in of the automatic attempt in flight. A refusal clears this token only: a
+     * wrong password typed for another user must not cost this one its token. Every settled
+     * failure ends the attempt, and a sign-in that the user starts ends it too. The retry of an
+     * attempt that got no reply goes through `NotStarted` again, which names the attempt again.
+     */
+    private var attemptedLogin: SavedLogin? = null
 
     init {
         // Monitor session state to update auth UI state
         scope.launch {
             serviceClient.sessionState.collect { state ->
+                if (state is SessionState.Disconnected.ByUser) signInRefusal = null
                 if (state is SessionState.Connected) {
                     when (val dataConnectionState = state.dataConnectionState) {
                         is DataConnectionState.AwaitingAuth -> {
-                            when (dataConnectionState.authProcessState) {
+                            when (val authProcessState = dataConnectionState.authProcessState) {
                                 AuthProcessState.NotStarted -> {
                                     // A pending OAuth grant outranks the saved token: the user
-                                    // just completed an interactive login, so no server-id
-                                    // check applies — the fresh grant defines the server.
+                                    // just completed an interactive login. The grant is checked
+                                    // against the server of its sign-in when it is spent.
                                     val pending = pendingOAuthGrant
                                     if (pending != null) {
                                         log.i { "AwaitingAuth(NotStarted) — spending pending OAuth grant" }
                                         spendOAuthGrant(pending)
-                                    } else if (isLoggingOut) {
-                                        log.i { "AwaitingAuth(NotStarted) — skipping auto-login (logging out)" }
+                                    } else if (settings.autoLoginBlocked) {
+                                        log.i { "AwaitingAuth(NotStarted) — skipping auto-login (logged out)" }
                                     } else {
                                         // Keyed by server id, so a different server at the
                                         // same address simply has no token here: the login
                                         // fields unblock instead of the flow dying.
                                         val serverId = dataConnectionState.serverInfo.serverId
-                                        val token = settings.getTokenForServer(serverId)
-                                        if (token == null) {
-                                            log.i { "AwaitingAuth(NotStarted) — no saved token for server" }
-                                        } else {
+                                        settings.savedLogin(serverId)?.let { login ->
                                             log.i { "AwaitingAuth(NotStarted) — auto-login with saved token" }
-                                            authorizeWithSavedToken(token)
-                                        }
+                                            attemptedLogin = login
+                                            authorizeWithSavedToken(login.token)
+                                        } ?: log.i { "AwaitingAuth(NotStarted) — no saved token for server" }
                                     }
                                 }
 
@@ -126,29 +158,36 @@ class AuthenticationManager(
                                 }
 
                                 is AuthProcessState.Failed -> {
-                                    clearPendingOAuthGrant()
-                                    settings.setTokenForServer(
-                                        dataConnectionState.serverInfo.serverId,
-                                        null,
-                                    )
-                                    log.i { "Cleared token for server due to auth failure" }
+                                    when (authProcessState.savedToken) {
+                                        SavedToken.CLEAR -> {
+                                            attemptedLogin?.let { login ->
+                                                clearSavedLogin(dataConnectionState.serverInfo.serverId, login)
+                                                log.i { "Cleared the refused token of the saved sign-in" }
+                                            }
+                                        }
+
+                                        SavedToken.KEEP_AND_RETRY ->
+                                            log.i { "Kept token for server: the auth got no reply" }
+                                    }
+                                    attemptedLogin = null
 
                                     log.i {
                                         "AwaitingAuth(Failed): " +
-                                            dataConnectionState.authProcessState.reason
+                                            authProcessState.reason
                                     }
-                                    _authState.value =
-                                        AuthState.Error(dataConnectionState.authProcessState.reason)
+                                    unspentOAuthGrant()?.let {
+                                        log.i { "Spending the OAuth grant that arrived during the failed attempt" }
+                                        spendOAuthGrant(it)
+                                    } ?: run {
+                                        clearPendingOAuthGrant()
+                                        _authState.value =
+                                            AuthState.Error(authProcessState.reason)
+                                    }
                                 }
 
                                 AuthProcessState.LoggedOut -> {
+                                    // The token stays: the user is a known user of the server now.
                                     clearPendingOAuthGrant()
-                                    settings.setTokenForServer(
-                                        dataConnectionState.serverInfo.serverId,
-                                        null,
-                                    )
-                                    log.d { "Cleared token for server" }
-
                                     log.i { "AwaitingAuth(LoggedOut)" }
                                     _authState.value = AuthState.Idle
                                 }
@@ -156,20 +195,30 @@ class AuthenticationManager(
                         }
 
                         is DataConnectionState.Authenticated -> {
+                            unspentOAuthGrant()?.let {
+                                // The user signed in again while the saved token was in flight.
+                                log.i { "Spending the OAuth grant that arrived during the auto-login" }
+                                spendOAuthGrant(it)
+                                return@collect
+                            }
                             state.user?.let { user ->
                                 clearPendingOAuthGrant()
+                                settings.pendingSignIn = null
+                                // Only a completed sign-in lifts the logout block. After a refused
+                                // one, the next connection must not sign the logged-out user in.
+                                settings.autoLoginBlocked = false
+                                signInRefusal = null
+                                attemptedLogin = null
                                 log.i { "Authenticated" }
                                 _authState.value = AuthState.Authenticated(user)
 
-                                val serverInfo = dataConnectionState.serverInfo
-                                settings.setTokenForServer(
-                                    serverInfo.serverId,
-                                    dataConnectionState.token,
-                                )
                                 // The one point where the connection is proven to work and
                                 // the server has named itself, so the only place to save it.
+                                val serverInfo = dataConnectionState.serverInfo
+                                val now = currentTimeMillis()
+                                saveLogin(serverInfo.serverId, user, dataConnectionState.token, now)
                                 settings.addOrUpdateHistoryEntry(
-                                    ConnectionHistoryEntry.from(state, serverInfo),
+                                    ConnectionHistoryEntry.from(state, serverInfo, now),
                                 )
                             }
                         }
@@ -199,8 +248,12 @@ class AuthenticationManager(
 
     override suspend fun getProviders(): Result<List<AuthProvider>> {
         return try {
-            _authState.value = AuthState.Loading
-            val response = serviceClient.sendRequest(Request.Auth.providers())
+            _authState.value = signInRefusal ?: AuthState.Loading
+            val session = serviceClient.sessionState.value as? SessionState.Connected
+            val hasPolicy = supportsSignInPolicy(session?.serverInfo?.schemaVersion)
+            val response = serviceClient.sendRequest(
+                if (hasPolicy) Request.Auth.signInMethods() else Request.Auth.providers(),
+            )
 
             response.exceptionOrNull()?.let { cause ->
                 // The transport dropped the request, so a reconnect follows and the
@@ -212,8 +265,13 @@ class AuthenticationManager(
                 return Result.failure(Exception(error))
             }
 
-            response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)?.let { providers ->
-                _authState.value = AuthState.ProvidersLoaded(providers)
+            val loaded = if (hasPolicy) {
+                response.resultAs<SignInOptions>()?.let(::providersToShow)
+            } else {
+                response.resultAs<List<AuthProvider>>()?.filter(::canSignIn)
+            }
+            loaded?.let { providers ->
+                _authState.value = signInRefusal ?: AuthState.ProvidersLoaded(providers)
                 Result.success(providers)
             } ?: run {
                 val error = "Failed to parse providers"
@@ -247,12 +305,16 @@ class AuthenticationManager(
     override suspend fun loginWithToken(token: String): Result<Unit> =
         manualLogin { serviceClient.authorize(token.trim(), isAutoLogin = false) }
 
-    /** A sign-in that the user starts: it lifts the logout block and shows its failure. */
+    /**
+     * A sign-in that the user starts: it shows its failure. It runs in the manager scope, so a
+     * login screen that closes does not drop a login that the server took.
+     */
     private suspend fun manualLogin(send: suspend () -> Unit): Result<Unit> {
         return try {
-            _isLoggingOut.value = false
+            attemptedLogin = null
+            signInRefusal = null
             _authState.value = AuthState.Loading
-            send()
+            scope.async { send() }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -264,17 +326,26 @@ class AuthenticationManager(
     }
 
     /** A failure shows on the login screen, because the sign-in never reaches the browser. */
-    override suspend fun getOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> =
-        requestOAuthUrl(provider, returnUrl).onFailure {
+    override suspend fun getOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> {
+        signInRefusal = null
+        _authState.value = AuthState.Loading
+        return requestOAuthUrl(provider, returnUrl).onFailure {
             log.w(it) { "OAuth URL not received" }
-            _authState.value = AuthState.Error(it.message ?: "Failed to get OAuth URL")
+            _authState.value = AuthState.Error(
+                (it as? SignInRefusedException)?.text
+                    ?: Res.string.auth_error_sign_in_failed.toDisplayString(),
+            )
         }
+    }
 
     private suspend fun requestOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> {
         return try {
-            val pkce = if (returnsToApp(provider)) Pkce.create() else null
+            val redirectTarget = appRedirectTarget(provider)
+            val pkce = redirectTarget?.let { Pkce.create() }
+            val serverId = connectedServerId()
+            val startedAt = currentTimeMillis()
             val response = serviceClient.sendRequest(
-                Request.Auth.authorizationUrl(provider.id, returnUrl, pkce?.challenge),
+                Request.Auth.authorizationUrl(provider.id, returnUrl, pkce?.challenge, redirectTarget),
             )
 
             if (response.isFailure) {
@@ -284,12 +355,17 @@ class AuthenticationManager(
             val oauthUrl = response.resultAs<OauthUrl>()
                 ?: return Result.failure(Exception("Failed to parse OAuth URL"))
             val url = oauthUrl.url
-                ?: return Result.failure(Exception(oauthUrl.error ?: "Failed to get OAuth URL"))
-            pendingAppSignIn = pkce?.let {
-                val state = oauthUrl.state
-                    ?: return Result.failure(Exception("No sign-in state received"))
-                AppSignIn(state, it.verifier)
+                ?: return Result.failure(
+                    signInErrorText(oauthUrl.translationKey, oauthUrl.error)
+                        ?.let { SignInRefusedException(it) }
+                        ?: Exception("No OAuth URL received"),
+                )
+            // Without a challenge, the callback has no `state`.
+            val state = pkce?.let { oauthUrl.state }
+            if (serverId == null || (pkce != null && state == null)) {
+                return Result.failure(Exception("No sign-in state received"))
             }
+            settings.pendingSignIn = PendingSignIn(serverId, provider.id, startedAt, state, pkce?.verifier)
             Result.success(url)
         } catch (e: CancellationException) {
             throw e
@@ -299,26 +375,43 @@ class AuthenticationManager(
     }
 
     /**
-     * The browser returns to the app only over Remote Access, from server 2.11, and only
-     * when the provider is reachable from outside the home network. Otherwise the server's
-     * own callback page completes the sign-in, as on server 2.10.
+     * The `redirect_target` of a sign-in that the app completes with `auth/exchange`. Null when
+     * the server's own callback page completes the sign-in and returns the access token. Over
+     * Remote Access, the provider must be reachable from outside the home network.
      */
-    private fun returnsToApp(provider: AuthProvider): Boolean {
-        val session = serviceClient.sessionState.value as? SessionState.Connected.WebRTC ?: return false
-        return provider.supportsRemoteApp && supportsAppSignIn(session.serverInfo?.schemaVersion)
-    }
+    private fun appRedirectTarget(provider: AuthProvider): String? =
+        when (val session = serviceClient.sessionState.value) {
+            is SessionState.Connected.WebRTC -> "app".takeIf {
+                provider.supportsRemoteApp && supportsAppSignIn(session.serverInfo?.schemaVersion)
+            }
+
+            is SessionState.Connected.Direct -> "server".takeIf {
+                supportsDirectAppSignIn(session.serverInfo?.schemaVersion)
+            }
+
+            else -> null
+        }
 
     /**
-     * Over Remote Access, a redirect provider works only when the browser can come back: to the
-     * app, or to the server's External URL. Otherwise the server sends the browser to its internal
-     * address. The web frontend hides the provider in the same case.
+     * Over Remote Access, a redirect provider works only when the browser can come back to the
+     * app. Home Assistant can also come back to the server's External URL. Otherwise the server
+     * sends the browser to its internal address. The web frontend hides the provider in the same
+     * case.
      */
     private fun canSignIn(provider: AuthProvider): Boolean {
         val serverInfo = (serviceClient.sessionState.value as? SessionState.Connected.WebRTC)
             ?.serverInfo ?: return true
         return !provider.requiresRedirect ||
-            returnsToApp(provider) ||
-            !serverInfo.externalUrl.isNullOrBlank()
+            appRedirectTarget(provider) != null ||
+            (provider.type == "homeassistant" && !serverInfo.externalUrl.isNullOrBlank())
+    }
+
+    /** The methods that work on this connection, after the password form if the policy shows it. */
+    private fun providersToShow(options: SignInOptions): List<AuthProvider> {
+        val methods = options.methods.filter { it.available && canSignIn(it) }
+        // Only a redirect method has a button. Without one, the form keeps the panel from being empty.
+        val showsPasswordForm = options.passwordEnabled || methods.none { it.requiresRedirect }
+        return if (showsPasswordForm) listOf(PASSWORD_PROVIDER) + methods else methods
     }
 
     override fun startOAuthFlow(oauthUrl: String): Result<Unit> {
@@ -354,11 +447,23 @@ class AuthenticationManager(
      * shown to the user; a plain dismissal passes null and drops back to [AuthState.Idle]
      * silently.
      */
-    fun cancelOAuthFlow(reason: String?) {
+    fun cancelOAuthFlow(reason: String?) = endOAuthFlow(reason?.toDisplayString())
+
+    private fun endOAuthFlow(reason: DisplayString?) {
         if (!awaitingOAuthCallback || _authState.value !is AuthState.Loading) return
-        awaitingOAuthCallback = false
         log.i { "OAuth flow cancelled${reason?.let { ": $it" } ?: ""}" }
-        _authState.value = reason?.let { AuthState.Error(it) } ?: AuthState.Idle
+        reason?.let { refuseSignIn(it) } ?: run {
+            awaitingOAuthCallback = false
+            _authState.value = AuthState.Idle
+        }
+    }
+
+    private fun refuseSignIn(reason: DisplayString) {
+        awaitingOAuthCallback = false
+        AuthState.Error(reason).let {
+            signInRefusal = it
+            _authState.value = it
+        }
     }
 
     /**
@@ -372,7 +477,7 @@ class AuthenticationManager(
     fun handleOAuthCallbackUrl(urlString: String): Boolean =
         when (val result = OAuthCallback.parse(urlString)) {
             is OAuthCallbackResult.Token -> {
-                handleOAuthCallback(result.token)
+                handleAccessToken(result.token)
                 true
             }
 
@@ -382,37 +487,59 @@ class AuthenticationManager(
             }
 
             is OAuthCallbackResult.Failed -> {
-                cancelOAuthFlow(result.reason)
+                handleRefusedSignIn(result)
                 true
             }
 
             OAuthCallbackResult.NotOAuth -> false
         }
 
-    fun handleOAuthCallback(token: String) = acceptOAuthGrant(OAuthGrant.Token(token))
-
-    /**
-     * Only this app run can complete a sign-in that returns to the app, because only it
-     * holds the PKCE verifier. A code for another sign-in, for example one started before
-     * the app was restarted, can only fail.
-     */
-    private fun handleAuthorizationCode(code: String, state: String) {
-        val signIn = pendingAppSignIn?.takeIf { it.state == state } ?: run {
-            log.w { "OAuth: authorization code for an unknown sign-in" }
-            cancelOAuthFlow("This sign-in has expired. Please try again.")
+    /** A token completes only a sign-in that this app started. Any other token is ignored. */
+    private fun handleAccessToken(token: String) {
+        val signIn = takePendingSignIn(state = null) ?: run {
+            log.w { "OAuth: access token ignored, no sign-in waits for it" }
             return
         }
-        pendingAppSignIn = null
-        acceptOAuthGrant(OAuthGrant.Code(code, state, signIn.codeVerifier))
+        acceptOAuthGrant(OAuthGrant.Token(token, signIn))
     }
+
+    /**
+     * Only the app that started a sign-in can complete it, because only it holds the PKCE
+     * verifier. A code for another sign-in can only fail.
+     */
+    private fun handleAuthorizationCode(code: String, state: String) {
+        val signIn = takePendingSignIn(state)
+        if (signIn?.codeVerifier == null) {
+            log.w { "OAuth: authorization code for an unknown sign-in" }
+            endOAuthFlow(Res.string.auth_error_sign_in_expired.toDisplayString())
+            return
+        }
+        acceptOAuthGrant(OAuthGrant.Code(code, state, signIn.codeVerifier, signIn))
+    }
+
+    /** The reason shows after a restart too, but only for a sign-in that this app started. */
+    private fun handleRefusedSignIn(refusal: OAuthCallbackResult.Failed) {
+        val reason = refusedSignInText(refusal)
+        takePendingSignIn(refusal.state)?.let { refuseSignIn(reason) } ?: endOAuthFlow(reason)
+    }
+
+    /** A sign-in returns once, so the pending sign-in of [state] is gone after this call. */
+    private fun takePendingSignIn(state: String?): PendingSignIn? =
+        settings.pendingSignIn?.takeIf { it.state == state }?.also { settings.pendingSignIn = null }
 
     private fun acceptOAuthGrant(grant: OAuthGrant) {
         log.d { "OAuth callback received" }
+        if (grant.signIn.isExpired(currentTimeMillis())) {
+            log.w { "OAuth: callback for an expired sign-in" }
+            refuseSignIn(Res.string.auth_error_sign_in_expired.toDisplayString())
+            return
+        }
         // Clear synchronously (before the launch) so the foreground collector,
         // which fires after this on the success path, sees no pending flow.
         awaitingOAuthCallback = false
-        _isLoggingOut.value = false
+        signInRefusal = null
         pendingOAuthGrant = grant
+        oauthGrantAttempted = false
         _authState.value = AuthState.Loading
 
         pendingOAuthWatchdog?.cancel()
@@ -439,15 +566,25 @@ class AuthenticationManager(
     }
 
     /**
-     * Spend a deep-link OAuth grant. The grant is NOT cleared here: an attempt that the
-     * transport aborts mid-round-trip leaves the session state untouched, so the next
+     * Spend a deep-link OAuth grant. A grant that was sent is NOT cleared here: an attempt
+     * that the transport aborts mid-round-trip leaves the session state untouched, so the next
      * `AwaitingAuth(NotStarted)` must be able to retry with it. Only a settled outcome
-     * (Authenticated, Failed, LoggedOut) or the watchdog clears it.
+     * (Authenticated, Failed, LoggedOut) or the watchdog clears it. The grant goes only to
+     * the server that the sign-in was started on; on another server it is dropped.
      */
     private suspend fun spendOAuthGrant(grant: OAuthGrant) {
         if (spendingOAuthGrant) return
         spendingOAuthGrant = true
+        oauthGrantAttempted = true
+        attemptedLogin = null
         try {
+            val serverId = connectedServerId() ?: return
+            if (serverId != grant.signIn.serverId) {
+                log.w { "OAuth: sign-in was started on another server" }
+                clearPendingOAuthGrant()
+                refuseSignIn(Res.string.auth_error_other_server.toDisplayString())
+                return
+            }
             val token = when (grant) {
                 is OAuthGrant.Token -> grant.token
                 is OAuthGrant.Code -> exchangeAuthorizationCode(grant) ?: return
@@ -482,19 +619,57 @@ class AuthenticationManager(
         if (pendingOAuthGrant != grant) return null
         val response = answer.resultAs<LoginResponse>()
         val token = response?.token?.takeIf { response.success && it.isNotBlank() } ?: run {
-            log.w { "OAuth: code exchange refused: ${response?.error}" }
+            log.w { "OAuth: code exchange with ${grant.signIn.providerId} refused: ${response?.error}" }
             clearPendingOAuthGrant()
-            _authState.value = AuthState.Error(response?.error ?: "Sign-in failed")
+            refuseSignIn(
+                signInErrorText(response?.translationKey, response?.error)
+                    ?: Res.string.auth_error_sign_in_failed.toDisplayString(),
+            )
             return null
         }
-        pendingOAuthGrant = OAuthGrant.Token(token)
+        pendingOAuthGrant = OAuthGrant.Token(token, grant.signIn)
         return token
     }
+
+    private fun connectedServerId(): String? =
+        (serviceClient.sessionState.value as? SessionState.Connected)?.serverInfo?.serverId
+
+    private fun unspentOAuthGrant(): OAuthGrant? = pendingOAuthGrant?.takeUnless { oauthGrantAttempted }
 
     private fun clearPendingOAuthGrant() {
         pendingOAuthGrant = null
         pendingOAuthWatchdog?.cancel()
         pendingOAuthWatchdog = null
+    }
+
+    /**
+     * Saves the token under the user, and retires the token that a version before user rows
+     * kept for the whole server: the sign-in that just succeeded is the one it was for.
+     */
+    private fun saveLogin(serverId: String, user: User, token: String, now: Long) {
+        KnownUser.from(user, now)?.let { known ->
+            settings.setToken(serverId, known.userId, token)
+            settings.rememberUser(serverId, known)
+            settings.setTokenForServer(serverId, null)
+        } ?: settings.setTokenForServer(serverId, token)
+    }
+
+    private fun clearSavedLogin(serverId: String, login: SavedLogin) =
+        login.userId?.let { settings.setToken(serverId, it, null) }
+            ?: settings.setTokenForServer(serverId, null)
+
+    /** Lets the next `AwaitingAuth(NotStarted)` try the saved sign-in again, after a logout. */
+    fun allowAutoLogin() {
+        settings.autoLoginBlocked = false
+    }
+
+    /**
+     * Keeps the next `AwaitingAuth(NotStarted)` on the login form, like a logout does. A completed
+     * sign-in lifts the block. For a switch to a user without a token: the saved sign-in of another
+     * user must not run in their place.
+     */
+    fun blockAutoLogin() {
+        settings.autoLoginBlocked = true
     }
 
     private suspend fun authorizeWithSavedToken(token: String) {
@@ -509,21 +684,17 @@ class AuthenticationManager(
 
     override suspend fun logout(): Result<Unit> {
         return try {
-            // Set flag FIRST, before any async operations
-            _isLoggingOut.value = true
+            // The block is stored, so it survives a restart: a completed sign-in lifts it.
+            settings.autoLoginBlocked = true
             clearPendingOAuthGrant()
-            pendingAppSignIn = null
-            val currentState = serviceClient.sessionState.value
-            (currentState as? SessionState.Connected)?.serverInfo?.serverId?.let {
-                settings.setTokenForServer(it, null)
-            }
-
+            settings.pendingSignIn = null
+            signInRefusal = null
+            // The token stays, so the user can sign in again from the Known servers list.
             serviceClient.logout()
             _authState.value = AuthState.Idle
-            // Keep the flag set to prevent auto-login until user explicitly logs in again
             Result.success(Unit)
         } catch (e: Exception) {
-            _isLoggingOut.value = false
+            settings.autoLoginBlocked = false
             Result.failure(e)
         }
     }
@@ -534,12 +705,20 @@ class AuthenticationManager(
 
     /** What an OAuth deep link carries to complete the sign-in. */
     private sealed interface OAuthGrant {
-        data class Token(val token: String) : OAuthGrant
+        val signIn: PendingSignIn
 
-        data class Code(val code: String, val state: String, val codeVerifier: String) : OAuthGrant
+        data class Token(val token: String, override val signIn: PendingSignIn) : OAuthGrant
+
+        data class Code(
+            val code: String,
+            val state: String,
+            val codeVerifier: String,
+            override val signIn: PendingSignIn,
+        ) : OAuthGrant
     }
 
-    private data class AppSignIn(val state: String, val codeVerifier: String)
+    /** The server refused to start a sign-in. [text] tells the user why. */
+    private class SignInRefusedException(val text: DisplayString) : Exception()
 
     private companion object {
         /**

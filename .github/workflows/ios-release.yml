@@ -13,7 +13,11 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: xcode-27
+    # The App Store needs the iOS 27 SDK from April 2027. The xcode-27 image has more than one
+    # Xcode, so pin one: a change of the image default must not change the SDK of a build.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
@@ -31,11 +35,12 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
 
+      # Use the Temurin 21 of the runner image. setup-java looks for it under "aarch64", but the
+      # image has it under "arm64", so setup-java asks the Adoptium API on each run.
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: '21'
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_21_arm64:?no JDK 21 on this image}" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_arm64/bin" >> "$GITHUB_PATH"
 
       - name: Cache Gradle
         uses: actions/cache@v6
@@ -80,7 +85,7 @@ jobs:
       - name: Extract current version
         id: version
         run: |
-          VERSION_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" iosApp/iosApp/Info.plist)
+          VERSION_NAME=$(sed -n 's/^APP_VERSION_NAME *= *//p' version.properties)
           BUILD_NUM=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" iosApp/iosApp/Info.plist)
           echo "Shipping iOS $VERSION_NAME ($BUILD_NUM)"
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -187,7 +192,9 @@ jobs:
       - name: Generate release notes
         id: notes
         run: |
-          PREV_TAG=$(git tag -l 'ios-v*' --sort=-v:refname | grep -v "^${{ steps.version.outputs.tag }}$" | head -1)
+          # Previous iOS tag by build number (the 4th '-' field of ios-v<name>-build-<n>). A version
+          # sort ranks the old ios-v1.0-build-* tags above every later 0.x tag.
+          PREV_TAG=$(git tag -l 'ios-v*-build-*' | grep -v "^${{ steps.version.outputs.tag }}$" | sort -t- -k4 -n | tail -1)
           # GitHub's generated notes (PR titles, authors, new contributors; .github/release.yml
           # filters), pinned to the previous iOS tag so an Android tag never shortens the range
           gh api "repos/${{ github.repository }}/releases/generate-notes" \
