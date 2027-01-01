@@ -7,11 +7,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
@@ -262,6 +264,17 @@ class PlayerBadgesRowTest {
             composeTestRule.onNodeWithTag("populated").getUnclippedBoundsInRoot().height
 
         assertEquals(populated, empty, "badge row must not change height with its content")
+    }
+
+    @Test
+    fun `every badge is at least as wide as the minimum tap target`() {
+        show(playerWith(autoPlayEnabled = false, crossfadeEnabled = false))
+        listOf(
+            Res.string.cd_sleep_timer_off,
+            Res.string.cd_autoplay_off,
+            Res.string.cd_crossfade_off,
+            Res.string.cd_keep_screen_on_enable,
+        ).forEach { node(it).assertWidthIsAtLeast(48.dp) }
     }
 
     private fun playerWith(

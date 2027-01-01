@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AllInclusive
@@ -52,6 +53,9 @@ import org.jetbrains.compose.resources.stringResource
 private val BADGE_ROW_HEIGHT = 28.dp
 
 internal val BADGE_ICON_SIZE = 16.dp
+
+/** Keeps an icon-only pill as wide as the Material minimum tap target. */
+private val BADGE_PILL_MIN_WIDTH = 48.dp
 
 /** Fully rounded: the pill reads as a chip regardless of how wide its content is. */
 private val BADGE_PILL_SHAPE = CircleShape
@@ -261,6 +265,7 @@ internal fun BadgePill(
     Row(
         modifier = modifier
             .alphaOn(onClick != null)
+            .widthIn(min = BADGE_PILL_MIN_WIDTH)
             // Clip first so the ripple is clipped to the pill too.
             .clip(BADGE_PILL_SHAPE)
             .background(container)
