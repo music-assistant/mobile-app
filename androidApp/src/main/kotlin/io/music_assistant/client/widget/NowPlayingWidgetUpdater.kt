@@ -6,8 +6,6 @@ import androidx.core.graphics.scale
 import co.touchlab.kermit.Logger
 import coil3.SingletonImageLoader
 import io.music_assistant.client.data.MainDataSource
-import io.music_assistant.client.data.model.client.PlayerData
-import io.music_assistant.client.data.model.client.items.isLongFormSpokenContent
 import io.music_assistant.client.services.SharedMediaSessionManager
 import io.music_assistant.client.services.loadCoilBitmap
 import io.music_assistant.client.utils.HasConnectionData
@@ -192,15 +190,6 @@ internal class NowPlayingWidgetUpdater(
             }
         }
     }
-
-    private fun PlayerData.toWidgetTrack() = WidgetTrack(
-        playerName = player.nameAndSuffix,
-        title = player.currentMedia?.title.orEmpty(),
-        artist = player.currentMedia?.artist.orEmpty(),
-        imageUrl = player.currentMedia?.imageUrl,
-        isPlaying = player.isPlaying,
-        isLongForm = queueInfo?.currentItem?.track.isLongFormSpokenContent,
-    )
 
     // A widget update travels over binder, which rejects large bitmaps.
     private fun Bitmap.fitWithin(maxPx: Int): Bitmap {

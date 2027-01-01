@@ -2,6 +2,7 @@ package io.music_assistant.client.widget
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -92,11 +93,25 @@ class WidgetPressTest {
     fun `a tap gives up when the away check does not finish`() = runTest {
         environment.ready.value = true
         environment.playerId.value = "home speaker"
-        environment.onAwayCheck = { delay(WidgetPress.TIMEOUT_MS * 2) }
+        environment.onAwayCheck = { delay(WidgetPress.AWAY_MS * 2) }
 
         press().run(WidgetCommand.PLAY_PAUSE, controls)
 
         assertEquals(emptyList(), controls.calls)
+    }
+
+    @Test
+    fun `a slow connection and a full away check still send the command`() = runTest {
+        environment.playerId.value = "phone"
+        launch {
+            delay(WidgetPress.CONNECT_MS - 1_000)
+            environment.ready.value = true
+        }
+        environment.onAwayCheck = { delay(WidgetPress.AWAY_MS - 1_000) }
+
+        press().run(WidgetCommand.NEXT, controls)
+
+        assertEquals(listOf("next"), controls.calls)
     }
 
     @Test

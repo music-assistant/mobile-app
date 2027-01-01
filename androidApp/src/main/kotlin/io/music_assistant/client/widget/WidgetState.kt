@@ -1,5 +1,7 @@
 package io.music_assistant.client.widget
 
+import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.items.isLongFormSpokenContent
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
@@ -14,6 +16,19 @@ internal data class WidgetTrack(
 )
 
 internal enum class WidgetLink { UP, DOWN, SIGNED_OUT }
+
+/** Null while the player has no media, as the local player has with a car host and an empty queue. */
+internal fun PlayerData.toWidgetTrack(): WidgetTrack? {
+    val media = player.currentMedia ?: return null
+    return WidgetTrack(
+        playerName = player.nameAndSuffix,
+        title = media.title.orEmpty(),
+        artist = media.artist.orEmpty(),
+        imageUrl = media.imageUrl,
+        isPlaying = player.isPlaying,
+        isLongForm = queueInfo?.currentItem?.track.isLongFormSpokenContent,
+    )
+}
 
 internal sealed interface WidgetState {
     data class Connected(val track: WidgetTrack, val canSwitch: Boolean) : WidgetState

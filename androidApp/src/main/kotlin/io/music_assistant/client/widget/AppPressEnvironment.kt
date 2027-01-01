@@ -1,5 +1,6 @@
 package io.music_assistant.client.widget
 
+import io.music_assistant.client.data.AwayPlayers
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.discovery.HomeDetector
 import io.music_assistant.client.services.SharedMediaSessionManager
@@ -13,6 +14,7 @@ internal class AppPressEnvironment(
     private val dataSource: MainDataSource,
     private val session: SharedMediaSessionManager,
     private val homeDetector: HomeDetector,
+    private val awayPlayers: AwayPlayers,
     private val settings: SettingsRepository,
     private val updater: NowPlayingWidgetUpdater,
 ) : PressEnvironment {
@@ -30,6 +32,7 @@ internal class AppPressEnvironment(
             settings.localOnlyAwayServers.value,
             settings.sendspinEnabled.value,
         )
+        awaitAwayPlayer(awayPlayers.mode, session.sessionPlayer) { it.isLocal }
     }
 
     override fun setSearching(searching: Boolean) = homeDetector.setForeground(searching)

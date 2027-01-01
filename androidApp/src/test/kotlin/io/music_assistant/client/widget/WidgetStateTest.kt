@@ -1,8 +1,12 @@
 package io.music_assistant.client.widget
 
+import io.music_assistant.client.data.model.client.MediaType
+import io.music_assistant.client.data.model.client.PlayerDataFixtures
+import io.music_assistant.client.data.model.client.PlayerMedia
 import io.music_assistant.client.utils.SessionState
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class WidgetStateTest {
     private val playing = WidgetTrack("Bathroom", "Title", "Artist", "http://server/cover", isPlaying = true)
@@ -33,6 +37,37 @@ class WidgetStateTest {
     @Test
     fun `signed out never shows a track`() {
         assertEquals(WidgetState.NotSetUp, widgetState(WidgetLink.SIGNED_OUT, playing, playing))
+    }
+
+    @Test
+    fun `a player with no media gives no track and the widget shows nothing playing`() {
+        val phone = PlayerDataFixtures.playerData(name = "Phone")
+        assertNull(phone.player.currentMedia)
+
+        val track = phone.toWidgetTrack()
+
+        assertNull(track)
+        assertEquals(WidgetState.NothingPlaying, widgetState(WidgetLink.UP, track, playing))
+    }
+
+    @Test
+    fun `a player with media gives its track`() {
+        val media = PlayerMedia(
+            title = "Title",
+            artist = "Artist",
+            album = null,
+            imageUrl = "http://server/cover",
+            duration = 180.0,
+            queueId = "queue",
+            queueItemId = "item",
+            mediaType = MediaType.TRACK,
+            uri = null,
+        )
+        val data = PlayerDataFixtures.playerData(name = "Bathroom")
+
+        val track = data.copy(player = data.player.copy(currentMedia = media, isPlaying = true)).toWidgetTrack()
+
+        assertEquals(playing.copy(isLongForm = false), track)
     }
 
     @Test

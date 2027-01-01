@@ -461,7 +461,8 @@ actual class PlatformFeature {
 
   `HomeDetector` (`discovery/`) decides. Home is a network on which mDNS shows the `server_id` of the connected
   server. It needs no location permission. It searches in the foreground only, so a change in the background
-  shows on the next foreground. A found server means home until the network changes. Away needs 8 s without an
+  shows on the next foreground. `HomeDetector.resolved` is false from the move to the foreground until the search
+  for the current network has ended. A found server means home until the network changes. Away needs 8 s without an
   answer, or 2 s on mobile data, so a short Wi-Fi drop at home does not change the selection. The 8 s start when
   the browse runs. A browse that fails, or that iOS holds back because the local network permission is off, does
   not change the state. On Android, `NetworkMonitor.link` leaves out a VPN, because an always-on VPN stays the
@@ -1016,8 +1017,10 @@ which is the local player while a car host is active.
 - The updater sends only complete updates. A launcher can drop an update that it has not applied yet.
 - A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` asks the app to reconnect,
   waits for the connection, and then uses the transport controls of the media session, or switches the session
-  player. With "Only this device when away" on, it first waits for the home or away answer for the current network
-  (`HomeDetector.lookFor`), because the detector keeps its last answer while the app is in the background. The
+  player. With "Only this device when away" on, it first waits until `HomeDetector.resolved` says that the search for
+  the current network has ended, because the detector keeps its last answer while the app is in the background,
+  and then until the session player is the local one when the lists hold the local player only. The connection,
+  the away check and the player each have their own time limit. The
   service does not stop while a press waits. `PressEnvironment` is what `WidgetPress` needs from the app.
 - A killed process cannot draw. Thus the widget shows "Disconnected" when the app has no task and no media
   service. `AppExitWatcherService` reports a swipe from recents and the stop of an idle app.

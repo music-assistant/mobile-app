@@ -3,6 +3,7 @@ package io.music_assistant.client.widget
 import android.content.Intent
 import android.support.v4.media.session.MediaControllerCompat
 import co.touchlab.kermit.Logger
+import io.music_assistant.client.discovery.HomeDetector
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
@@ -78,10 +79,13 @@ internal class WidgetPress(
         try {
             val warm = environment.ready.value && environment.playerId.value != null
             if (!warm) environment.setConnecting(true)
-            withTimeoutOrNull(TIMEOUT_MS) { awaitPlayer(warm) } ?: run {
-                logger.w { "Gave up on $command: no player in ${TIMEOUT_MS}ms" }
-                return
-            }
+            val reached = step(command, "connection", CONNECT_MS) {
+                environment.requestRecovery()
+                environment.ready.first { it }
+            } && step(command, "away check", AWAY_MS) {
+                environment.awaitAwayCheck()
+            } && step(command, "player", PLAYER_MS) { awaitPlayer(warm) }
+            if (!reached) return
             send(command, controls)
         } finally {
             environment.setConnecting(false)
@@ -89,11 +93,19 @@ internal class WidgetPress(
         }
     }
 
+    private suspend fun step(
+        command: WidgetCommand,
+        name: String,
+        timeoutMs: Long,
+        block: suspend () -> Unit,
+    ): Boolean {
+        val done = withTimeoutOrNull(timeoutMs) { block() } != null
+        if (!done) logger.w { "Gave up on $command: no $name in ${timeoutMs}ms" }
+        return done
+    }
+
     @OptIn(FlowPreview::class)
     private suspend fun awaitPlayer(warm: Boolean) {
-        environment.requestRecovery()
-        environment.ready.first { it }
-        environment.awaitAwayCheck()
         // The default player changes while the list loads, so wait for it to stop changing.
         val settle = if (warm) 0L else SETTLE_MS
         environment.playerId.debounce(settle).filterNotNull().first()
@@ -111,7 +123,10 @@ internal class WidgetPress(
     }
 
     internal companion object {
-        const val TIMEOUT_MS = 12_000L
+        // Each wait has its own limit, so a slow away check does not eat the time to connect.
+        const val CONNECT_MS = 12_000L
+        val AWAY_MS = HomeDetector.SEARCH_TIMEOUT.inWholeMilliseconds + 6_000L
+        const val PLAYER_MS = 5_000L
         const val SETTLE_MS = 1_500L
     }
 }

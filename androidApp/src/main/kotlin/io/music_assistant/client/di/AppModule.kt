@@ -20,5 +20,5 @@ fun appModule() = module {
     single<CarConnectionMonitor> { AndroidCarConnectionMonitor(androidContext()) }
     single { AndroidDeviceAudioShare(androidContext(), DeviceAudioShareService::class.java) } bind DeviceAudioShare::class
     single { NowPlayingWidgetUpdater(androidContext(), { get() }, { get() }) }
-    single { WidgetPress(AppPressEnvironment(get(), get(), get(), get(), get())) }
+    single { WidgetPress(AppPressEnvironment(get(), get(), get(), get(), get(), get())) }
 }
