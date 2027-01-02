@@ -193,7 +193,8 @@ title "Authentication". The card shows the signed-in user and the Logout button.
 
 1. The user taps "Authorize with Home Assistant" or "Sign in with {name}".
 2. The provider page opens. Android uses a Custom Tab (`CustomTabsOAuthHandler`). iOS uses an
-   `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`).
+   `ASWebAuthenticationSession` (`iosApp/OAuthWebSession.swift`), which shares the cookies of Safari, so iOS
+   asks for consent first. The passkey page of the hosted web app opens in a private session without that alert.
 3. The browser opens `musicassistant://auth/callback`, and the app gets the deep link.
 4. `AuthenticationManager` keeps the grant until the session can use it, then it authorizes.
 5. If the app does not use the grant in 20 s (`OAUTH_TOKEN_WAIT_MS = 20_000L`), the panel shows
@@ -211,6 +212,8 @@ The app uses the second form (`AuthenticationManager.appRedirectTarget`) in thes
 - Direct connection: the server schema is `DIRECT_APP_SIGN_IN_MIN_SCHEMA` (142) or higher.
 - Remote Access: the server schema is `SERVER_2_11_SCHEMA` or higher (`supportsAppSignIn`), and
   the server sets `supports_remote_app` for the provider.
+- Remote Access with a passkey: the server schema is `REMOTE_PASSKEY_SIGN_IN_MIN_SCHEMA` (149) or higher. Refer
+  to "Passkey over Remote Access".
 
 Over Remote Access, the app hides a redirect provider if the browser cannot come back. The browser can come back
 if the app uses the second form. For Home Assistant, an External URL of the server is sufficient too.
@@ -226,6 +229,23 @@ or the token only to the server that the sign-in was started on.
 
 The server accepts a code one time, so the token replaces the code after the exchange. A retry after a reconnect
 sends the token, and it does not send the exchange again.
+
+#### Passkey over Remote Access
+
+Over Remote Access, the server lists the method `passkey` with `requires_redirect` false. From schema 149, the
+app shows it as a redirect method. `https://app.music-assistant.io/auth/passkey/` asks for the passkey and
+returns the answer to the app as `code`, with the Remote ID that the passkey signed as `remote_id`.
+
+- The app opens only that page: the same scheme, host and path, without a port or a query, and the values in the
+  fragment. It refuses any other address from `auth/authorization_url`.
+- The page needs no cookies, so `AuthenticationManager.startOAuthFlow` opens it with `sharesBrowserSession` false.
+  On iOS, it then opens in a private session. Android ignores the value.
+- The pending sign-in keeps the Remote ID of the connection (`PendingSignIn.passkeyRemoteId`). Immediately before
+  `auth/exchange`, the callback must have exactly one `remote_id`, and the callback, the pending sign-in and the
+  WebRTC connection must have the same Remote ID. Otherwise the app refuses the sign-in.
+- On a direct connection, the page of the server asks for the passkey, and these rules do not apply.
+
+#### Refused sign-in
 
 `signInErrorText` (`auth/SignInErrors.kt`) gives the reason of a refused sign-in. It has the texts of the web
 frontend (`login.sign_in_errors`) for the `translation_key` of `auth/authorization_url` and `auth/exchange`,

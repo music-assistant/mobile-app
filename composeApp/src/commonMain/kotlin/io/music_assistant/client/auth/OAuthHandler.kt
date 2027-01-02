@@ -18,5 +18,11 @@ interface OAuthHandler {
      */
     val reportsCancellation: Boolean
 
-    fun openOAuthUrl(url: String)
+    /**
+     * Presents the page at [url].
+     *
+     * [sharesBrowserSession] is false when the page needs nothing from the user's browser,
+     * such as cookies, so the handler may present it in a private session.
+     */
+    fun openOAuthUrl(url: String, sharesBrowserSession: Boolean)
 }

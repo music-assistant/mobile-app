@@ -11,6 +11,7 @@ import io.music_assistant.client.data.model.server.SignInOptions
 import io.music_assistant.client.data.model.server.User
 import io.music_assistant.client.data.model.server.supportsAppSignIn
 import io.music_assistant.client.data.model.server.supportsDirectAppSignIn
+import io.music_assistant.client.data.model.server.supportsRemotePasskeySignIn
 import io.music_assistant.client.data.model.server.supportsSignInPolicy
 import io.music_assistant.client.settings.ConnectionHistoryEntry
 import io.music_assistant.client.settings.KnownUser
@@ -54,6 +55,12 @@ sealed class AuthState {
 
 /** The username and password form, as `auth/providers` lists it. */
 internal val PASSWORD_PROVIDER = AuthProvider(id = "builtin", type = "builtin", requiresRedirect = false)
+
+/** The id of the passkey method, as `auth/signin_methods` lists it. */
+private const val PASSKEY_PROVIDER_ID = "passkey"
+
+/** The page of the hosted web app that asks for the passkey, up to the values in the fragment. */
+private const val PASSKEY_PAGE_PREFIX = "https://app.music-assistant.io/auth/passkey/#"
 
 private val log = Logger.withTag("Session.AuthMgr")
 
@@ -341,6 +348,7 @@ class AuthenticationManager(
     private suspend fun requestOAuthUrl(provider: AuthProvider, returnUrl: String): Result<String> {
         return try {
             val redirectTarget = appRedirectTarget(provider)
+            val passkeyRemoteId = passkeyRemoteId(provider)
             val pkce = redirectTarget?.let { Pkce.create() }
             val serverId = connectedServerId()
             val startedAt = currentTimeMillis()
@@ -360,12 +368,16 @@ class AuthenticationManager(
                         ?.let { SignInRefusedException(it) }
                         ?: Exception("No OAuth URL received"),
                 )
+            if (passkeyRemoteId != null && !url.startsWith(PASSKEY_PAGE_PREFIX)) {
+                return Result.failure(Exception("Unexpected address of the passkey page"))
+            }
             // Without a challenge, the callback has no `state`.
             val state = pkce?.let { oauthUrl.state }
             if (serverId == null || (pkce != null && state == null)) {
                 return Result.failure(Exception("No sign-in state received"))
             }
-            settings.pendingSignIn = PendingSignIn(serverId, provider.id, startedAt, state, pkce?.verifier)
+            settings.pendingSignIn =
+                PendingSignIn(serverId, provider.id, startedAt, state, pkce?.verifier, passkeyRemoteId)
             Result.success(url)
         } catch (e: CancellationException) {
             throw e
@@ -377,12 +389,14 @@ class AuthenticationManager(
     /**
      * The `redirect_target` of a sign-in that the app completes with `auth/exchange`. Null when
      * the server's own callback page completes the sign-in and returns the access token. Over
-     * Remote Access, the provider must be reachable from outside the home network.
+     * Remote Access, the provider must be reachable from outside the home network, or it is a
+     * passkey, which the hosted web app asks for.
      */
     private fun appRedirectTarget(provider: AuthProvider): String? =
         when (val session = serviceClient.sessionState.value) {
             is SessionState.Connected.WebRTC -> "app".takeIf {
-                provider.supportsRemoteApp && supportsAppSignIn(session.serverInfo?.schemaVersion)
+                passkeyRemoteId(provider) != null ||
+                    (provider.supportsRemoteApp && supportsAppSignIn(session.serverInfo?.schemaVersion))
             }
 
             is SessionState.Connected.Direct -> "server".takeIf {
@@ -391,6 +405,15 @@ class AuthenticationManager(
 
             else -> null
         }
+
+    /**
+     * The Remote ID of this connection if [provider] is the passkey method and the server can
+     * return a passkey sign-in to the app over Remote Access, otherwise null.
+     */
+    private fun passkeyRemoteId(provider: AuthProvider): String? =
+        (serviceClient.sessionState.value as? SessionState.Connected.WebRTC)?.takeIf {
+            provider.id == PASSKEY_PROVIDER_ID && supportsRemotePasskeySignIn(it.serverInfo?.schemaVersion)
+        }?.remoteId?.rawId
 
     /**
      * Over Remote Access, a redirect provider works only when the browser can come back to the
@@ -408,7 +431,10 @@ class AuthenticationManager(
 
     /** The methods that work on this connection, after the password form if the policy shows it. */
     private fun providersToShow(options: SignInOptions): List<AuthProvider> {
-        val methods = options.methods.filter { it.available && canSignIn(it) }
+        val methods = options.methods
+            // Over Remote Access, the server lists a passkey without the redirect that the app uses.
+            .map { if (passkeyRemoteId(it) != null) it.copy(requiresRedirect = true) else it }
+            .filter { it.available && canSignIn(it) }
         // Only a redirect method has a button. Without one, the form keeps the panel from being empty.
         val showsPasswordForm = options.passwordEnabled || methods.none { it.requiresRedirect }
         return if (showsPasswordForm) listOf(PASSWORD_PROVIDER) + methods else methods
@@ -428,7 +454,8 @@ class AuthenticationManager(
             // reports it through cancelOAuthFlow() from inside openOAuthUrl, and
             // setting the flag afterwards would resurrect a flow that already ended.
             awaitingOAuthCallback = true
-            handler.openOAuthUrl(oauthUrl)
+            // The passkey page needs no cookies, and a private session has no consent alert on iOS.
+            handler.openOAuthUrl(oauthUrl, sharesBrowserSession = !oauthUrl.startsWith(PASSKEY_PAGE_PREFIX))
             Result.success(Unit)
         } catch (e: Exception) {
             awaitingOAuthCallback = false
@@ -482,7 +509,7 @@ class AuthenticationManager(
             }
 
             is OAuthCallbackResult.AuthorizationCode -> {
-                handleAuthorizationCode(result.code, result.state)
+                handleAuthorizationCode(result)
                 true
             }
 
@@ -507,14 +534,16 @@ class AuthenticationManager(
      * Only the app that started a sign-in can complete it, because only it holds the PKCE
      * verifier. A code for another sign-in can only fail.
      */
-    private fun handleAuthorizationCode(code: String, state: String) {
-        val signIn = takePendingSignIn(state)
+    private fun handleAuthorizationCode(callback: OAuthCallbackResult.AuthorizationCode) {
+        val signIn = takePendingSignIn(callback.state)
         if (signIn?.codeVerifier == null) {
             log.w { "OAuth: authorization code for an unknown sign-in" }
             endOAuthFlow(Res.string.auth_error_sign_in_expired.toDisplayString())
             return
         }
-        acceptOAuthGrant(OAuthGrant.Code(code, state, signIn.codeVerifier, signIn))
+        acceptOAuthGrant(
+            OAuthGrant.Code(callback.code, callback.state, signIn.codeVerifier, callback.remoteId, signIn),
+        )
     }
 
     /** The reason shows after a restart too, but only for a sign-in that this app started. */
@@ -609,6 +638,12 @@ class AuthenticationManager(
      * keeps the grant, because the request may not have reached the server.
      */
     private suspend fun exchangeAuthorizationCode(grant: OAuthGrant.Code): String? {
+        if (!isForThisRemoteId(grant)) {
+            log.w { "OAuth: passkey sign-in is not for the Remote ID of this connection" }
+            clearPendingOAuthGrant()
+            refuseSignIn(Res.string.auth_error_sign_in_failed.toDisplayString())
+            return null
+        }
         val answer = serviceClient.sendRequest(
             Request.Auth.exchange(grant.state, grant.code, grant.codeVerifier, settings.deviceName.value),
         ).getOrElse {
@@ -629,6 +664,16 @@ class AuthenticationManager(
         }
         pendingOAuthGrant = OAuthGrant.Token(token, grant.signIn)
         return token
+    }
+
+    /**
+     * A passkey sign-in over Remote Access is only for the server with the Remote ID that the
+     * passkey signed. Other sign-ins have no such Remote ID and always pass.
+     */
+    private fun isForThisRemoteId(grant: OAuthGrant.Code): Boolean {
+        val startedOn = grant.signIn.passkeyRemoteId ?: return true
+        val connectedTo = (serviceClient.sessionState.value as? SessionState.Connected.WebRTC)?.remoteId?.rawId
+        return grant.remoteId == startedOn && connectedTo == startedOn
     }
 
     private fun connectedServerId(): String? =
@@ -713,6 +758,7 @@ class AuthenticationManager(
             val code: String,
             val state: String,
             val codeVerifier: String,
+            val remoteId: String?,
             override val signIn: PendingSignIn,
         ) : OAuthGrant
     }

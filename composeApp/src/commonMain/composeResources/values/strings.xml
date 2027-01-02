@@ -154,6 +154,7 @@
   <string name="auth_error_login_no_account">No Music Assistant account belongs to this sign-in. Please ask an administrator. To use another account, sign out at the identity provider first.</string>
   <string name="auth_error_login_role_unavailable">No account could be created the way this sign-in method is set up. An administrator finds the reason in the Music Assistant log.</string>
   <string name="auth_error_other_server">This sign-in was started on another server. Please sign in again.</string>
+  <string name="auth_error_passkey_sign_in_failed">This passkey does not belong to an account on this server, or it could not be verified. Choose another one, or sign in another way.</string>
   <string name="auth_error_rate_limited">Too many sign-in attempts right now. Please try again later.</string>
   <string name="auth_error_self_registration_disabled">Self-registration is disabled. Please contact an administrator.</string>
   <string name="auth_error_sign_in_expired">This sign-in has expired or was already used. Please sign in again.</string>

@@ -55,10 +55,12 @@ import musicassistantclient.composeapp.generated.resources.auth_error_idp_unreac
 import musicassistantclient.composeapp.generated.resources.auth_error_login_no_account
 import musicassistantclient.composeapp.generated.resources.auth_error_other_server
 import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_expired
+import musicassistantclient.composeapp.generated.resources.auth_error_sign_in_failed
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -861,6 +863,270 @@ class AuthenticationManagerTest {
         }
     }
 
+    // --- Passkey over Remote Access, on the page of the hosted web app (schema 149) ---
+
+    @Test
+    fun `a passkey gets a button over Remote Access from schema 149 only`() = runTest {
+        // The server lists it without a redirect over Remote Access and with one on a direct connection.
+        suspend fun hasButton(session: SessionState, listedWithRedirect: Boolean): Boolean {
+            val options = signInOptions(true, passkeyMethod(requiresRedirect = listedWithRedirect))
+            return loadedProviders(session, options).single { it.id == "passkey" }.requiresRedirect
+        }
+
+        assertTrue(hasButton(remoteAwaitingAuth(schemaVersion = 149), listedWithRedirect = false))
+        assertFalse(hasButton(remoteAwaitingAuth(schemaVersion = 148), listedWithRedirect = false))
+        assertFalse(hasButton(directAwaitingAuth(schemaVersion = 149), listedWithRedirect = false))
+        assertTrue(hasButton(directAwaitingAuth(schemaVersion = 149), listedWithRedirect = true))
+    }
+
+    @Test
+    fun `only the available passkey of the server gets the button`() = runTest {
+        val remote = remoteAwaitingAuth(schemaVersion = 149)
+
+        assertEquals(
+            listOf("passkey"),
+            loadedProviders(remote, signInOptions(false, passkeyMethod())).map { it.id },
+            "The button is a way in, so the password form can hide",
+        )
+        assertEquals(
+            listOf("builtin"),
+            loadedProviders(remote, signInOptions(false, passkeyMethod(available = false))).map { it.id },
+        )
+        assertFalse(
+            loadedProviders(remote, signInOptions(true, signInMethod("example--1", requiresRedirect = false)))
+                .single { it.id == "example--1" }.requiresRedirect,
+            "Another method without a redirect still has no button",
+        )
+    }
+
+    @Test
+    fun `a remote passkey sign-in returns to the app and exchanges the answer`() = runTest {
+        val client = passkeyClient(remoteAwaitingAuth(schemaVersion = 149))
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            assertEquals(PASSKEY_PAGE, manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL).getOrNull())
+            val start = checkNotNull(client.requests.single().args)
+            assertEquals("passkey", start.string("provider_id"))
+            assertEquals("musicassistant://auth/callback", start.string("return_url"))
+            assertEquals("app", start.string("redirect_target"))
+            assertEquals("S256", start.string("code_challenge_method"))
+
+            manager.handleOAuthCallbackUrl(PASSKEY_CALLBACK)
+            runCurrent()
+
+            val exchange = checkNotNull(client.requests.last().args)
+            assertEquals("n.state-1", exchange.string("state"))
+            assertEquals("a.b.c.d.e", exchange.string("code"))
+            assertEquals(
+                start.string("code_challenge"),
+                Pkce.challengeOf(checkNotNull(exchange.string("code_verifier"))),
+            )
+            assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a remote passkey sign-in opens only the page of the hosted web app`() = runTest {
+        listOf(
+            "http://app.music-assistant.io/auth/passkey/#state=n.state-1",
+            "https://app.music-assistant.io.example/auth/passkey/#state=n.state-1",
+            "https://ma.example/auth/passkey/#state=n.state-1",
+            "https://app.music-assistant.io:8443/auth/passkey/#state=n.state-1",
+            "https://user@app.music-assistant.io/auth/passkey/#state=n.state-1",
+            "https://app.music-assistant.io/auth/passkey/?next=x#state=n.state-1",
+            "https://app.music-assistant.io/auth/passkey#state=n.state-1",
+            "https://app.music-assistant.io/auth/passkey/other/#state=n.state-1",
+            "https://app.music-assistant.io/auth/passkey/",
+        ).forEach { address ->
+            val client = passkeyClient(remoteAwaitingAuth(schemaVersion = 149), address)
+            val settings = SettingsRepository(MapSettings(), MapSettings())
+            val manager = AuthenticationManager(client, settings)
+            try {
+                assertTrue(manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL).isFailure, address)
+                assertEquals(SIGN_IN_FAILED, manager.authState.value, address)
+                assertNull(settings.pendingSignIn, "No sign-in waits for the browser: $address")
+            } finally {
+                manager.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a remote passkey sign-in opens its page without the session of the browser`() = runTest {
+        val client = passkeyClient(remoteAwaitingAuth(schemaVersion = 149))
+        val handler = FakeOAuthHandler(reportsCancellation = true)
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        manager.oauthHandler = handler
+        try {
+            manager.startOAuthFlow(manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL).getOrThrow())
+
+            assertEquals(listOf(PASSKEY_PAGE), handler.openedUrls)
+            assertEquals(listOf(false), handler.sharedBrowserSessions, "sharesBrowserSession of the passkey page")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `another remote sign-in opens its page with the session of the browser`() = runTest {
+        val client = signInClient(remoteAwaitingAuth(schemaVersion = 149))
+        val handler = FakeOAuthHandler(reportsCancellation = true)
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        manager.oauthHandler = handler
+        try {
+            manager.startOAuthFlow(manager.getOAuthUrl(HA_PROVIDER, OAuthCallback.RETURN_URL).getOrThrow())
+
+            assertEquals(listOf("https://ha.example/auth/authorize"), handler.openedUrls)
+            assertEquals(listOf(true), handler.sharedBrowserSessions, "sharesBrowserSession of the provider page")
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `a remote passkey callback without the one Remote ID of the connection is refused`() = runTest {
+        val start = "musicassistant://auth/callback?code=a.b.c.d.e&state=n.state-1"
+        listOf(
+            start,
+            "$start&remote_id=",
+            "$start&remote_id=${REMOTE_ID.rawId}&remote_id=${REMOTE_ID.rawId}",
+            "$start&remote_id=${REMOTE_ID.rawId}&remote_id=${OTHER_REMOTE_ID.rawId}",
+            "$start&remote_id=${REMOTE_ID.rawId.lowercase()}",
+            "$start&remote_id=${REMOTE_ID.rawId.dropLast(1)}",
+            "$start&remote_id=${OTHER_REMOTE_ID.rawId}",
+        ).forEach { callback ->
+            val client = passkeyClient(remoteAwaitingAuth(schemaVersion = 149))
+            val settings = SettingsRepository(MapSettings(), MapSettings())
+            val manager = AuthenticationManager(client, settings)
+            try {
+                manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL)
+                manager.handleOAuthCallbackUrl(callback)
+                runCurrent()
+
+                assertEquals(SIGN_IN_FAILED, manager.authState.value, callback)
+                assertNull(settings.pendingSignIn, "A sign-in returns once: $callback")
+
+                manager.handleOAuthCallbackUrl(PASSKEY_CALLBACK)
+                runCurrent()
+                assertTrue(client.requests.none { it.command == "auth/exchange" }, callback)
+                assertTrue(client.authorizeCalls.isEmpty(), callback)
+            } finally {
+                manager.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a remote passkey sign-in completes after a reconnect to the same Remote ID only`() = runTest {
+        val remote = remoteAwaitingAuth(schemaVersion = 149)
+        listOf(
+            remote to true,
+            remote.copy(remoteId = OTHER_REMOTE_ID) to false,
+            directAwaitingAuth(schemaVersion = 149) to false,
+        ).forEach { (reconnected, completes) ->
+            // Both callbacks: the ID of the start, and the ID of the connection after the reconnect.
+            listOf(REMOTE_ID, OTHER_REMOTE_ID).forEach { returned ->
+                val client = passkeyClient(remote)
+                val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+                try {
+                    manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL)
+                    client.sessionState.value = SessionState.Disconnected.Backgrounded
+                    manager.handleOAuthCallbackUrl(PASSKEY_CALLBACK.replace(REMOTE_ID.rawId, returned.rawId))
+                    client.sessionState.value = reconnected
+                    runCurrent()
+
+                    val expected = if (completes && returned == REMOTE_ID) 1 else 0
+                    val case = "$reconnected, callback for $returned"
+                    assertEquals(expected, client.requests.count { it.command == "auth/exchange" }, case)
+                    if (expected == 0) assertEquals(SIGN_IN_FAILED, manager.authState.value, case)
+                } finally {
+                    manager.close()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a remote passkey exchange that lost its connection repeats on the same Remote ID only`() = runTest {
+        val remote = remoteAwaitingAuth(schemaVersion = 149)
+        listOf(remote to 2, remote.copy(remoteId = OTHER_REMOTE_ID) to 1).forEach { (reconnected, exchanges) ->
+            val client = passkeyClient(remote)
+            val answered = client.respond
+            client.respond = { request ->
+                when (request.command) {
+                    "auth/exchange" -> Result.failure(ConnectionLostException("Transport disconnected"))
+                    else -> answered(request)
+                }
+            }
+            val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+            try {
+                manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL)
+                manager.handleOAuthCallbackUrl(PASSKEY_CALLBACK)
+                runCurrent()
+                client.sessionState.value = SessionState.Reconnecting.WebRTC(attempt = 1, remoteId = REMOTE_ID)
+                runCurrent()
+                client.sessionState.value = reconnected
+                runCurrent()
+
+                assertEquals(exchanges, client.requests.count { it.command == "auth/exchange" }, "$reconnected")
+                if (exchanges == 1) assertEquals(SIGN_IN_FAILED, manager.authState.value)
+            } finally {
+                manager.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a remote passkey sign-in keeps its Remote ID across a restart`() = runTest {
+        listOf(REMOTE_ID to 1, OTHER_REMOTE_ID to 0).forEach { (connected, exchanges) ->
+            val general = MapSettings()
+            val secrets = MapSettings()
+            val remote = remoteAwaitingAuth(schemaVersion = 149)
+            AuthenticationManager(passkeyClient(remote), SettingsRepository(general, secrets)).let { manager ->
+                manager.getOAuthUrl(PASSKEY_PROVIDER, OAuthCallback.RETURN_URL)
+                manager.close()
+            }
+
+            val client = passkeyClient(remote.copy(remoteId = connected))
+            val restarted = AuthenticationManager(client, SettingsRepository(general, secrets))
+            try {
+                restarted.handleOAuthCallbackUrl(PASSKEY_CALLBACK)
+                runCurrent()
+
+                assertEquals(exchanges, client.requests.count { it.command == "auth/exchange" }, "$connected")
+            } finally {
+                restarted.close()
+            }
+        }
+    }
+
+    @Test
+    fun `other sign-ins open the address of the server and ignore a Remote ID`() = runTest {
+        val direct = directAwaitingAuth(schemaVersion = 149)
+        val remote = remoteAwaitingAuth(schemaVersion = 149)
+        listOf(
+            direct to PASSKEY_PROVIDER to "server",
+            direct to EXAMPLE_PROVIDER to "server",
+            remote to HA_PROVIDER to "app",
+        ).forEach { (signIn, redirectTarget) ->
+            val (session, provider) = signIn
+            val client = passkeyClient(session, page = "https://ma.example/auth/passkey?state=n.state-1")
+            val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+            try {
+                assertTrue(manager.getOAuthUrl(provider, OAuthCallback.RETURN_URL).isSuccess)
+                assertEquals(redirectTarget, client.requests.single().args?.string("redirect_target"))
+
+                manager.handleOAuthCallbackUrl("$CODE_CALLBACK&remote_id=${OTHER_REMOTE_ID.rawId}")
+                runCurrent()
+                assertEquals(listOf("exchanged-token" to false), client.authorizeCalls)
+            } finally {
+                manager.close()
+            }
+        }
+    }
+
     // --- A pending sign-in across an app restart ---
 
     @Test
@@ -1227,6 +1493,17 @@ class AuthenticationManagerTest {
         }
     }
 
+    /** Starts a sign-in on [page] and completes it. */
+    private fun passkeyClient(session: SessionState, page: String = PASSKEY_PAGE) = signInClient(session).apply {
+        val completed = respond
+        respond = { request ->
+            when (request.command) {
+                "auth/authorization_url" -> authorizationUrlAnswer(state = "n.state-1", url = page)
+                else -> completed(request)
+            }
+        }
+    }
+
     private fun refusal(key: String) = Result.success(
         answer(
             buildJsonObject {
@@ -1556,6 +1833,16 @@ class AuthenticationManagerTest {
         put("supports_remote_app", supportsRemoteApp)
     }
 
+    /** The passkey method as the server lists it over Remote Access. */
+    private fun passkeyMethod(available: Boolean = true, requiresRedirect: Boolean = false) = buildJsonObject {
+        put("provider_id", "passkey")
+        put("provider_type", "passkey")
+        put("name", "Passkey")
+        put("requires_redirect", requiresRedirect)
+        put("available", available)
+        put("supports_remote_app", false)
+    }
+
     private fun signInOptions(
         passwordEnabled: Boolean,
         vararg methods: JsonObject,
@@ -1600,10 +1887,13 @@ class AuthenticationManagerTest {
 
     private fun answer(result: JsonObject) = Answer(buildJsonObject { put("result", result) })
 
-    private fun authorizationUrlAnswer(state: String) = Result.success(
+    private fun authorizationUrlAnswer(
+        state: String,
+        url: String = "https://ha.example/auth/authorize",
+    ) = Result.success(
         answer(
             buildJsonObject {
-                put("authorization_url", "https://ha.example/auth/authorize")
+                put("authorization_url", url)
                 put("state", state)
             },
         ),
@@ -1644,6 +1934,11 @@ class AuthenticationManagerTest {
         val SERVER_INFO = ServerInfo(serverId = "server-1")
         val USER = User(username = "daveb")
         val REMOTE_ID = RemoteId("PGSVXKGZJCFA6MOH4UPBH5Q9HY")
+        val OTHER_REMOTE_ID = RemoteId("ABCDEFGHJKLMNPQRSTUVWXYZ23")
+        val PASSKEY_PAGE = "https://app.music-assistant.io/auth/passkey/#state=n.state-1&remote_id=${REMOTE_ID.rawId}"
+        val PASSKEY_CALLBACK =
+            "musicassistant://auth/callback?code=a.b.c.d.e&state=n.state-1&remote_id=${REMOTE_ID.rawId}"
+        val SIGN_IN_FAILED = AuthState.Error(Res.string.auth_error_sign_in_failed.toDisplayString())
         const val CODE_CALLBACK = "musicassistant://auth/callback?code=one-time-code&state=n.state-1"
         const val TOKEN_CALLBACK = "musicassistant://auth/callback?code=oauth-token"
         val EXAMPLE_PROVIDER = AuthProvider(
@@ -1651,6 +1946,12 @@ class AuthenticationManagerTest {
             type = "oidc",
             requiresRedirect = true,
             name = "Example ID",
+        )
+        val PASSKEY_PROVIDER = AuthProvider(
+            id = "passkey",
+            type = "passkey",
+            requiresRedirect = true,
+            name = "Passkey",
         )
         val HA_PROVIDER = AuthProvider(
             id = "homeassistant",
@@ -1728,7 +2029,9 @@ private class StubServiceClient : ServiceClient {
 /** Records presentation without doing any. */
 private class FakeOAuthHandler(override val reportsCancellation: Boolean) : OAuthHandler {
     val openedUrls = mutableListOf<String>()
-    override fun openOAuthUrl(url: String) {
+    val sharedBrowserSessions = mutableListOf<Boolean>()
+    override fun openOAuthUrl(url: String, sharesBrowserSession: Boolean) {
         openedUrls += url
+        sharedBrowserSessions += sharesBrowserSession
     }
 }

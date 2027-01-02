@@ -14,7 +14,8 @@ import androidx.core.net.toUri
 class CustomTabsOAuthHandler(private val activity: Activity) : OAuthHandler {
     override val reportsCancellation = false
 
-    override fun openOAuthUrl(url: String) {
+    // A Custom Tab always shares the session of the browser, and it asks the user nothing.
+    override fun openOAuthUrl(url: String, sharesBrowserSession: Boolean) {
         val builder = CustomTabsIntent.Builder()
         val customTabsIntent = builder.build()
         customTabsIntent.launchUrl(activity, url.toUri())
