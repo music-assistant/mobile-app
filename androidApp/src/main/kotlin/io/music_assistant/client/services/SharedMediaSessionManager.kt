@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -94,10 +95,22 @@ private val SESSION_TRANSPORT_ACTIONS: Long =
 
 /**
  * [SESSION_TRANSPORT_ACTIONS] for [data]: no seek bar to drag where it cannot seek, and the
- * shuffle and repeat setters only where the queue accepts them.
+ * shuffle and repeat setters only where the queue accepts them. Long-form keeps standard
+ * Next/Previous advertised on every surface so headsets and Bluetooth car stereos still work.
  */
-internal fun sessionTransportActions(data: MediaNotificationData): Long {
+internal fun sessionTransportActions(
+    data: MediaNotificationData,
+    surface: MediaSurface = MediaSurface.PHONE,
+): Long {
     var actions = SESSION_TRANSPORT_ACTIONS
+    if (data.isLongFormContent && surface == MediaSurface.PHONE) {
+        // On the phone notification the seek pair owns the primary slots, but the
+        // standard buttons stay advertised on other surfaces for hardware remotes.
+        actions = actions and (
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+            ).inv()
+    }
     if (!data.isSeekable) actions = actions and PlaybackStateCompat.ACTION_SEEK_TO.inv()
     if (data.shuffleEnabled != null) actions = actions or PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE
     if (data.repeatMode != null) actions = actions or PlaybackStateCompat.ACTION_SET_REPEAT_MODE
@@ -106,6 +119,39 @@ internal fun sessionTransportActions(data: MediaNotificationData): Long {
 
 // Give Sendspin time to start without briefly blocking and rebuilding the car session.
 internal const val SESSION_BLOCK_DEBOUNCE_MS = 1500L
+
+/**
+ * The seek a media-button skip key triggers: on earbuds and car stereos Next and Previous
+ * step through long-form content by seek amount instead of switching the item. Null for
+ * music and unmapped keys, which keep the default handling.
+ */
+internal fun mediaButtonSeek(keyCode: Int, longFormContent: Boolean): PlayerAction.SeekBy? {
+    val offset = when (keyCode) {
+        KeyEvent.KEYCODE_MEDIA_NEXT -> LongFormSeekDefaults.FORWARD_SECONDS
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
+        else -> return null
+    }
+    return PlayerAction.SeekBy(offset).takeIf { longFormContent }
+}
+
+/** Two presses inside this window are a double press (Android's own gesture window). */
+internal const val HEADSET_DOUBLE_PRESS_MS = 400L
+
+/** A double press of the headset hook or the media play/pause key maps to this seek. */
+internal fun headsetHookKey(keyCode: Int): Boolean =
+    keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+
+/**
+ * A double press of the headset hook or the media play/pause key. Android normally turns
+ * this gesture into Next, but only when the session advertises ACTION_SKIP_TO_NEXT — and
+ * on the phone's long-form layout Next is disabled, so the app detects the gesture itself
+ * (see [SharedMediaSessionManager.createCallback]).
+ */
+internal fun headsetDoublePress(
+    keyCode: Int,
+    sincePreviousPressMs: Long,
+): Boolean =
+    headsetHookKey(keyCode) && sincePreviousPressMs in 1..HEADSET_DOUBLE_PRESS_MS
 
 /**
  * Stable numeric id for a queue slot, used both as each [MediaSessionCompat.QueueItem]'s id
@@ -220,12 +266,27 @@ class SharedMediaSessionManager(
 
     init {
         managerScope.launch { carConnection.connected.collect { recomputeAutoHost() } }
+        managerScope.launch { autoHostActive.drop(1).collect { refreshPlaybackState() } }
     }
 
     // Recomputed rather than derived with combine(): bind/unbind must take effect before
     // the call returns, because the session callbacks read [autoHostActive] synchronously.
     private fun recomputeAutoHost() {
         _autoHostActive.value = _hostBound.value || carConnection.connected.value
+    }
+
+    /**
+     * Publishes the cached playback state again when the active surface changes.
+     *
+     * [writePlaybackToSession] derives the action layout from the active surface, so a
+     * connection change must publish the phone/car layout even when the playback data is
+     * unchanged — e.g. connecting Android Auto while the user is paused on an audiobook.
+     */
+    @Synchronized
+    private fun refreshPlaybackState() {
+        if (sessionBlocked.value) return
+        currentError?.let { writeErrorToSession(it) }
+            ?: lastData?.let { writePlaybackToSession(it, lastBitmap, lastMultiPlayer) }
     }
 
     /**
@@ -478,6 +539,9 @@ class SharedMediaSessionManager(
 
     private fun createCallback(): MediaSessionCompat.Callback =
         object : MediaSessionCompat.Callback() {
+            // 0 resets the pair after a consumed double press; see onMediaButtonEvent.
+            private var lastHeadsetHookDownMs = 0L
+
             override fun onPlay() = act(PlayerAction.Play)
             override fun onPause() = act(PlayerAction.Pause)
             override fun onSkipToNext() = act(PlayerAction.Next)
@@ -529,6 +593,24 @@ class SharedMediaSessionManager(
                     Intent.EXTRA_KEY_EVENT,
                     KeyEvent::class.java,
                 )
+                if (key?.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&
+                    headsetHookKey(key.keyCode)
+                ) {
+                    // On the phone's long-form layout Android cannot see Next double-press
+                    // gestures (ACTION_SKIP_TO_NEXT is not advertised), so the app detects
+                    // headset-hook / play-pause double presses and seeks forward instead.
+                    val lastPress = lastHeadsetHookDownMs
+                    val now = SystemClock.elapsedRealtime()
+                    lastHeadsetHookDownMs = now
+                    val phoneLongForm =
+                        !autoHostActive.value &&
+                            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
+                    if (phoneLongForm && headsetDoublePress(key.keyCode, now - lastPress)) {
+                        lastHeadsetHookDownMs = 0
+                        act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                        return true
+                    }
+                }
                 val seek = key?.let(::wheelSeek) ?: return super.onMediaButtonEvent(mediaButtonEvent)
                 if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) act(seek)
                 return true
@@ -536,8 +618,10 @@ class SharedMediaSessionManager(
 
             override fun onCustomAction(action: String, extras: Bundle?) {
                 when (action) {
-                    "ACTION_SEEK_BACK" -> act(PlayerAction.SeekBy(-LongFormSeekDefaults.BACK_SECONDS))
-                    "ACTION_SEEK_FORWARD" -> act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                    CUSTOM_ACTION_SEEK_BACK -> act(PlayerAction.SeekBy(-LongFormSeekDefaults.BACK_SECONDS))
+                    CUSTOM_ACTION_SEEK_FORWARD -> act(PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+                    CUSTOM_ACTION_NEXT -> act(PlayerAction.Next)
+                    CUSTOM_ACTION_PREVIOUS -> act(PlayerAction.Previous)
                     "ACTION_SWITCH_PLAYER" -> dataSource.switchSessionPlayer()
                     "ACTION_TOGGLE_SHUFFLE" -> currentPlayer()?.let { pd ->
                         pd.queueInfo?.let {
@@ -578,20 +662,15 @@ class SharedMediaSessionManager(
     }
 
     /**
-     * In the car, the steering-wheel skip keys seek within an audiobook or a podcast episode. The
-     * on-screen Next and Previous (car, notification) are transport controls, not keys, so they
-     * still change the item. Null leaves the key to the default handling.
+     * Media-button skip keys (earbuds and steering wheels) seek within an audiobook or a podcast
+     * episode so the keys stay useful for long-form content. The on-screen Next and Previous
+     * controls still change the item. Null leaves the key to the default handling.
      */
-    private fun wheelSeek(key: KeyEvent): PlayerAction.SeekBy? {
-        val offset = when (key.keyCode) {
-            KeyEvent.KEYCODE_MEDIA_NEXT -> LongFormSeekDefaults.FORWARD_SECONDS
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> -LongFormSeekDefaults.BACK_SECONDS
-            else -> return null
-        }
-        val longForm = autoHostActive.value &&
-            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent
-        return PlayerAction.SeekBy(offset).takeIf { longForm }
-    }
+    private fun wheelSeek(key: KeyEvent) =
+        mediaButtonSeek(
+            key.keyCode,
+            currentPlayer()?.queueInfo?.currentItem?.track.isLongFormSpokenContent,
+        )
 
     /**
      * Set an error state. The error takes precedence: the writer will show the error
@@ -657,8 +736,9 @@ class SharedMediaSessionManager(
         } else {
             PlaybackStateCompat.STATE_PAUSED
         }
+        val surface = if (autoHostActive.value) MediaSurface.CAR else MediaSurface.PHONE
         val playbackState = PlaybackStateCompat.Builder()
-            .setActions(sessionTransportActions(data))
+            .setActions(sessionTransportActions(data, surface))
             .setState(
                 state,
                 data.elapsedTime ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,
@@ -669,7 +749,7 @@ class SharedMediaSessionManager(
                 data.activeQueueItemId ?: MediaSessionCompat.QueueItem.UNKNOWN_ID.toLong(),
             )
             .also { builder ->
-                sessionActions(data).forEach { builder.addCustomAction(customAction(it, data)) }
+                sessionActions(data, surface).forEach { builder.addCustomAction(customAction(it, data)) }
             }
             .build()
         session.setPlaybackState(playbackState)
@@ -796,15 +876,27 @@ class SharedMediaSessionManager(
         )
 
         SessionAction.SEEK_BACK -> customAction(
-            "ACTION_SEEK_BACK",
+            CUSTOM_ACTION_SEEK_BACK,
             strings?.rewind,
             R.drawable.baseline_replay_10_24,
         )
 
         SessionAction.SEEK_FORWARD -> customAction(
-            "ACTION_SEEK_FORWARD",
+            CUSTOM_ACTION_SEEK_FORWARD,
             strings?.forward,
             R.drawable.baseline_forward_30_24,
+        )
+
+        SessionAction.NEXT -> customAction(
+            CUSTOM_ACTION_NEXT,
+            strings?.next,
+            R.drawable.baseline_skip_next_24,
+        )
+
+        SessionAction.PREVIOUS -> customAction(
+            CUSTOM_ACTION_PREVIOUS,
+            strings?.previous,
+            R.drawable.baseline_skip_previous_24,
         )
     }
 

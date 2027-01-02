@@ -602,6 +602,7 @@ class FakeServiceClient : ServiceClient {
                 Result.success(Answer(JsonObject(emptyMap())))
             }
 
+            // Seek commands reach the server only as this record, upfront of state data.
             APICommands.playersCmd("play_pause") -> {
                 val playerId = (request.args!!["player_id"] as JsonPrimitive).content
                 updatePlayer({ it.playerId == playerId }) {
