@@ -103,6 +103,7 @@ internal fun ChooseMusicSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                             query = it
                             search.onRecentSearchClick(it)
                         },
+                        onRemove = search::onRecentSearchRemove,
                         contentPadding = PaddingValues(0.dp),
                     )
 

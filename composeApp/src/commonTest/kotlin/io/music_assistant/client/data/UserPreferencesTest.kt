@@ -89,6 +89,28 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun `a removed recent search goes in any spelling and keeps the other searches and keys`() = runTest {
+        val client = FakePreferencesClient(
+            buildJsonObject {
+                put("theme", "dark")
+                put(RECENT_SEARCHES, recents("rock", "JAZZ", "jazz fusion"))
+            },
+        )
+        val preferences = UserPreferences(client)
+
+        assertTrue(preferences.removeRecentSearch("jazz"))
+
+        assertEquals(
+            buildJsonObject {
+                put("theme", "dark")
+                put(RECENT_SEARCHES, recents("rock", "jazz fusion"))
+            },
+            client.updates.single(),
+        )
+        assertEquals(listOf("rock", "jazz fusion"), preferences.recentSearches.value)
+    }
+
+    @Test
     fun `a write that started for the previous server does not reach the cache`() = runTest {
         val client = FakePreferencesClient()
         val preferences = UserPreferences(client)

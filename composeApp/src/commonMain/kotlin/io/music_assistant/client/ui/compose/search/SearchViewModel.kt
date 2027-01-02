@@ -26,8 +26,10 @@ import io.music_assistant.client.data.repository.ProviderRepository
 import io.music_assistant.client.data.repository.favoriteAfter
 import io.music_assistant.client.ui.Timings
 import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.utils.combineState
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.media_type_albums
 import musicassistantclient.composeapp.generated.resources.media_type_artists
@@ -70,8 +73,14 @@ class SearchViewModel(
 
     private val searchTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    // Hidden until the server has answered; a search it did not remove then shows again.
+    private val removedSearches = MutableStateFlow(emptySet<String>())
+
     /** Recent search terms, newest first, shared with the web frontend. */
-    val recentSearches: StateFlow<List<String>> = userPreferences.recentSearches
+    val recentSearches: StateFlow<List<String>> =
+        userPreferences.recentSearches.combineState(removedSearches) { saved, removed ->
+            removed.fold(saved, UserPreferences::withoutRecentSearch)
+        }
 
     // The query of the shown results, not the edited text: a result belongs to this query.
     private var searchedQuery = ""
@@ -201,6 +210,16 @@ class SearchViewModel(
     fun onRecentSearchClick(term: String) {
         onQueryChanged(term)
         onSearch()
+    }
+
+    /** Removes [term] from the recent searches. It comes back when the server does not save that. */
+    fun onRecentSearchRemove(term: String) {
+        removedSearches.update { it + term }
+        viewModelScope.launch {
+            // Finishes even when the user leaves the page right after the tap.
+            withContext(NonCancellable) { userPreferences.removeRecentSearch(term) }
+            removedSearches.update { it - term }
+        }
     }
 
     /** The user opened a result: like the web frontend, the query becomes a recent search. */

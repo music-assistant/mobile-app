@@ -141,6 +141,16 @@ class FakeServiceClient : ServiceClient {
      */
     var authorizeGate: CompletableDeferred<Unit>? = null
 
+    /**
+     * Allows setting a gate for reads and writes of the preferences to complete. It completes
+     * with whether the server accepts a write.
+     */
+    var preferencesGate: CompletableDeferred<Boolean>? = null
+
+    /** The number of preferences writes the app asked for, refused ones too. */
+    var preferencesWrites = 0
+        private set
+
     var generatedShareLink: String? = null
     val shareRequests = mutableListOf<Request>()
 
@@ -190,12 +200,18 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.AUTH_ME -> {
+                preferencesGate?.await()
                 Result.success(answer(request, buildJsonObject { put("preferences", preferences) }))
             }
 
             APICommands.AUTH_USER_UPDATE -> {
-                preferences = request.args!!["preferences"] as JsonObject
-                Result.success(answer(request, buildJsonObject { put("preferences", preferences) }))
+                preferencesWrites++
+                if (preferencesGate?.await() == false) {
+                    Result.failure(IllegalStateException("refused preferences"))
+                } else {
+                    preferences = request.args!!["preferences"] as JsonObject
+                    Result.success(answer(request, buildJsonObject { put("preferences", preferences) }))
+                }
             }
 
             APICommands.AUTH_PROVIDERS -> {
