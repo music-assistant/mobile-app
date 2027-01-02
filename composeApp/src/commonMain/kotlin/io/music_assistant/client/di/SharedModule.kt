@@ -222,7 +222,11 @@ fun sharedModule(
             )
         }
         single {                            // Local player: app side of the Sendspin module
-            LocalPlayerAdapter(get(), get(), get(), get(), get(), get(), get(), get(), get(), getOrNull())
+            LocalPlayerAdapter(
+                get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                networkLink = get<NetworkMonitor>().link,
+                volumeControl = getOrNull(),
+            )
         }
         singleOf(::MediaItemFactory)        // Stateless DTO → domain mapper
         singleOf(::PlayerFactory)           // Stateless DTO → domain mapper
