@@ -59,6 +59,14 @@ class HomeDetector(
     private val _presence = MutableStateFlow(HomePresence.UNKNOWN)
     val presence: StateFlow<HomePresence> = _presence.asStateFlow()
 
+    private val _resolved = MutableStateFlow(true)
+
+    /**
+     * False from the moment the app comes to the foreground until the search for the current network
+     * has ended. [presence] holds the last answer in the background, so wait for this before trusting it.
+     */
+    val resolved: StateFlow<Boolean> = _resolved.asStateFlow()
+
     private var lastServerId: String? = null
 
     /** The network that the server was found on. */
@@ -73,6 +81,7 @@ class HomeDetector(
     }
 
     fun setForeground(isForeground: Boolean) {
+        if (isForeground && !foreground.value) _resolved.value = false
         foreground.value = isForeground
     }
 
@@ -92,15 +101,16 @@ class HomeDetector(
             }
 
     private suspend fun onInputs(inputs: Inputs) {
+        if (inputs.isForeground) _resolved.value = false
         val serverId = inputs.serverId
         if (serverId != lastServerId) {
             lastServerId = serverId
             homeLink = null
             _presence.value = HomePresence.UNKNOWN
         }
-        if (serverId == null) return
+        if (serverId == null) return resolve()
         if (inputs.isInCar) return settle(HomePresence.AWAY, link = null)
-        val link = inputs.link?.takeIf { inputs.isForeground && it != homeLink } ?: return
+        val link = inputs.link?.takeIf { inputs.isForeground && it != homeLink } ?: return resolve()
         search(serverId, link)
     }
 
@@ -125,12 +135,18 @@ class HomeDetector(
         throw e
     } catch (e: Exception) {
         log.w(e) { "Server search failed" }
+        resolve()
+    }
+
+    private fun resolve() {
+        _resolved.value = true
     }
 
     private fun settle(presence: HomePresence, link: NetworkLink?) {
         if (_presence.value != presence) log.i { "Presence: $presence" }
         homeLink = link
         _presence.value = presence
+        resolve()
     }
 
     private fun isAdvertised(serverId: String): Flow<Boolean> =

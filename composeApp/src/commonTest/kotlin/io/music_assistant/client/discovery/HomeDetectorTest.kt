@@ -134,6 +134,101 @@ class HomeDetectorTest {
     }
 
     @Test
+    fun `the answer is resolved once the server is found`() = runTest {
+        val detector = detector()
+        network.value = WIFI
+        advertise("home")
+        runCurrent()
+
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.HOME, detector.presence.value)
+    }
+
+    @Test
+    fun `the answer is not resolved while the search runs and is at the give up`() = runTest {
+        val detector = detector()
+        network.value = WIFI
+        runCurrent()
+        assertEquals(false, detector.resolved.value)
+
+        advanceTimeBy(HomeDetector.SEARCH_TIMEOUT + 1.seconds)
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.AWAY, detector.presence.value)
+    }
+
+    @Test
+    fun `a server that answers after the lookup time still resolves as home`() = runTest {
+        val detector = detector()
+        network.value = WIFI
+        advanceTimeBy(5.seconds)
+        assertEquals(false, detector.resolved.value)
+
+        advertise("home")
+        runCurrent()
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.HOME, detector.presence.value)
+    }
+
+    @Test
+    fun `a car resolves at once also on the home network`() = runTest {
+        inCar.value = true
+        val detector = detector()
+        network.value = WIFI
+        advertise("home")
+        runCurrent()
+
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.AWAY, detector.presence.value)
+    }
+
+    @Test
+    fun `coming to the foreground unresolves the answer until the network is searched`() = runTest {
+        val detector = detector()
+        network.value = WIFI
+        advertise("home")
+        runCurrent()
+        detector.setForeground(false)
+        network.value = OTHER_WIFI
+        advertise()
+        runCurrent()
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.HOME, detector.presence.value)
+
+        detector.setForeground(true)
+        assertEquals(false, detector.resolved.value)
+
+        advanceTimeBy(HomeDetector.SEARCH_TIMEOUT + 1.seconds)
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.AWAY, detector.presence.value)
+    }
+
+    @Test
+    fun `a network that was already searched resolves at once`() = runTest {
+        val detector = detector()
+        network.value = WIFI
+        advertise("home")
+        runCurrent()
+        detector.setForeground(false)
+        runCurrent()
+
+        detector.setForeground(true)
+        runCurrent()
+
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.HOME, detector.presence.value)
+    }
+
+    @Test
+    fun `a failed search resolves with the value unknown`() = runTest {
+        val detector = detector { flow { error("mDNS blocked") } }
+        network.value = WIFI
+        runCurrent()
+
+        assertEquals(true, detector.resolved.value)
+        assertEquals(HomePresence.UNKNOWN, detector.presence.value)
+    }
+
+    @Test
     fun `a failed search leaves the value unknown`() = runTest {
         val detector = detector { flow { error("mDNS blocked") } }
         network.value = WIFI

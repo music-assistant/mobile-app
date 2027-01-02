@@ -850,4 +850,13 @@
   <string name="volume_keys_no_volume_control">The volume of %1$s cannot be changed</string>
   <string name="volume_keys_player_off">%1$s is off</string>
   <string name="volume_keys_setting_off">The volume buttons change the device volume. To control %1$s with them, turn on "%2$s" in Settings.</string>
+  <string name="widget_connecting">Connecting</string>
+  <string name="widget_disconnected">Disconnected</string>
+  <string name="widget_nothing_playing">Nothing playing</string>
+  <string name="widget_open_app">Open Music Assistant</string>
+  <string name="widget_play_pause">Play or pause</string>
+  <string name="widget_setting_next_or_skip">Next or skip forward</string>
+  <string name="widget_setting_previous_or_skip_back">Previous or skip back</string>
+  <string name="widget_setting_switch_player">Switch player</string>
+  <string name="widget_setting_title">Second button</string>
 </resources>

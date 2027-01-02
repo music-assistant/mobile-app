@@ -30,6 +30,7 @@ CI=true ./gradlew detektAll
 - Remote access over WebRTC (see `.claude/webrtc-completion-summary.md`)
 - Built-in player with Sendspin protocol support (`:sendspin-kmp`)
 - Android Auto / CarPlay support
+- Home screen widgets (Android)
 - Deep links, App Links and Universal Links (see `.claude/deep-links.md`)
 
 ## Architecture

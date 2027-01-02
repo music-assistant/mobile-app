@@ -12,6 +12,9 @@ import io.music_assistant.client.di.initKoin
 import io.music_assistant.client.di.storeModule
 import io.music_assistant.client.logging.InMemoryLogWriter
 import io.music_assistant.client.services.MediaNotificationManager
+import io.music_assistant.client.widget.AppPresence
+import io.music_assistant.client.widget.NowPlayingWidgetUpdater
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.stopKoin
 import java.io.File
@@ -26,6 +29,8 @@ class MyApplication : Application() {
         createNotificationChannel(this)
         cleanupStaleLogFile()
         installCrashHandler()
+        AppPresence.track(this)
+        get<NowPlayingWidgetUpdater>().start()
     }
 
     private fun cleanupStaleLogFile() {
