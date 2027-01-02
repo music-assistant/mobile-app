@@ -14,6 +14,9 @@
 | `settings-ui` | Reusable settings UI framework  |
 | `room-correction` | Room correction feature, on top of `client`. Run its tests with `./gradlew :room-correction:testAndroidHostTest`. See `.claude/room-correction.md`. |
 | `sendspin-kmp` | Sendspin player library, published to GitHub Packages. Run its tests with `./gradlew :sendspin-kmp:testAndroidHostTest`. See `sendspin-kmp/README.md`. |
+| `watch-contract` | The phone-to-watch wire format (`WatchLinkContract`). Pure Kotlin, no Compose/Koin; shared by `composeApp` and `wearApp` so the two sides cannot drift. |
+| `watchShared` | The watch MA client data layer: `MaSession` (its own slim WebSocket session), `MaRepository`, `WatchModels`. The server DTOs, the JSON config (`myJson`) and the image-proxy URL builders come from `:client`, so the watch speaks one wire format with the phone. `:wearApp` takes its Android target. No Compose/Koin. |
+| `wearApp` | Wear OS remote control. Its own Android app; from `composeApp` it depends on nothing. Shares its whole data layer with `:watchShared` (reached through `wear/data/WearAliases.kt`) and takes `:watch-contract` for the link wire format. See `.claude/wear-app.md`. |
 
 ## Source Sets
 

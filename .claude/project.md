@@ -30,6 +30,7 @@ CI=true ./gradlew detektAll
 - Remote access over WebRTC (see `.claude/webrtc-completion-summary.md`)
 - Built-in player with Sendspin protocol support (`:sendspin-kmp`)
 - Android Auto / CarPlay support
+- Wear OS companion app (see `.claude/wear-app.md`)
 - Deep links, App Links and Universal Links (see `.claude/deep-links.md`)
 
 ## Architecture
@@ -48,3 +49,4 @@ CI=true ./gradlew detektAll
 - **Room correction**: See `.claude/room-correction.md` for the `:room-correction` module
 - **WebRTC Remote Access**: See `.claude/webrtc-completion-summary.md` for the shipped implementation, which includes Sendspin over WebRTC
 - **Local player (Sendspin)**: See the Sendspin sections of `architecture.md` and `sendspin-kmp/README.md`. `.claude/ios_audio_pipeline.md` covers the iOS audio output
+- **Wear OS app**: See `.claude/wear-app.md` — a thin remote-control client that shares the `:watchShared` data layer and takes its server and token from the phone over the Wearable Data Layer
