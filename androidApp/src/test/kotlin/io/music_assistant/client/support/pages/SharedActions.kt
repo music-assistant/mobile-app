@@ -53,6 +53,7 @@ import musicassistantclient.composeapp.generated.resources.nav_search
 import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.players_nothing
 import musicassistantclient.composeapp.generated.resources.settings_disconnect
+import musicassistantclient.composeapp.generated.resources.settings_server_options
 
 fun ComposePage.clickOnMedia(
     serverMediaItem: ServerMediaItem,
@@ -164,14 +165,14 @@ fun ComposePage.clickGenres(): LibraryListPage {
 
 fun ComposePage.disconnect(): ConnectPage {
     openNavDrawer()
-    composeTestRule.onNodeWithContentDescription("Server options").performClick()
+    composeTestRule.onNodeWithContentDescription(Res.string.settings_server_options.get()).performClick()
     composeTestRule.onNodeWithText(Res.string.settings_disconnect.get()).performClick()
     return ConnectPage(composeTestRule, savedCredentials = true).assertOnPage()
 }
 
 fun ComposePage.logout(): AuthenticatePage {
     openNavDrawer()
-    composeTestRule.onNodeWithContentDescription("Server options").performClick()
+    composeTestRule.onNodeWithContentDescription(Res.string.settings_server_options.get()).performClick()
     composeTestRule.onNodeWithText(Res.string.auth_logout.get()).performClick()
     return AuthenticatePage(composeTestRule).assertOnPage()
 }

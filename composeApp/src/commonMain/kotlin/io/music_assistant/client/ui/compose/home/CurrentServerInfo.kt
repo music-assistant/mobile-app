@@ -24,6 +24,7 @@ import io.music_assistant.client.utils.ConnectionData
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.settings_disconnect
+import musicassistantclient.composeapp.generated.resources.settings_server_options
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -63,7 +64,7 @@ fun CurrentServerInfo(
                 IconButton(onClick = onClick) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Server options",
+                        contentDescription = stringResource(Res.string.settings_server_options),
                     )
                 }
             }
