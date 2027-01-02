@@ -47,7 +47,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 6. Create SDP offer
  * 7. Send Offer to signaling server
  * 8. Receive Answer from server
- * 9. Set remote answer in peer connection
+ * 9. Check the certificate in the answer against the Remote ID, then set it in the peer connection
  * 10. Exchange ICE candidates
  * 11. Data channel "ma-api" opened by server
  * 12. Connected!
@@ -458,7 +458,7 @@ class WebRTCConnectionManager(
     }
 
     /**
-     * Handle Answer: Set remote description.
+     * Handle Answer: Set remote description, if the server certificate belongs to the Remote ID.
      */
     private suspend fun handleAnswer(message: SignalingMessage.Answer) {
         diagnostics.event("SDP answer received; applying remote description")
@@ -470,7 +470,11 @@ class WebRTCConnectionManager(
         }
 
         try {
-            pc.setRemoteAnswer(message.data)
+            val remoteId = checkNotNull(currentRemoteId) {
+                "Missing remote ID for WebRTC connection"
+            }
+            val sdp = checkAnswerCertificate(message.data.sdp, remoteId)
+            pc.setRemoteAnswer(message.data.copy(sdp = sdp))
             diagnostics.event("SDP remote description applied")
         } catch (e: Exception) {
             diagnostics.failure("remote description failed", e)
