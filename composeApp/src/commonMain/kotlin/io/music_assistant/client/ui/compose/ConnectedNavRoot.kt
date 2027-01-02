@@ -77,7 +77,11 @@ fun ConnectedNavRoot(settingsRepository: SettingsRepository = koinInject()) {
 
             entry<ConnectedNav.Settings> {
                 SettingsNavRoot(
-                    onBack = { backStack.removeLastOrNull() },
+                    onBack = {
+                        if (backStack.lastOrNull() is ConnectedNav.Settings) {
+                            backStack.removeLastOrNull()
+                        }
+                    },
                     startAtSendspin = it.sendspinOnboarding,
                 )
             }
