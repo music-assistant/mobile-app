@@ -10,7 +10,7 @@ import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.launchLoggedInApp
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.SettingsPage
 import io.music_assistant.client.support.pages.clickBack
 import io.music_assistant.client.support.pages.clickSettings
@@ -52,7 +52,7 @@ class TapTest {
             .assertChosen(ClickActionPreference.ALBUM, ClickAction.PLAY)
             .assertChosen(ClickActionPreference.ARTIST, ClickAction.BROWSE)
             .clickBack(SettingsPage(composeTestRule))
-            .clickBack(HomePage(composeTestRule))
+            .clickBack(DiscoverPage(composeTestRule))
             .playMedia(album)
 
         assertThat(serviceClient.getQueueForPlayer(player), equalTo(tracks))
@@ -74,7 +74,7 @@ class TapTest {
             .choose(ClickActionPreference.ALBUM, ClickAction.PLAY)
             .assertChosen(ClickActionPreference.ALBUM, ClickAction.PLAY)
             .clickBack(SettingsPage(composeTestRule))
-            .clickBack(HomePage(composeTestRule))
+            .clickBack(DiscoverPage(composeTestRule))
             .playMedia(album)
 
         composeTestRule.waitUntil("the choice is saved") {

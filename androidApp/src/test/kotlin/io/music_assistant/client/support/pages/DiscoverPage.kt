@@ -23,7 +23,7 @@ import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_search
 
-class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) {
+class DiscoverPage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) {
     override fun assert() {
         composeTestRule
             .onNode(hasTestTag(ScreenSemantics.TITLE_TAG).and(hasText(Res.string.nav_discover.get())))
@@ -52,23 +52,23 @@ class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) 
         list.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, offset) }
     }
 
-    fun refresh(): HomePage {
+    fun refresh(): DiscoverPage {
         composeTestRule.onNodeWithContentDescription("Refresh").performClick()
         return this
     }
 
-    fun editRows(): HomePage {
+    fun editRows(): DiscoverPage {
         composeTestRule.onNodeWithContentDescription(Res.string.discover_edit_rows.get()).performClick()
         return this
     }
 
-    fun saveRows(): HomePage {
+    fun saveRows(): DiscoverPage {
         composeTestRule.onNodeWithContentDescription(Res.string.discover_save_rows.get()).performClick()
         return this
     }
 
     /** Flips the edit-mode visibility switch of the row with the `discover.rows` id [rowId]. */
-    fun toggleRow(rowId: String): HomePage {
+    fun toggleRow(rowId: String): DiscoverPage {
         val tag = HomeScreenSemantics.rowSwitchTag(rowId)
         composeTestRule.onNodeWithTag(HomeScreenSemantics.LIST_TAG).performScrollToNode(hasTestTag(tag))
         composeTestRule.onNodeWithTag(tag).performClick()
@@ -83,17 +83,17 @@ class HomePage(composeTestRule: ComposeTestRule) : ComposePage(composeTestRule) 
         )
     }
 
-    fun playShortcut(item: ServerMediaItem): HomePage {
+    fun playShortcut(item: ServerMediaItem): DiscoverPage {
         playMedia(item, withinTag = HomeScreenSemantics.SHORTCUTS_ROW_TAG)
         return this
     }
 
-    fun assertShortcutDisplayed(item: ServerMediaItem): HomePage {
+    fun assertShortcutDisplayed(item: ServerMediaItem): DiscoverPage {
         assertMediaDisplayed(item, withinTag = HomeScreenSemantics.SHORTCUTS_ROW_TAG)
         return this
     }
 
-    fun assertErrorLoadingData(): HomePage {
+    fun assertErrorLoadingData(): DiscoverPage {
         composeTestRule.waitUntil("library error is displayed") {
             composeTestRule.onNodeWithText(Res.string.library_error.get()).isDisplayed()
         }

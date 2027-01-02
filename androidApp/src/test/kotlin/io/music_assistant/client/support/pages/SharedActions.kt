@@ -28,6 +28,7 @@ import io.music_assistant.client.ui.compose.support.inScrollable
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
+import musicassistantclient.composeapp.generated.resources.auth_logout
 import musicassistantclient.composeapp.generated.resources.banner_no_network
 import musicassistantclient.composeapp.generated.resources.banner_reconnecting
 import musicassistantclient.composeapp.generated.resources.cd_album_item
@@ -51,6 +52,8 @@ import musicassistantclient.composeapp.generated.resources.nav_party
 import musicassistantclient.composeapp.generated.resources.nav_search
 import musicassistantclient.composeapp.generated.resources.nav_settings
 import musicassistantclient.composeapp.generated.resources.players_nothing
+import musicassistantclient.composeapp.generated.resources.settings_disconnect
+import musicassistantclient.composeapp.generated.resources.settings_server_options
 
 fun ComposePage.clickOnMedia(
     serverMediaItem: ServerMediaItem,
@@ -160,6 +163,20 @@ fun ComposePage.clickGenres(): LibraryListPage {
     return clickLibraryType(Res.string.media_type_genres.get())
 }
 
+fun ComposePage.disconnect(): ConnectPage {
+    openNavDrawer()
+    composeTestRule.onNodeWithContentDescription(Res.string.settings_server_options.get()).performClick()
+    composeTestRule.onNodeWithText(Res.string.settings_disconnect.get()).performClick()
+    return ConnectPage(composeTestRule, savedCredentials = true).assertOnPage()
+}
+
+fun ComposePage.logout(): AuthenticatePage {
+    openNavDrawer()
+    composeTestRule.onNodeWithContentDescription(Res.string.settings_server_options.get()).performClick()
+    composeTestRule.onNodeWithText(Res.string.auth_logout.get()).performClick()
+    return AuthenticatePage(composeTestRule).assertOnPage()
+}
+
 private fun ComposePage.clickLibraryType(type: String): LibraryListPage {
     openNavDrawer()
     clickNavDrawerItem(type)
@@ -172,7 +189,9 @@ private fun <T : ComposePage> T.openNavDrawer(): T {
 }
 
 private fun ComposePage.clickNavDrawerItem(item: String) {
-    composeTestRule.onNode(withinTag(NavigationDrawerSemantics.TAG).and(isTab(item))).performClick()
+    composeTestRule.onNode(withinTag(NavigationDrawerSemantics.TAG).and(isTab(item)))
+        .performScrollTo()
+        .performClick()
 }
 
 fun <T : ComposePage> T.assertNavDrawerItemDisplayed(item: String): T {

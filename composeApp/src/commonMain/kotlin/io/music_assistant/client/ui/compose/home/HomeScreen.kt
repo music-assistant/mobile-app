@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 @file:Suppress("MagicNumber")
 
 package io.music_assistant.client.ui.compose.home
@@ -13,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +105,7 @@ fun HomeScreen(
 
     TopBarLayout(
         topBar = {
-            LandingPageTopBar(
+            HomeTopBar(
                 editMode = editMode,
                 onRefresh = { homeScreenViewModel.loadData() },
                 onToggleEditMode = {
@@ -263,7 +261,7 @@ internal fun homeRowCandidates(
 private const val SHORTCUTS_CATEGORY_ID = "shortcuts"
 
 @Composable
-private fun LandingPageTopBar(
+private fun HomeTopBar(
     editMode: Boolean,
     onRefresh: () -> Unit,
     onToggleEditMode: () -> Unit,

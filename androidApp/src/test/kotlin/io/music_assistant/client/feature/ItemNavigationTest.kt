@@ -9,7 +9,7 @@ import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchLoggedInApp
-import io.music_assistant.client.support.pages.HomePage
+import io.music_assistant.client.support.pages.DiscoverPage
 import io.music_assistant.client.support.pages.clickBack
 import io.music_assistant.client.support.pages.clickItemNavigationOption
 import io.music_assistant.client.support.pages.expandPlayer
@@ -145,6 +145,6 @@ class ItemNavigationTest {
 
         launchLoggedInApp(composeTestRule, serviceClient)
             .clickOnMedia(album)
-            .clickBack(HomePage(composeTestRule))
+            .clickBack(DiscoverPage(composeTestRule))
     }
 }

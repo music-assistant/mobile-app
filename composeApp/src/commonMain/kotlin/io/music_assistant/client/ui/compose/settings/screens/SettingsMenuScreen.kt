@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
@@ -25,8 +24,6 @@ import musicassistantclient.composeapp.generated.resources.settings_about
 import musicassistantclient.composeapp.generated.resources.settings_about_subtitle
 import musicassistantclient.composeapp.generated.resources.settings_car
 import musicassistantclient.composeapp.generated.resources.settings_car_subtitle
-import musicassistantclient.composeapp.generated.resources.settings_connection
-import musicassistantclient.composeapp.generated.resources.settings_connection_subtitle
 import musicassistantclient.composeapp.generated.resources.settings_interface
 import musicassistantclient.composeapp.generated.resources.settings_interface_subtitle
 import musicassistantclient.composeapp.generated.resources.settings_local_player
@@ -51,15 +48,6 @@ fun SettingsMenuScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
-                SettingsItem(
-                    stringResource(Res.string.settings_connection),
-                    subtitle = stringResource(Res.string.settings_connection_subtitle),
-                    icon = Icons.Default.Lan,
-                    onClick = { navigateTo(AppSettingsNav.Connection) },
-                )
-            }
-
             item {
                 SettingsItem(
                     stringResource(Res.string.settings_local_player),

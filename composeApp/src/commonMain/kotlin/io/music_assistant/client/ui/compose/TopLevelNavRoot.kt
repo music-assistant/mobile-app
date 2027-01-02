@@ -3,8 +3,18 @@ package io.music_assistant.client.ui.compose
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -27,113 +39,53 @@ import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.auth.AuthState
 import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.connection.ServerSwitcher
-import io.music_assistant.client.roomcorrection.RoomCorrectionPlayerControls
-import io.music_assistant.client.settings.SettingsRepository
-import io.music_assistant.client.ui.compose.common.AutoLoginSplash
+import io.music_assistant.client.nav.SingleItemBackStack
 import io.music_assistant.client.ui.compose.common.ConnectionStatusOverlay
 import io.music_assistant.client.ui.compose.common.ServerSwitchDialog
-import io.music_assistant.client.ui.compose.home.MainNavigationRoot
 import io.music_assistant.client.ui.compose.nav.exitApp
-import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrection
-import io.music_assistant.client.ui.compose.roomcorrection.RoomCorrectionDestination
 import io.music_assistant.client.ui.compose.settings.ConnectScreen
-import io.music_assistant.client.ui.compose.settings.SettingsNavRoot
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.BottomSheetSceneStrategy
-import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionOrigin
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.origin
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.common_cancel
+import musicassistantclient.composeapp.generated.resources.mass
+import musicassistantclient.composeapp.generated.resources.settings_connecting
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @Composable
 fun TopLevelNavRoot(modifier: Modifier = Modifier) {
     val serviceClient: ServiceClient = koinInject()
     val authManager: AuthenticationManager = koinInject()
     val serverSwitcher: ServerSwitcher = koinInject()
-    val settings: SettingsRepository = koinInject()
     val sessionState by serviceClient.sessionState.collectAsStateWithLifecycle()
-
-    // Cold-launch splash overlay during silent auto-login. Once dismissed (auth resolved
-    // or connection error), it never reappears within this composable's lifetime —
-    // user-initiated reconnects and background→foreground transitions don't bring it back.
-    var splashDismissed by remember { mutableStateOf(false) }
-    val splashVisible = !splashDismissed &&
-            authManager.willAutoLoginOnLaunch &&
-            when (val s = sessionState) {
-                SessionState.Disconnected.Initial -> true
-                SessionState.Connecting -> true
-                is SessionState.Connected ->
-                    s.dataConnectionState !is DataConnectionState.Authenticated &&
-                            s.authProcessState !is AuthProcessState.Failed
-
-                else -> false
-            }
-    LaunchedEffect(sessionState) {
-        val terminal = when (val s = sessionState) {
-            is SessionState.Connected -> {
-                s.dataConnectionState is DataConnectionState.Authenticated ||
-                        s.authProcessState is AuthProcessState.Failed
-            }
-
-            is SessionState.Disconnected.Error,
-            is SessionState.Disconnected.ByUser,
-            is SessionState.Disconnected.NoServerData,
-                -> true
-
-            else -> false
-        }
-        if (terminal) splashDismissed = true
-    }
-
-    // Determine initial screen based on authentication state.
-    //
-    // If auto-login is going to run on this cold launch, bias the initial screen to Main
-    // so the splash overlay covers Main while it loads. When auth resolves successfully
-    // splash dismisses and the user lands directly on Main — without this bias the
-    // transition-less NavDisplay (workaround for the iOS SubcomposeLayout crash) would
-    // briefly flash Settings before the LaunchedEffect below navigates to Main.
-    // Auto-login failure is also covered: splash stays up until terminal state, and the
-    // LaunchedEffect below redirects Main → Settings in the same recomposition pass.
-    val initialScreen = when {
-        sessionState is SessionState.Connected &&
-                (sessionState as SessionState.Connected).dataConnectionState is
-                        DataConnectionState.Authenticated -> Nav.Main(sessionState.origin())
-
-        authManager.willAutoLoginOnLaunch -> Nav.Main(origin = null)
-        else -> Nav.Connect
-    }
-
-    val backStack = rememberNavBackStack(
-        SavedStateConfiguration(
-            from = SavedStateConfiguration.DEFAULT,
-            builderAction = {
-                serializersModule = SerializersModule {
-                    polymorphic(NavKey::class) {
-                        subclass(Nav.Main::class, Nav.Main.serializer())
-                        subclass(Nav.Settings::class, Nav.Settings.serializer())
-                        subclass(Nav.Connect::class, Nav.Connect.serializer())
-                        subclass(Nav.RoomCorrection::class, Nav.RoomCorrection.serializer())
+    val backStack = SingleItemBackStack(
+        rememberNavBackStack(
+            SavedStateConfiguration(
+                from = SavedStateConfiguration.DEFAULT,
+                builderAction = {
+                    serializersModule = SerializersModule {
+                        polymorphic(NavKey::class) {
+                            subclass(Nav.Connected::class, Nav.Connected.serializer())
+                            subclass(Nav.Connect::class, Nav.Connect.serializer())
+                        }
                     }
-                }
-            },
+                },
+            ),
+            Nav.Connect,
         ),
-        initialScreen,
     )
 
-    // The Main entry serves one session origin, like the cache of MainDataSource. A session
-    // with another origin replaces the entry, so its screens get new ViewModels. The entry of
-    // the launch has no origin yet and takes the first one.
-    var mainOrigin by remember { mutableStateOf<SessionOrigin?>(null) }
-
-    // Monitor session state and navigate appropriately
+    // Backstack: navigate according to the session state.
     LaunchedEffect(sessionState) {
-        when (sessionState) {
+        when (val s = sessionState) {
             is SessionState.Reconnecting -> {
                 // Preserve current screen during reconnection - don't navigate
             }
@@ -144,52 +96,16 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                 } else {
                     // Navigate to Connect for all other disconnected states
                     // This includes: ByUser, Initial, NoServerData, and Error (max attempts reached)
-                    if (backStack.last() !is Nav.Connect) {
-                        backStack.clear()
-                        backStack.add(Nav.Connect)
-                    }
+                    backStack.replace(Nav.Connect)
                 }
             }
 
             is SessionState.Connected -> {
-                val connectedState = sessionState as SessionState.Connected
-                val authProcessState = connectedState.authProcessState
-
-                when {
-                    connectedState.dataConnectionState is DataConnectionState.Authenticated -> {
-                        val origin = connectedState.origin()
-                        val top = backStack.last()
-                        val sameOrigin = origin == null || mainOrigin == null || origin == mainOrigin
-                        // Room correction stays through a reconnect and reads its measurement again.
-                        val settled = sameOrigin &&
-                                (
-                                    top is Nav.Main || top is Nav.RoomCorrection ||
-                                            top is Nav.Settings && top.sendspinOnboarding
-                                )
-                        if (!settled) {
-                            val serverId = origin?.serverId
-                            val showOnboarding = opensSendspinSettingsAfterSignIn(
-                                wasAutoLogin = connectedState.wasAutoLogin,
-                                sendspinEnabled = settings.sendspinEnabled.value,
-                                onboardingSeen = serverId != null &&
-                                        settings.sendspinOnboardingSeen(serverId),
-                            )
-                            serverId?.let(settings::markSendspinOnboardingSeen)
-                            backStack.clear()
-                            backStack.add(Nav.Main(origin))
-                            if (showOnboarding) {
-                                backStack.add(Nav.Settings(sendspinOnboarding = true))
-                            }
-                        }
-                        origin?.let { mainOrigin = it }
-                    }
-
-                    authProcessState is AuthProcessState.LoggedOut || authProcessState is AuthProcessState.Failed -> {
-                        if (backStack.last() !is Nav.Connect) {
-                            backStack.clear()
-                            backStack.add(Nav.Connect)
-                        }
-                    }
+                val origin = s.origin()
+                if (s.authProcessState is AuthProcessState.Failed || origin == null) {
+                    backStack.replace(Nav.Connect)
+                } else {
+                    backStack.replace(Nav.Connected(origin))
                 }
             }
 
@@ -199,28 +115,15 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         }
     }
 
-    // A browser sign-in that is refused during the launch leaves the session waiting for a
-    // sign-in, which is no terminal state above. The Connect screen shows the reason.
-    val authState by authManager.authState.collectAsStateWithLifecycle()
-    val launchSignInRefused = splashVisible && authState is AuthState.Error &&
-            (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
-    LaunchedEffect(launchSignInRefused) {
-        if (launchSignInRefused) {
-            backStack.clear()
-            backStack.add(Nav.Connect)
-            splashDismissed = true
-        }
-    }
-
-    val bottomSheetStrategy = remember { BottomSheetSceneStrategy<NavKey>() }
-    val dialogStrategy = remember { DialogSceneStrategy<NavKey>() }
-
     Box(modifier = modifier) {
         // Main navigation content
         NavDisplay(
             modifier = Modifier.fillMaxSize(),
-            backStack = backStack,
-            sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy),
+            backStack = backStack.backstack,
+            sceneStrategies = listOf(
+                remember { BottomSheetSceneStrategy() },
+                remember { DialogSceneStrategy() },
+            ),
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(
                     rememberSaveableStateHolder(),
@@ -246,39 +149,8 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
                     )
                 }
 
-                entry<Nav.Main> {
-                    MainNavigationRoot(
-                        goToSettings = { backStack.add(Nav.Settings()) },
-                        goToRoomCorrection = { destination -> backStack.add(Nav.RoomCorrection(destination)) },
-                    )
-                }
-
-                entry<Nav.RoomCorrection> { key ->
-                    RoomCorrection(
-                        key.destination,
-                        onOpen = { destination ->
-                            backStack.remove(key)
-                            backStack.add(Nav.RoomCorrection(destination))
-                        },
-                        onClose = { backStack.remove(key) },
-                        playerControls = { playerId, playerName -> RoomCorrectionPlayerControls(playerId, playerName) },
-                    )
-                }
-
-                entry<Nav.Settings> { key ->
-                    SettingsNavRoot(
-                        onBack = { backStack.removeLastOrNull() },
-                        startAtSendspin = key.sendspinOnboarding,
-                        onSendspinOnboardingDone = if (key.sendspinOnboarding) {
-                            {
-                                if (backStack.lastOrNull() is Nav.Settings) {
-                                    backStack.removeLastOrNull()
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                    )
+                entry<Nav.Connected> {
+                    ConnectedNavRoot()
                 }
             },
         )
@@ -292,50 +164,128 @@ fun TopLevelNavRoot(modifier: Modifier = Modifier) {
         val switchingTo by serverSwitcher.switching.collectAsStateWithLifecycle()
         ServerSwitchDialog(serverName = switchingTo, onCancel = serverSwitcher::cancel)
 
-        // Auto-login splash — drawn last so it covers the banner during the splash window.
-        AutoLoginSplash(
-            visible = splashVisible,
-            onCancel = {
-                // Tear down transport (cancels any in-flight `client/auth`) and lock
-                // splash dismissed via the terminal-state branch in LaunchedEffect above.
-                serviceClient.disconnectByUser()
-                splashDismissed = true
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+        AutoLoginSplash(backStack, sessionState, authManager, serviceClient)
     }
 }
 
 private sealed interface Nav : NavKey {
-    /** [origin] is the session that the entry was made for, or null for the entry of the launch. */
     @Serializable
-    data class Main(val origin: SessionOrigin?) : Nav
-
-    /**
-     * [sendspinOnboarding] opens the Sendspin Player settings right away, for a first manual
-     * sign-in while the local player is still off.
-     */
-    @Serializable
-    data class Settings(val sendspinOnboarding: Boolean = false) : Nav
+    data class Connected(val origin: SessionOrigin) : Nav
 
     @Serializable
     data object Connect : Nav
-
-    /** [openingId] makes each opening an entry of its own, so a link opened again after an error checks again. */
-    @OptIn(ExperimentalUuidApi::class)
-    @Serializable
-    data class RoomCorrection(
-        val destination: RoomCorrectionDestination,
-        val openingId: String = Uuid.random().toString(),
-    ) : Nav
 }
 
-/**
- * A server's first manual sign-in opens the local player settings while the Sendspin player
- * is off. The server keeps that this happened, so a later sign-in does not show it again.
- */
-internal fun opensSendspinSettingsAfterSignIn(
-    wasAutoLogin: Boolean,
-    sendspinEnabled: Boolean,
-    onboardingSeen: Boolean,
-): Boolean = !wasAutoLogin && !sendspinEnabled && !onboardingSeen
+@Composable
+private fun AutoLoginSplash(
+    backStack: SingleItemBackStack,
+    sessionState: SessionState,
+    authManager: AuthenticationManager,
+    serviceClient: ServiceClient,
+) {
+    var splashVisible by remember { mutableStateOf(false) }
+    var splashDismissed by remember { mutableStateOf(false) }
+
+    // Visible during the cold-launch auto-login, hidden once the Connected entry is
+    // on top of the backstack or the launch fails, and latched off after that. Keyed on the
+    // top of the backstack as well, so the splash never uncovers the Connect screen while the
+    // NavDisplay is still catching up with the backstack change.
+    val topKey = backStack.backstack.lastOrNull()
+    LaunchedEffect(sessionState, topKey) {
+        if (splashDismissed) return@LaunchedEffect
+        val ended = topKey is Nav.Connected ||
+                (sessionState as? SessionState.Connected)?.authProcessState is AuthProcessState.Failed ||
+                sessionState is SessionState.Disconnected.Error ||
+                sessionState is SessionState.Disconnected.ByUser ||
+                sessionState is SessionState.Disconnected.NoServerData
+        if (ended) {
+            splashDismissed = true
+            splashVisible = false
+        } else {
+            splashVisible = authManager.willAutoLoginOnLaunch && when (sessionState) {
+                is SessionState.Disconnected.Initial,
+                is SessionState.Connecting,
+                is SessionState.Connected,
+                    -> true
+
+                else -> false
+            }
+        }
+    }
+
+    // A browser sign-in that is refused during the launch leaves the session waiting for a
+    // sign-in, which is no terminal state above. The Connect screen shows the reason.
+    val authState by authManager.authState.collectAsStateWithLifecycle()
+    val launchSignInRefused = splashVisible && authState is AuthState.Error &&
+            (sessionState as? SessionState.Connected)?.authProcessState == AuthProcessState.NotStarted
+    LaunchedEffect(launchSignInRefused) {
+        if (launchSignInRefused) {
+            backStack.replace(Nav.Connect)
+            splashDismissed = true
+            splashVisible = false
+        }
+    }
+
+    // Auto-login splash — drawn last so it covers the banner during the splash window.
+    ConnectingSplash(
+        visible = splashVisible,
+        onCancel = {
+            // Tear down transport (cancels any in-flight `client/auth`) and latch the
+            // splash off so a later reconnect doesn't bring it back.
+            serviceClient.disconnectByUser()
+            splashDismissed = true
+            splashVisible = false
+        },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+@Composable
+private fun ConnectingSplash(
+    visible: Boolean,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // No AnimatedVisibility wrapper — workaround for CMP 1.10.3 iOS first-frame
+    // crash where overlapping animated subtrees + LazyLayout subcompose trip a
+    // SubcomposeLayout precondition. Splash now appears/disappears without fade.
+    if (!visible) return
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                ),
+            ),
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.mass),
+                contentDescription = null,
+                modifier = Modifier.size(128.dp),
+            )
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(Res.string.settings_connecting),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        OutlinedButton(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 48.dp),
+            onClick = onCancel,
+        ) {
+            Text(stringResource(Res.string.common_cancel))
+        }
+    }
+}

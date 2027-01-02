@@ -76,6 +76,7 @@ import io.music_assistant.client.nav.PlaybackItem
 import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.nav.Section
 import io.music_assistant.client.nav.createNavigationItem
+import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.items.LocalProviderMenuActions
@@ -123,6 +124,7 @@ import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
 import io.music_assistant.client.ui.compose.search.SearchViewModel
+import io.music_assistant.client.ui.compose.settings.SettingsViewModel
 import io.music_assistant.client.ui.utils.ToastDuration
 import io.music_assistant.client.ui.utils.ToastHost
 import io.music_assistant.client.ui.utils.WindowClass
@@ -166,6 +168,8 @@ import kotlin.uuid.Uuid
 
 @Composable
 fun MainNavigationRoot(
+    goToSettings: () -> Unit,
+    goToRoomCorrection: (RoomCorrectionDestination) -> Unit,
     homeScreenViewModel: HomeScreenViewModel = koinViewModel(),
     actionsViewModel: ActionsViewModel = koinViewModel(),
     viewModeViewModel: ViewModeViewModel = koinViewModel(),
@@ -174,8 +178,8 @@ fun MainNavigationRoot(
     queueDjViewModel: QueueDjViewModel = koinViewModel(),
     libraryCategoriesViewModel: LibraryCategoriesViewModel = koinViewModel(),
     partyViewModel: PartyViewModel = koinViewModel(),
-    goToSettings: () -> Unit,
-    goToRoomCorrection: (RoomCorrectionDestination) -> Unit,
+    settingsViewModel: SettingsViewModel = koinViewModel(),
+    authenticationViewModel: AuthenticationViewModel = koinViewModel(),
 ) {
     val toastState = rememberToastState()
     val playerActionsViewModel: ActionsViewModel = koinViewModel(key = "player-actions")
@@ -517,6 +521,16 @@ fun MainNavigationRoot(
             // The full player has its own transport and player chip, so the bar keeps to navigation.
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,
+            navFooter = {
+                val connectionData = (connectionState as? SessionState.Connected)?.connectionData
+                if (connectionData != null) {
+                    CurrentServerInfo(
+                        connectionData = connectionData,
+                        onDisconnect = settingsViewModel::disconnect,
+                        onLogout = authenticationViewModel::logout,
+                    )
+                }
+            },
             showNavigation = !playerExpanded,
             drawerState = drawerState,
             menuLabel = stringResource(Res.string.nav_menu),
@@ -589,6 +603,7 @@ fun MainNavigationRoot(
                         goToSettings,
                         onEditingRowsChanged = { itemRowsEditing = it },
                     )
+
                     val tabRootKeys = backStacks.map { entryProvider(it.first()).contentKey }
                     CompositionLocalProvider(LocalProviderMenuActions provides providerMenuActions) {
                         ConditionalBackNavDisplay(
