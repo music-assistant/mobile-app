@@ -1015,6 +1015,8 @@ which is the local player while a car host is active.
 - `NowPlayingWidgetUpdater` draws `sessionPlayer` and the session state. `widgetState()` is
   the pure mapping.
 - The updater sends only complete updates. A launcher can drop an update that it has not applied yet.
+- `displayedPlayers` keeps the players of the old server while another server loads. The updater counts the
+  players as loaded only while `playersData` holds loaded data.
 - A button starts `MainMediaPlaybackService` with a `WidgetCommand`. `WidgetPress` asks the app to reconnect,
   waits for the connection, and then uses the transport controls of the media session, or switches the session
   player. With "Only this device when away" on, it first waits until `HomeDetector.resolved` says that the search for

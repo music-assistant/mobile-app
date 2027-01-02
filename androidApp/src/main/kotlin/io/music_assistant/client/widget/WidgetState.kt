@@ -2,6 +2,7 @@ package io.music_assistant.client.widget
 
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.items.isLongFormSpokenContent
+import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
@@ -36,6 +37,13 @@ internal sealed interface WidgetState {
     data object NothingPlaying : WidgetState
     data object NotSetUp : WidgetState
 }
+
+/**
+ * The displayed players keep the old server's list while another server loads, so they count only
+ * while the data source holds loaded data.
+ */
+internal fun playersLoaded(state: DataState<*>, displayed: List<*>): Boolean =
+    state is DataState.Data && displayed.isNotEmpty()
 
 internal fun widgetLink(session: SessionState, playersLoaded: Boolean): WidgetLink {
     if (session is SessionState.Disconnected.NoServerData) return WidgetLink.SIGNED_OUT

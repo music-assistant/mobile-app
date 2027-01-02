@@ -108,11 +108,11 @@ internal class NowPlayingWidgetUpdater(
     private fun inputs(): Flow<Inputs> = combine(
         combine(dataSource.apiClient.sessionState, appOpen, session.autoHostActive, ::Triple),
         session.sessionPlayer,
-        dataSource.displayedPlayers,
+        combine(dataSource.displayedPlayers, dataSource.playersData, ::Pair),
         dataSource.sessionMultiplePlayers,
         connecting,
-    ) { (sessionState, open, car), nowPlaying, players, multiplePlayers, isConnecting ->
-        val link = widgetLink(sessionState, playersLoaded = players.isNotEmpty())
+    ) { (sessionState, open, car), nowPlaying, (players, playersState), multiplePlayers, isConnecting ->
+        val link = widgetLink(sessionState, playersLoaded = playersLoaded(playersState, players))
         Inputs(
             link = if (link == WidgetLink.UP && !open) WidgetLink.DOWN else link,
             serverId = (sessionState as? HasConnectionData)?.serverInfo?.serverId,

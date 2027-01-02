@@ -1,12 +1,19 @@
 package io.music_assistant.client.widget
 
+import io.music_assistant.client.api.ConnectionInfo
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.client.data.model.client.PlayerMedia
+import io.music_assistant.client.data.model.server.ServerInfo
+import io.music_assistant.client.data.model.server.User
+import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WidgetStateTest {
     private val playing = WidgetTrack("Bathroom", "Title", "Artist", "http://server/cover", isPlaying = true)
@@ -68,6 +75,36 @@ class WidgetStateTest {
         val track = data.copy(player = data.player.copy(currentMedia = media, isPlaying = true)).toWidgetTrack()
 
         assertEquals(playing.copy(isLongForm = false), track)
+    }
+
+    private fun connected(serverId: String) = SessionState.Connected.Direct(
+        ConnectionInfo("localhost", 8095, false),
+        ConnectionData(serverInfo = ServerInfo(serverId, schemaVersion = 122), user = User(userId = "u"), token = "t"),
+    )
+
+    @Test
+    fun `the players of the old server do not count while the new server loads`() {
+        val old = listOf("kitchen")
+
+        assertTrue(playersLoaded(DataState.Data(old), old))
+        assertFalse(playersLoaded(DataState.Loading<List<String>>(), old))
+        assertFalse(playersLoaded(DataState.NoData<List<String>>(), old))
+        assertFalse(playersLoaded(DataState.Data(emptyList<String>()), emptyList<String>()))
+    }
+
+    @Test
+    fun `after a server switch the old track is neither shown as connected nor saved for the new server`() {
+        val old = listOf("kitchen")
+        val new = listOf("office")
+        assertEquals(WidgetLink.UP, widgetLink(connected("a"), playersLoaded(DataState.Data(old), old)))
+
+        // The new server has authenticated, and the lists still hold the old players.
+        val link = widgetLink(connected("b"), playersLoaded(DataState.NoData<List<String>>(), old))
+        assertEquals(WidgetLink.DOWN, link)
+        assertTrue(mustClearSaved(link, serverId = "b", savedServerId = "a"))
+        assertEquals(WidgetState.NotSetUp, widgetState(link, current = playing, lastShown = null))
+
+        assertEquals(WidgetLink.UP, widgetLink(connected("b"), playersLoaded(DataState.Data(new), new)))
     }
 
     @Test
