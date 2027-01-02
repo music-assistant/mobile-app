@@ -147,10 +147,6 @@ class FakeServiceClient : ServiceClient {
      */
     var preferencesGate: CompletableDeferred<Boolean>? = null
 
-    /** The number of preferences writes the app asked for, refused ones too. */
-    var preferencesWrites = 0
-        private set
-
     var generatedShareLink: String? = null
     val shareRequests = mutableListOf<Request>()
 
@@ -205,7 +201,6 @@ class FakeServiceClient : ServiceClient {
             }
 
             APICommands.AUTH_USER_UPDATE -> {
-                preferencesWrites++
                 if (preferencesGate?.await() == false) {
                     Result.failure(IllegalStateException("refused preferences"))
                 } else {

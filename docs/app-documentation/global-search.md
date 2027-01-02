@@ -26,6 +26,6 @@ Tap the **filter icon** to open the **Filters** sheet. Set the filters, then tap
 
 ## Recent Searches
 
-Before a search starts, the page shows your **Recent searches** that contain the text of the search field. Tap a recent search to run it again. To remove a recent search, tap the **×** on its row or swipe the row to the left.
+Before a search starts, the page shows your **Recent searches** that contain the text of the search field. Tap a recent search to run it again. To remove a recent search, tap the **×** on its row.
 
 A query becomes a recent search when you open one of its results. Your server keeps the recent searches for your user, so the Music Assistant web app shows the same list.

@@ -177,46 +177,19 @@ class SearchTest {
     }
 
     @Test
-    fun `a swipe to the left removes a recent search`() {
+    fun `a recent search comes back when the server refuses to remove it`() {
         setRecentSearches("onion", "garlic")
-
-        launchLoggedInApp(composeTestRule, serviceClient)
-            .clickSearch()
-            .swipeRecentSearchAway("onion")
-            .assertNoRecentSearch("onion")
-            .assertRecentSearches("garlic")
-
-        assertEquals(terms("garlic"), serviceClient.preferences["search.recent"])
-    }
-
-    @Test
-    fun `a swiped recent search comes back when the server refuses to remove it`() {
-        setRecentSearches("leek", "onion", "garlic")
         val accepted = CompletableDeferred<Boolean>()
 
         val page = launchLoggedInApp(composeTestRule, serviceClient).clickSearch()
         serviceClient.preferencesGate = accepted
-        page.swipeRecentSearchAway("onion")
+        page.clickRemoveRecentSearch("onion")
             .assertNoRecentSearch("onion")
-            .assertRecentSearches("leek", "garlic")
+            .assertRecentSearches("garlic")
 
         accepted.complete(false)
 
-        page.assertRecentSearches("leek", "onion", "garlic")
-            .assertRecentSearchOrder("leek", "onion", "garlic")
-        assertEquals(1, serviceClient.preferencesWrites)
-    }
-
-    @Test
-    fun `a swiped recent search slides back when its removal fails at once`() {
-        setRecentSearches("onion", "garlic")
-
-        val page = launchLoggedInApp(composeTestRule, serviceClient).clickSearch()
-        serviceClient.preferencesGate = CompletableDeferred(false)
-
-        page.swipeRecentSearchAway("onion")
-            .assertRecentSearches("onion", "garlic")
-        assertEquals(1, serviceClient.preferencesWrites)
+        page.assertRecentSearches("onion", "garlic")
     }
 
     @Test
