@@ -148,6 +148,12 @@ class UserPreferences(private val apiClient: ServiceClient) {
                 ?.let { recents -> JsonArray(recents.map(::JsonPrimitive)) }
         }
 
+    /** Takes [term], whatever its capitals, out of [recentSearches]. */
+    suspend fun removeRecentSearch(term: String): Boolean =
+        update(RECENT_SEARCHES) { current ->
+            JsonArray(withoutRecentSearch(current.strings(), term).map(::JsonPrimitive))
+        }
+
     suspend fun setSearchSources(sources: List<String>): Boolean =
         update(SEARCH_SOURCES) { JsonArray(sources.map(::JsonPrimitive)) }
 
@@ -244,9 +250,13 @@ class UserPreferences(private val apiClient: ServiceClient) {
          */
         fun withRecentSearch(recents: List<String>, term: String): List<String>? =
             term.trim().takeIf { it.length >= MIN_RECENT_SEARCH_LENGTH }?.let { trimmed ->
-                (listOf(trimmed) + recents.filterNot { it.equals(trimmed, ignoreCase = true) })
+                (listOf(trimmed) + withoutRecentSearch(recents, trimmed))
                     .take(MAX_RECENT_SEARCHES)
             }
+
+        /** [recents] without [term] and its other spellings in a different case. */
+        fun withoutRecentSearch(recents: List<String>, term: String): List<String> =
+            recents.filterNot { it.equals(term, ignoreCase = true) }
 
         // A user answer always holds a preference object; a user without one has an empty
         // object. No user (an error answer) is null, so nothing gets written over it.

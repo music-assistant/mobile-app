@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performTextInput
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.support.get
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_remove_recent_search
 import musicassistantclient.composeapp.generated.resources.common_clear
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_search
@@ -58,6 +59,16 @@ class SearchPage(composeTestRule: ComposeTestRule, val query: String? = null) : 
     fun assertRecentSearches(vararg terms: String): SearchPage {
         composeTestRule.onNodeWithText(Res.string.search_recent.get()).assertIsDisplayed()
         terms.forEach { composeTestRule.onNodeWithText(it).assertIsDisplayed() }
+        return this
+    }
+
+    fun assertNoRecentSearch(term: String): SearchPage {
+        composeTestRule.onNodeWithText(term).assertDoesNotExist()
+        return this
+    }
+
+    fun clickRemoveRecentSearch(term: String): SearchPage {
+        composeTestRule.onNodeWithContentDescription(Res.string.cd_remove_recent_search.get(term)).performClick()
         return this
     }
 

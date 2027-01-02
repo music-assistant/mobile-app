@@ -10,6 +10,7 @@ import io.music_assistant.client.support.Qualifiers
 import io.music_assistant.client.support.ServerMediaItemFixtures
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.launchLoggedInApp
+import io.music_assistant.client.support.pages.HomePage
 import io.music_assistant.client.support.pages.ItemPage
 import io.music_assistant.client.support.pages.assertMediaDisplayed
 import io.music_assistant.client.support.pages.assertMediaNotDisplayed
@@ -17,6 +18,7 @@ import io.music_assistant.client.support.pages.clickHome
 import io.music_assistant.client.support.pages.clickSearch
 import io.music_assistant.client.support.pages.enableFilter
 import io.music_assistant.client.support.rules.createTestRuleChain
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import musicassistantclient.composeapp.generated.resources.Res
@@ -162,6 +164,49 @@ class SearchTest {
     }
 
     @Test
+    fun `the button of a recent search removes it`() {
+        setRecentSearches("onion", "garlic")
+
+        launchLoggedInApp(composeTestRule, serviceClient)
+            .clickSearch()
+            .clickRemoveRecentSearch("onion")
+            .assertNoRecentSearch("onion")
+            .assertRecentSearches("garlic")
+
+        assertEquals(terms("garlic"), serviceClient.preferences["search.recent"])
+    }
+
+    @Test
+    fun `a recent search comes back when the server refuses to remove it`() {
+        setRecentSearches("onion", "garlic")
+        val accepted = CompletableDeferred<Boolean>()
+
+        val page = launchLoggedInApp(composeTestRule, serviceClient).clickSearch()
+        serviceClient.preferencesGate = accepted
+        page.clickRemoveRecentSearch("onion")
+            .assertNoRecentSearch("onion")
+            .assertRecentSearches("garlic")
+
+        accepted.complete(false)
+
+        page.assertRecentSearches("onion", "garlic")
+    }
+
+    @Test
+    fun `a recent search is removed when the user leaves the page at once`() {
+        setRecentSearches("onion", "garlic")
+        val accepted = CompletableDeferred<Boolean>()
+
+        val page = launchLoggedInApp(composeTestRule, serviceClient).clickSearch()
+        serviceClient.preferencesGate = accepted
+        page.clickRemoveRecentSearch("onion").clickHome(HomePage(composeTestRule))
+        accepted.complete(true)
+        composeTestRule.waitForIdle()
+
+        assertEquals(terms("garlic"), serviceClient.preferences["search.recent"])
+    }
+
+    @Test
     fun `clicking clear clears results`() {
         val album = ServerMediaItemFixtures.album(name = "Blast from Dastardly Past")
         serviceClient.addItems(album)
@@ -199,4 +244,9 @@ class SearchTest {
                 ),
             )
     }
+
+    private fun setRecentSearches(vararg searches: String) =
+        serviceClient.setPreference("search.recent", terms(*searches))
+
+    private fun terms(vararg terms: String) = JsonArray(terms.map(::JsonPrimitive))
 }

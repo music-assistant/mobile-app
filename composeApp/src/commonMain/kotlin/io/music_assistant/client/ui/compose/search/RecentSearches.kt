@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,19 +20,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_remove_recent_search
 import musicassistantclient.composeapp.generated.resources.search_recent
 import musicassistantclient.composeapp.generated.resources.search_start
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The idle search screen: the recent searches that contain [query], like the web frontend,
- * or the start hint when none match.
+ * or the start hint when none match. The × of a row calls [onRemove].
  */
 @Composable
 fun RecentSearches(
     recentSearches: List<String>,
     query: String,
     onClick: (String) -> Unit,
+    onRemove: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
     // Another client writes the list too, so an exact duplicate must not become a duplicate key.
@@ -57,6 +61,14 @@ fun RecentSearches(
                 ListItem(
                     headlineContent = { Text(term, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
+                    trailingContent = {
+                        IconButton(onClick = { onRemove(term) }) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(Res.string.cd_remove_recent_search, term),
+                            )
+                        }
+                    },
                     modifier = Modifier.clickable { onClick(term) },
                 )
             }

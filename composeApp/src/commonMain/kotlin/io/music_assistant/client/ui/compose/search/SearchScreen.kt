@@ -136,6 +136,7 @@ fun SearchScreen(
             state = searchState,
             recentSearches = recentSearches,
             onRecentSearchClick = searchViewModel::onRecentSearchClick,
+            onRecentSearchRemove = searchViewModel::onRecentSearchRemove,
             toastState = toastState,
             onItemClick = { item ->
                 searchViewModel.onResultOpened()
@@ -286,6 +287,7 @@ private fun SearchContent(
     state: SearchViewModel.State,
     recentSearches: List<String>,
     onRecentSearchClick: (String) -> Unit,
+    onRecentSearchRemove: (String) -> Unit,
     toastState: ToastState,
     onItemClick: (AppMediaItem) -> Unit,
     onPlayClick: PlayHandler<AppMediaItem>,
@@ -478,6 +480,7 @@ private fun SearchContent(
                     recentSearches = recentSearches,
                     query = state.searchState.query,
                     onClick = onRecentSearchClick,
+                    onRemove = onRecentSearchRemove,
                     contentPadding = contentPadding,
                 )
             }
